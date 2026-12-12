@@ -3,6 +3,7 @@ using Redoubt;
 int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
 Console.WriteLine($"Startwert {seed}");
 CheckRules();
+Planning.Check();
 var first = Run(seed);
 Require(first == Run(seed), "Wiederholung weicht ab");
 Console.Write(first);
@@ -36,7 +37,8 @@ static string Run(int seed)
         {
             var view = match.Observe(side);
             var zones = string.Join(", ", view.Zones.Select(z => z.Cell));
-            foreach (var decision in Nearest.Plan(view))
+            var decisions = side == Side.Blue ? Planner.Plan(view) : Nearest.Plan(view);
+            foreach (var decision in decisions)
             {
                 var error = match.Submit(side, decision.Order);
                 log.AppendLine($"{view.Tick} {side} Ziele {zones} {decision.Order} {decision.Reason} → {error ?? "OK"}");
@@ -59,7 +61,8 @@ static void CheckRules()
     var before = game.Observe(Side.Blue);
     var other = Create(8).Observe(Side.Blue);
     Require(before.Contacts.Length == 0 && other.Contacts.Length == 0 &&
-        Nearest.Plan(before).SequenceEqual(Nearest.Plan(other)), "Verborgene Informationen");
+        Nearest.Plan(before).SequenceEqual(Nearest.Plan(other)) &&
+        Planner.Plan(before).SequenceEqual(Planner.Plan(other)), "Verborgene Informationen");
     var move = Nearest.Plan(before).Single().Order;
     Require(move.Destination == new Cell(0, 2), "Unerreichbare Zone gewählt");
     Require(game.Submit(Side.Blue, move) == null, "Gültiger Befehl abgelehnt");
