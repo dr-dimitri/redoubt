@@ -1,13 +1,17 @@
 using Godot;
 using Redoubt;
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using Side = Redoubt.Side;
 
 public partial class Main : Node3D
 {
     private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 18 };
-    private readonly Control hud = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Control hud = new() { Name = "Control", MouseFilter = Control.MouseFilterEnum.Ignore };
     private Session session = null!;
+    private Troops troops = null!;
+    private Vector3 focus = new(11, .45f, 7);
     private double elapsed;
     private string message = "";
 
@@ -20,30 +24,91 @@ public partial class Main : Node3D
         var player = Array.IndexOf(args, "--deutsch") >= 0 ? Side.Gold : Side.Blue;
         session = new Session(scenario.Create, player, Difficulty.Normal);
         AddChild(camera);
-        camera.Position = new Vector3(11, 20, 21);
-        camera.LookAt(new Vector3(11, 0, 7));
-        AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true });
-        var board = session.View.Board;
-        for (int x = 0; x < board.Width; x++)
-        for (int y = 0; y < board.Height; y++)
+        Aim();
+        AddChild(new DirectionalLight3D
         {
-            bool open = board.Open(new Cell(x, y));
-            var cell = new Cell(x, y);
-            float elevation = scenario.Elevation(cell);
-            var mesh = new BoxMesh { Size = new Vector3(.98f, open ? 1f : 1.9f, .98f) };
-            mesh.Material = new StandardMaterial3D { AlbedoColor = new Color(scenario.Terrain(cell) switch
+            RotationDegrees = new Vector3(-42, -50, 0), ShadowEnabled = true, LightEnergy = 1.15f,
+            LightColor = new Color("ffe6bc"), DirectionalShadowMaxDistance = 60,
+            ShadowBias = .025f, ShadowNormalBias = .4f
+        });
+        AddChild(new WorldEnvironment
+        {
+            Environment = new Godot.Environment
             {
-                '=' => "c2ad8d", '~' or 'v' => "564435", _ => open ? "707952" : "433729"
-            }) };
-            AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(x, elevation - .5f, y) });
-        }
+                BackgroundMode = Godot.Environment.BGMode.Color,
+                BackgroundColor = new Color("252922"),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new Color("d2e1ff"),
+                AmbientLightEnergy = .57f
+            }
+        });
+        new Landscape(scenario).Build(this);
+        troops = new Troops(this);
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         hud.Draw += DrawHud;
+        if (args.Contains("--benchmark"))
+            _ = MeasureRendering();
+    }
+
+    private async Task MeasureRendering()
+    {
+        session.Match.Paused = true;
+        var first = session.View.Own[0].Cell;
+        foreach (float size in new float[] { 18, 10, 5 })
+        {
+            focus = new Vector3(first.X, .5f, first.Y);
+            camera.Size = size;
+            Aim();
+            var times = new double[60];
+            ulong previous = Time.GetTicksUsec();
+            for (int i = -15; i < times.Length; i++)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                ulong now = Time.GetTicksUsec();
+                if (i >= 0)
+                    times[i] = (now - previous) / 1000.0;
+                previous = now;
+            }
+            Array.Sort(times);
+            int visible = session.View.Own.Count(s => camera.IsPositionInFrustum(
+                new Vector3(s.Cell.X, scenario.Elevation(s.Cell), s.Cell.Y)));
+            GD.Print($"{scenario.Name} {GetWindow().Size}, Zoom {size}, Trupps {visible}, Median {times[30]:F2} ms, P95 {times[56]:F2} ms");
+        }
+        GetTree().Quit();
+    }
+
+    private void Aim()
+    {
+        float limit = Mathf.Max(0, 9.5f - camera.Size / 2);
+        focus.X = Mathf.Clamp(focus.X, 11 - limit * 1.35f, 11 + limit * 1.35f);
+        focus.Z = Mathf.Clamp(focus.Z, 7 - limit, 7 + limit);
+        camera.Position = focus + new Vector3(0, 20, 14);
+        camera.LookAt(focus);
+        hud.QueueRedraw();
+    }
+
+    private void Pan(Vector2 shift)
+    {
+        float scale = camera.Size / GetViewport().GetVisibleRect().Size.Y;
+        focus += new Vector3(shift.X * scale, 0, shift.Y * scale * 1.22f);
+        Aim();
+    }
+
+    private void Zoom(float factor, Vector2 center)
+    {
+        float before = camera.Size;
+        camera.Size = Mathf.Clamp(before * factor, 5, 18);
+        Pan((center - GetViewport().GetVisibleRect().Size / 2) * (before / camera.Size - 1));
     }
 
     public override void _Process(double delta)
     {
+        troops.Update(scenario, session, delta);
+        var movement = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
+        if (movement != Vector2.Zero)
+            Pan(movement * (float)delta * 650);
+
         if (session.Match.Paused || session.Match.Finished)
             return;
         elapsed += delta;
@@ -57,6 +122,12 @@ public partial class Main : Node3D
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (input is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Middle))
+            Pan(-motion.Relative);
+        if (input is InputEventPanGesture pan)
+            Pan(pan.Delta * 24);
+        if (input is InputEventMagnifyGesture pinch && pinch.Factor > 0)
+            Zoom(1 / pinch.Factor, pinch.Position);
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
             switch (key.Keycode)
@@ -76,6 +147,12 @@ public partial class Main : Node3D
         }
         if (input is InputEventMouseButton { Pressed: true } button && !session.Match.Paused && !session.Match.Finished)
         {
+            if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+            {
+                float amount = button.ButtonIndex == MouseButton.WheelUp ? -.13f : .13f;
+                Zoom(1 + amount * button.Factor, button.Position);
+                return;
+            }
             var cell = Pick(button.Position);
             if (button.ButtonIndex == MouseButton.Left)
             {
@@ -120,43 +197,74 @@ public partial class Main : Node3D
     {
         var view = session.View;
         var size = GetViewport().GetVisibleRect().Size;
-        foreach (var zone in view.Zones)
-            hud.DrawArc(Screen(zone.Cell), 29, 0, Mathf.Tau, 48, Colors.Gold, 4, true);
+        var ink = new Color("18201ff5");
+        var gold = new Color("edca80");
+        var blue = new Color("91d9ea");
+        var red = new Color("ef926d");
+        float pixels = size.Y / camera.Size;
+        for (int i = 0; i < view.Zones.Length; i++)
+        {
+            var zone = view.Zones[i].Cell;
+            var center = Screen(zone);
+            bool mine = view.Own.Any(s => s.Cell == zone);
+            bool enemy = view.Contacts.Any(c => c.Cell == zone);
+            var color = mine == enemy ? gold : mine ? blue : red;
+            float radius = pixels * .54f;
+            hud.DrawArc(center, radius, 0, Mathf.Tau, 64, color, 3, true);
+            string label = i == 0 ? "A" : "B";
+            if (mine && enemy)
+                label += "  geteilt";
+            var origin = center + new Vector2(-14, radius + 5);
+            hud.DrawRect(new Rect2(origin, new Vector2(label.Length == 1 ? 28 : 91, 24)), ink);
+            Text(label, origin + new Vector2(8, 18), 15);
+        }
+
         foreach (var squad in view.Own)
         {
             var at = Screen(squad.Cell);
-            if (session.Selection.Contains(squad.Id))
+            bool selected = session.Selection.Contains(squad.Id);
+            if (selected && squad.Target is Cell target && target != squad.Cell)
             {
-                hud.DrawArc(at, 21, 0, Mathf.Tau, 40, Colors.White, 2, true);
-                if (squad.Target is Cell target)
-                    hud.DrawDashedLine(at, Screen(target), Colors.White, 2);
+                hud.DrawDashedLine(at, Screen(target), Colors.White, 2);
+                hud.DrawArc(Screen(target), 8, 0, Mathf.Tau, 24, Colors.White, 2, true);
             }
-            Token(at, squad.Energy, squad.Rest, true);
+            Token(at, squad.Energy, squad.Rest, true, selected);
         }
         foreach (var contact in view.Contacts)
-            Token(Screen(contact.Cell) + new Vector2(16, 0), contact.Energy, contact.Rest, false);
+            Token(Screen(contact.Cell), contact.Energy, contact.Rest, false, false);
 
-        var time = TimeSpan.FromSeconds(view.Remaining * Session.StepSeconds);
-        Text($"REDOUBT     {time:mm\\:ss}      Eigene Punkte {view.Score}     Gegner {view.RivalScore}     {session.Difficulty}", new(25, 38), 22);
-        Text("Klick  Auswählen     ⇧  Mehrfachwahl     Rechtsklick  Bewegen     S  Halt     Leertaste  Pause     R  Neustart", new(24, size.Y - 24));
-        Text($"{scenario.Name}   ·   {scenario.Unit(session.Player)}     {message}", new(24, size.Y - 56));
+        var time = TimeSpan.FromSeconds(Math.Ceiling(view.Remaining * Session.StepSeconds));
+        hud.DrawRect(new Rect2(0, 0, size.X, 60), ink);
+        hud.DrawLine(new(0, 60), new(size.X, 60), gold, 2);
+        Text(scenario.Name, new(24, 38), 23);
+        Text($"Eigene Punkte   {view.Score}", new(size.X / 2 - 260, 37));
+        Text(time.ToString(@"mm\:ss"), new(size.X / 2 - 33, 39), 25);
+        Text($"Gegner   {view.RivalScore}", new(size.X / 2 + 95, 37));
+        Text(session.Difficulty.ToString(), new(size.X - 106, 37));
+        hud.DrawRect(new Rect2(0, size.Y - 82, size.X, 82), ink);
+        Text($"{scenario.Unit(session.Player)}      {message}", new(24, size.Y - 51), 19);
+        Text("Klick   Auswahl      ⇧   Mehrfachwahl      Rechtsklick   Ziel      S   Halt      Pfeile   Kamera      Scrollen   Zoom      Leertaste   Pause      R   Neustart", new(24, size.Y - 18), 15);
         if (session.Match.Finished || session.Match.Paused)
         {
             string result = session.Match.Finished ? $"{view.Outcome}   ·   Zeit abgelaufen   {view.Score} : {view.RivalScore}" : "Pause";
-            Text(result, size / 2 - new Vector2(220, 0), 26);
+            hud.DrawRect(new Rect2(size / 2 - new Vector2(310, 52), new Vector2(620, 104)), ink);
+            var width = ThemeDB.FallbackFont.GetStringSize(result, fontSize: 26).X;
+            Text(result, size / 2 + new Vector2(-width / 2, 8), 26);
         }
     }
 
-    private void Token(Vector2 at, int energy, int rest, bool own)
+    private void Token(Vector2 at, int energy, int rest, bool own, bool selected)
     {
-        var color = own ? Colors.LightSkyBlue : Colors.OrangeRed;
+        float scale = GetViewport().GetVisibleRect().Size.Y / camera.Size;
+        var color = own ? new Color("91d9ea") : new Color("ef926d");
         if (own)
-            hud.DrawCircle(at, 12, color);
+            hud.DrawArc(at, scale * .37f, 0, Mathf.Tau, 40, selected ? Colors.White : color, selected ? 4 : 2, true);
         else
-            hud.DrawRect(new Rect2(at - Vector2.One * 10, Vector2.One * 20), color);
-        hud.DrawRect(new Rect2(at.X - 12, at.Y - 18, 24, 4), Colors.Black);
-        hud.DrawRect(new Rect2(at.X - 12, at.Y - 18, 24f * energy / Squad.Capacity, 4), color);
+            hud.DrawRect(new Rect2(at - Vector2.One * scale * .31f, Vector2.One * scale * .62f), color, false, 2);
+        var marker = at + new Vector2(own ? -16 : 16, -scale * .62f - 8);
+        hud.DrawRect(new Rect2(marker.X - 14, marker.Y, 28, 7), Colors.Black);
+        hud.DrawRect(new Rect2(marker.X - 12, marker.Y + 2, 24f * energy / Squad.Capacity, 3), color);
         if (rest > 0)
-            Text("Erholung", at + new Vector2(-30, 25), 14);
+            Text("Erholung", marker + new Vector2(-28, -5), 14);
     }
 }

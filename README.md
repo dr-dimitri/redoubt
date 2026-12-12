@@ -22,3 +22,23 @@ Rechtsklick gibt ein Ziel vor, S hält an, die Leertaste pausiert und R
 startet neu. Eine allein besetzte Zone zählt jede Sekunde einen Punkt.
 Bei geteilter Kontrolle sinkt die Ausdauer. Erschöpfte Trupps kehren
 zum Start zurück und erholen sich zwei Sekunden lang.
+
+## Grafiktest
+
+Der Export startet mit `-- --benchmark` eine Messung mit pausierter
+Spielzeit. Für Pozières zusätzlich `--pozieres` angeben. Auf dem Apple
+M2 Pro mit Metal, Forward+ und 1280 × 800 Pixeln ergaben 60 Bilder je
+Kameragröße nach 15 Aufwärmbildern folgende Zeiten in Millisekunden.
+
+| Ort | Kameragröße | Sichtbare Trupps | Median | 95. Perzentil |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 18 | 3 | 8,31 | 9,17 |
+| Beaumont-Hamel | 10 | 2 | 8,31 | 9,67 |
+| Beaumont-Hamel | 5 | 1 | 8,35 | 15,61 |
+| Pozières | 18 | 3 | 8,32 | 8,99 |
+| Pozières | 10 | 3 | 8,30 | 9,41 |
+| Pozières | 5 | 2 | 8,29 | 9,54 |
+
+Gelände, Vegetation, Gebäude und Figuren sind prozedural erzeugt.
+Die beiden Vorschauen stammen aus den eigenen Godot-Szenen.
+[Historische Quellen und Vereinfachungen](docs/Somme-1916.md)
