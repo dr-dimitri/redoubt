@@ -1,5 +1,24 @@
-# redoubt
-Taktikspiel im C&amp;C Stil vor der Kulisse des 1. Weltkrieges
+# Redoubt
+
+Echtzeit-Taktikspiel an der Somme 1916. Wähle Beaumont-Hamel oder
+Pozières, die alliierte oder deutsche Seite und eine von drei
+Schwierigkeitsstufen. Eine Partie dauert 90 Sekunden.
+
+## Spielen
+
+Öffne nach dem Export `build/Redoubt.app`. Im Menü navigierst du mit
+der Maus oder mit Tab und Eingabe. „Losspielen“ beendet die Einweisung
+und startet die Uhr.
+
+Mit Linksklick einen Trupp wählen, mit Umschalt weitere hinzufügen.
+Rechtsklick oder Ctrl-Klick gibt ein Ziel vor, S hält an. Verschiebe die
+Kamera mit den Pfeiltasten und zoome mit dem Mausrad oder Trackpad.
+Die Leertaste pausiert, R startet neu.
+
+Eine allein besetzte Zone zählt jede Sekunde einen Punkt.
+Bei geteilter Kontrolle sinkt die Ausdauer. Erschöpfte Trupps kehren
+zum Start zurück und erholen sich zwei Sekunden lang. Danach brauchen
+sie einen neuen Auftrag.
 
 ## Entwicklung auf macOS
 
@@ -16,12 +35,9 @@ Für das Spiel `dotnet build Game/Redoubt.csproj` ausführen und
 `Game/project.godot` in Godot 4.8 .NET öffnen.
 Die macOS-Exportvorlage für Godot 4.8 .NET installieren, den Ordner
 `build` im Projektstamm anlegen und das Exportprofil `macOS` verwenden.
-
-Mit Linksklick einen Trupp wählen, mit Umschalt weitere hinzufügen.
-Rechtsklick gibt ein Ziel vor, S hält an, die Leertaste pausiert und R
-startet neu. Eine allein besetzte Zone zählt jede Sekunde einen Punkt.
-Bei geteilter Kontrolle sinkt die Ausdauer. Erschöpfte Trupps kehren
-zum Start zurück und erholen sich zwei Sekunden lang.
+Die Abnahme im exportierten Spiel startet über
+`build/Redoubt.app/Contents/MacOS/Redoubt -- --abnahme`.
+[Build und Testergebnisse](docs/Abnahme.md)
 
 ## Grafiktest
 
