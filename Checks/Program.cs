@@ -1,0 +1,83 @@
+using Redoubt;
+
+int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
+var difficulty = args.Length > 1 ? Enum.Parse<Difficulty>(args[1], true) : Difficulty.Normal;
+var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
+Console.WriteLine($"Startwert {seed}, {difficulty}, {ai}");
+CheckRules();
+Planning.Check();
+Play.Check();
+Profiles.Check(TestField);
+Scenarios.Check();
+var first = Run(seed, difficulty, ai);
+Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
+Console.Write(first);
+Console.WriteLine("Alle Prüfungen bestanden.");
+
+static void Require(bool condition, string message)
+{
+    if (!condition)
+        throw new InvalidOperationException(message);
+}
+
+static Match TestField(int seed)
+{
+    var random = new Random(seed);
+    var walls = Enumerable.Range(1, 7).Select(y => new Cell(random.Next(5, 10), y));
+    return new Match(new Board(15, 9, walls),
+        [new Zone(new(4, 1)), new Zone(new(10, 7))],
+        [new Squad(1, Side.Blue, new(0, random.Next(9))),
+         new Squad(2, Side.Blue, new(0, random.Next(9))),
+         new Squad(3, Side.Gold, new(14, random.Next(9))),
+         new Squad(4, Side.Gold, new(14, random.Next(9)))], 30);
+}
+
+static string Run(int seed, Difficulty difficulty, Side ai)
+{
+    var log = new System.Text.StringBuilder();
+    var match = TestField(seed);
+    while (!match.Finished)
+    {
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            var view = match.Observe(side);
+            var zones = string.Join(", ", view.Zones.Select(z => z.Cell));
+            var decisions = side == ai ? Planner.Decide(view, difficulty) : Nearest.Plan(view);
+            foreach (var decision in decisions)
+            {
+                var error = match.Submit(side, decision.Order);
+                log.AppendLine($"{view.Tick} {side} Ziele {zones} {decision.Order} {decision.Reason} → {error ?? "OK"}");
+                Require(error == null, $"Startwert {seed}, Schritt {view.Tick}, {error}");
+            }
+        }
+        match.Advance();
+    }
+    var end = match.Observe(Side.Blue);
+    log.AppendLine($"Endstand {end.Score} zu {end.RivalScore} nach {end.Tick} Schritten");
+    return log.ToString();
+}
+
+static void CheckRules()
+{
+    var field = new Board(9, 3, [new(2, 0), new(2, 1), new(2, 2)]);
+    Match Create(int rivalX) => new(field, [new Zone(new(3, 0)), new Zone(new(0, 2))],
+        [new Squad(0, Side.Blue, new(1, 0)), new Squad(1, Side.Gold, new(rivalX, 0))], 4);
+    var game = Create(7);
+    var before = game.Observe(Side.Blue);
+    var other = Create(8).Observe(Side.Blue);
+    Require(before.Contacts.Length == 0 && other.Contacts.Length == 0 &&
+        Nearest.Plan(before).SequenceEqual(Nearest.Plan(other)) &&
+        Planner.Plan(before).SequenceEqual(Planner.Plan(other)), "Verborgene Informationen");
+    var move = Nearest.Plan(before).Single().Order;
+    Require(move.Destination == new Cell(0, 2), "Unerreichbare Zone gewählt");
+    Require(game.Submit(Side.Blue, move) == null, "Gültiger Befehl abgelehnt");
+    Require(game.Submit(Side.Blue, new Order(1, new(3, 0))) != null, "Fremder Trupp");
+    Require(game.Submit(Side.Blue, new Order(0, new(3, 0))) != null, "Ziel hinter Wand");
+    Require(game.Observe(Side.Blue).Own.Single().Target == move.Destination, "Auftrag überschrieben");
+    for (int step = 0; step < 6; step++)
+        game.Advance();
+    var end = game.Observe(Side.Blue);
+    Require(end.Tick == 4 && end.Score == 2 && game.Submit(Side.Blue, move) != null, "Zeitlimit");
+    Require(Nearest.Plan(before with { Zones = [before.Zones[0]] }).Single().Order.Destination == null,
+        "Kein gültiges Ziel");
+}

@@ -1,0 +1,19 @@
+config_version=5
+
+[application]
+config/name="Redoubt"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[dotnet]
+project/assembly_name="Redoubt"
+
+[rendering]
+renderer/rendering_method="forward_plus"
+rendering_device/driver.macos="metal"
