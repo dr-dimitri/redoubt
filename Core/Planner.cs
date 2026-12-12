@@ -44,6 +44,8 @@ public static class Planner
 
         var ranked = candidates.OrderByDescending(c => c.Merit).ThenBy(c => c.Travel).ToArray();
         var assignments = Assign(ranked, level);
+        if (level == Difficulty.Schwer)
+            PlanRelief(view, ranked, assignments);
 
         foreach (var squad in available)
         {
@@ -55,6 +57,23 @@ public static class Planner
 
             var reason = $"{level}, Wert {choice.Zone.Value}, Weg {choice.Travel}, Restzeit {view.Remaining}, Bewertung {choice.Merit:F1}";
             yield return new Decision(new Order(squad.Id, choice.Zone.Cell), reason);
+        }
+    }
+
+    private static void PlanRelief(View view, Candidate[] ranked, Dictionary<int, Candidate> assignments)
+    {
+        // A spare squad can arrive as the current occupant runs out of energy.
+        foreach (var choice in ranked)
+        {
+            if (assignments.ContainsKey(choice.Squad.Id))
+                continue;
+            var zone = choice.Zone.Cell;
+            var occupant = view.Own.FirstOrDefault(s => s.Cell == zone && s.Rest == 0);
+            if (occupant == null || !view.Contacts.Any(c => c.Cell == zone))
+                continue;
+            int untilRest = occupant.Energy * view.Interval - view.Tick % view.Interval;
+            if (choice.Travel >= untilRest || choice.Squad.Target == zone)
+                assignments.Add(choice.Squad.Id, choice);
         }
     }
 

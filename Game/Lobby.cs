@@ -2,6 +2,7 @@ using Godot;
 using Redoubt;
 using System;
 using System.Linq;
+using System.Text;
 using Side = Redoubt.Side;
 
 public partial class Lobby : Control
@@ -52,6 +53,9 @@ public partial class Lobby : Control
         start.AddThemeStyleboxOverride("normal", Box(accent));
         start.AddThemeColorOverride("font_color", ink);
         start.AddThemeColorOverride("font_focus_color", ink);
+        var notices = Choice("Lizenzen", 1090, 24, 100, ShowLicenses);
+        notices.AddThemeStyleboxOverride("normal", Box(ink));
+        notices.AddThemeColorOverride("font_color", paper);
         Refresh();
         places[0].GrabFocus();
         var args = OS.GetCmdlineUserArgs();
@@ -60,6 +64,52 @@ public partial class Lobby : Control
             Choose(args.Contains("--pozieres") ? 1 : 0);
             Callable.From(Start).CallDeferred();
         }
+        else if (args.Contains("--abnahme"))
+            _ = VerifyExport();
+    }
+
+    private void ShowLicenses()
+    {
+        var window = new AcceptDialog { Title = "Lizenzen", OkButtonText = "Schließen" };
+        var content = new TextEdit
+        {
+            Editable = false, WrapMode = TextEdit.LineWrappingMode.Boundary,
+            Text = LicenseText(), CustomMinimumSize = new Vector2(620, 420)
+        };
+        window.AddChild(content);
+        AddChild(window);
+        window.VisibilityChanged += () =>
+        {
+            if (!window.Visible)
+                window.QueueFree();
+        };
+        window.PopupCenteredRatio(.8f);
+    }
+
+    private static string LicenseText()
+    {
+        static string Read(string name)
+        {
+            using var stream = typeof(Lobby).Assembly.GetManifestResourceStream(name)!;
+            using var reader = new System.IO.StreamReader(stream);
+            return reader.ReadToEnd();
+        }
+
+        var text = new StringBuilder("Redoubt\n").AppendLine(Read("RedoubtLicense"));
+        text.AppendLine("Godot Engine").AppendLine(Engine.GetLicenseText());
+        foreach (var component in Engine.GetCopyrightInfo())
+        {
+            text.AppendLine(component["name"].AsString());
+            foreach (var item in component["parts"].AsGodotArray())
+            {
+                var part = item.AsGodotDictionary();
+                text.AppendLine(part["copyright"].ToString());
+                text.AppendLine(part["license"].AsString());
+            }
+        }
+        foreach (var license in Engine.GetLicenseInfo())
+            text.AppendLine(license.Key.ToString()).AppendLine(license.Value.ToString());
+        return text.AppendLine(Read("DotnetNotices")).ToString();
     }
 
     private void LayoutPanel()

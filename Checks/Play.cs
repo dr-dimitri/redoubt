@@ -54,5 +54,22 @@ internal static class Play
             draw.Advance();
         if (draw.Observe(Side.Blue).Outcome != "Unentschieden")
             throw new Exception("Gleichstand");
+        CheckRelief();
+    }
+
+    private static void CheckRelief()
+    {
+        var goal = new Cell(3, 0);
+        var second = new Cell(6, 0);
+        var game = new Match(new Board(7, 1, []), [new Zone(goal), new Zone(second)],
+            [new(1, Side.Gold, goal, goal), new(2, Side.Gold, second, second),
+             new(3, Side.Gold, new(0, 0)), new(4, Side.Blue, goal)], 20);
+        Cell? Reserve() => Planner.Plan(game.Observe(Side.Gold), Difficulty.Schwer)
+            .Single(d => d.Order.Id == 3).Order.Destination;
+        if (Reserve() != null)
+            throw new Exception("Ersatz zu früh angefordert");
+        game.Advance();
+        if (Reserve() != goal)
+            throw new Exception("Vorausschauende Ablösung fehlt");
     }
 }

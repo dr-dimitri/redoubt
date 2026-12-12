@@ -10,6 +10,7 @@ public partial class Main : Node3D
     private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 18 };
     private readonly Control hud = new() { Name = "Control", MouseFilter = Control.MouseFilterEnum.Ignore };
     private Session session = null!;
+    internal Session Current => session;
     private Troops troops = null!;
     private Vector3 focus = new(11, .45f, 7);
     private double elapsed;
@@ -61,7 +62,10 @@ public partial class Main : Node3D
         actions.AddThemeConstantOverride("separation", 13);
         ShowActions();
         if (args.Contains("--benchmark"))
+        {
+            actions.Hide();
             _ = MeasureRendering();
+        }
     }
 
     private void ShowActions()
@@ -230,7 +234,7 @@ public partial class Main : Node3D
         hud.QueueRedraw();
     }
 
-    private Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, Location.Elevation(cell), cell.Y));
+    internal Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, Location.Elevation(cell), cell.Y));
 
     private Cell Pick(Vector2 position)
     {
@@ -309,7 +313,7 @@ public partial class Main : Node3D
         hud.DrawRect(new Rect2(0, size.Y - 82, size.X, 82), ink);
         Text($"{Location.Unit(session.Player)}      {message}", new(24, size.Y - 51), 19);
         Text("Klick   Auswahl      ⇧   Mehrfachwahl      Rechtsklick   Ziel      S   Halt      Pfeile   Kamera      Scrollen   Zoom      Leertaste   Pause      R   Neustart", new(24, size.Y - 18), 15);
-        if (session.Match.Finished || session.Match.Paused)
+        if (actions.Visible)
         {
             string result = session.Match.Finished ? $"{view.Outcome}   ·   Zeit abgelaufen   {view.Score} : {view.RivalScore}" : "Pause";
             hud.DrawRect(new Rect2(size / 2 - new Vector2(345, 144), new Vector2(690, 288)), ink);
