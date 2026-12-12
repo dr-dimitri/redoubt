@@ -15,14 +15,18 @@ public partial class Main : Node3D
     private double elapsed;
     private string message = "";
 
-    private Scenario scenario = Somme.Beaumont;
+    public Scenario Location { get; init; } = Somme.Beaumont;
+    public Side Player { get; init; }
+    public Difficulty Level { get; init; }
+    public event Action? Back;
+    private bool briefing = true;
+    private readonly HBoxContainer actions = new();
 
     public override void _Ready()
     {
         var args = OS.GetCmdlineUserArgs();
-        scenario = Array.IndexOf(args, "--pozieres") >= 0 ? Somme.Pozieres : Somme.Beaumont;
-        var player = Array.IndexOf(args, "--deutsch") >= 0 ? Side.Gold : Side.Blue;
-        session = new Session(scenario.Create, player, Difficulty.Normal);
+        session = new Session(Location.Create, Player, Level);
+        session.Match.Paused = true;
         AddChild(camera);
         Aim();
         AddChild(new DirectionalLight3D
@@ -42,13 +46,67 @@ public partial class Main : Node3D
                 AmbientLightEnergy = .57f
             }
         });
-        new Landscape(scenario).Build(this);
+        new Landscape(Location).Build(this);
         troops = new Troops(this);
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         hud.Draw += DrawHud;
+        hud.AddChild(actions);
+        actions.Alignment = BoxContainer.AlignmentMode.Center;
+        actions.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        actions.OffsetLeft = -310;
+        actions.OffsetRight = 310;
+        actions.OffsetTop = 67;
+        actions.OffsetBottom = 112;
+        actions.AddThemeConstantOverride("separation", 13);
+        ShowActions();
         if (args.Contains("--benchmark"))
             _ = MeasureRendering();
+    }
+
+    private void ShowActions()
+    {
+        foreach (Node child in actions.GetChildren())
+        {
+            actions.RemoveChild(child);
+            child.QueueFree();
+        }
+        bool stopped = session.Match.Paused || session.Match.Finished;
+        actions.Visible = stopped;
+        hud.QueueRedraw();
+        if (!stopped)
+            return;
+        if (!session.Match.Finished)
+            ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
+        if (!briefing)
+            ActionButton("Neu starten", Restart);
+        ActionButton("Zur Auswahl", () => Back?.Invoke());
+        actions.GetChild<Button>(0).GrabFocus();
+    }
+
+    private void ActionButton(string title, Action action)
+    {
+        var button = new Button { Text = title, CustomMinimumSize = new Vector2(158, 44) };
+        button.Pressed += action;
+        actions.AddChild(button);
+    }
+
+    private void Resume()
+    {
+        briefing = false;
+        session.Match.Paused = false;
+        ShowActions();
+    }
+
+    private void Restart()
+    {
+        session.Restart();
+        elapsed = 0;
+        message = "";
+        camera.Size = 18;
+        focus = new Vector3(11, .45f, 7);
+        Aim();
+        Resume();
     }
 
     private async Task MeasureRendering()
@@ -72,8 +130,8 @@ public partial class Main : Node3D
             }
             Array.Sort(times);
             int visible = session.View.Own.Count(s => camera.IsPositionInFrustum(
-                new Vector3(s.Cell.X, scenario.Elevation(s.Cell), s.Cell.Y)));
-            GD.Print($"{scenario.Name} {GetWindow().Size}, Zoom {size}, Trupps {visible}, Median {times[30]:F2} ms, P95 {times[56]:F2} ms");
+                new Vector3(s.Cell.X, Location.Elevation(s.Cell), s.Cell.Y)));
+            GD.Print($"{Location.Name} {GetWindow().Size}, Zoom {size}, Trupps {visible}, Median {times[30]:F2} ms, P95 {times[56]:F2} ms");
         }
         GetTree().Quit();
     }
@@ -104,48 +162,55 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        troops.Update(scenario, session, delta);
+        troops.Update(Location, session, delta);
+        if (session.Match.Paused || session.Match.Finished)
+            return;
         var movement = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
         if (movement != Vector2.Zero)
             Pan(movement * (float)delta * 650);
-
-        if (session.Match.Paused || session.Match.Finished)
-            return;
         elapsed += delta;
         while (elapsed >= Session.StepSeconds)
         {
             elapsed -= Session.StepSeconds;
             session.Step();
             hud.QueueRedraw();
+            if (session.Match.Finished)
+            {
+                ShowActions();
+                break;
+            }
         }
     }
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (input is InputEventKey { Pressed: true, Echo: false } shortcut)
+        {
+            if (shortcut.Keycode == Key.R)
+                Restart();
+            if (shortcut.Keycode is Key.Space or Key.Escape && !session.Match.Finished)
+            {
+                if (session.Match.Paused)
+                    Resume();
+                else
+                {
+                    session.Match.Paused = true;
+                    ShowActions();
+                }
+                return;
+            }
+        }
+        if (session.Match.Paused || session.Match.Finished)
+            return;
         if (input is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Middle))
             Pan(-motion.Relative);
         if (input is InputEventPanGesture pan)
             Pan(pan.Delta * 24);
         if (input is InputEventMagnifyGesture pinch && pinch.Factor > 0)
             Zoom(1 / pinch.Factor, pinch.Position);
-        if (input is InputEventKey { Pressed: true, Echo: false } key)
-        {
-            switch (key.Keycode)
-            {
-                case Key.R:
-                    session.Restart();
-                    elapsed = 0;
-                    message = "";
-                    break;
-                case Key.Space:
-                    session.Match.Paused = !session.Match.Paused;
-                    break;
-                case Key.S:
-                    message = session.Command(null);
-                    break;
-            }
-        }
-        if (input is InputEventMouseButton { Pressed: true } button && !session.Match.Paused && !session.Match.Finished)
+        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.S })
+            message = session.Command(null);
+        if (input is InputEventMouseButton { Pressed: true } button)
         {
             if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
             {
@@ -154,22 +219,22 @@ public partial class Main : Node3D
                 return;
             }
             var cell = Pick(button.Position);
-            if (button.ButtonIndex == MouseButton.Left)
+            if (button.ButtonIndex == MouseButton.Left && !button.CtrlPressed)
             {
                 session.Select(cell, button.ShiftPressed);
                 message = $"{session.Selection.Count} ausgewählt";
             }
-            if (button.ButtonIndex == MouseButton.Right)
+            if (button.ButtonIndex == MouseButton.Right || button.ButtonIndex == MouseButton.Left && button.CtrlPressed)
                 message = session.Command(cell);
         }
         hud.QueueRedraw();
     }
 
-    private Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, scenario.Elevation(cell), cell.Y));
+    private Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, Location.Elevation(cell), cell.Y));
 
     private Cell Pick(Vector2 position)
     {
-        var board = scenario.Board;
+        var board = Location.Board;
         var best = new Cell(-1, -1);
         float distance = GetViewport().GetVisibleRect().Size.Y / camera.Size * .71f;
         for (int x = 0; x < board.Width; x++)
@@ -236,20 +301,30 @@ public partial class Main : Node3D
         var time = TimeSpan.FromSeconds(Math.Ceiling(view.Remaining * Session.StepSeconds));
         hud.DrawRect(new Rect2(0, 0, size.X, 60), ink);
         hud.DrawLine(new(0, 60), new(size.X, 60), gold, 2);
-        Text(scenario.Name, new(24, 38), 23);
+        Text(Location.Name, new(24, 38), 23);
         Text($"Eigene Punkte   {view.Score}", new(size.X / 2 - 260, 37));
         Text(time.ToString(@"mm\:ss"), new(size.X / 2 - 33, 39), 25);
         Text($"Gegner   {view.RivalScore}", new(size.X / 2 + 95, 37));
         Text(session.Difficulty.ToString(), new(size.X - 106, 37));
         hud.DrawRect(new Rect2(0, size.Y - 82, size.X, 82), ink);
-        Text($"{scenario.Unit(session.Player)}      {message}", new(24, size.Y - 51), 19);
+        Text($"{Location.Unit(session.Player)}      {message}", new(24, size.Y - 51), 19);
         Text("Klick   Auswahl      ⇧   Mehrfachwahl      Rechtsklick   Ziel      S   Halt      Pfeile   Kamera      Scrollen   Zoom      Leertaste   Pause      R   Neustart", new(24, size.Y - 18), 15);
         if (session.Match.Finished || session.Match.Paused)
         {
             string result = session.Match.Finished ? $"{view.Outcome}   ·   Zeit abgelaufen   {view.Score} : {view.RivalScore}" : "Pause";
-            hud.DrawRect(new Rect2(size / 2 - new Vector2(310, 52), new Vector2(620, 104)), ink);
+            hud.DrawRect(new Rect2(size / 2 - new Vector2(345, 144), new Vector2(690, 288)), ink);
+            if (briefing)
+                result = $"{Location.Name}   ·   {Location.Date}";
             var width = ThemeDB.FallbackFont.GetStringSize(result, fontSize: 26).X;
-            Text(result, size / 2 + new Vector2(-width / 2, 8), 26);
+            Text(result, size / 2 + new Vector2(-width / 2, -88), 26);
+            if (briefing)
+            {
+                Text("Wähle einen Trupp mit Linksklick. Rechtsklick setzt das Ziel.", size / 2 + new Vector2(-292, -41));
+                Text("Halte A oder B allein für einen Punkt pro Sekunde.", size / 2 + new Vector2(-292, -10));
+                Text("Nach 90 Sekunden gewinnt die Seite mit den meisten Punkten.", size / 2 + new Vector2(-292, 21));
+            }
+            else
+                Text(Location.Unit(Player), size / 2 + new Vector2(-210, -10));
         }
     }
 
