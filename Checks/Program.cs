@@ -1,11 +1,14 @@
 using Redoubt;
 
 int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
-Console.WriteLine($"Startwert {seed}");
+var difficulty = args.Length > 1 ? Enum.Parse<Difficulty>(args[1], true) : Difficulty.Normal;
+var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
+Console.WriteLine($"Startwert {seed}, {difficulty}, {ai}");
 CheckRules();
 Planning.Check();
-var first = Run(seed);
-Require(first == Run(seed), "Wiederholung weicht ab");
+Profiles.Check(TestField);
+var first = Run(seed, difficulty, ai);
+Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
 Console.Write(first);
 Console.WriteLine("Alle Prüfungen bestanden.");
 
@@ -27,7 +30,7 @@ static Match TestField(int seed)
          new Squad(4, Side.Gold, new(14, random.Next(9)))], 30);
 }
 
-static string Run(int seed)
+static string Run(int seed, Difficulty difficulty, Side ai)
 {
     var log = new System.Text.StringBuilder();
     var match = TestField(seed);
@@ -37,7 +40,7 @@ static string Run(int seed)
         {
             var view = match.Observe(side);
             var zones = string.Join(", ", view.Zones.Select(z => z.Cell));
-            var decisions = side == Side.Blue ? Planner.Plan(view) : Nearest.Plan(view);
+            var decisions = side == ai ? Planner.Decide(view, difficulty) : Nearest.Plan(view);
             foreach (var decision in decisions)
             {
                 var error = match.Submit(side, decision.Order);

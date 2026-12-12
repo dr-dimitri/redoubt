@@ -7,6 +7,10 @@ Mit .NET SDK 10 startet `dotnet run --project Checks -- 1916` den
 grafiklosen KI-Test. Die Zahl ist der Startwert. Derselbe Wert erzeugt
 dieselbe Karte und dasselbe Entscheidungsprotokoll. Der Lauf prüft
 Wiederholbarkeit, Sichtgrenzen, ungültige Befehle und das Zeitlimit.
+Optional folgen Profil und Seite, etwa `dotnet run --project Checks -- 1916 Schwer Gold`.
+Zur Auswahl stehen Leicht, Normal (Standard), Schwer sowie Blue (Standard)
+und Gold. Der Vergleich spielt zusätzlich die Startwerte 1916 bis 1925 mit
+jedem Profil auf beiden Seiten gegen den Vergleichsgegner.
 
 Für das Spiel `dotnet build Game/Redoubt.csproj` ausführen und
 `Game/project.godot` in Godot 4.8 .NET öffnen.

@@ -1,10 +1,24 @@
 namespace Redoubt;
 
+public enum Difficulty { Leicht, Normal, Schwer }
+
 public static class Planner
 {
     private sealed record Candidate(Squad Squad, Zone Zone, int Travel, double Merit);
 
-    public static IEnumerable<Decision> Plan(View view)
+    public static IEnumerable<Decision> Decide(View view, Difficulty level = Difficulty.Normal)
+    {
+        int interval = level switch
+        {
+            Difficulty.Leicht => 6,
+            Difficulty.Normal => 3,
+            Difficulty.Schwer => 1,
+            _ => throw new ArgumentOutOfRangeException(nameof(level))
+        };
+        return (view.Tick + 1) % interval == 0 ? Plan(view, level) : [];
+    }
+
+    public static IEnumerable<Decision> Plan(View view, Difficulty level = Difficulty.Normal)
     {
         // Reserve both the destination and the squad when accepting an assignment.
         var candidates = new List<Candidate>();
@@ -25,14 +39,8 @@ public static class Planner
             }
         }
 
-        var reserved = new HashSet<Cell>();
-        var assignments = new Dictionary<int, Candidate>();
-        foreach (var choice in candidates.OrderByDescending(c => c.Merit).ThenBy(c => c.Travel))
-        {
-            if (assignments.ContainsKey(choice.Squad.Id) || !reserved.Add(choice.Zone.Cell))
-                continue;
-            assignments.Add(choice.Squad.Id, choice);
-        }
+        var ranked = candidates.OrderByDescending(c => c.Merit).ThenBy(c => c.Travel).ToArray();
+        var assignments = Assign(ranked, level);
 
         foreach (var squad in view.Own)
         {
@@ -42,8 +50,36 @@ public static class Planner
                 continue;
             }
 
-            var reason = $"Wert {choice.Zone.Value}, Weg {choice.Travel}, Restzeit {view.Remaining}, Bewertung {choice.Merit:F1}";
+            var reason = $"{level}, Wert {choice.Zone.Value}, Weg {choice.Travel}, Restzeit {view.Remaining}, Bewertung {choice.Merit:F1}";
             yield return new Decision(new Order(squad.Id, choice.Zone.Cell), reason);
         }
+    }
+
+    private static Dictionary<int, Candidate> Assign(Candidate[] ranked, Difficulty level)
+    {
+        var result = new Dictionary<int, Candidate>();
+        if (ranked.Length == 0)
+            return result;
+
+        // With two zones, each first choice leaves at most one useful follow-up.
+        if (level == Difficulty.Schwer)
+        {
+            double Combined(Candidate first)
+            {
+                var second = ranked.FirstOrDefault(c =>
+                    c.Squad.Id != first.Squad.Id && c.Zone != first.Zone);
+                return first.Merit + (second?.Merit ?? 0);
+            }
+            var best = ranked.MaxBy(Combined)!;
+            result.Add(best.Squad.Id, best);
+        }
+
+        foreach (var choice in ranked)
+        {
+            if (level != Difficulty.Leicht && result.Values.Any(c => c.Zone == choice.Zone))
+                continue;
+            result.TryAdd(choice.Squad.Id, choice);
+        }
+        return result;
     }
 }
