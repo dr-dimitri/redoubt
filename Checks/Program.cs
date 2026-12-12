@@ -8,6 +8,7 @@ CheckRules();
 Planning.Check();
 Play.Check();
 Profiles.Check(TestField);
+Scenarios.Check();
 var first = Run(seed, difficulty, ai);
 Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
 Console.Write(first);

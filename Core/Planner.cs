@@ -34,8 +34,8 @@ public static class Planner
                 if (scoringTicks <= 0)
                     continue;
                 double merit = scoringTicks * zone.Value;
-                if (view.Contacts.Any(c => c.Cell == zone.Cell))
-                    merit *= (double)squad.Energy / Squad.Capacity;
+                // Value a fresh replacement consistently, even as contacts leave sight.
+                merit *= .75 + .25 * squad.Energy / Squad.Capacity;
                 if (squad.Target == zone.Cell)
                     merit *= 1.10;
                 candidates.Add(new Candidate(squad, zone, travel, merit));

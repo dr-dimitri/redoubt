@@ -5,32 +5,37 @@ using Side = Redoubt.Side;
 
 public partial class Main : Node3D
 {
-    private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 14 };
+    private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 18 };
     private readonly Control hud = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     private Session session = null!;
     private double elapsed;
     private string message = "";
 
-    private static Match Create() => new(new Board(17, 11, [new(8, 3), new(8, 4), new(8, 6), new(8, 7)]),
-        [new Zone(new(6, 3)), new Zone(new(10, 7))],
-        [new(1, Side.Blue, new(1, 3)), new(2, Side.Blue, new(1, 7)), new(3, Side.Blue, new(1, 5)),
-         new(4, Side.Gold, new(15, 3)), new(5, Side.Gold, new(15, 7)), new(6, Side.Gold, new(15, 5))], 240, 4);
+    private Scenario scenario = Somme.Beaumont;
 
     public override void _Ready()
     {
-        session = new Session(Create, Side.Blue, Difficulty.Normal);
+        var args = OS.GetCmdlineUserArgs();
+        scenario = Array.IndexOf(args, "--pozieres") >= 0 ? Somme.Pozieres : Somme.Beaumont;
+        var player = Array.IndexOf(args, "--deutsch") >= 0 ? Side.Gold : Side.Blue;
+        session = new Session(scenario.Create, player, Difficulty.Normal);
         AddChild(camera);
-        camera.Position = new Vector3(8, 16, 16);
-        camera.LookAt(new Vector3(8, 0, 5));
+        camera.Position = new Vector3(11, 20, 21);
+        camera.LookAt(new Vector3(11, 0, 7));
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-55, -30, 0), ShadowEnabled = true });
         var board = session.View.Board;
         for (int x = 0; x < board.Width; x++)
         for (int y = 0; y < board.Height; y++)
         {
             bool open = board.Open(new Cell(x, y));
-            var mesh = new BoxMesh { Size = new Vector3(.98f, open ? .1f : .9f, .98f) };
-            mesh.Material = new StandardMaterial3D { AlbedoColor = new Color(open ? "707952" : "433729") };
-            AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(x, -.05f, y) });
+            var cell = new Cell(x, y);
+            float elevation = scenario.Elevation(cell);
+            var mesh = new BoxMesh { Size = new Vector3(.98f, open ? 1f : 1.9f, .98f) };
+            mesh.Material = new StandardMaterial3D { AlbedoColor = new Color(scenario.Terrain(cell) switch
+            {
+                '=' => "c2ad8d", '~' or 'v' => "564435", _ => open ? "707952" : "433729"
+            }) };
+            AddChild(new MeshInstance3D { Mesh = mesh, Position = new Vector3(x, elevation - .5f, y) });
         }
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -71,11 +76,7 @@ public partial class Main : Node3D
         }
         if (input is InputEventMouseButton { Pressed: true } button && !session.Match.Paused && !session.Match.Finished)
         {
-            var hit = new Plane(Vector3.Up, 0).IntersectsRay(camera.ProjectRayOrigin(button.Position),
-                camera.ProjectRayNormal(button.Position));
-            if (hit is not Vector3 point)
-                return;
-            var cell = new Cell(Mathf.RoundToInt(point.X), Mathf.RoundToInt(point.Z));
+            var cell = Pick(button.Position);
             if (button.ButtonIndex == MouseButton.Left)
             {
                 session.Select(cell, button.ShiftPressed);
@@ -87,7 +88,26 @@ public partial class Main : Node3D
         hud.QueueRedraw();
     }
 
-    private Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, 0, cell.Y));
+    private Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, scenario.Elevation(cell), cell.Y));
+
+    private Cell Pick(Vector2 position)
+    {
+        var board = scenario.Board;
+        var best = new Cell(-1, -1);
+        float distance = GetViewport().GetVisibleRect().Size.Y / camera.Size * .71f;
+        for (int x = 0; x < board.Width; x++)
+        for (int y = 0; y < board.Height; y++)
+        {
+            var cell = new Cell(x, y);
+            float current = position.DistanceTo(Screen(cell));
+            if (current < distance)
+            {
+                best = cell;
+                distance = current;
+            }
+        }
+        return best;
+    }
 
     private void Text(string text, Vector2 position, int size = 18)
     {
@@ -119,7 +139,7 @@ public partial class Main : Node3D
         var time = TimeSpan.FromSeconds(view.Remaining * Session.StepSeconds);
         Text($"REDOUBT     {time:mm\\:ss}      Eigene Punkte {view.Score}     Gegner {view.RivalScore}     {session.Difficulty}", new(25, 38), 22);
         Text("Klick  Auswählen     ⇧  Mehrfachwahl     Rechtsklick  Bewegen     S  Halt     Leertaste  Pause     R  Neustart", new(24, size.Y - 24));
-        Text(message, new(24, size.Y - 56));
+        Text($"{scenario.Name}   ·   {scenario.Unit(session.Player)}     {message}", new(24, size.Y - 56));
         if (session.Match.Finished || session.Match.Paused)
         {
             string result = session.Match.Finished ? $"{view.Outcome}   ·   Zeit abgelaufen   {view.Score} : {view.RivalScore}" : "Pause";
