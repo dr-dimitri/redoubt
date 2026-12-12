@@ -22,6 +22,11 @@
 - Übernimm fremde Bilder, Modelle, Texturen, Karten und sonstige Assets nur mit nachweisbaren Rechten, die die vorgesehene Nutzung und Weitergabe der Dateien einschließlich kommerzieller Nutzung sowie geplante Bearbeitungen erlauben. Prüfe auch das Ausgangsmaterial eigener Renderings. Erstelle bei ungeklärten Rechten eine eigenständige Darstellung auf Grundlage nachweisbar nutzbarer Quellen.
 - Dokumentiere bei übernommenen Assets Quelle, Urheberschaft und Lizenz oder Freigabe. Liefere erforderliche Lizenztexte und Namensnennungen mit und kennzeichne, für welche Dateien sie gelten.
 
+## Offene Fragen
+
+- Kläre offene Fragen, bevor du die davon betroffenen Entscheidungen umsetzt. Prüfe zuerst die Projektvorgaben, die zugehörigen Issues und bei historischen Fragen die Quellen.
+- Bleibt eine Frage offen, frage den Auftraggeber gezielt nach und halte die Entscheidung im zugehörigen Issue oder in der Projektdokumentation fest. Arbeite an unabhängigen Aufgaben weiter.
+
 ## Git und Review
 
 1. Lege für jede Änderung vor Arbeitsbeginn einen eigenen Branch mit dem Präfix `codex/` an. Führe die Änderung auf diesem Branch durch.
