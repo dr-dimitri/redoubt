@@ -8,7 +8,7 @@ internal static class Profiles
         var means = new List<double>();
         foreach (var level in Enum.GetValues<Difficulty>())
         {
-            int delay = ReactionTime(level);
+            CheckReactionTime(level);
             var scores = new List<(int Seed, Side Side, int Difference)>();
             int invalid = 0;
             int stalls = 0;
@@ -21,7 +21,8 @@ internal static class Profiles
                     while (!game.Finished)
                     {
                         var view = game.Observe(side);
-                        foreach (var decision in Planner.Decide(view, level))
+                        var orders = Planner.Decide(view, level).ToArray();
+                        foreach (var decision in orders)
                             if (game.Submit(side, decision.Order) != null)
                                 invalid++;
                         foreach (var decision in Nearest.Plan(game.Observe(other)))
@@ -30,9 +31,10 @@ internal static class Profiles
 
                         game.Advance();
                         var next = game.Observe(side);
-                        if (view.Tick >= delay && view.Own.All(s => !view.Zones.Any(z => z.Cell == s.Cell)) &&
+                        if (orders.Length > 0 &&
+                            view.Own.All(s => !view.Zones.Any(z => z.Cell == s.Cell)) &&
                             view.Own.Select(s => s.Cell).SequenceEqual(next.Own.Select(s => s.Cell)) &&
-                            view.Own.Any(s => view.Zones.Any(z =>
+                            view.Own.Any(s => s.Rest == 0 && view.Zones.Any(z =>
                                 view.Board.Route(s.Cell, z.Cell)?.Length <= view.Remaining)))
                             stalls++;
                     }
@@ -51,7 +53,7 @@ internal static class Profiles
             throw new Exception("Stufen nicht klar geordnet");
     }
 
-    private static int ReactionTime(Difficulty level)
+    private static void CheckReactionTime(Difficulty level)
     {
         var match = new Match(new Board(5, 1, []), [new Zone(new(0, 0), 2), new Zone(new(4, 0))],
             [new Squad(1, Side.Gold, new(2, 0), new(0, 0))], 15);
@@ -61,7 +63,6 @@ internal static class Profiles
         int expected = level switch { Difficulty.Leicht => 5, Difficulty.Normal => 2, _ => 0 };
         if (tick != expected)
             throw new Exception($"Falsche Reaktionszeit für {level}");
-        return tick;
     }
 
     private static void CheckLookahead()

@@ -20,19 +20,22 @@ public static class Planner
 
     public static IEnumerable<Decision> Plan(View view, Difficulty level = Difficulty.Normal)
     {
-        // Reserve both the destination and the squad when accepting an assignment.
+        var available = view.Own.Where(s => s.Rest == 0).ToArray();
         var candidates = new List<Candidate>();
-        foreach (var squad in view.Own)
+        foreach (var squad in available)
         {
             foreach (var zone in view.Zones)
             {
                 if (view.Board.Route(squad.Cell, zone.Cell) is not { } route)
                     continue;
                 int travel = route.Length;
-                int scoringTicks = view.Remaining - Math.Max(0, travel - 1);
+                int last = (view.Tick + view.Remaining) / view.Interval;
+                int scoringTicks = last - (view.Tick + Math.Max(0, travel - 1)) / view.Interval;
                 if (scoringTicks <= 0)
                     continue;
                 double merit = scoringTicks * zone.Value;
+                if (view.Contacts.Any(c => c.Cell == zone.Cell))
+                    merit *= (double)squad.Energy / Squad.Capacity;
                 if (squad.Target == zone.Cell)
                     merit *= 1.10;
                 candidates.Add(new Candidate(squad, zone, travel, merit));
@@ -42,7 +45,7 @@ public static class Planner
         var ranked = candidates.OrderByDescending(c => c.Merit).ThenBy(c => c.Travel).ToArray();
         var assignments = Assign(ranked, level);
 
-        foreach (var squad in view.Own)
+        foreach (var squad in available)
         {
             if (!assignments.TryGetValue(squad.Id, out var choice))
             {

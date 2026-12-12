@@ -6,6 +6,7 @@ var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
 Console.WriteLine($"Startwert {seed}, {difficulty}, {ai}");
 CheckRules();
 Planning.Check();
+Play.Check();
 Profiles.Check(TestField);
 var first = Run(seed, difficulty, ai);
 Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");

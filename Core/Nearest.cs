@@ -6,6 +6,8 @@ public static class Nearest
     {
         foreach (var squad in view.Own)
         {
+            if (squad.Rest > 0)
+                continue;
             var closest = view.Zones
                 .Select(zone => (zone.Cell, Steps: view.Board.Route(squad.Cell, zone.Cell)?.Length))
                 .Where(option => option.Steps.HasValue)
