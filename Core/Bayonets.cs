@@ -9,7 +9,7 @@ public sealed partial record Piece
     // Derive the temporary state from the current order and terrain. Cancelling an
     // assault or stepping out of cover must not change the player's preference.
     internal bool BayonetActive(Board board, IReadOnlySet<Cell> breaches) =>
-        Kind==Kind.Infantry && (ManualBayonet || Assignment?.Kind==OrderKind.Assault ||
+        Kind==Kind.Infantry && (ManualBayonet || Concealed || Assignment?.Kind==OrderKind.Assault ||
             board.Trenches.Contains(Cell) && !breaches.Contains(Cell));
 }
 

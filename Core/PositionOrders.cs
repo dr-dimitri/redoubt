@@ -24,9 +24,11 @@ public sealed partial class Battle
 
     // Include orders already issued to earlier members of this selection.
     // Reservations affect destination choice only. Troops can pass through.
-    private HashSet<Cell> Reserved(Piece unit) => pieces.Values
+    private HashSet<Cell> Reserved(Piece unit) => Reservations(pieces.Values,unit);
+
+    private static HashSet<Cell> Reservations(IEnumerable<Piece> units, Piece unit) => units
         .Where(p => p.Side == unit.Side && p.Id != unit.Id && p.Kind.GroundTroop() && p.Target != null &&
-            (p.Entering || p.Assignment?.Kind is OrderKind.Retreat or OrderKind.Capture or OrderKind.Cover))
+            (p.Entering || p.Assignment?.Kind is OrderKind.Retreat or OrderKind.Capture or OrderKind.Cover or OrderKind.Ambush))
         .Select(p => p.Target!.Value).ToHashSet();
 
     private bool Shelter(Cell cell) => houses.GetValueOrDefault(cell)>0 || Map.Crater(cell) ||

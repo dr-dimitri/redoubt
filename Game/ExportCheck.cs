@@ -248,11 +248,12 @@ public partial class Lobby
             active.AdvanceCamera(1f/60);
     }
 
-    private void Press(Key key, bool meta = false, bool alt = false)
+    private void Press(Key key, bool meta = false, bool alt = false, bool shift = false)
     {
         foreach (bool pressed in new[] { true, false })
         {
-            using var input = new InputEventKey { Keycode = key, Pressed = pressed, MetaPressed = meta, AltPressed = alt };
+            using var input = new InputEventKey { Keycode = key, Pressed = pressed, MetaPressed = meta,
+                AltPressed = alt, ShiftPressed = shift };
             GetViewport().PushInput(input, true);
         }
     }

@@ -5,6 +5,7 @@ U|Patrouille, zwei Punkte wählen
 I|Sperrfeuer, Linie ziehen
 V|Stellung halten
 D|In Deckung gehen
+Umschalt + H|Hinterhalt in Haus oder Trichter
 Z|Nächstes Gebiet einnehmen
 T|Rückzug oder Rückflug
 S|Halt bis zur Freigabe

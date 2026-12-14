@@ -17,6 +17,7 @@ public partial class Main
         new(OrderKind.Patrol,"Patrouillieren",Key.U,"Zwei Punkte wählen. Die Trupps laufen zwischen ihnen hin und her."),
         new(OrderKind.Hold,"Stellung",Key.V,"Hier bleiben und die Stellung bis zum nächsten Auftrag verteidigen.","halten"),
         new(OrderKind.Cover,"In Deckung",Key.D,"Nächsten freien Graben, Granattrichter oder ein Dorfgebäude aufsuchen.","gehen"),
+        new(OrderKind.Ambush,"Hinterhalt",Key.H,"Haus oder Trichter wählen. Nach 3 s unbeobachtet wartet der Trupp auf Gegner im Nachbarfeld."),
         new(OrderKind.Capture,"Kontrollzone",Key.Z,"Nächstes freies oder gegnerisches Ziel einnehmen. Buchstaben wählen das Ziel direkt.","einnehmen"),
         new(OrderKind.Retreat,"Rückzug",Key.T,"Zur Befestigung oder zum HQ, dann automatisch verteilen. Flugzeuge kehren zurück."),
         new(OrderKind.Stop,"Halt",Key.S,"Auftrag beenden. Bodentrupps bleiben bis zur Freigabe mit J oder einem neuen Auftrag hier."),
@@ -76,6 +77,13 @@ public partial class Main
                 Stroke(5,7,7,-1);
                 Stroke(7,-1,11,-1);
                 Stroke(-2,3,2,3,3);
+                break;
+            case OrderKind.Ambush:
+                hud.DrawPolyline([center+new Vector2(-11,0),center+new Vector2(-5,-6),
+                    center+new Vector2(4,-6),center+new Vector2(11,0),center+new Vector2(5,6),
+                    center+new Vector2(-4,6),center+new Vector2(-11,0)],color,2,true);
+                hud.DrawCircle(center,3,color);
+                Stroke(-9,10,9,-10,2.6f);
                 break;
             case OrderKind.Capture:
                 Stroke(-6,11,-6,-10);
@@ -211,7 +219,7 @@ public partial class Main
                 (p.Assignment is FireOrder fire ? fire.Mode : p.Assignment?.Kind)==kind);
             var tint = kind switch
             {
-                OrderKind.Advance=>AdvanceTint, OrderKind.Patrol=>PatrolTint, OrderKind.Cover=>ShelterTint,
+                OrderKind.Advance=>AdvanceTint, OrderKind.Patrol=>PatrolTint, OrderKind.Cover or OrderKind.Ambush=>ShelterTint,
                 OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage or OrderKind.FireLine=>Enemy, _=>Brass
             };
             Fill(r,r.HasPoint(cursor) ? Hover : active ? Active : Slate);
@@ -222,7 +230,9 @@ public partial class Main
             string caption = kind==OrderKind.Capture && Location.TrenchVictory
                 ? "Graben einnehmen" : order.Caption+(order.SecondLine==null ? "" : " "+order.SecondLine);
             Text(caption,r.Position.X+42,c.Y+5,14,Ivory);
-            if (order.Key!=Key.None)
+            if (kind==OrderKind.Ambush)
+                Text("Umschalt + H",r.End.X-54,c.Y+5,12,tint,true);
+            else if (order.Key!=Key.None)
                 Text(order.Key.ToString(),r.End.X-18,c.Y+5,12,tint,true);
             if (kind!=OrderKind.Capture)
                 continue;
@@ -255,10 +265,12 @@ public partial class Main
             return;
         }
         int[] participants = Participants(list);
-        if (order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Barrage or OrderKind.FireLine or OrderKind.Assault)
+        if (order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Barrage or OrderKind.FireLine
+            or OrderKind.Assault or OrderKind.Ambush)
         {
             if (!CanPlot(order.Kind.Value,list))
                 Notify(list==UnitList.Artillery ? "Einsatzbereite Artillerie wählen" :
+                    order.Kind==OrderKind.Ambush ? "Infanterie wählen" :
                     order.Kind==OrderKind.Assault ? "Infanterie oder Flammenwerfer wählen" :
                     "Einsatzbereite Trupps wählen");
             else
@@ -309,7 +321,7 @@ public partial class Main
             return true;
         }
         foreach (var order in Orders)
-            if (order.Key == key.Keycode)
+            if (order.Key == key.Keycode && (order.Kind!=OrderKind.Ambush || key.ShiftPressed))
             {
                 Issue(order);
                 return true;
@@ -377,7 +389,7 @@ public partial class Main
         if (Practice && SideButton.HasPoint(cursor))
             return "F3   Seite wechseln   ·   H zum eigenen HQ";
         if (ShowBayonet && BayonetButton.HasPoint(cursor))
-            return "Im Graben und beim Sturm automatisch   ·   10 % Fehlschüsse";
+            return "Automatisch im Graben, beim Sturm und im Hinterhalt   ·   10 % Fehlschüsse";
         if (AutonomyButton.HasPoint(cursor))
             return "F2   Autonomie für die Auswahl oder als Vorgabe ändern   ·   J   Halt oder Stellung freigeben";
         if (ZoneAt(cursor) is int index)

@@ -60,17 +60,17 @@ internal sealed class TrenchLine
 
 public sealed partial class Battle
 {
-    private bool CanPass(Piece mover, Piece guard) =>
+    private static bool CanPass(Board board, Piece mover, Piece guard) =>
         mover.Id!=guard.Id && mover.Side==guard.Side && guard.Automatic is {Trench:true} &&
         guard.Target==null && guard.Response==null && board.Trenches.Contains(mover.Cell) &&
         board.Trenches.Contains(guard.Cell);
 
-    private void AllowPassage(Piece unit,BattleView view,HashSet<Cell> blocked,HashSet<Cell> reserved)
+    private static void AllowPassage(Piece unit,BattleView view,HashSet<Cell> blocked,HashSet<Cell> reserved)
     {
-        if (!board.Trenches.Contains(unit.Cell))
+        if (!view.Board.Trenches.Contains(unit.Cell))
             return;
         // A path may cross the occupied cell, but should not end on it.
-        foreach (var guard in view.Own.Where(p=>CanPass(unit,p)))
+        foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p)))
         {
             blocked.Remove(guard.Cell);
             reserved.Add(guard.Cell);
@@ -83,7 +83,7 @@ public sealed partial class Battle
     {
         if (unit.Automatic!=null || !board.Trenches.Contains(next))
             return false;
-        var guard = pieces.Values.FirstOrDefault(p=>p.Cell==next && p.MoveAt<=Tick && CanPass(unit,p));
+        var guard = pieces.Values.FirstOrDefault(p=>p.Cell==next && p.MoveAt<=Tick && CanPass(board,unit,p));
         if (guard==null)
             return false;
         StepTroop(unit,next,occupied,false);

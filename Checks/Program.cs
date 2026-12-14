@@ -43,6 +43,7 @@ PlatoonChecks.Run();
 PostingChecks.Run();
 ExplosionChecks.Check();
 FireOrderChecks.Check();
+AmbushChecks.Run();
 PracticeChecks.Run();
 Reaction.Run();
 InitiativeChecks.Run();

@@ -100,12 +100,21 @@ public sealed class Board
         IReadOnlySet<Cell> breaches, Func<Cell,int> penalty, Func<Cell,bool>? allowed = null, bool enterHouse = false) =>
         Search(start,goal,occupied,breaches,0,!Open(start),enterHouse,null,penalty,allowed);
 
+    // Collect all candidate destinations in one search for the order preview.
+    internal Dictionary<Cell,int> CostsTo(Cell start, IReadOnlySet<Cell> goals, IReadOnlySet<Cell> occupied,
+        IReadOnlySet<Cell> breaches, bool leaveHouse)
+    {
+        var costs = new Dictionary<Cell,int>();
+        Search(start,start,occupied,breaches,0,leaveHouse,true,goals,distances:costs);
+        return costs;
+    }
+
     // A* for a known destination, Dijkstra for the nearest of several goals.
     // A straight step costs 20, a diagonal 28. Prefer the line between the
     // endpoints when paths have equal cost, then use a stable insertion order.
     private Cell[]? Search(Cell start, Cell target, IReadOnlySet<Cell>? occupied, IReadOnlySet<Cell>? breaches,
         int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null,
-        Func<Cell,bool>? allowed = null)
+        Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null)
     {
         if (!Contains(start) || !Contains(target) || !leaveHouse && !Open(start) ||
             goals == null && !enterHouse && reach <= 0 && !Open(target))
@@ -128,11 +137,17 @@ public sealed class Board
             var current = new Cell(index % Width, index / Width);
             if (goals != null ? goals.Contains(current) : index == last || reach > 0 && current.Within(target, reach))
             {
-                var route = new List<Cell>();
-                for (int step = index; step != first; step = previous[step])
-                    route.Add(new(step % Width, step / Width));
-                route.Reverse();
-                return route.ToArray();
+                if (distances == null)
+                {
+                    var route = new List<Cell>();
+                    for (int step = index; step != first; step = previous[step])
+                        route.Add(new(step % Width, step / Width));
+                    route.Reverse();
+                    return route.ToArray();
+                }
+                distances[current] = cost;
+                if (index != first && !Open(current))
+                    continue; // An entered house is never a through route.
             }
 
             bool confined = Trenches.Contains(current) && !Exit(current, breaches);

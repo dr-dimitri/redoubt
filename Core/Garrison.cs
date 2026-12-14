@@ -34,7 +34,8 @@ public sealed partial class Battle
             return infantry ? "Gebäude unerreichbar" : "Einen Bodentrupp wählen";
         foreach (var other in view.Own)
             if (other.Id != candidate.Id && other.Target == site && other.Entering)
-                pieces[other.Id] = other with { Target = null, Entering = false };
+                pieces[other.Id] = other with { Target = null, Entering = false,
+                    Assignment = other.Assignment is AmbushOrder ? null : other.Assignment };
         pieces[candidate.Id] = candidate with
         {
             Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
@@ -57,7 +58,8 @@ public sealed partial class Battle
                 {
                     Garrisoned = false, DefenceHouse = false, Entering = false, WindowOrder = false,
                     Target = p.Assignment is MarchOrder ? p.Target : null,
-                    Assignment = p.Assignment is MarchOrder or { Kind: OrderKind.Hold } ? p.Assignment : null,
+                    Assignment = p.Assignment is AmbushOrder ? new Assignment(OrderKind.Hold) :
+                        p.Assignment is MarchOrder or { Kind: OrderKind.Hold } ? p.Assignment : null,
                     Repairing = null, RepairOrder = null
                 };
             }

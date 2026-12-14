@@ -1,5 +1,6 @@
 using Godot;
 using Redoubt;
+using System.Collections.Generic;
 using System.Linq;
 
 public partial class Main
@@ -15,7 +16,8 @@ public partial class Main
         return new((int)(p.X * Location.Board.Width),(int)(p.Y * Location.Board.Height));
     }
 
-    private Cell PlotHover => MiniMap.HasPoint(cursor) ? MiniCell() : hover;
+    private Cell PlotHover => MiniMap.HasPoint(cursor) ? MiniCell() :
+        plotting==OrderKind.Ambush && !Location.Crater(hover) ? HouseAtCursor() ?? hover : hover;
     private Piece[] SelectedGuns() => view.Own.Where(p=>session.Selection.Contains(p.Id) &&
         p.Kind.Artillery() && p.Ready(view.Tick)).ToArray();
 
@@ -25,6 +27,7 @@ public partial class Main
         {
             OrderKind.Barrage or OrderKind.FireLine => p.Kind.Artillery(),
             OrderKind.Assault => Battle.CanAssault(p.Kind),
+            OrderKind.Ambush => p.Kind==Kind.Infantry,
             _ => p.Kind.GroundTroop()
         }));
 
@@ -34,6 +37,7 @@ public partial class Main
         plotList = null;
         plotStart = null;
         lineDrag = null;
+        ambushView = null;
     }
 
     private string PlotHint()
@@ -42,6 +46,7 @@ public partial class Main
             return plotStart==null ? "Sperrfeuer   ·   Linie ziehen oder zwei Felder anklicken   ·   Esc bricht ab" :
                 "Sperrfeuer   ·   Endpunkt wählen   ·   Rot wird ausgelassen   ·   Esc bricht ab";
         string action = plotting==OrderKind.Barrage ? "Dauerfeuer   ·   Kartenfeld wählen" :
+            plotting==OrderKind.Ambush ? "Hinterhalt   ·   Haus oder Trichter wählen" :
             plotting==OrderKind.Assault ? "Gegnerischen Graben wählen" :
             plotting == OrderKind.Advance ? "Vorrücken   ·   Ziel anklicken" :
             plotStart == null ? "Patrouille   ·   Ersten Punkt anklicken" : "Patrouille   ·   Zweiten Punkt anklicken";
@@ -51,6 +56,22 @@ public partial class Main
     private BattleView? drawnView;
     private Cell drawnStart, drawnEnd;
     private Cell[]? drawnPath;
+
+    private BattleView? ambushView;
+    private readonly HashSet<int> ambushSelection = [];
+    private IReadOnlyDictionary<Cell,int> ambushSites = new Dictionary<Cell,int>();
+
+    private IReadOnlyDictionary<Cell,int> PreviewAmbush()
+    {
+        if (!ReferenceEquals(ambushView,view) || !ambushSelection.SetEquals(session.Selection))
+        {
+            ambushView = view;
+            ambushSelection.Clear();
+            ambushSelection.UnionWith(session.Selection);
+            ambushSites = Battle.AmbushSites(view,ambushSelection);
+        }
+        return ambushSites;
+    }
 
     private Cell[]? PatrolPath(Cell start, Cell end)
     {
@@ -67,6 +88,10 @@ public partial class Main
 
     private string? PlotError(Cell point)
     {
+        if (plotting==OrderKind.Ambush)
+            return PreviewAmbush().ContainsKey(point) ? null :
+                Location.Crater(point) || view.StandingHouse(point) ? "Hinterhalt hier belegt oder unerreichbar" :
+                "Trichter oder stehendes Dorfgebäude wählen";
         if (plotting==OrderKind.FireLine)
         {
             if (!view.Board.Contains(point)) return "Ein Kartenfeld wählen";
@@ -179,6 +204,16 @@ public partial class Main
         if (plotting==OrderKind.FireLine)
         {
             DrawFireLine();
+            return;
+        }
+        if (plotting==OrderKind.Ambush)
+        {
+            var sites = PreviewAmbush();
+            foreach (var cell in sites.Keys)
+                Tile(cell,new Color(ShelterTint,.75f),false);
+            var point = PlotHover;
+            if (view.Board.Contains(point) && (OnMap(cursor) || MiniMap.HasPoint(cursor)))
+                Tile(point,sites.ContainsKey(point) ? Mine : Enemy,true);
             return;
         }
         if (plotting != null)

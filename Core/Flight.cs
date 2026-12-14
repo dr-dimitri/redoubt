@@ -131,7 +131,7 @@ public sealed partial class Battle
             // Complete one pass over an empty objective. Stay on a designated
             // occupied cell until the contact leaves it or the player recalls us.
             if (next >= path.Length + Tau * FlightPath.Radius && houses.GetValueOrDefault(goal) <= 0 &&
-                !pieces.Values.Any(p => p.Side != plane.Side && p.Occupies(goal)))
+                !pieces.Values.Any(p => p.Side != plane.Side && p.Occupies(goal) && !p.Concealed))
                 target = null;
         }
         else

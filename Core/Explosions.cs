@@ -92,5 +92,5 @@ public sealed partial class Battle
     }
 
     private bool Spots(Piece observer, Piece target) =>
-        !target.Underground(Tick) && observer.Sees(target.Nearest(observer.Cell),Tick) && ClearSight(observer,target);
+        !target.Concealed && !target.Underground(Tick) && observer.Sees(target.Nearest(observer.Cell),Tick) && ClearSight(observer,target);
 }
