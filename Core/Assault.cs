@@ -2,8 +2,7 @@ using System.Collections.Immutable;
 
 namespace Redoubt;
 
-public sealed record TrenchOrder(OrderKind Mode, ImmutableArray<Cell> Section, int Index = 0)
-    : Assignment(Mode);
+public sealed record TrenchOrder(ImmutableArray<Cell> Section) : Assignment(OrderKind.Assault);
 
 public sealed partial class Battle
 {
@@ -36,28 +35,17 @@ public sealed partial class Battle
         var section = TrenchSection(Map,view.Side,focus);
         if (section.IsEmpty)
             return "Einen gegnerischen Graben wählen";
-        int posts = 0, troops = 0;
+        int posts = AssignFire(group,OrderKind.Assault,section);
+        int troops = 0;
         var fixedSites = FixedSites(view);
-        foreach (var unit in group.Where(p=>CanAssault(p.Kind)))
+        foreach (var unit in group.Where(p=>p.Kind is Kind.Infantry or Kind.Flame))
         {
-            if (unit.Kind.Artillery())
-            {
-                var targets = section.Where(c=>unit.Stats.Reaches(unit.Cell,c)).ToImmutableArray();
-                if (targets.IsEmpty)
-                    continue;
-                int index = posts++ % targets.Length;
-                pieces[unit.Id] = unit with
-                {
-                    Assignment = new TrenchOrder(OrderKind.Barrage,targets,index), Target = targets[index]
-                };
-                continue;
-            }
             if (AssaultPlace(unit,section,fixedSites) is not Cell goal)
                 continue;
             ApplyCommand(unit.Side,[unit.Id],null);
             pieces[unit.Id] = pieces[unit.Id] with
             {
-                Target = goal, Assignment = new TrenchOrder(OrderKind.Assault,section)
+                Target = goal, Assignment = new TrenchOrder(section)
             };
             troops++;
         }
@@ -81,25 +69,6 @@ public sealed partial class Battle
             if (board.Route(unit.Cell,c,fixedSites,breaches,leaveHouse:unit.Garrisoned)!=null)
                 return c;
         return null;
-    }
-
-    private void Barrage(Piece post, TrenchOrder order)
-    {
-        var aim = order.Section[order.Index];
-        Launch(post,aim,houses.GetValueOrDefault(aim)>0);
-        int next = (order.Index+1)%order.Section.Length;
-        pieces[post.Id] = pieces[post.Id] with
-        {
-            Target = order.Section[next], Assignment = order with { Index = next }
-        };
-    }
-
-    public string StopBarrage(Side side)
-    {
-        var posts = pieces.Values.Where(p=>p.Side==side && p.Assignment?.Kind==OrderKind.Barrage)
-            .Select(p=>p.Id).ToArray();
-        return posts.Length==0 ? "Kein Trommelfeuer aktiv" :
-            Command(side,posts,null) ?? $"Trommelfeuer beendet   ·   {posts} Stellungen";
     }
 
     // Only observed enemy positions contribute to route costs. A dangerous

@@ -15,10 +15,7 @@ void vertex() {
 
 #include "res://Grain.gdshaderinc"
 
-void fragment() {
-    vec2 uv = UV - .5;
-    float r = length(uv);
-    if (r > .5) discard;
+vec4 smoke(vec2 uv, float r) {
     vec2 seed = vec2(puff.x*79.7, puff.x*33.8);
     vec2 p = uv*3.6 + seed + vec2(-.076,.22)*puff.w;
     mat2 turn = mat2(vec2(1.63,1.24),vec2(-1.24,1.63));
@@ -34,6 +31,16 @@ void fragment() {
     vec3 albedo = mix(soil,ash,smoothstep(.13,2.1,puff.w));
     float flame = smoothstep(.35,.91,n+.49*puff.z-.83*r);
     vec3 fire = mix(vec3(.6,.063,.006),vec3(3.2,1.62,.36),flame);
-    ALBEDO = mix(albedo,fire,clamp(puff.z*(.25+1.25*flame),0.,1.));
-    ALPHA = clamp(puff.y*alpha*(.42+.85*n),0.,1.);
+    return vec4(mix(albedo,fire,clamp(puff.z*(.25+1.25*flame),0.,1.)),
+                clamp(puff.y*alpha*(.42+.85*n),0.,1.));
+}
+
+void fragment() {
+    vec2 uv = UV - .5;
+    float r = length(uv);
+    if (r > .5) discard;
+    // Negative heat selects the soft halo around a moving tracer.
+    vec4 colour = puff.z < 0. ? vec4(3.2,1.37,.19,.68*exp(-20.*r*r)) : smoke(uv,r);
+    ALBEDO = colour.rgb;
+    ALPHA = colour.a;
 }

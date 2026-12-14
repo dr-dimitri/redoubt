@@ -52,8 +52,15 @@ public partial class Main
         if (unit.Response?.Visit!=null)
             return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
         if (unit.Response is {Shell:true}) return "Artillerie!";
-        if (unit.Assignment is TrenchOrder { Kind:OrderKind.Barrage } order)
-            return order.Section.Length==1 ? "Dauerfeuer" : "Trommelfeuer";
+        if (unit.Assignment is FireOrder order)
+        {
+            var name = order.Mode switch
+            {
+                OrderKind.FireLine => "Sperrfeuer", OrderKind.Assault => "Trommelfeuer", _ => "Dauerfeuer"
+            };
+            int seconds = Mathf.CeilToInt((unit.NextShot-tick)/(float)Battle.TicksPerSecond);
+            return seconds>0 ? $"{name} {seconds} s" : name;
+        }
         if (unit.Assignment?.Kind==OrderKind.Assault) return "Grabenangriff";
         if (unit.Response is {Maneuver:true}) return "Weicht aus";
         if (unit.Assignment is MarchOrder route)
@@ -222,9 +229,14 @@ public partial class Main
                 while (font>10 && ThemeDB.FallbackFont.GetStringSize(unit.Name,fontSize:font).X>left-59)
                     font--;
                 Text(unit.Name,55,y+17,font,Ivory);
-                Text(Activity(unit,view.Tick),55,y+35,12,unit.Assignment != null || unit.Halted ? Brass :
+                string activity=Activity(unit,view.Tick);
+                int size=12;
+                float width=unit.Assignment is FireOrder ? 28 : 48;
+                while (size>10 && ThemeDB.FallbackFont.GetStringSize(activity,fontSize:size).X>134-width)
+                    size--;
+                Text(activity,55,y+35,size,unit.Assignment != null || unit.Halted ? Brass :
                     unit.Automatic != null || unit.Duty != null ? ShelterTint : tone);
-                Strip(new(146,y+30),48,unit.Health,unit.Stats.Health);
+                Strip(new(194-width,y+30),width,unit.Health,unit.Stats.Health);
             }
             if (rows.Length>RowCount)
             {

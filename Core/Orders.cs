@@ -1,6 +1,6 @@
 namespace Redoubt;
 
-public enum OrderKind { Attack, Retreat, Stop, Hold, Cover, Capture, Advance, Patrol, Assault, Barrage }
+public enum OrderKind { Attack, Retreat, Stop, Hold, Cover, Capture, Advance, Patrol, Assault, Barrage, FireLine }
 public record Assignment(OrderKind Kind, int ReferenceId = -1);
 
 public sealed partial class Battle
@@ -36,16 +36,21 @@ public sealed partial class Battle
                 return ProtectedHeadquarters;
             if (Map.Headquarters(side.Other()).Contains(aim) && group.All(p=>p.Kind==Kind.Heavy))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
-            var guns = group.Where(p=>CanBombard(p,Map,aim)).ToArray();
-            if (guns.Length==0)
-                return "Keine ausgewählte Artillerie in Reichweite";
-            foreach (var post in guns)
-                pieces[post.Id] = post with
-                {
-                    Assignment = new TrenchOrder(OrderKind.Barrage,[aim]),
-                    Target = aim
-                };
-            return $"Dauerfeuer   ·   {guns.Length} von {group.Length} in Reichweite";
+            if (view.FriendlyHouse(aim))
+                return "Eigener Trupp im Gebäude";
+            int guns = AssignFire(group,kind,[aim]);
+            return guns==0 ? "Keine ausgewählte Artillerie in Reichweite" :
+                $"Dauerfeuer   ·   {guns} von {group.Length} in Reichweite";
+        }
+        if (kind==OrderKind.FireLine)
+        {
+            if (point is not Cell first || end is not Cell last || first==last ||
+                !board.Contains(first) || !board.Contains(last))
+                return "Zwei verschiedene Kartenfelder wählen";
+            var line = FireLine(first,last).RemoveAll(view.FriendlyHouse);
+            int guns = AssignFire(group,kind,line);
+            return guns==0 ? "Kein Feld der Linie in Reichweite" :
+                $"Sperrfeuer   ·   {guns} von {group.Length} in Reichweite";
         }
         if (kind == OrderKind.Assault)
             return point is Cell focus ? Assault(group,view,focus) : "Graben wählen";
@@ -185,7 +190,7 @@ public sealed partial class Battle
     private void UpdateAssignments()
     {
         // March orders turn or finish when moving onto the waypoint.
-        static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold } and not MarchOrder and not TrenchOrder;
+        static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold } and not MarchOrder and not TrenchOrder and not FireOrder;
         if (!pieces.Values.Any(NeedsUpdate))
             return;
         foreach (var side in Enum.GetValues<Side>())

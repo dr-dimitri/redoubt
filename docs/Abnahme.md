@@ -1,3 +1,47 @@
+# Staffelung, Sperrfeuer und Flugbahn · 14. Dezember 2026
+
+[FireOrders.cs](../Checks/FireOrders.cs) prüft drei schwere Stellungen bei
+Dauerfeuer, Trommelfeuer und Sperrfeuer. Die ersten sieben Schüsse fielen
+in den Schritten 1, 41, 81, 121, 161, 201 und 241. Bei sieben Stellungen
+wechselten die Abstände zwischen 17 und 18 Schritten. Eine Gruppe mit
+einem Geschütz jeder Klasse kam in 120 Schritten auf 37 verschiedene
+Schusszeitpunkte. Eine dichtere Gruppe mit drei
+leichten und drei Feldartilleriestellungen erreichte 27 verschiedene
+Zeitpunkte in 30 Schritten.
+
+Geprüft sind auch Zielwechsel, Rückbau, Teilstopp, Stopp je Seite,
+Teilreichweite, eigene Hausbesatzung, gesperrte HQ-Felder und ungültige
+Gegenbefehle. Die zufällige Feldfolge ließ sich mit demselben Startwert
+wiederholen. Beim Wechsel des Startwerts änderte sie sich.
+
+Die macOS-Abnahme mit Godot 4.8 .NET lief bei 1024 × 640, 2880 × 1800 und
+3456 × 2168. Alle drei Durchläufe prüften jeweils 24 Gefechte und die
+Übung mit drei schweren Geschützen. Die Eingaben umfassten das Ziehen
+auf der Karte, zwei Klicks auf der Minikarte, die Taste I, Esc und die
+getrennte Steuerung von Bodentrupps und Artillerie. Der Wechseltest mit
+`--wechsel 12` umfasste 96 Durchläufe, 16.711 Eingaben und 83.498 Schritte.
+Die Vergleichsreihen mit `--liga 10`, `--spiegel 40`, `--autonomie 20`
+und `--eingriffe 10` umfassten 1.680 Partien.
+
+Blender 5.3.1 und Cycles renderten die 44 Modelle aus `Effects.glb`.
+Bei den 43 bisherigen Modellen blieben die Geometrie und die
+Vertexattribute unverändert. Die [Aufnahme](#kaserne-flächenschaden-und-rauch)
+zeigt das Fluglicht in allen 36 Bildern vor dem Einschlag. Der Spielkern
+prüft, dass es bei Pausen stehen bleibt, nach Rückbau weiterfliegt und
+am tatsächlichen Einschlag endet. Außerhalb der Sicht wird der
+gegnerische Flug ausgeblendet.
+
+Die Frontmessung mit Metal und Forward+ auf dem M2 Pro verwendete
+`--benchmark --macbook --kompakt --front --vergleich --zuege`, für
+Pozières zusätzlich `--pozieres`. Bei 2880 × 1800, Kameragröße 10 und
+46 Trupps einschließlich zweier voller Züge waren bis zu fünf gleichzeitig
+im Bild. Pro Karte wurden 480 Bilder ohne Bildratenbegrenzung gemessen.
+
+| Karte | Bilder pro Sekunde | Median | P95 | P99 |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 100,8 | 9,63 ms | 11,23 ms | 13,48 ms |
+| Pozières | 100,5 | 9,70 ms | 11,22 ms | 13,36 ms |
+
 # Sichtbares Bajonett und Explosionen aus Blender · 14. Dezember 2026
 
 Blender 5.3.1 und Cycles haben alle 43 Modelle aus `Effects.glb`
@@ -1447,9 +1491,10 @@ Sicht, die Zielerfassung, die Freigabe nach Abzug der Wolke und den
 Schutz eines verdeckten Trupps vor einer Doppelbelegung durch Neubau.
 
 Der folgende Aufruf zeichnet einen einzelnen Einschlag in Beaumont-Hamel
-mit der normalen Simulation auf. Für 13 Sekunden bei 24 Bildern pro Sekunde
-entstehen 312 Einzelbilder in `build/Einschlag`. Die Bildfolge zeigt
-Lichtblitz, Erdauswurf, Grabenbruch, Ausbreitung und Abklingen des Rauchs.
+mit der normalen Simulation auf. Für 13,75 Sekunden bei 24 Bildern pro Sekunde
+entstehen 330 Einzelbilder in `build/Einschlag`. Die Bildfolge zeigt
+den Flug ab dem Start, Lichtblitz, Erdauswurf, Grabenbruch, Ausbreitung
+und Abklingen des Rauchs.
 
 ```sh
 build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --explosion --aufnahme="$PWD/build"

@@ -953,6 +953,11 @@ public partial class Main
             var point = GroundPoint(new(x, y));
             return rect.Position + new Vector2(point.X + .5f, point.Z + .5f) * tile;
         }
+        if (plotting==OrderKind.FireLine && plotStart is Cell start && board.Contains(PlotHover))
+        {
+            Line(At(start),At(PlotHover),Ink,4);
+            Line(At(start),At(PlotHover),Brass,2);
+        }
         Frame(rect, Hairline, 2);
         var corners = new[] { Project(LeftEdge, Header), Project(Size.X, Header),
             Project(Size.X, BottomEdge), Project(LeftEdge, BottomEdge) };

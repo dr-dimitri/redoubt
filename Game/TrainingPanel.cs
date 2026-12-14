@@ -274,7 +274,7 @@ public partial class Main
         DrawMiniMap();
         hint = DrawRecruits(post,hint);
         if (showStop && BarrageStop.HasPoint(cursor))
-            hint = "Trommelfeuer aller eigenen Stellungen beenden";
+            hint = "Alle eigenen Feueraufträge der Artillerie beenden";
         Text(messageTime>0 ? message : hint,858,y+Bar+22,14,Ivory,maxWidth:Size.X-870);
     }
 

@@ -14,6 +14,10 @@ internal sealed partial class Troops
     private static readonly StringName BurstAge = "age";
     private ShaderMaterial burstSurface = null!;
     private int shownBursts;
+    private readonly Mesh tracer = Workshop.WithMaterial("Tracer",
+        new StandardMaterial3D { VertexColorUseAsAlbedo=true, ShadingMode=BaseMaterial3D.ShadingModeEnum.Unshaded });
+    private readonly List<MeshInstance3D> traces = [];
+    internal int ShownShots { get; private set; }
     private readonly MultiMesh clods = new()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors=true,
@@ -71,13 +75,46 @@ internal sealed partial class Troops
         burst.Visible = true;
     }
 
+    private int UpdateShots(BattleView view, float zoom)
+    {
+        int count=0, glints=0;
+        // Keep the bright tip readable even with the whole map on screen.
+        float size=Math.Max(.055f,zoom*.0054f);
+        foreach (var mark in view.Shots(betweenTicks*Battle.TicksPerSecond))
+        {
+            if (count==traces.Count)
+            {
+                var node=new MeshInstance3D { Mesh=tracer, CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
+                holder.AddChild(node);
+                traces.Add(node);
+            }
+            var p=mark.Position;
+            var d=mark.Direction;
+            var basis=Basis.LookingAt(new Vector3(d.X,d.Y,d.Z),Vector3.Up);
+            var trace=traces[count++];
+            var at=new Vector3(p.X,p.Y,p.Z);
+            trace.Transform=new Transform3D(basis.ScaledLocal(Vector3.One*size),at);
+            trace.Visible=true;
+            if (glints<plumes.InstanceCount)
+            {
+                var halo=Basis.FromScale(Vector3.One*size*9);
+                plumes.SetInstanceTransform(glints,new Transform3D(halo,at));
+                plumes.SetInstanceCustomData(glints++,new Color(0,0,-1,0));
+            }
+        }
+        for (int i=count;i<ShownShots;i++)
+            traces[i].Visible=false;
+        ShownShots=count;
+        return glints;
+    }
+
     private void UpdateBlasts(BattleView view, bool running, bool changed, float delta, float zoom)
     {
         if (changed)
             betweenTicks=0;
         else if (running)
             betweenTicks=Math.Min(.25f,betweenTicks+delta);
-        int clouds=0, stones=0, countBursts=0;
+        int clouds=UpdateShots(view,zoom), stones=0, countBursts=0;
         float brightness=0;
         foreach (var toss in view.Throws)
         {
@@ -159,7 +196,7 @@ internal sealed partial class Troops
 
             void Puff(Vector3 center,float w,float h,float opacity,float heat,int salt)
             {
-                if (clouds>=1024 || opacity<.012f)
+                if (clouds>=plumes.InstanceCount || opacity<.012f)
                     return;
                 plumes.SetInstanceTransform(clouds,new Transform3D(Basis.FromScale(new Vector3(w,h,1)),center));
                 float seed=Mathf.PosMod(phase+.1487f*salt,1);

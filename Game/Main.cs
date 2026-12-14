@@ -136,6 +136,7 @@ public partial class Main : Node3D
             return;
         expanded = null;
         drag = null;
+        CancelPlot();
         blueprint = null;
         troops.Preview(view, null, hover);
         if (!session.Match.Finished)
@@ -480,6 +481,7 @@ public partial class Main : Node3D
     {
         StopCamera();
         drag = null;
+        lineDrag = null;
     }
 
     private void Pause()
@@ -623,6 +625,15 @@ public partial class Main : Node3D
             UpdateCursor();
             if (button.Pressed)
                 MouseDown(button);
+            else if (button.ButtonIndex == MouseButton.Left && lineDrag is Vector2 origin)
+            {
+                lineDrag = null;
+                bool mini = MiniMap.HasPoint(origin);
+                var end = PlotHover;
+                if (mini==MiniMap.HasPoint(cursor) && origin.DistanceTo(cursor)>(mini ? 1 : 3) &&
+                    end!=plotStart && view.Board.Contains(end))
+                    PlotPoint(end);
+            }
             else if (button.ButtonIndex == MouseButton.Left && drag is Vector2 start)
             {
                 drag = null;
@@ -725,8 +736,7 @@ public partial class Main : Node3D
         }
         if (MiniMap.HasPoint(cursor))
         {
-            var point = (cursor - MiniMap.Position) / MiniMap.Size;
-            var cell = new Cell((int)(point.X * Location.Board.Width), (int)(point.Y * Location.Board.Height));
+            var cell = MiniCell();
             if (plotting != null)
                 PlotPoint(cell);
             else if (right)

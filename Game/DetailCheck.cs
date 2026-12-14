@@ -64,7 +64,7 @@ public partial class Main
                 previous = count;
             }
         }
-        foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2","Clod","Splinter","BrickChip"})
+        foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2","Clod","Splinter","BrickChip","Tracer"})
             Check(name);
         foreach (var kind in Troops.BurstKinds)
         for (int i=0;i<Explosion.Variants;i++)

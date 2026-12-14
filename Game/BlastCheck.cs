@@ -117,28 +117,29 @@ public partial class Main
         view = session.View;
         int post = view.Own.Single(p=>p.Kind==Kind.Field).Id;
         troops.Reset();
-        camera.Size = 4.5f;
-        focus = new(7.1f,0,9.3f);
+        camera.Size = 9;
+        focus = new((plot.X+site.X)*.5f,0,(plot.Y+site.Y)*.5f);
         Aim();
         troops.Update(view,false,0,camera.Size);
         if (match.Command(Player,[post],site) is string failure)
             throw new Exception(failure);
-        for (int i=0;i<Battle.WarningTicks-3;i++)
-            match.Advance();
-        for (int frame=0;frame<312;frame++)
+        const int impact = Battle.WarningTicks*6;
+        for (int frame=0;frame<impact+294;frame++)
         {
             if (frame%6==0)
             {
                 match.Advance();
                 view = session.View;
                 landscape.Update(view);
-                if (frame==18)
+                if (frame==impact)
                     match.StopBarrage(Player);
             }
-            if (frame==18 && view.Explosions.Single().At!=site ||
-                frame==300 && (view.Explosions.Count!=0 || !landscape.Scarred(site)))
+            if (frame==impact && view.Explosions.Single().At!=site ||
+                frame==impact+282 && (view.Explosions.Count!=0 || !landscape.Scarred(site)))
                 throw new Exception("Lebensdauer der Rauchwolke");
             troops.Update(view,true,1f/24,camera.Size);
+            if (troops.ShownShots!=(frame<impact ? 1 : 0))
+                throw new Exception($"Flugbahn fehlt oder zu lange sichtbar, Bild {frame}");
             await SaveFilmFrame($"{folder}/Einschlag-{frame:D4}.jpg");
         }
         GD.Print("EXPLOSION OK");

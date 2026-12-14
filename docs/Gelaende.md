@@ -28,6 +28,11 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   Form. [Burst.gdshader](../Game/Burst.gdshader) bewegt den Staubring,
   die aufsteigenden Wolken, Erdauswurf, Lichtkern und Funken. Die
   länger sichtbare Rauchwolke folgt weiterhin der Sichtberechnung.
+  Das Fluglicht `Tracer` hat eine helle Spitze und einen schmal
+  auslaufenden Schweif. Es folgt der Bewegungsrichtung. Bei großem
+  Kartenausschnitt wächst das Modell mit der Kameragröße, damit die
+  Spitze sichtbar bleibt. [Blast.gdshader](../Game/Blast.gdshader)
+  zeichnet einen weichen Lichtschein um die Spitze.
 * [scenery.py](../art/scenery.py) erzeugt 111 Varianten in
   [Scenery.glb](../Game/Workshop/Scenery.glb). Dazu gehören das HQ,
   vier Haustypen, die Flugzeughalle, der Grabenunterstand, die drei

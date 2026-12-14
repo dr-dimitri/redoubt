@@ -200,6 +200,7 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
     }
     public bool Ruin(Cell cell) => Houses.GetValueOrDefault(cell, -1) == 0 || WreckAt(cell)!=null;
     public bool StandingHouse(Cell cell) => Houses.GetValueOrDefault(cell) > 0;
+    public bool FriendlyHouse(Cell cell) => StandingHouse(cell) && Occupant(cell)?.Side==Side;
     public Piece? Occupant(Cell cell) => Own.FirstOrDefault(p => p.Garrisoned && p.Cell == cell)
         ?? Contacts.FirstOrDefault(p => p.Garrisoned && p.Cell == cell);
     public bool Cover(Cell cell) => StandingHouse(cell) || Map.Crater(cell) || Ruin(cell) ||
