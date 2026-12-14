@@ -23,6 +23,7 @@ public sealed partial class Battle
     private int nextId;
 
     public Scenario Map { get; }
+    public int Seed { get; }
     public Side? PracticeSide { get; }
     public int Tick { get; private set; }
     public bool Paused { get; set; }
@@ -33,6 +34,7 @@ public sealed partial class Battle
     {
         // A stable opening for both sides in a replay. Varying the plan
         // must never consume randomness from combat or terrain.
+        Seed = seed;
         earlySpecialists = (seed & 1)==0;
         incidents = new Random(seed);
         grenadeRoll = new Random(seed ^ 0x37A1);

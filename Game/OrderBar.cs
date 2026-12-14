@@ -243,7 +243,7 @@ public partial class Main
         }
         else if (order.Kind is OrderKind kind)
         {
-            Notify(session.Match.Order(Player,participants,kind,zone));
+            Notify(IssueOrder(participants,kind,zone));
             view = session.View;
             routes.Clear();
         }
@@ -297,7 +297,9 @@ public partial class Main
         if (!right && BarrageStop.HasPoint(cursor) && BarrageCount>0)
         {
             expanded = null;
-            Notify(session.Match.StopBarrage(Player));
+            var result = session.Match.StopBarrage(Player);
+            playtest?.Record(view.Tick,"StopBarrage",[],result);
+            Notify(result);
             view = session.View;
             return true;
         }

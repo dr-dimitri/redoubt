@@ -94,7 +94,7 @@ public partial class Main
             messageTime = 0;
             return;
         }
-        string result = session.Match.Order(Player,Participants(plotList),kind,
+        string result = IssueOrder(Participants(plotList),kind,
             point:patrolStart ?? point,end:patrolStart == null ? null : point);
         CancelPlot();
         view = session.View;

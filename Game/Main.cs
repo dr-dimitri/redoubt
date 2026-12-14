@@ -57,6 +57,7 @@ public partial class Main : Node3D
         session.Match.SetAutonomy(Player, InitialAutonomy);
         session.Match.Paused = true;
         view = session.View;
+        BeginPlaytest();
         lastCapture = new int[Location.Zones.Count];
         GetWindow().MouseExited += StopEdge;
         GetWindow().MouseEntered += RecheckPointer;
@@ -179,6 +180,7 @@ public partial class Main : Node3D
     private void Restart()
     {
         Inspecting = false;
+        EndPlaytest("Neustart");
         session.Restart();
         Array.Clear(lastCapture);
         expanded = null;
@@ -188,6 +190,7 @@ public partial class Main : Node3D
         firstRow = 0;
         routes.Clear();
         view = session.View;
+        BeginPlaytest();
         elapsed = messageTime = 0;
         drag = null;
         blueprint = null;
@@ -306,11 +309,15 @@ public partial class Main : Node3D
                 view = session.View;
                 if (Location.TrenchVictory)
                     for (int i=0; i<view.Control.Length; i++)
-                        if (view.Control[i]!=previous.Control[i])
+                        if (view.Control[i] is Side owner && owner!=previous.Control[i])
+                        {
                             lastCapture[i] = view.Tick;
+                            playtest?.Change(view.Tick,i,previous.Control[i],owner);
+                        }
                 landscape.Update(view,previous);
                 if (session.Match.Finished)
                 {
+                    EndPlaytest("Ende");
                     ShowActions();
                     break;
                 }
@@ -360,6 +367,7 @@ public partial class Main : Node3D
     private void PlaceBuilding(Kind type, Cell site, bool repeat)
     {
         var error = session.Match.Build(Player, type, site);
+        playtest?.Record(view.Tick,$"Build {type}",[],error ?? "OK",site);
         if (error == null)
         {
             view = session.View;
@@ -399,6 +407,7 @@ public partial class Main : Node3D
         view = session.View;
         if (session.Selection.Any(id => view.Own.Any(p => p.Id == id && p.RepairOrder != null && p.Target == target)))
             result = "Reparatur beauftragt";
+        playtest?.Record(view.Tick,attackBuilding ? "AttackBuilding" : "Command",session.Selection,result,target);
         Notify(result);
     }
 
@@ -420,6 +429,7 @@ public partial class Main : Node3D
     {
         Choose(null);
         string? error = session.Match.SetPosture(Player, session.Selection, preference);
+        playtest?.Record(view.Tick,$"Posture {preference}",session.Selection,error ?? "OK");
         view = session.View;
         Notify(error ?? $"Haltung   {preference.Label()}");
     }
@@ -499,7 +509,9 @@ public partial class Main : Node3D
                 return;
             if (key.Keycode is Key.Backspace or Key.Delete && session.Selection.Count == 1)
             {
+                int id = session.Selection.Single();
                 string? error = session.DismantleSelected();
+                playtest?.Record(view.Tick,"Dismantle",[id],error ?? "OK");
                 if (error == null)
                     view = session.View;
                 Notify(error ?? "Bau entfernt");
@@ -582,7 +594,7 @@ public partial class Main : Node3D
                     var selected = AtCursor(view.Own);
                     if (selected==null && !button.ShiftPressed && CanOrderAssault)
                     {
-                        Notify(session.Match.Order(Player,session.Selection,OrderKind.Assault,point:hover));
+                        Notify(IssueOrder(session.Selection,OrderKind.Assault,point:hover));
                         view = session.View;
                         routes.Clear();
                     }

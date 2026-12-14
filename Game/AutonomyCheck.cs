@@ -168,17 +168,14 @@ public partial class Lobby
         if (active.AutonomyOpen || match.View.DefaultAutonomy!=Autonomy.Protection ||
             Squad().Override!=Autonomy.Manual)
             throw new Exception("Vorgabe überschreibt Einzelauswahl");
-        if (capture)
-        {
-            Press(Key.Q);
-            Press(Key.F2);
-            await Capture($"{active.Location.Name}-Ausnahmen");
-            Press(Key.Escape);
-            Click(active.Screen(soldier.Cell));
-        }
+        Press(Key.Q);
         Press(Key.F2);
+        if (capture) await Capture($"{active.Location.Name}-Ausnahmen");
         Press(Key.Key0);
-        if (Squad().Override!=null) throw new Exception("Vorgabe nicht übernommen");
+        if (active.AutonomyOpen || match.Selection.Count!=3 || match.View.DefaultAutonomy!=Autonomy.Protection ||
+            match.View.Own.Any(p=>p.Override!=null))
+            throw new Exception("Vorgabe in gemischter Auswahl nicht übernommen");
+        Click(active.Screen(soldier.Cell));
         Press(Key.S);
         Press(Key.F2);
         Click(active.ScopeButton(false).GetCenter());
@@ -205,6 +202,30 @@ public partial class Lobby
         Click(active.MapBadge(1),MouseButton.Right);
         if (Squad().Assignment is not { Kind:OrderKind.Capture, ReferenceId:1 })
             throw new Exception("Ziel B auf dem Spielfeld");
+        // One active capture order, one halt, one explicit hold. Neither a
+        // per-unit override nor release of the group may cancel the order.
+        Click(active.UnitRow(1).GetCenter());
+        Press(Key.S);
+        Click(active.UnitRow(2).GetCenter());
+        Press(Key.V);
+        Press(Key.Q);
+        Press(Key.F2);
+        Press(Key.Key3);
+        if (match.View.Own.Count(p=>p.CanRelease)!=2 || match.View.Own.Count(p=>p.Override==Autonomy.Support)!=3)
+            throw new Exception("Gemischte Gruppe vor Freigabe");
+        Press(Key.F2);
+        if (capture) await Capture($"{active.Location.Name}-Freigabe");
+        Press(Key.J);
+        if (active.AutonomyOpen || match.View.Own.Any(p=>p.CanRelease) ||
+            Squad().Assignment is not { Kind:OrderKind.Capture, ReferenceId:1 } ||
+            match.View.Own.Count(p=>p.Override==Autonomy.Support)!=3)
+            throw new Exception("J verändert laufende Einnahme oder Ausnahmen");
+        Press(Key.F2);
+        Click(active.InheritButton.GetCenter());
+        active._Process(1);
+        if (active.AutonomyOpen || match.View.Own.Any(p=>p.Override!=null) ||
+            Squad().Assignment is not { Kind:OrderKind.Capture, ReferenceId:1 } || Squad().Duty!=null)
+            throw new Exception("Direktes Ziel B nach Übernahme der Vorgabe");
         Press(Key.R);
         GD.Print($"AUTONOMIE OK {active.Location.Name} {match.Player}");
     }

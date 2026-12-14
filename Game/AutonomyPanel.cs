@@ -52,7 +52,10 @@ public partial class Main
             troops.All(p=>view.Level(p)==view.Level(troops[0])) ? view.Level(troops[0]).Title() : "Gemischt";
         Fill(button,button.HasPoint(cursor) ? Hover : Slate);
         Frame(button,AutonomyOpen ? Brass : Trim);
-        Text(troops.Length==0 ? "AUTONOMIE" : $"AUTONOMIE   ·   {troops.Length}",pos.X+10,pos.Y+16,11,Brass);
+        int custom = troops.Count(p=>p.Override!=null);
+        string scope = custom>0 ? $"EIGENE STUFE   {custom}/{troops.Length}" :
+            troops.Length==0 ? "AUTONOMIE" : $"VORGABE   ·   {troops.Length} gewählt";
+        Text(scope,pos.X+10,pos.Y+16,11,Brass);
         Text(title,pos.X+10,pos.Y+35,15,Ivory);
         Text("F2",button.End.X-23,pos.Y+28,14,Brass,true);
     }
@@ -98,11 +101,12 @@ public partial class Main
                 Text($"{count} von {troops.Length}",p.X+578,p.Y+22,13,Brass,true);
             Text(level.Description(Location.TrenchVictory,Practice),p.X+54,p.Y+44,14,Muted);
         }
-        Button(InheritButton,"0   Vorgabe übernehmen",enabled:any);
-        Button(ReleaseButton,"J   Stellung freigeben",enabled:troops.Any(p=>p.CanRelease));
-        Text("Direkte Aufträge gehen vor. Halt und Stellung halten gelten bis zur Freigabe.",o.X+30,o.Y+479,15,Ivory);
         int custom = troops.Count(p=>p.Override!=null);
-        Text(any ? $"Mit eigener Stufe   {custom} von {troops.Length}     ·     Bau und Ausbildung bleiben bei dir." :
+        int held = troops.Count(p=>p.CanRelease);
+        Button(InheritButton,$"0   Vorgabe übernehmen   ·   {custom}",enabled:custom>0);
+        Button(ReleaseButton,$"J   Freigeben   ·   {held} von {troops.Length}",enabled:held>0);
+        Text("Direkte Aufträge gehen vor. J lässt laufende Märsche und Patrouillen bestehen.",o.X+30,o.Y+479,15,Ivory);
+        Text(any ? $"Runde Zahl am Trupp = eigene Stufe ({custom} von {troops.Length}). Bau und Ausbildung bleiben bei dir." :
             "Bau und Ausbildung bleiben bei dir. Eigene Stufen haben Vorrang vor der Vorgabe.",o.X+30,o.Y+504,14,Muted);
     }
 
@@ -113,6 +117,7 @@ public partial class Main
             Choose(null);
             StopCamera();
             forSelection = SelectedTroops().Length > 0;
+            playtest?.Record(view.Tick,"F2",session.Selection,forSelection ? "Auswahl" : "Vorgabe");
         }
         AutonomyOpen = !AutonomyOpen;
         hud.QueueRedraw();
@@ -121,13 +126,15 @@ public partial class Main
     private void ApplyLevel(Autonomy? level)
     {
         bool selected = forSelection || level == null;
-        var ids = SelectedTroops().Select(p=>p.Id).ToArray();
+        var ids = SelectedTroops().Where(p=>level!=null || p.Override!=null).Select(p=>p.Id).ToArray();
         if (selected && ids.Length == 0) return;
         var error = session.Match.SetAutonomy(Player,level,selected ? ids : null);
         view = session.View;
         routes.Clear();
         Notify(error ?? (selected ? $"Auswahl   ·   {ids.Length}" : "Vorgabe") +
             "   ·   " + (level?.Title() ?? $"Wie Vorgabe ({view.DefaultAutonomy.Title()})"));
+        playtest?.Record(view.Tick,level==null ? "0" : selected ? "Override" : "Default",
+            selected ? ids : [],message);
         ToggleAutonomy();
     }
 
@@ -137,6 +144,7 @@ public partial class Main
         view = session.View;
         routes.Clear();
         Notify(count==0 ? "Kein angehaltener Trupp gewählt" : $"Freigegeben   ·   {count}");
+        playtest?.Record(view.Tick,"J",session.Selection,message);
         if (AutonomyOpen && count>0)
             ToggleAutonomy();
         hud.QueueRedraw();

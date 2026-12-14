@@ -58,6 +58,7 @@ public partial class Main
     private void Recruit(Piece post,Kind kind,int count)
     {
         string? error = session.Match.Train(Player,post.Id,kind,count);
+        playtest?.Record(view.Tick,$"Train {count} {kind}",[post.Id],error ?? "OK");
         view = session.View;
         if (error != null)
             Notify(error);
@@ -86,7 +87,10 @@ public partial class Main
                 {
                     bool entire = !right && cursor.X>BatchRect(i).End.X-24;
                     if ((right || entire) && session.Match.CancelTraining(Player,post.Id,firstBatch+i,entire))
+                    {
+                        playtest?.Record(view.Tick,$"CancelTraining {firstBatch+i} {entire}",[post.Id],"OK");
                         view = session.View;
+                    }
                     return true;
                 }
             if (!right)
