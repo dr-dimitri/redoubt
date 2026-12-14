@@ -20,17 +20,168 @@ internal static class PostingChecks
 
     public static void Run()
     {
+        var overlap = new Scenario("Kurze Front","1916","Übung","Blau","Gold",
+            "AAA.....*.....DDD","H.L...........L.Q","........*........");
         foreach (var side in Enum.GetValues<Side>())
         {
+            // Both sites lie beyond the trench. Only the first is in HQ range.
+            int x = side==Side.Blue ? 5 : 11;
+            Check(overlap.DefaultRally(side,new(x,1))==RallyMode.Trench &&
+                overlap.DefaultRally(side,new(x,2))==RallyMode.Defend,"Vorrang des HQ-Bereichs "+side);
             foreach (var map in Somme.Maps)
                 Spread(map,side);
+            foreach (var map in Somme.Maps.Concat(Somme.TrenchMaps))
+                ForwardBarracks(map,side);
+            // Corners, trench bends and a narrow passage next to objective A.
+            NarrowExit(Somme.Beaumont,side,side==Side.Blue ? new(13,1) : new(68,31));
+            NarrowExit(Somme.Pozieres,side,side==Side.Blue ? new(9,9) : new(69,12));
+            NarrowExit(Somme.TrenchMaps[1],side,new(38,6));
+            RallyOrders(side);
             LongQueue(side);
             Capacity(side);
             Control(side);
             Access(side);
             Damage(side);
         }
-        Console.WriteLine("Grabenverteilung, Abstand, Reserve, Nachrücken und Rückzug bestanden.");
+        Console.WriteLine("Kasernenwahl, örtliche Verteidigung, Grabenverteilung, Abstand, Reserve, Nachrücken und Rückzug bestanden.");
+    }
+
+    private static void ForwardBarracks(Scenario map,Side side)
+    {
+        var home = map.Base(side);
+        int forward = Math.Sign(map.Base(side.Other()).X-home.X);
+        foreach (var front in map.Lines[(int)side].Front)
+        {
+            var before = front with { X=front.X-forward };
+            var beyond = front with { X=front.X+forward };
+            Check(map.DefaultRally(side,before)==RallyMode.Trench &&
+                map.DefaultRally(side,beyond)==(beyond.Within(home,Battle.BaseRadius) ?
+                    RallyMode.Trench : RallyMode.Defend),$"Linienverlauf {map.Name} {side} {front}");
+        }
+
+        var game = new Battle(map,practiceSide:side);
+        BattleView View()=>game.Observe(side);
+        var site = new Cell(30,15);
+        Place(game,side,Kind.Pioneer,site with { X=28 });
+        Check(game.Build(side,Kind.Barracks,site)==null,$"Vorgeschobener Bau {map.Name}");
+        int id = View().Own.Single(p=>p.Kind==Kind.Barracks).Id;
+        Check(game.SetRally(side,id,RallyMode.Trench)!=null,"Umstellen auf der Baustelle");
+        Step(game,Kind.Barracks.Info().BuildTicks);
+        Check(View().Own.Single(p=>p.Id==id).Rally==RallyMode.Defend,"Vorgabe Niemandsland");
+        foreach (var kind in new[]{Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Pioneer})
+            Check(game.Train(side,id,kind,kind==Kind.Infantry ? 5 : 1)==null,"Gemischte Ausbildung");
+        Piece[] Group()=>View().Own.Where(p=>p.Id>id).ToArray();
+        Step(game,220);
+        var recruits = Group();
+        Check(recruits.Length==8 && recruits.All(p=>p.Target==null && !map.Board.Trenches.Contains(p.Cell)
+            && p.Cell.Distance(site) is >=2 and <=6 && p.Automatic is { Trench:false } post
+            && post.DefendAt==(p.Kind==Kind.Pioneer ? null : site)), $"Verteidigung {map.Name} {side} "+
+            string.Join(" ",recruits.Select(p=>$"{p.Kind}{p.Cell}>{p.Target}")));
+        var guards = recruits.Where(p=>p.Kind!=Kind.Pioneer).ToArray();
+        Check(guards.Select(p=>p.Cell).Distinct().Count()==7 && guards.Any(p=>p.Cell.Y<site.Y) &&
+            guards.Any(p=>p.Cell.Y>site.Y),"Keine Verteilung um die Kaserne");
+        var flame = guards.Single(p=>p.Kind==Kind.Flame);
+        Check(guards.All(p=>p.Id==flame.Id || !p.Cell.Within(flame.Cell,2)),"Abstand bei Verteidigung");
+        Check(game.Dismantle(side,id)==null,"Vorgeschobene Kaserne räumen");
+        Place(game,side,Kind.Barracks,home with { Y=home.Y+2 });
+        Step(game,80);
+        Check(guards.All(g=>View().Own.Single(p=>p.Id==g.Id).Cell==g.Cell),"Rückmarsch nach Verlust der Kaserne");
+    }
+
+    public static void CheckExits()
+    {
+        int tested = 0;
+        foreach (var map in Somme.Maps.Concat(Somme.TrenchMaps))
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            int step = Math.Sign(map.Base(side.Other()).X-map.Base(side).X);
+            var front = map.Lines[(int)side].Front;
+            foreach (var site in map.Board.Cells())
+            {
+                if (map.Terrain(site) is not ('.' or '=') || map.Zones.Any(z=>z.Cell==site))
+                    continue;
+                bool nearFront = front.Contains(site with { X=site.X-step }) || front.Contains(site with { X=site.X-2*step });
+                if (!nearFront && !map.Zones.Any(z=>site.Within(z.Cell,Battle.ZoneRadius)))
+                    continue;
+                if (site.Within(map.Base(side),Battle.BaseRadius))
+                    continue;
+                NarrowExit(map,side,site,5);
+                NarrowExit(map,side,site,10);
+                tested++;
+            }
+        }
+        Check(tested>0,"Keine Standorte geprüft");
+        Console.WriteLine($"Ausgänge an {tested} Standorten mit je 5 und 10 Trupps bestanden.");
+    }
+
+    private static void NarrowExit(Scenario map,Side side,Cell site,int count = 10)
+    {
+        var game = new Battle(map,practiceSide:side);
+        var line = map.Lines[(int)side];
+        int id = Place(game,side,Kind.Barracks,site);
+        string location = $"{map.Name} Grabenherrschaft={map.TrenchVictory} {side} {site} ×{count}";
+        Check(game.Train(side,id,Kind.Infantry,count)==null,"Bestellung "+location);
+        Piece[] Group()=>game.Observe(side).Own.Where(p=>p.Id>id).ToArray();
+        int deadline = count*Kind.Infantry.Info().BuildTicks+17*Battle.TicksPerSecond;
+        for (int tick=0;tick<deadline;tick++)
+        {
+            game.Advance();
+            Check(Group().All(p=>p.Cell.Distance(site)<=6 && line.BeyondFront(p.Cell) &&
+                !map.Board.Trenches.Contains(p.Cell)),"Umweg aus der Stellung "+location);
+        }
+        var guards = Group();
+        Check(guards.Length==count && guards.All(p=>p.Target==null && p.Cell.Distance(site)>=2 &&
+            p.Automatic?.DefendAt==site) && guards.Select(p=>p.Cell).Distinct().Count()==count,
+            "Ausgang blockiert "+location);
+    }
+
+    private static void RallyOrders(Side side)
+    {
+        var game = Field(side);
+        BattleView View()=>game.Observe(side);
+        var rear = new Cell(3,5);
+        var site = new Cell(14,7);
+        int a = Place(game,side,Kind.Barracks,rear);
+        int b = Place(game,side,Kind.Barracks,site);
+        var snapshot = View();
+        Check(snapshot.Own.Single(p=>p.Id==a).Rally==RallyMode.Trench &&
+            snapshot.Own.Single(p=>p.Id==b).Rally==RallyMode.Defend,"Unabhängige Vorgaben");
+        Check(game.SetRally(side.Other(),b,RallyMode.Trench)!=null &&
+            game.SetRally(side,View().Own.First().Id,RallyMode.Defend)!=null &&
+            game.SetRally(side,b,(RallyMode)99)!=null,"Ungültige Kasernenwahl");
+        game.Paused = true;
+        Check(game.SetRally(side,b,RallyMode.Trench)!=null,"Wechsel in Pause");
+        game.Paused = false;
+        game.Train(side,b,Kind.Infantry,2);
+        int duration = Kind.Infantry.Info().BuildTicks;
+        Step(game,duration-1);
+        var queue = View().Training[b];
+        Check(game.SetRally(side,b,RallyMode.Trench)==null && View().Training[b]==queue &&
+            snapshot.Own.Single(p=>p.Id==b).Rally==RallyMode.Defend,"Laufende Ausbildung oder alte Ansicht verändert");
+        game.Advance();
+        Piece First()=>View().Own.Single(p=>p.Id==b+1);
+        Check(First().Automatic is { Trench:true, DefendAt:null },"Wahl beim Ausrücken");
+        Check(game.SetRally(side,b,RallyMode.Defend)==null && View().Own.Single(p=>p.Id==a).Rally==RallyMode.Trench,
+            "Andere Kaserne umgestellt");
+        Step(game,duration);
+        Piece Second()=>View().Own.Single(p=>p.Id==b+2);
+        Check(First().Automatic?.Trench==true && Second().Automatic?.DefendAt==site,
+            "Wechsel wirkt rückwirkend oder wird in laufender Serie ignoriert");
+        var saved = Second();
+        Check(game.Command(side,[saved.Id],new(-1,5))!=null && Second()==saved,"Ungültiger Gegenbefehl");
+        game.Order(side,[saved.Id],OrderKind.Stop);
+        Check(Second() is { Automatic:null,Halted:true,Target:null },"Halt beendet Verteidigung nicht");
+        game.SetRally(side,a,RallyMode.Defend);
+        game.Train(side,a,Kind.Infantry);
+        Step(game,duration);
+        int id = View().Own.Max(p=>p.Id);
+        Piece Third()=>View().Own.Single(p=>p.Id==id);
+        Check(Third().Automatic?.DefendAt==rear,"Manuelle Wahl am HQ");
+        game.SetAutonomy(side,Autonomy.Independent,[id]);
+        Step(game,Battle.TicksPerSecond);
+        Check(Third() is { Automatic:null,Duty.Kind:DutyKind.Zone },"Stufe 4 darf neue Ziele wählen");
+        Place(game,side.Other(),Kind.Balloon,new(16,7));
+        Check(game.Observe(side.Other()).Contacts.Single(p=>p.Id==b).Rally==null,"Fremde Kasernenwahl sichtbar");
     }
 
     private static void Spread(Scenario map,Side side)

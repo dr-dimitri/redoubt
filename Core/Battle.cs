@@ -59,6 +59,7 @@ public sealed partial class Battle
         pieces.Add(nextId, new Piece(nextId, side, kind, cell, kind.Info().Health, readyAt)
         {
             Stats = Map.Info(kind),
+            Rally = kind == Kind.Barracks ? Map.DefaultRally(side,cell) : null,
             Flight = kind == Kind.Biplane ? Flight.Parked(Map.Board, cell) : null
         });
         nextId++;
@@ -72,7 +73,7 @@ public sealed partial class Battle
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
             .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
-                Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null,
+                Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
         bool OriginVisible(Cell from, Kind kind) => kind.GroundTroop()
             ? own.Any(p=>p.Cell==from && p.Kind==kind) || contacts.Any(p=>p.Cell==from && p.Kind==kind)
@@ -396,9 +397,10 @@ public sealed partial class Battle
             // Prefer a free detour. In a blocked passage approach the obstruction
             // so that enemies can be engaged, without ever stacking ground units.
             int reach = houseGoal && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
+            var limit = piece.Automatic?.RouteLimit(board,piece.Cell);
             var path = piece.Assignment is TrenchOrder
                 ? AssaultPath(Observe(piece.Side),piece,goal,occupied)
-                : board.Route(piece.Cell, goal, occupied, breaches, reach, piece.Garrisoned, piece.Entering);
+                : board.Route(piece.Cell, goal, occupied, breaches, reach, piece.Garrisoned, piece.Entering,limit);
             if (path==null && piece.Automatic==null && board.Trenches.Contains(piece.Cell))
             {
                 var open = new HashSet<Cell>(occupied);
@@ -407,7 +409,7 @@ public sealed partial class Battle
                 if (open.Count!=occupied.Count)
                     path = board.Route(piece.Cell,goal,open,breaches,reach,piece.Garrisoned,piece.Entering);
             }
-            path ??= board.Route(piece.Cell, goal, null, breaches, reach, piece.Garrisoned, piece.Entering);
+            path ??= board.Route(piece.Cell, goal, null, breaches, reach, piece.Garrisoned, piece.Entering,limit);
             if (path is not { Length: > 0 })
                 continue;
             var next = path[0];

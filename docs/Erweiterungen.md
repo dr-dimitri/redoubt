@@ -13,6 +13,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
+| Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs) |
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
@@ -57,6 +58,13 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
   Neuzugänge. `SetAutonomy` ohne Auswahl ändert die Vorgabe. Bei einer
   Auswahl entfernt die Stufe `null` nur deren Ausnahmen. `Session.Restart`
   übernimmt die Vorgabe und löst die Bindung an alte Trupp-IDs.
+- Bauvorschau und Bau verwenden `Scenario.DefaultRally`. Erst beim
+  Ausrücken liest `Deploy` die aktuelle Wahl der Kaserne (`Piece.Rally`).
+  Bei örtlicher Verteidigung speichert `Posting.DefendAt` den Ort unabhängig
+  vom Fortbestand der Kaserne. Halte Platzsuche, Bewegung, Ausweichweg und
+  Wegvorschau mit `Posting.RouteLimit` im selben Bereich. Prüfe bei engen
+  Ausgängen auch die Zwischenschritte einer Zehnerbestellung. Pioniere
+  und die Anschlussverteilung nach T behalten ihre bisherigen Regeln.
 - Nur freie eigene Bodentrupps der höchsten Stufe dürfen delegierte Ziele
   erhalten. Prüfe `Strategy.CanDirect`. Hausbesatzungen, Rückzugsposten,
   Reparaturen und direkte Aufträge bleiben geschützt. Eine Herabstufung
@@ -111,6 +119,7 @@ die ausführbare Datei der .NET-Ausgabe.
 
 ```sh
 dotnet run -c Release --project Checks -- 1916
+dotnet run -c Release --project Checks -- --kasernen
 dotnet run -c Release --project Checks -- --wechsel 12
 dotnet run -c Release --project Checks -- --liga 10
 dotnet run -c Release --project Checks -- --spiegel 40
@@ -133,6 +142,12 @@ python3 -B -m unittest Checks/test_front.py
 python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
+
+`--kasernen` setzt im Übungsmodus fertige Kasernen jeweils ein oder zwei Felder
+vor die eigene Linie sowie in die Baubereiche der Kartenziele. Der Test
+spielt für jeden Standort eine Fünfer- und eine Zehnerbestellung durch.
+Er prüft die Wege in jedem Schritt sowie freie Ausgänge und getrennte
+Plätze nach dem Ausrücken.
 
 `--wechsel 12` löst in 96 Durchläufen gemischte Befehle und Stufenwechsel
 aus. Die Startwerte beginnen bei 810. Jeder Lauf endet nach höchstens

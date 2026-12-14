@@ -21,6 +21,7 @@ Rechtsklick|Ziel oder Zonenbuchstabe
 
 Kaserne und Trupps
 N|Kaserne bauen
+G|Verhalten beim Ausrücken
 1|Infanterie
 2|Scharfschütze
 3|Flammenwerfer

@@ -1,5 +1,11 @@
 using Redoubt;
 
+if (args.FirstOrDefault() == "--kasernen")
+{
+    PostingChecks.CheckExits();
+    return;
+}
+
 if (args.FirstOrDefault() == "--eingriffe")
 {
     Interventions.Run(args.Length > 1 ? int.Parse(args[1]) : 10);

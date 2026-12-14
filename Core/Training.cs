@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 
 namespace Redoubt;
 
+public enum RallyMode { Trench, Defend }
+
 public readonly record struct Batch(Kind Kind, int Count);
 public sealed record TrainingLine(ImmutableArray<Batch> Batches, int? ReadyAt = null)
 {
@@ -14,6 +16,19 @@ public sealed partial class Battle
     // One immutable queue per building. Existing observations do not change
     // when the next squad completes or the player cancels a batch.
     private readonly Dictionary<int,TrainingLine> training = [];
+
+    public string? SetRally(Side side, int building, RallyMode mode)
+    {
+        if (Paused || Finished)
+            return "Partie angehalten";
+        if (!Enum.IsDefined(mode))
+            return "Ungültiges Verhalten";
+        if (!pieces.TryGetValue(building,out var post) || post.Side!=side ||
+            post.Kind!=Kind.Barracks || !post.Ready(Tick))
+            return "Fertige eigene Kaserne wählen";
+        pieces[building] = post with { Rally = mode };
+        return null;
+    }
 
     public string? Train(Side side, int building, Kind kind, int count = 1)
     {
@@ -109,11 +124,19 @@ public sealed partial class Battle
         var doors = exits.Where(c=>board.Open(c) && !occupied.Contains(c)).ToArray();
         if (doors.Length==0)
             return false;
-        var door = doors.FirstOrDefault(c=>board.PassingPlace(c,occupied,breaches)!=null,doors[0]);
+        // Snapshot when the squad leaves. A later change or demolition
+        // must never recall guards to a different building.
+        bool automatic = defaults[(int)post.Side]>=Autonomy.Support;
+        bool defend = automatic && post.Rally==RallyMode.Defend && kind!=Kind.Pioneer;
+        // A door facing a trench bend can be a cul-de-sac once the local
+        // patrol area is enforced. Prefer room to spread on open ground.
+        bool OpenGround(Cell c) => board.Open(c) && !board.Trenches.Contains(c) && !occupied.Contains(c);
+        var door = defend ? doors.MaxBy(c=>(OpenGround(c),Board.Cardinal(c).Count(OpenGround))) :
+            doors.FirstOrDefault(c=>board.PassingPlace(c,occupied,breaches)!=null,doors[0]);
         int id = nextId;
         Add(post.Side,kind,door,Tick);
-        if (Level(pieces[id]) >= Autonomy.Support)
-            BeginPosting(pieces[id],post.Id);
+        if (automatic)
+            BeginPosting(pieces[id],post.Id,defend ? home : null);
         return true;
     }
 }

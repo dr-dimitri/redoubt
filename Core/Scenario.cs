@@ -24,6 +24,9 @@ public sealed class Scenario
     };
     private readonly Cell[] bases;
     public Cell Base(Side side) => bases[(int)side];
+    public RallyMode DefaultRally(Side side,Cell site) =>
+        !site.Within(Base(side),Battle.BaseRadius) && Lines[(int)side].BeyondFront(site)
+            ? RallyMode.Defend : RallyMode.Trench;
     public IReadOnlyList<Zone> Zones { get; }
     public bool TrenchVictory { get; }
     internal Relief? Profile { get; init; }

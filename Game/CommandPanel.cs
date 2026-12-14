@@ -76,6 +76,7 @@ public partial class Main
         if (unit.Firing(tick)) return "Im Gefecht";
         if (unit.Automatic is { } post)
         {
+            if (post.DefendAt!=null) return unit.Target!=null ? "Verteilt sich" : "Verteidigt";
             if (post.Trench) return unit.Target!=null ? "Zum Graben" : "Im Graben";
             if (unit.Target!=null) return "Zur Kaserne";
             return unit.Kind==Kind.Pioneer ? "Bereitschaft" : "Reserve";

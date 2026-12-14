@@ -464,7 +464,8 @@ public partial class Main
                         path = (p.Assignment is TrenchOrder && p.Response==null
                             ? Battle.AssaultPath(view,p,target,occupied)
                             : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
-                                p.Entering || p.Response!=null && view.StandingHouse(target))) ?? [];
+                                p.Entering || p.Response!=null && view.StandingHouse(target),
+                                p.Response==null ? p.Automatic?.RouteLimit(view.Board,p.Cell) : null)) ?? [];
                         routes[key] = path;
                     }
                     var from = at;
@@ -678,6 +679,8 @@ public partial class Main
             string hint = view.Ruin(hover) && !type.Mobile() ? "Linksklick räumt die Ruine und startet den Bau" :
                 type == Kind.Balloon ? $"Sichtweite {type.Info().Sight} Felder   ·   Linksklick zum Platzieren" :
                 "Linksklick zum Platzieren";
+            if (type==Kind.Barracks && error==null)
+                hint += $"   ·   Ausrücken ab Stufe 3   ·   {RallyLabel(Location.DefaultRally(Player,hover))}";
             info = $"{type.Info().Name}     {error ?? hint}    ·    Esc zum Abbrechen";
             color = error == null ? Mine : Enemy;
             if (type == Kind.Airfield && airfieldSite != null)

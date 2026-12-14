@@ -213,6 +213,8 @@ public partial class Lobby
             throw new Exception("Automatische Verteilung nach Rückzug fehlt");
         GD.Print("GRABENVERTEILUNG OK");
         Press(Key.R);
+        await CheckForwardBarracks(active);
+        Press(Key.R);
         await CheckBunker(active);
         Press(Key.R);
         await CheckAssault(active);

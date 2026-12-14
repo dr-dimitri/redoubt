@@ -1,3 +1,30 @@
+# Ausrücken aus der Kaserne · 14. Dezember 2026
+
+Auf dem M2 Pro bestand der signierte macOS-Export die automatische
+Abnahme bei 1024 × 640, 2880 × 1800 und im Vollbild bei 3456 × 2168.
+Die Übung in Beaumont-Hamel prüft die Kaserne am eroberten Punkt A.
+Fünf Infanterietrupps verteidigen den Ort. Nach der Umstellung während
+der nächsten Ausbildung geht nur der neue Scharfschütze in den Graben.
+Die Tests am HQ prüfen auf beiden Karten und Seiten die Wahl per Klick
+und G sowie die erneute Auswahl. Die 24 Partien je Größe endeten jeweils
+mit denselben Ergebnissen.
+
+Der [Test mit `--kasernen`](Erweiterungen.md#prüfen-auf-macos) bestand
+für 962 Kombinationen aus Karte, Modus, Seite und Standort mit je fünf
+und zehn Infanterietrupps. In diesen 1.924 Bestellungen ohne Gegner
+ging kein Trupp in den Graben oder hinter die eigene Linie. Alle
+Ausgänge waren am Ende frei. Beim Review fielen Umwege über Leitern
+und blockierte Durchgänge auf. Die Wegsuche bleibt jetzt im Umkreis
+der Kaserne. An Engstellen belegen die Trupps äußere Plätze zuerst.
+
+Die Standardprüfung, `--wechsel 12` mit 16.779 Eingaben in 83.834
+Schritten und `--eingriffe 10` bestanden. In den 1.140 Vergleichspartien
+aus `--liga 25`, `--spiegel 50` und `--autonomie 20` änderte sich gegenüber
+dem Stand nach #14 einmal der Sieger. In Beaumont-Hamel gewann Gold das
+HQ-Gefecht mit Startwert 1918 auf Schwer gegen Leicht. Damit sind es
+93 von 100 Siegen in dieser Paarung. Mit der bisherigen Grabenwahl
+für alle Kasernen waren die Protokolle aller drei Serien wieder identisch.
+
 # Große Gefechte im Vollbild · 14. Dezember 2026
 
 Auf dem M2 Pro sank die Bildzeit bei **3456 × 2168** in Beaumont-Hamel

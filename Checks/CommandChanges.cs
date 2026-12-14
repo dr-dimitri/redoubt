@@ -80,7 +80,7 @@ internal static class CommandChanges
             var view = session.View;
             Require(view.Tick==ordered.Tick+1,"Simulationsschritt");
             Require(view.Contacts.All(p=>p.Target==null && p.Override==null && p.Duty==null &&
-                !p.Halted && p.Response==null),"Private Kontaktdaten");
+                !p.Halted && p.Response==null && p.Rally==null),"Private Kontaktdaten");
             Require(view.Own.All(p=>p.Kind.GroundTroop() || p.Kind is Kind.Barracks or Kind.HQ),"Unbestellter Bau");
             if (map.TrenchVictory)
             {

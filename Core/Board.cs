@@ -74,19 +74,20 @@ public sealed class Board
 
     // The route excludes the starting cell.
     public Cell[]? Route(Cell start, Cell target, IReadOnlySet<Cell>? occupied = null,
-        IReadOnlySet<Cell>? breaches = null, int reach = 0, bool leaveHouse = false, bool enterHouse = false)
-        => Search(start,target,occupied,breaches,reach,leaveHouse,enterHouse,null);
+        IReadOnlySet<Cell>? breaches = null, int reach = 0, bool leaveHouse = false, bool enterHouse = false,
+        Func<Cell,bool>? allowed = null)
+        => Search(start,target,occupied,breaches,reach,leaveHouse,enterHouse,null,allowed:allowed);
 
     internal Cell? Closest(Cell start, IReadOnlySet<Cell> goals, IReadOnlySet<Cell> occupied,
-        IReadOnlySet<Cell> breaches, bool leaveHouse)
+        IReadOnlySet<Cell> breaches, bool leaveHouse, Func<Cell,bool>? allowed = null)
     {
-        var path = NearestRoute(start,goals,occupied,breaches,leaveHouse);
+        var path = NearestRoute(start,goals,occupied,breaches,leaveHouse,allowed:allowed);
         return path == null ? null : path.Length == 0 ? start : path[^1];
     }
 
     internal Cell[]? NearestRoute(Cell start, IReadOnlySet<Cell> goals, IReadOnlySet<Cell> occupied,
-        IReadOnlySet<Cell> breaches, bool leaveHouse, bool includeHouses = false)
-        => goals.Count == 0 ? null : Search(start,start,occupied,breaches,0,leaveHouse,includeHouses,goals);
+        IReadOnlySet<Cell> breaches, bool leaveHouse, bool includeHouses = false, Func<Cell,bool>? allowed = null)
+        => goals.Count == 0 ? null : Search(start,start,occupied,breaches,0,leaveHouse,includeHouses,goals,allowed:allowed);
 
     // For ordinary diagonal moves the two flanking cells must remain free.
     // The precomputed links already exclude walls, trees and trench edges.
@@ -102,7 +103,8 @@ public sealed class Board
     // A straight step costs 20, a diagonal 28. Prefer the line between the
     // endpoints when paths have equal cost, then use a stable insertion order.
     private Cell[]? Search(Cell start, Cell target, IReadOnlySet<Cell>? occupied, IReadOnlySet<Cell>? breaches,
-        int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null)
+        int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null,
+        Func<Cell,bool>? allowed = null)
     {
         if (!Contains(start) || !Contains(target) || !leaveHouse && !Open(start) ||
             goals == null && !enterHouse && reach <= 0 && !Open(target))
@@ -137,7 +139,8 @@ public sealed class Board
             {
                 int n = Index(next);
                 if (costs[n] <= cost + 20 || confined && !Trenches.Contains(next) ||
-                    occupied != null && (next != target && occupied.Contains(next) || !CornerClear(current,next,occupied)))
+                    occupied != null && (next != target && occupied.Contains(next) || !CornerClear(current,next,occupied)) ||
+                    allowed != null && !allowed(next))
                     continue;
                 int total = cost + (current.X != next.X && current.Y != next.Y ? 28 : 20);
                 if (penalty != null)
@@ -165,7 +168,8 @@ public sealed class Board
             {
                 if (goals == null ? door != target : !goals.Contains(door))
                     continue;
-                if (!Contains(door) || Open(door) || goals != null && occupied?.Contains(door) == true)
+                if (!Contains(door) || Open(door) || goals != null && occupied?.Contains(door) == true ||
+                    allowed != null && !allowed(door))
                     continue;
                 int n = Index(door);
                 if (costs[n] <= cost + 20)
