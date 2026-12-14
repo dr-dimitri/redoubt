@@ -268,14 +268,30 @@ public partial class Main
     {
         try
         {
-            // Allow macOS to finish the full-screen transition before timing or capturing.
-            bool fullscreen = OS.GetCmdlineArgs().Contains("--fullscreen") && !OS.GetCmdlineUserArgs().Contains("--macbook");
-            for (int i = 0; i < 360; i++)
-            {
+            // Check the physical render target after switching from the menu
+            // canvas to the game. Logical control sizes are scaled separately.
+            var window = GetWindow();
+            var sizeAtStart = window.Size;
+            var modeAtStart = window.Mode;
+            for (int i = 0; i < 92; i++)
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                if (i > 90 && (!fullscreen || GetWindow().Mode == Window.ModeEnum.Fullscreen))
-                    break;
+            void CheckOutput()
+            {
+                if (window.Size!=sizeAtStart || window.Mode!=modeAtStart)
+                    throw new Exception($"Bildausgabe geändert. Erwartet {modeAtStart} {sizeAtStart}, " +
+                        $"erhalten {window.Mode} {window.Size}");
             }
+            void CheckFrame()
+            {
+                CheckOutput();
+                // ViewportTexture.GetSize can include the canvas scale.
+                // Read back a physical frame outside the timed interval.
+                using var frame = window.GetTexture().GetImage();
+                if (frame==null || frame.IsEmpty() || frame.GetSize()!=sizeAtStart)
+                    throw new Exception($"Bildgröße {frame?.GetSize()} weicht von {sizeAtStart} ab");
+                GD.Print($"BILDAUSGABE {window.Mode} {frame.GetSize()}");
+            }
+            CheckFrame();
             if (Practice)
             {
                 await MeasurePractice();
@@ -291,7 +307,8 @@ public partial class Main
             var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
             if (OS.GetCmdlineUserArgs().Contains("--front"))
             {
-                await MeasureFront(output);
+                await MeasureFront(output,CheckOutput);
+                CheckFrame();
                 GetTree().Quit();
                 return;
             }

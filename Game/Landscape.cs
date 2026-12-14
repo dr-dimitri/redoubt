@@ -13,6 +13,8 @@ internal sealed partial class Landscape(Scenario map)
     private readonly List<(Transform3D Transform, Color Color)> seedHeads = [];
     private readonly List<(Transform3D Transform, Color Color)> leaves = [];
     private readonly List<(Transform3D Transform, Color Color)> branches = [];
+    internal readonly Node3D Ground = new();
+    internal readonly Node3D Vegetation = new();
     private readonly Node3D meadow = new();
     private readonly Node3D herbs = new();
     private readonly bool village = map.IsVillage;
@@ -160,7 +162,8 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("meadow_scan", GD.Load<Texture2D>("res://Meadow.png"));
         soil.SetShaderParameter("chalk", village ? .94f : .45f);
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
-        BuildGround(root,soil);
+        root.AddChild(Ground);
+        BuildGround(Ground,soil);
 
         for (int y = 0; y < map.Board.Height; y++)
         for (int x = 0; x < map.Board.Width; x++)
@@ -184,12 +187,13 @@ internal sealed partial class Landscape(Scenario map)
         var stone = new ShaderMaterial { Shader = GD.Load<Shader>("res://Surface.gdshader") };
         stone.SetShaderParameter("rubble", true);
         Batch(root, rocks, new SphereMesh { RadialSegments = 7, Rings = 3, Material = stone });
-        root.AddChild(meadow);
+        root.AddChild(Vegetation);
+        Vegetation.AddChild(meadow);
         meadow.AddChild(herbs);
         Batch(meadow, grasses, Tuft(), false, region:6);
         Batch(herbs, seedHeads, SeedHead(), false, region:6);
-        Batch(root, leaves, Foliage());
-        Batch(root, branches, new CylinderMesh
+        Batch(Vegetation, leaves, Foliage());
+        Batch(Vegetation, branches, new CylinderMesh
         {
             RadialSegments = 9, Rings = 2, BottomRadius = .58f, TopRadius = .33f, Height = 1,
             Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Bark.gdshader") }

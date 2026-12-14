@@ -97,12 +97,17 @@ public partial class Lobby : Control
             bool front = args.Contains("--front");
             trenches = !practice && (args.Contains("--graeben") || front);
             if (front)
+            {
                 difficulty = Difficulty.Schwer;
+                if (!args.Contains("--grabenfilm"))
+                    GetTree().CreateTimer(60).Timeout += () =>
+                    {
+                        GD.PrintErr("Fronttest nach 60 s ohne vollständige Bildausgabe abgebrochen.");
+                        GetTree().Quit(1);
+                    };
+            }
             Choose(args.Contains("--pozieres") ? 1 : 0);
-            if (args.Contains("--macbook"))
-                _ = BenchmarkWindow();
-            else
-                Callable.From(Start).CallDeferred();
+            _ = BenchmarkWindow();
         }
         else if (args.Contains("--abnahme"))
             _ = VerifyExport();

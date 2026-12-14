@@ -20,18 +20,33 @@ public partial class Lobby
             throw new Exception($"Aufnahme {name} fehlgeschlagen");
     }
 
-    private async Task WaitFor(Window.ModeEnum expected)
+    private async Task WaitFor(Window.ModeEnum expected, Vector2I? target = null, int seconds = 12)
     {
-        for (int i = 0; i < 360; i++)
+        var window = GetWindow();
+        bool fullscreen = expected==Window.ModeEnum.Fullscreen;
+        var size = target ?? DisplayServer.GetDisplaySafeArea(window.CurrentScreen).Size;
+        var previous = window.Size;
+        ulong deadline = Time.GetTicksMsec()+1000UL*(ulong)seconds;
+        ulong since = Time.GetTicksMsec();
+        while (Time.GetTicksMsec()<deadline)
         {
             await Frame();
-            if (i > 90 && GetWindow().Mode == expected)
+            // On the M2 Pro the reported safe area is 3456 × 2170, while
+            // the actual full-screen drawable is two pixels shorter.
+            bool matches = window.Mode==expected && window.Size==previous && window.Size.X==size.X &&
+                (window.Size.Y==size.Y || fullscreen && size.Y-window.Size.Y is 1 or 2);
+            previous = window.Size;
+            // macOS may already report the requested size while ignoring
+            // switches back to windowed mode during the transition.
+            if (!matches)
+                since = Time.GetTicksMsec();
+            else if (Time.GetTicksMsec()-since>=1000)
             {
-                GD.Print($"ANZEIGE {GetWindow().Mode} {GetWindow().Size}");
+                GD.Print($"ANZEIGE {window.Mode} {window.Size}");
                 return;
             }
         }
-        throw new Exception($"Anzeigemodus {expected} nicht erreicht");
+        throw new TimeoutException($"Nach {seconds} s erwartet {expected} {size}, erhalten {window.Mode} {window.Size}");
     }
 
     private async Task TestWindow(bool macbook = false)
@@ -43,17 +58,39 @@ public partial class Lobby
         var menu = panel.GetChildren().OfType<OptionButton>().Single();
         int choice = Enumerable.Range(1,menu.ItemCount-1).First(i=>menu.GetItemText(i).Contains(size.X.ToString()));
         menu.EmitSignal(OptionButton.SignalName.ItemSelected, choice);
-        await WaitFor(Window.ModeEnum.Windowed);
-        if (GetWindow().Size != size)
-            throw new Exception($"Fenstergröße {size} wurde nicht übernommen");
+        await WaitFor(Window.ModeEnum.Windowed,size);
+    }
+
+    private async Task InitialFullscreen()
+    {
+        try
+        {
+            await WaitFor(Window.ModeEnum.Fullscreen,seconds:4);
+        }
+        catch (TimeoutException error)
+        {
+            // A repeated launch can stay at the 1280 × 800 design size
+            // despite reporting Fullscreen. Re-enter it once via the menu.
+            GD.Print($"ANZEIGE WIEDERHOLUNG {error.Message}");
+            await TestWindow();
+            Press(Key.F11);
+            await WaitFor(Window.ModeEnum.Fullscreen);
+        }
     }
 
     private async Task BenchmarkWindow()
     {
         try
         {
-            await WaitFor(Window.ModeEnum.Fullscreen);
-            await TestWindow(macbook:true);
+            var window = GetWindow();
+            var screen = DisplayServer.ScreenGetSize(window.CurrentScreen);
+            var safe = DisplayServer.GetDisplaySafeArea(window.CurrentScreen);
+            GD.Print($"DISPLAY {screen}, sichere Fläche {safe}, Start {window.Mode} {window.Size}");
+            // Do not load a large 3D scene in the middle of the macOS
+            // transition. The full-screen surface excludes the camera notch.
+            await InitialFullscreen();
+            if (OS.GetCmdlineUserArgs().Contains("--macbook"))
+                await TestWindow(macbook:true);
             Start();
         }
         catch (Exception error)
@@ -67,7 +104,7 @@ public partial class Lobby
     {
         try
         {
-            await WaitFor(Window.ModeEnum.Fullscreen);
+            await InitialFullscreen();
             await TestWindow();
             Press(Key.F11);
             await WaitFor(Window.ModeEnum.Fullscreen);
@@ -85,7 +122,7 @@ public partial class Lobby
     {
         try
         {
-            await WaitFor(Window.ModeEnum.Fullscreen);
+            await InitialFullscreen();
             if (!OS.GetCmdlineUserArgs().Contains("--menue"))
             {
                 Click(start.GetGlobalRect().GetCenter());
@@ -119,11 +156,9 @@ public partial class Lobby
         try
         {
             bool macbook = OS.GetCmdlineUserArgs().Contains("--macbook");
+            await InitialFullscreen();
             if (macbook || OS.GetCmdlineUserArgs().Contains("--klein"))
-            {
-                await WaitFor(Window.ModeEnum.Fullscreen);
                 await TestWindow(macbook);
-            }
             var licenses = LicenseText();
             if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
                 !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||

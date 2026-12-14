@@ -1,0 +1,52 @@
+"""Regression tests for the launch guard. No running window required."""
+
+import json
+import subprocess
+import unittest
+from unittest.mock import patch
+
+from docs.front import measure
+
+
+class FrontTest(unittest.TestCase):
+    def setUp(self):
+        run = patch("docs.front.subprocess.run")
+        self.run = run.start()
+        self.addCleanup(run.stop)
+        self.row = dict(map="Beaumont-Hamel", width=3456, height=2168, zone="A", force=46,
+                        visible=13, zoom=10, images=480, fixedClock=True, start=911, tick=943,
+                        omit="nichts", median=16, p95=17, p99=18, step95=17,
+                        cpu=6, renderCpu=0.4, gpu=15)
+        self.line = "FRONT Beaumont-Hamel (3456, 2168), Graben A"
+
+    def measure(self, line=None, **changes):
+        data = json.dumps(dict(self.row, **changes))
+        output = f"{line or self.line}\nFRONTDATEN {data}\n"
+        self.run.return_value = subprocess.CompletedProcess([], 0, output, "")
+        return measure("Redoubt", self.row["map"], (3456, 2168), False, "nichts", 70)
+
+    @patch("sys.stderr")
+    def test_complete_run(self, _stderr):
+        self.assertEqual(self.measure(), self.row)
+        self.assertEqual(self.run.call_args.kwargs["timeout"], 70)
+        self.assertIn("--vergleich", self.run.call_args.args[0])
+
+    def test_stalled_before_first_image(self):
+        self.run.side_effect = subprocess.TimeoutExpired("Redoubt", 70)
+        with self.assertRaisesRegex(ValueError, "Bildausgabe nach 70 s"):
+            self.measure()
+
+    def test_wrong_window_or_report(self):
+        for size in [(1280, 800), (3456, 1922)]:
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, "Bildgröße"):
+                self.measure(width=size[0], height=size[1])
+        with self.assertRaisesRegex(ValueError, "Bildgröße"):
+            self.measure(self.line.replace("2168", "1922"))
+        with self.assertRaisesRegex(ValueError, "eindeutige"):
+            self.measure(self.line + "\n" + self.line)
+
+    def test_incomplete_or_different_scene(self):
+        for change in (dict(zone="C"), dict(force=45), dict(tick=942), dict(images=479),
+                       dict(zoom=5), dict(fixedClock=False), dict(gpu=0), dict(p99=1)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.measure(**change)
