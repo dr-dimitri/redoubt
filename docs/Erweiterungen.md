@@ -200,9 +200,10 @@ stabile Fenstergröße und das ausgelesene Bild. Das Skript prüft zusätzlich
 die Zeile `FRONT`, die maschinenlesbaren Messwerte und die Szene.
 
 Bleibt beim Start vier Sekunden lang die erwartete Vollbildfläche aus,
-wechselt die App einmal über das kleine Fenster und F11 zurück. Sie
-meldet diesen Versuch als `ANZEIGE WIEDERHOLUNG`. Für jeden Wechsel
-bleiben höchstens 12 Sekunden. Die App bricht den Fronttest nach
+fordert die App einmal ein Fenster an. Manchmal schließt macOS dadurch
+bereits den Wechsel ins Vollbild ab. Öffnet sich das Fenster, geht es
+mit F11 zurück. Der Test meldet den Versuch als `ANZEIGE WIEDERHOLUNG`.
+Für jeden Wechsel bleiben höchstens 12 Sekunden. Die App bricht den Fronttest nach
 60 Sekunden ab. Falls schon der Start der Engine oder die
 Bildausgabe blockiert, beendet das Skript den betreffenden Prozess nach
 70 Sekunden (`--zeitlimit`). Ein Fehler beendet die Serie mit Fehlercode.

@@ -20,7 +20,8 @@ public partial class Lobby
             throw new Exception($"Aufnahme {name} fehlgeschlagen");
     }
 
-    private async Task WaitFor(Window.ModeEnum expected, Vector2I? target = null, int seconds = 12)
+    private async Task WaitFor(Window.ModeEnum expected, Vector2I? target = null, int seconds = 12,
+        bool acceptWindow = false)
     {
         var window = GetWindow();
         bool fullscreen = expected==Window.ModeEnum.Fullscreen;
@@ -33,8 +34,10 @@ public partial class Lobby
             await Frame();
             // On the M2 Pro the reported safe area is 3456 × 2170, while
             // the actual full-screen drawable is two pixels shorter.
-            bool matches = window.Mode==expected && window.Size==previous && window.Size.X==size.X &&
+            bool rightSize = window.Size.X==size.X &&
                 (window.Size.Y==size.Y || fullscreen && size.Y-window.Size.Y is 1 or 2);
+            bool matches = window.Size==previous && (window.Mode==expected && rightSize ||
+                acceptWindow && window.Mode==Window.ModeEnum.Windowed);
             previous = window.Size;
             // macOS may already report the requested size while ignoring
             // switches back to windowed mode during the transition.
@@ -70,11 +73,16 @@ public partial class Lobby
         catch (TimeoutException error)
         {
             // A repeated launch can stay at the 1280 × 800 design size
-            // despite reporting Fullscreen. Re-enter it once via the menu.
+            // despite reporting Fullscreen. On macOS asking for a window
+            // can also finish a pending transition to the correct full size.
             GD.Print($"ANZEIGE WIEDERHOLUNG {error.Message}");
-            await TestWindow();
-            Press(Key.F11);
-            await WaitFor(Window.ModeEnum.Fullscreen);
+            GetWindow().Mode = Window.ModeEnum.Windowed;
+            await WaitFor(Window.ModeEnum.Fullscreen,acceptWindow:true);
+            if (GetWindow().Mode==Window.ModeEnum.Windowed)
+            {
+                Press(Key.F11);
+                await WaitFor(Window.ModeEnum.Fullscreen);
+            }
         }
     }
 
