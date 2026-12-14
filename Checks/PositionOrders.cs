@@ -202,7 +202,7 @@ internal static class PositionOrders
     {
         var game = Field(side,g=>{g[3][14]='.'; g[4][6]='*';});
         foreach (var site in new Cell[] {new(5,4),new(7,4),new(6,3),new(6,5)})
-            Require(game.Build(side,Kind.Wire,site)==null,"Absperrung");
+            Require(game.Stage(side,Kind.Wire,site)==null,"Absperrung");
         Advance(game,Kind.Wire.Info().BuildTicks);
         game.Order(side,[Soldier(game,side).Id],OrderKind.Capture);
         Require(Soldier(game,side).Assignment?.ReferenceId==1,"Unerreichbare Zone gewählt");

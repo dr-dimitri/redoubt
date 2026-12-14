@@ -34,6 +34,7 @@ int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
 var difficulty = args.Length > 1 ? Enum.Parse<Difficulty>(args[1], true) : Difficulty.Normal;
 var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
 Console.WriteLine($"Startwert {seed}, {difficulty}, {ai}");
+ProductionChecks.Run();
 CheckRules();
 Planning.Check();
 Play.Check();

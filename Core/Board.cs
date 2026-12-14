@@ -202,7 +202,7 @@ public sealed class Board
         return null;
     }
 
-    internal static IEnumerable<Cell> Cardinal(Cell cell)
+    public static IEnumerable<Cell> Cardinal(Cell cell)
     {
         yield return cell with { X = cell.X - 1 };
         yield return cell with { X = cell.X + 1 };

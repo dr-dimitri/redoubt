@@ -3,7 +3,7 @@ namespace Redoubt;
 public enum Side { Blue, Gold }
 public enum Difficulty { Leicht, Normal, Schwer }
 public enum Posture { Auto, Stand, Kneel, Prone }
-public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy, Airfield, Biplane, Wire, Pioneer, Balloon, HQ, Barracks, Officer, Medic }
+public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy, Airfield, Biplane, Wire, Pioneer, Balloon, HQ, Barracks, Officer, Medic, Factory }
 
 // All values are game balance parameters. Times use the fixed simulation clock.
 public record Stats(string Name, string Description, int Cost, int Seconds, int Health,
@@ -21,13 +21,17 @@ public record Stats(string Name, string Description, int Cost, int Seconds, int 
 
 public static class Roster
 {
+    public static IReadOnlyList<Kind> Construction { get; } =
+        [Kind.Barracks, Kind.Factory, Kind.Airfield, Kind.Nest, Kind.Balloon, Kind.Wire, Kind.Sandbags];
+
+    // The scenario and test catalogue also includes units ordered at production buildings.
     public static IReadOnlyList<Kind> Menu { get; } =
         [Kind.Infantry, Kind.Sniper, Kind.Flame, Kind.Sandbags, Kind.Nest,
-         Kind.Light, Kind.Field, Kind.Heavy, Kind.Airfield, Kind.Biplane, Kind.Wire, Kind.Pioneer, Kind.Balloon, Kind.Barracks];
+         Kind.Light, Kind.Field, Kind.Heavy, Kind.Airfield, Kind.Biplane, Kind.Wire, Kind.Pioneer, Kind.Balloon, Kind.Barracks, Kind.Factory];
 
     private static readonly Dictionary<Kind, Stats> types = new()
     {
-        [Kind.Infantry] = new("Infanterie", "Robuster Trupp für die Einnahme von Zonen", 55, 4, 140, 3, 12, 4),
+        [Kind.Infantry] = new("Infanterie", "Robuster Trupp für die Einnahme von Zonen", 28, 4, 140, 3, 12, 4),
         [Kind.Sniper] = new("Scharfschütze", "Großes Sichtfeld und hohe Reichweite", 80, 6, 80, 5, 24, 9, 7),
         [Kind.Flame] = new("Flammenwerfer", "Beim Verlust zu 80 % Explosion auf 2 × 2 Feldern", 90, 6, 120, 2, 19, 5),
         [Kind.Pioneer] = new("Pionier", "Baut und repariert Stellungen und Ballone im Umkreis", 75, 5, 110, 2, 7, 5),
@@ -39,7 +43,8 @@ public static class Roster
         [Kind.Light] = new("Leichte Art.", "Wirkung auf 2 × 2 Feldern", 120, 7, 150, 6, 18, 5, MinimumRange:4),
         [Kind.Field] = new("Feldartillerie", "Wirkung auf 3 × 3 Feldern", 155, 9, 170, 8, 29, 10, MinimumRange:4),
         [Kind.Heavy] = new("Schwere Art.", "Alle 30 s, Streuung 5 × 5, Wirkung 4 × 4", 630, 12, 180, 84, 55, 30*Battle.TicksPerSecond, MinimumRange:10),
-        [Kind.Airfield] = new("Flugplatz", "Ermöglicht den Bau von Doppeldeckern", 150, 9, 300, 0, 0, 0),
+        [Kind.Factory] = new("Waffenfabrik", "2 × 2 Felder · Produziert drei Geschützklassen", 180, 12, 440, 0, 0, 0),
+        [Kind.Airfield] = new("Flugplatz", "Hangar für einen Doppeldecker", 150, 9, 300, 0, 0, 0),
         [Kind.Biplane] = new("Doppeldecker", "Kehrt nach dem Auftrag zum Flugplatz zurück", 95, 6, 100, 3, 11, 4, 8),
         [Kind.Balloon] = new("Beobachtungsballon", "Fester Standort mit Sicht auf 12 Felder im Umkreis",
             100, 8, 90, 0, 0, 0, 12),
@@ -64,7 +69,7 @@ public static class Roster
     public static bool Captures(this Kind kind) => kind.GroundTroop() && kind != Kind.Medic;
     public static bool Airborne(this Kind kind) => kind is Kind.Biplane or Kind.Balloon;
     public static bool CanEngageAir(this Kind kind) => kind is Kind.Infantry or Kind.Nest or Kind.Biplane;
-    public static bool Mobile(this Kind kind) => kind.GroundTroop() || kind == Kind.Biplane;
+    public static bool Mobile(this Kind kind) => kind.GroundTroop() || kind.Artillery() || kind == Kind.Biplane;
     public static Side Other(this Side side) => side == Side.Blue ? Side.Gold : Side.Blue;
 }
 
@@ -127,6 +132,8 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public Stats Stats { get; init; } = Kind.Info();
     public bool Ready(int tick) => tick >= ReadyAt;
     public bool Commandable(int tick) => Ready(tick) && (Kind.Mobile() || Kind.Outpost());
+    public Cell? RollFrom { get; init; }
+    public bool InTransit(int tick) => Kind.Artillery() && (MoveAt > tick || Assignment is GunMove && Target != null);
     public bool Firing(int tick) => Ready(tick) && tick - LastAttack < Battle.TicksPerSecond;
     public bool PioneerActive(int tick) => Kind == Kind.Pioneer && !Underground(tick) && Ready(tick) && MoveAt <= tick;
     public bool Underground(int tick) => Response?.Visit is { } visit && tick>=visit.InsideAt;
@@ -158,18 +165,12 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
     public required IReadOnlyDictionary<Cell, int> Houses { get; init; }
     public required IReadOnlyDictionary<Cell, Wreck> Wrecks { get; init; }
 
-    // Only the first idle plane uses the apron. Others wait inside the hangar
-    // and remain selectable as part of a group.
-    public bool InHangar(Piece plane)
+    public Piece? Aircraft(Cell field) => Own.FirstOrDefault(p => p.Flight?.Field == field);
+
+    public static int Link(Cell from, Cell to) => (to.X-from.X,to.Y-from.Y) switch
     {
-        if (plane.Flight?.Phase != FlightPhase.Parked || !plane.Ready(Tick))
-            return false;
-        foreach (var other in plane.Side == Side ? Own : Contacts)
-            if (other.Id != plane.Id && other.Cell == plane.Cell && other.Ready(Tick) &&
-                other.Flight is { OnGround: true } f && (f.Phase != FlightPhase.Parked || other.Id < plane.Id))
-                return true;
-        return false;
-    }
+        (1,0) => 1, (0,1) => 2, (-1,0) => 4, (0,-1) => 8, _ => 0
+    };
 
     // Four cardinal edges in clockwise order, starting at +X. Hidden sections
     // must not change the outline of an enemy position in the fog.
@@ -180,22 +181,19 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
         {
             if (piece.Kind != kind || !piece.Ready(Tick))
                 continue;
-            mask |= (piece.Cell.X - cell.X, piece.Cell.Y - cell.Y) switch
-            {
-                (1, 0) => 1, (0, 1) => 2, (-1, 0) => 4, (0, -1) => 8, _ => 0
-            };
+            mask |= Link(cell,piece.Cell);
         }
         return mask;
     }
 
-    // The renderer keeps one wreck at the anchor even for a four-cell HQ.
+    // The renderer keeps one wreck at the anchor even for a four-cell building.
     public Wreck? WreckAt(Cell cell)
     {
         if (Wrecks.TryGetValue(cell,out var wreck)) return wreck;
-        if (Finished)
-            foreach (var (anchor,site) in Wrecks)
-                if (site.Kind==Kind.HQ && anchor==Map.Base(site.Side) && Map.Headquarters(site.Side).Contains(cell))
-                    return site;
+        foreach (var (anchor,site) in Wrecks)
+            if (site.Kind==Kind.Factory && Footprint.Site(site.Kind,anchor).Contains(cell) ||
+                Finished && site.Kind==Kind.HQ && anchor==Map.Base(site.Side) && Map.Headquarters(site.Side).Contains(cell))
+                return site;
         return null;
     }
     public bool Ruin(Cell cell) => Houses.GetValueOrDefault(cell, -1) == 0 || WreckAt(cell)!=null;
@@ -241,13 +239,15 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
             if (Control[i] == Side && cell.Within(Map.Zones[i].Cell, Battle.ZoneRadius))
                 return true;
         foreach (var post in Own)
-            if (post.Kind.Outpost() && post.Ready(Tick) && cell.Within(post.Cell, Battle.OutpostRadius))
+            if (post.Kind.Outpost() && post.Ready(Tick) && !post.InTransit(Tick) && cell.Within(post.Cell, Battle.OutpostRadius))
                 return true;
         return false;
     }
 
     public bool CanPlace(Kind type, Cell cell)
     {
+        if (type.Artillery())
+            return Own.Any(p => p.Kind == Kind.Factory && p.Ready(Tick) && p.Occupies(cell));
         if (type.Trained())
             return Own.Any(p => p.Kind == Kind.Barracks && p.Ready(Tick) && p.Cell == cell);
         if (InTerritory(cell))

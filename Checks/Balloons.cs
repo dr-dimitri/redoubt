@@ -109,9 +109,12 @@ internal static class Balloons
     {
         var game = Course();
         Require(game.Build(Side.Blue, Kind.Balloon, Mooring) == null &&
-            game.Build(Side.Blue, Kind.Wire, new(6, 2)) == null &&
-            game.Build(Side.Gold, Kind.Field, EnemySite) == null, "Flächenschaden");
-        Step(game, 48);
+            game.Stage(Side.Blue, Kind.Wire, new(6, 2)) == null &&
+            game.Stage(Side.Gold, Kind.Field, EnemySite) == null, "Flächenschaden");
+        Step(game,Kind.Field.Info().BuildTicks);
+        var gun = game.Observe(Side.Gold).Own.Single(p=>p.Kind==Kind.Field);
+        game.Command(Side.Gold,[gun.Id],new(6,2));
+        Step(game,1+Battle.WarningTicks);
         var view = game.Observe(Side.Blue);
         Require(view.Own.Single(p => p.Kind == Kind.Wire).Health < Kind.Wire.Info().Health &&
             view.Own.Single(p => p.Kind == Kind.Balloon).Health == Kind.Balloon.Info().Health,

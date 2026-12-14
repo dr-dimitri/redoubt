@@ -10,12 +10,20 @@ public partial class Lobby
     {
         var match = active.Current;
         var side = match.Player;
-        foreach (var site in new Cell[]{new(4,11),new(4,9),new(1,9)})
-        {
-            if (match.Match.Build(side,Kind.Heavy,site) is string error)
-                throw new Exception($"Schwere Artillerie · {error}");
-        }
-        active._Process(Kind.Heavy.Info().Seconds);
+        var works = new Cell(1,6);
+        Press(Key.N,shift:true);
+        Click(active.Screen(works));
+        active._Process(Kind.Factory.Info().Seconds);
+        Click(active.Screen(works));
+        for (int i=0;i<3;i++) Press(Key.Key8);
+        await Frame();
+        await Capture("Waffenfabrik");
+        Press(Key.Escape);
+        active._Process(Kind.Heavy.Info().Seconds+1);
+        await Capture("Ausfahrt");
+        active._Process(2*Kind.Heavy.Info().Seconds+59);
+        if (match.View.Own.Count(p=>p.Kind==Kind.Heavy && !p.InTransit(match.View.Tick))!=3)
+            throw new Exception("Drei Geschütze nicht aufgestellt");
         var members = match.View.Own.Where(p=>p.Kind==Kind.Heavy).Concat(
             match.View.Members(1).Where(p=>Battle.CanAssault(p.Kind)).DistinctBy(p=>p.Kind)).ToArray();
         foreach (var unit in members)
@@ -111,6 +119,11 @@ public partial class Lobby
             throw new Exception("Grabenangriff ohne Klick");
         await Capture("Grabenangriff");
         Click(point);
+        if (match.View.Own.Any(p=>p.Assignment is FireOrder))
+            throw new Exception("Artillerie ohne Feuerbefehl");
+        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        Click(active.OrderRect(OrderKind.Assault).GetCenter());
+        Click(point);
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2 ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Grabenangriff oder Trommelfeuer fehlt");
@@ -128,6 +141,23 @@ public partial class Lobby
         GD.Print("GRABENANGRIFF OK");
     }
 
+    private void ProduceField(Main active, Cell post)
+    {
+        var match = active.Current;
+        var site = post with { Y=post.Y-2 };
+        Press(Key.N,shift:true);
+        Click(active.Screen(site));
+        active._Process(Kind.Factory.Info().Seconds);
+        Click(active.Screen(site));
+        Press(Key.Key7);
+        Press(Key.Escape);
+        active._Process(Kind.Field.Info().Seconds);
+        var gun = match.View.Own.Single(p=>p.Kind==Kind.Field);
+        if (gun.Cell!=post) throw new Exception($"Falsche Ausfahrt {gun.Cell}");
+        match.Match.Command(match.Player,[gun.Id],null);
+        active._Process(2);
+    }
+
     private async Task CheckBunker(Main active)
     {
         var match = active.Current;
@@ -138,9 +168,8 @@ public partial class Lobby
         var soldier = match.View.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(door))!;
         match.Match.Detach(side,soldier.PlatoonNumber!.Value,[soldier.Id]);
         match.Match.Command(side,[soldier.Id],door);
-        if (match.Match.Build(side,Kind.Field,post)!=null)
-            throw new Exception("Bau für Bunkerprüfung");
-        active._Process(25);
+        ProduceField(active,post);
+        active._Process(4);
         var gun = match.View.Own.Single(p=>p.Kind==Kind.Field);
         var unit = match.View.Own.Single(p=>p.Id==soldier.Id);
         if (unit.Cell!=door || match.Match.Command(side,[gun.Id],door)!=null)
@@ -319,6 +348,7 @@ public partial class Lobby
             throw new Exception("Tastenübersicht pausiert nicht");
         Press(Key.F1);
         active._Process(5);
+        Click(active.Screen(site));
         Press(Key.Key2);
         active._Process(6);
         if (!active.Practice || match.View.Own.Count(p=>p.Kind==Kind.Sniper)!=7 ||
@@ -334,11 +364,10 @@ public partial class Lobby
         if (!match.Selection.SetEquals([soldier.Id]))
             throw new Exception($"Neue Einheit für die Vorwarnung fehlt · {soldier.Cell}");
         Click(active.Screen(new(5,8)),MouseButton.Right);
-        Press(Key.Key7);
+        ProduceField(active,post);
         Click(active.Screen(post));
-        active._Process(Kind.Field.Info().Seconds);
-        Click(active.Screen(post));
-        Click(active.Screen(target),MouseButton.Right);
+        Press(Key.F,shift:true);
+        Click(active.Screen(target));
         active._Process(.25);
         if (!match.View.Own.Any(p=>p.Id==soldier.Id && p.Response is {Shell:true}) ||
             !active.WarningPlaying || match.View.Breaches.Contains(target))
@@ -352,6 +381,7 @@ public partial class Lobby
         Press(Key.N);
         Click(active.Screen(site));
         active._Process(8);
+        Click(active.Screen(site));
         Press(Key.Key1);
         Click(active.RecruitButton(0,1).GetCenter());
         Press(Key.Key2);

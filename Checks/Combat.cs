@@ -57,7 +57,7 @@ internal static class Combat
             var site = side == Side.Blue ? new Cell(2, 1) : new Cell(10, 1);
             var simple = field.Create();
             var fortified = field.Create();
-            Require(fortified.Build(side, Kind.Sandbags, site) == null, "Sandsäcke");
+            Require(fortified.Stage(side, Kind.Sandbags, site) == null, "Sandsäcke");
             int Health(Battle battle) => battle.Observe(side).Own.Single(p => p.Kind == Kind.HQ).Health;
             foreach (var game in new[] { simple, fortified })
             {

@@ -354,6 +354,13 @@ public partial class Main
             // Assemble a representative force via the same build rules, without AI orders.
             var match = session.Match;
             var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
+            if (OS.GetCmdlineUserArgs().Contains("--produktion"))
+            {
+                await CaptureProduction(output);
+                CheckFrame();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--effekte"))
             {
                 await CheckEffects(output);
@@ -457,16 +464,17 @@ public partial class Main
             for (int i = 0; i < seconds * Battle.TicksPerSecond; i++)
                 match.Advance();
             var home = Location.Base(Player);
-            var cells = (from c in Location.Board.Cells()
-                         where c.X > home.X && Math.Abs(c.Y - home.Y) < 4
-                         orderby Location.Board.Trenches.Contains(c), c.Distance(home)
-                         select c).ToArray();
-            foreach (var kind in Roster.Menu.Where(k => k != Kind.Biplane && !k.Trained()))
+            var clear = new System.Collections.Generic.HashSet<Cell>();
+            foreach (var kind in Roster.Construction.Where(k=>!k.Barrier()))
             {
                 view = session.View;
-                var cell = cells.First(c => Battle.PlacementError(view, kind, c) == null);
-                if (match.Build(Player, kind, cell) is string failure)
+                var cell = view.Board.Cells().Where(c=>Battle.PlacementError(view,kind,c)==null &&
+                    !Footprint.Site(kind,c).Cells().Any(clear.Contains))
+                    .OrderBy(c=>c.Distance(home)).First();
+                if (match.Build(Player,kind,cell) is string failure)
                     throw new Exception(failure);
+                if (kind==Kind.Barracks) clear.UnionWith(Board.Cardinal(cell));
+                if (kind==Kind.Factory) clear.UnionWith(Battle.Exits(Footprint.Site(kind,cell)));
             }
             if (Location.IsVillage)
             {
@@ -479,15 +487,19 @@ public partial class Main
                 match.Advance();
             if (Location.IsVillage && !session.View.Own.Any(p=>p.Garrisoned))
                 throw new Exception("Testtrupp fehlt im Dorfhaus");
+            var factory = session.View.Own.Single(p=>p.Kind==Kind.Factory);
+            foreach (var kind in Guns)
+                if (match.Train(Player,factory.Id,kind) is string failure)
+                    throw new Exception(failure);
             var post = session.View.Own.Single(p=>p.Kind == Kind.Barracks);
             foreach (var kind in Roster.Menu.Where(k=>k.Trained()))
                 if (match.Train(Player,post.Id,kind) is string failure)
                     throw new Exception(failure);
-            int duration = Roster.Menu.Where(k=>k.Trained()).Sum(k=>k.Info().BuildTicks);
+            int duration = Math.Max(Guns.Sum(k=>k.Info().BuildTicks),Roster.Menu.Where(k=>k.Trained()).Sum(k=>k.Info().BuildTicks));
             for (int i=0;i<duration;i++)
                 match.Advance();
             if (session.View.Training.Count!=0)
-                throw new Exception("Testtrupp fehlt an der Kaserne");
+                throw new Exception("Ausgang der Kaserne oder Waffenfabrik blockiert");
             var runway = session.View.Own.Single(p => p.Kind == Kind.Airfield).Cell;
             if (match.Build(Player, Kind.Biplane, runway) is string error)
                 throw new Exception(error);

@@ -23,10 +23,10 @@ public partial class Main
                 uv.Length!=points.Length || points.Any(p=>!p.IsFinite()) ||
                 colours.Any(c=>!float.IsFinite(c.R+c.G+c.B+c.A)) ||
                 normals.Any(n=>!n.IsFinite() || n.LengthSquared()<.9f) ||
-                uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>=25 || p.Y<-.001f || p.Y>8.001f) || indices.Length%3!=0 ||
+                uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>=25 || p.Y<-.001f || p.Y>9.001f) || indices.Length%3!=0 ||
                 indices.Any(i=>i<0 || i>=points.Length))
                 throw new Exception($"Ungültiger Blender-Import {name}");
-            if (name.StartsWith("Staff") || name.StartsWith("Cabin"))
+            if (name.StartsWith("Staff") || name.StartsWith("Cabin") || name.StartsWith("Hangar") || name.StartsWith("Factory"))
             {
                 var cloth = Enumerable.Range(0,points.Length)
                     .Where(i=>uv[i].DistanceTo(new Vector2(23,7))<.01f).ToArray();
@@ -44,7 +44,7 @@ public partial class Main
         }
 
         var assets = Enum.GetValues<Condition>().SelectMany(c =>
-            new[]{"Cabin","Staff","Hangar","House0L","House1L","House2L","House3L"}
+            new[]{"Cabin","Staff","Hangar","Factory","House0L","House1L","House2L","House3L"}
                 .Select(model=>model+"{0}_"+(int)c))
             .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
                 "Light{0}","Field{0}","Heavy{0}","Nest{0}","Bayonet{0}",
@@ -133,6 +133,8 @@ public partial class Main
                 await Shot(label,center,offset,zoom);
             }
             Vector3 facade = new(4.5f,4.2f,8), sideView = new(3.9f,3.8f,6.45f);
+            await Model("Waffenfabrik",Kind.Factory,2.52f,.59f,facade);
+            await Model("Fabrik-Stab",Kind.Factory,2.52f,.59f,new(-4.3f,4.8f,8),true);
             if (Location.IsVillage)
             {
                 await Model("Australien",Kind.HQ,2.18f,.42f,facade);
@@ -145,7 +147,7 @@ public partial class Main
                 { [new(16,12)]=150, [new(17,12)]=150, [at]=150, [new(19,12)]=85 } };
             await Shot("Dorf",Focus(17.5f,12,.34f),new(2.4f,4.7f,8),3.22f);
             await Shot("Dorfhaus",Focus(17,12,.4f),new(2.15f,3.1f,8),1.25f);
-            await Model("Flugplatz",Kind.Airfield,1.04f,.21f,new(3,5,8));
+            await Model("Flugplatz",Kind.Airfield,1.65f,.4f,new(3,5,8));
             await Model("Doppeldecker",Kind.Biplane,1.68f,0,new(5.1f,4.75f,6.45f));
             await Model("Flieger",Kind.Biplane,1.68f,0,new(5.1f,4.75f,6.45f),true);
             await Model("Leicht",Kind.Light,1.06f,.19f,sideView);

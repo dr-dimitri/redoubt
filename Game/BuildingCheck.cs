@@ -39,11 +39,11 @@ public partial class Main
                 previous = indices.Length;
             }
         }
-        foreach (var kind in Roster.Menu.Where(k => !k.Mobile()))
+        foreach (var kind in Roster.Construction)
         foreach (var level in Enum.GetValues<FigureMesh.Quality>())
         foreach (var state in Enum.GetValues<Condition>())
         {
-            if (state != Condition.Ruin && kind is not (Kind.Airfield or Kind.Barracks))
+            if (state != Condition.Ruin && kind is not (Kind.Airfield or Kind.Barracks or Kind.Factory))
                 continue;
             var bounds = shapes.Get(kind,Side.Blue,level,0,state).GetAabb();
             if (!bounds.IsFinite() || !bounds.HasVolume() || state == Condition.Ruin && bounds.End.Y > .49f)

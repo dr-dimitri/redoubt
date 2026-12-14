@@ -3,34 +3,31 @@ using static System.MathF;
 
 namespace Redoubt;
 
-public enum FlightPhase { Parked, Takeoff, Climb, Outbound, Orbit, Returning, Holding, Approach, Rollout }
+public enum FlightPhase { Taxi, Parked, Takeoff, Climb, Outbound, Orbit, Returning, Approach, Rollout }
 
 // Distances are in board cells. The renderer interpolates consecutive simulation poses.
 public sealed record Flight(FlightPhase Phase, Vector2 Position, float Course, float Height = 0,
     float Pitch = 0, float Bank = 0, float Throttle = 0)
 {
     internal Cell Field { get; init; }
-    internal Cell? Requested { get; init; }
     internal int Age { get; init; }
     internal FlightPath? Path { get; init; }
     internal float Travel { get; init; }
-    public bool OnGround => Phase is FlightPhase.Parked or FlightPhase.Takeoff or FlightPhase.Rollout;
+    public bool OnGround => Phase is FlightPhase.Taxi or FlightPhase.Parked or FlightPhase.Takeoff or FlightPhase.Rollout;
     public bool OnMission => Phase is FlightPhase.Outbound or FlightPhase.Orbit;
     public string Label => Phase switch
     {
+        FlightPhase.Taxi => "Rollt aus dem Hangar",
         FlightPhase.Parked => "Startbereit", FlightPhase.Takeoff => "Startlauf",
         FlightPhase.Climb => "Steigflug", FlightPhase.Outbound => "Anflug",
         FlightPhase.Orbit => "Überflug", FlightPhase.Returning => "Rückflug",
-        FlightPhase.Holding => "Warteschleife", FlightPhase.Approach => "Landeanflug",
+        FlightPhase.Approach => "Landeanflug",
         _ => "Ausrollen"
     };
 
-    internal bool RunwayBusy(Cell field, bool ready) => Field == field &&
-        (!ready || Phase is FlightPhase.Takeoff or FlightPhase.Approach or FlightPhase.Rollout);
-
     public static int Direction(Board board, Cell cell) => cell.X < board.Width / 2 ? 1 : -1;
     internal static Vector2 Strip(Cell field, int direction, float distance) =>
-        new(field.X + direction * distance, field.Y + .228f);
+        new(field.X + direction * distance, field.Y + .329f);
     internal static Flight Parked(Board board, Cell field)
     {
         int d = Direction(board, field);
@@ -39,7 +36,7 @@ public sealed record Flight(FlightPhase Phase, Vector2 Position, float Course, f
     }
 
     internal Flight Contact() => new(Phase, Position, Course, Height, Pitch, Bank, Throttle);
-    internal Flight Order(Cell? field) => this with { Requested = field,
+    internal Flight Order() => this with {
         Path = OnMission || Phase == FlightPhase.Returning ? null : Path };
 }
 
@@ -96,28 +93,24 @@ public sealed partial class Battle
     {
         var f = plane.Flight!;
         var target = plane.Target;
-        bool Free(Cell c) => !pieces.Values.Any(p => p.Id != plane.Id && p.Flight?.RunwayBusy(c, p.Ready(Tick)) == true);
-        bool Field(Piece p) => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Ready(Tick);
-        bool Exists(Cell c) => pieces.Values.Any(p => p.Cell == c && Field(p));
-        if (plane.ReadyAt == Tick)
-            target = Map.Zones.MinBy(z => z.Cell.Distance(plane.Cell))!.Cell;
-        if (f.Phase == FlightPhase.Parked)
+        if (plane.ReadyAt==Tick || f.Phase==FlightPhase.Taxi)
         {
-            if (target == null || !Free(f.Field))
-            {
-                pieces[plane.Id] = plane with { Target = target };
-                return;
-            }
-            f = f with { Phase = FlightPhase.Takeoff };
+            int d = Flight.Direction(board,f.Field);
+            int age = f.Age+1;
+            // Clear the hangar posts with level wings before turning on the apron.
+            var park = Flight.Parked(board,f.Field);
+            float roll = Min(1,age/8f);
+            float turn = Math.Clamp((age-6)/6f,0,1);
+            turn *= turn*(3-2*turn);
+            var position = Vector2.Lerp(new(f.Field.X-.069f,f.Field.Y-.209f),park.Position,roll);
+            position.X = f.Field.X-.069f+(.069f-.29f*d)*turn;
+            f = age>=12 ? park : f with { Phase=FlightPhase.Taxi, Age=age, Position=position,
+                Course=PI/2*(1-d*turn), Throttle=.32f };
         }
-        if (f.Phase == FlightPhase.Approach && !Exists(f.Field))
-            f = f with { Phase = FlightPhase.Holding, Path = null, Age = 0 };
-        if (f.Phase == FlightPhase.Holding && f.Height < Cruise)
+        else if (f.Phase==FlightPhase.Parked)
         {
-            // Go around at the current heading when the strip disappears on final.
-            var circle = f.Path ?? new FlightPath(f.Position, f.Course, 1, 0, 0, 0);
-            f = circle.Sample(f, f.Path == null ? .38f : f.Travel + .38f) with
-                { Height = Min(Cruise, f.Height + .35f), Pitch = .27f };
+            if (target==null) return;
+            f = Runway(f with { Phase=FlightPhase.Takeoff });
         }
         else if (f.Phase is FlightPhase.Takeoff or FlightPhase.Climb or FlightPhase.Approach or FlightPhase.Rollout)
             f = Runway(f);
@@ -136,32 +129,14 @@ public sealed partial class Battle
         }
         else
         {
-            var home = f.Requested is Cell requested && Exists(requested) ? requested :
-                Exists(f.Field) ? f.Field : pieces.Values.Where(Field).MinBy(p => p.Cell.Distance(plane.Cell))?.Cell;
-            if (home == null || f.Phase == FlightPhase.Holding && !Free(home.Value))
-            {
-                var circle = f.Phase == FlightPhase.Holding && f.Path != null ? f.Path :
-                    new FlightPath(f.Position, f.Course, 1, 0, 0, 0);
-                f = circle.Sample(f, f.Phase == FlightPhase.Holding && f.Path != null ? f.Travel + Airspeed : Airspeed)
-                    with { Phase = FlightPhase.Holding };
-            }
-            else
-            {
-                int d = Flight.Direction(Map.Board, home.Value);
-                var gate = Flight.Strip(home.Value, d, Gate);
-                var path = f.Phase == FlightPhase.Returning && f.Field == home.Value ? f.Path : null;
-                path ??= FlightPath.Plan(f, gate, d == 1 ? PI : 0);
-                float next = ReferenceEquals(path, f.Path) ? f.Travel + Airspeed : Airspeed;
-                f = path.Sample(f, Min(next, path.Length)) with { Phase = FlightPhase.Returning, Field = home.Value };
-                if (next >= path.Length)
-                {
-                    bool clear = Free(home.Value);
-                    f = f with { Phase = clear ? FlightPhase.Approach : FlightPhase.Holding,
-                        Age = 0, Travel = 0, Bank = 0, Path = null };
-                    if (!clear)
-                        f = new FlightPath(f.Position, f.Course, 1, 0, 0, 0).Sample(f, .21f);
-                }
-            }
+            int d = Flight.Direction(board,f.Field);
+            var gate = Flight.Strip(f.Field,d,Gate);
+            var path = f.Phase==FlightPhase.Returning ? f.Path : null;
+            path ??= FlightPath.Plan(f,gate,d==1 ? PI : 0);
+            float next = ReferenceEquals(path,f.Path) ? f.Travel+Airspeed : Airspeed;
+            f = path.Sample(f,Min(next,path.Length)) with { Phase=FlightPhase.Returning };
+            if (next>=path.Length)
+                f = f with { Phase=FlightPhase.Approach, Age=0, Travel=0, Bank=0, Path=null };
         }
         var cell = f.OnGround ? f.Field : new Cell(Math.Clamp((int)Round(f.Position.X),0,Map.Board.Width-1),
             Math.Clamp((int)Round(f.Position.Y),0,Map.Board.Height-1));
@@ -187,7 +162,7 @@ public sealed partial class Battle
             bool lift = leaving && age == GroundTicks;
             return new Flight(lift ? FlightPhase.Climb : f.Phase, Flight.Strip(f.Field,d,x),
                 heading + PI * Max(0,age-GroundTicks) / 4f, Pitch: .17f - .12f * t, Throttle: .26f + .74f*t)
-                { Age = lift ? 0 : age, Field = f.Field, Requested = f.Requested };
+                { Age = lift ? 0 : age, Field = f.Field };
         }
         float u = age / (float)ClimbTicks;
         if (!leaving)
@@ -198,6 +173,6 @@ public sealed partial class Battle
         bool end = age == ClimbTicks;
         var phase = end ? leaving ? FlightPhase.Outbound : FlightPhase.Rollout : f.Phase;
         return new Flight(phase, Flight.Strip(f.Field,d,distance), heading, height, pitch, 0,
-            leaving ? 1 : .48f) { Age = end ? 0 : age, Field = f.Field, Requested = f.Requested };
+            leaving ? 1 : .48f) { Age = end ? 0 : age, Field = f.Field };
     }
 }

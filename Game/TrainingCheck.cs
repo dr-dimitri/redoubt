@@ -6,6 +6,42 @@ using System.Threading.Tasks;
 
 public partial class Lobby
 {
+    private async Task CheckLine(Main active, bool capture)
+    {
+        var match = active.Current;
+        var view = match.View;
+        var home = view.Map.Base(view.Side);
+        var path = view.Board.Cells().Where(c=>c.Within(home,Battle.BaseRadius))
+            .OrderBy(c=>c.Distance(home))
+            .Select(c=>Battle.ConstructionPath(c,new(c.X+2,c.Y+3)))
+            .First(cells=>cells.All(c=>Battle.SectionError(view,Kind.Sandbags,c)==null));
+        if (capture) ScrollMap(active,path[2],MouseButton.WheelUp,14);
+        Press(Key.Key4);
+        Click(active.Screen(path[0]));
+        Press(Key.Escape);
+        if (match.View.Supply!=view.Supply || match.View.Lines.Count!=0 || match.Match.Paused)
+            throw new Exception("Abbruch der Baulinie");
+        Press(Key.Key4);
+        var from=active.Screen(path[0]);
+        var to=active.Screen(path[^1]);
+        using var down=new InputEventMouseButton { ButtonIndex=MouseButton.Left, Pressed=true, Position=from, GlobalPosition=from };
+        GetViewport().PushInput(down,true);
+        using var drag=new InputEventMouseMotion { Position=to, GlobalPosition=to,
+            Relative=to-from, ButtonMask=MouseButtonMask.Left };
+        GetViewport().PushInput(drag,true);
+        await Frame();
+        if (capture) await Capture($"{active.Location.Name}-Baulinie");
+        using var up=new InputEventMouseButton { ButtonIndex=MouseButton.Left, Position=to, GlobalPosition=to };
+        GetViewport().PushInput(up,true);
+        if (match.View.Supply!=view.Supply-Kind.Sandbags.Info().Cost ||
+            match.View.Lines.SingleOrDefault()?.Pending.SequenceEqual(path.Skip(1))!=true)
+            throw new Exception("Abschnitte oder Preis nach Ziehen der Baulinie");
+        active._Process(Kind.Sandbags.Info().Seconds*path.Length);
+        if (match.View.Own.Count(p=>p.Kind==Kind.Sandbags && p.Ready(match.View.Tick))!=path.Length)
+            throw new Exception("Unvollständige Baulinie");
+        GD.Print($"BAULINIE OK {active.Location.Name} {match.Player}");
+    }
+
     private async Task CheckTraining(Main active, Cell site, bool capture)
     {
         var match = active.Current;
@@ -53,6 +89,9 @@ public partial class Lobby
             throw new Exception("Sammelstorno");
         Press(Key.Escape);
         Press(Key.Key2);
+        if (match.View.Training[id].Count!=16) throw new Exception("Bestellung ohne eigene Auswahl");
+        Click(active.Screen(site));
+        Press(Key.Key2);
         if (match.View.Training[id].Batches[^1]!=new Batch(Kind.Sniper,1))
             throw new Exception("Scharfschütze über Kurztaste");
         Press(Key.Escape);
@@ -66,6 +105,7 @@ public partial class Lobby
         Press(Key.N);
         Click(active.Screen(site));
         active._Process(8);
+        Click(active.Screen(site));
         Press(Key.O);
         Press(Key.Y);
         Press(Key.Key1);

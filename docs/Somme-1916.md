@@ -77,7 +77,7 @@ Die 3D-Geometrie entsteht in `Game/FigureMesh.cs`, `Game/Portrait.cs`, `Game/Uni
 
 Der Auftraggeber hat die automatische Haltungswahl nach Gelände und Gefecht sowie manuelles Knien und Liegen festgelegt. Die Spielfiguren gehen in intakten Gräben in Deckung und richten sich in der Automatik zum Schießen auf. Trupps nutzen auch die auf beiden Karten eingezeichneten Trichter. Deren Lage und Tiefe, der Schadensschutz und die halbe Sekunde zusätzliche Ausstiegszeit sind Festlegungen für das Spiel. Der Boden besteht aus einem Höhenfeld mit [eigener Bodentextur](Gelaende.md). Schlamm, Wasser, abgebrochene Äste und verstreuter Schutt sollen die Geländetypen im Nahbereich unterscheidbar machen.
 
-Auf Wunsch des Auftraggebers öffnen fertige MG-Nester und Artilleriestellungen alle Bauoptionen. Ein ruhender Pioniertrupp öffnet am Standort nur Gebäude und Befestigungen. Den Radius von drei Feldern übernehmen wir zur einfacheren Orientierung von den Kontrollzonen. Die identischen Pioniertrupps beider Seiten mit einem Spaten als Erkennungszeichen sind eine spielerische Ergänzung. Die Vereinfachung beschreibt weder einen konkreten Pionierverband noch dessen nachgewiesenen Standort in den beiden Kartenausschnitten.
+Auf Wunsch des Auftraggebers öffnen fertige MG-Nester und stehende Geschütze alle Bauoptionen. Ein ruhender Pioniertrupp öffnet am Standort nur Gebäude und Befestigungen. Den Radius von drei Feldern übernehmen wir zur einfacheren Orientierung von den Kontrollzonen. Die identischen Pioniertrupps beider Seiten mit einem Spaten als Erkennungszeichen sind eine spielerische Ergänzung. Die Vereinfachung beschreibt weder einen konkreten Pionierverband noch dessen nachgewiesenen Standort in den beiden Kartenausschnitten.
 
 ## Beobachtungsballone und Stellungen · 13. Dezember 2026
 
@@ -100,7 +100,7 @@ Beide Seiten können auf jedem regulären eigenen Bauplatz einschließlich des P
 
 **Hoheitszeichen.** Das [Journal der RAF Historical Society, Heft 34, Seite 83](https://www.rafmuseum.org.uk/documents/research/RAF-Historical-Society-Journals/Journal-34-Peter-Hennessey-on-The-Secret-State-plus-misc.pdf#page=83) beschreibt die Einführung der britischen Kokarde mit rotem Zentrum. Das [Australian War Memorial, RELAWM07570](https://www.awm.gov.au/collection/RELAWM07570) erläutert den Wechsel vom Tatzenkreuz zum geradlinigen Balkenkreuz im April 1918. Deshalb zeigt die deutsche Seite für Juli 1916 das frühere Zeichen. Für die Lesbarkeit aus der schrägen Draufsicht erscheinen die Zeichen auf den Tragflächen und am Rumpf deutlich vergrößert. Die britischen Heckfarben, Holz- und Stofftöne sind gestalterische Annäherungen.
 
-**Spielentscheidungen.** Der Auftraggeber wünscht nach jedem Auftrag eine automatische Landung. Der bisherige erste Flug zur nächsten Zone bleibt erhalten. Der Radius der Kurven, die komprimierte Startstrecke auf einem Baufeld, die Flughöhe und die mit der Höhe zunehmende Modellgröße halten das Spiel im Kartenmaßstab bedienbar. Die Simulation bildet beschleunigtes Rollen, Steigen, Kurven, Rückflug, Sinkflug und Ausrollen ab. Die Perspektive bleibt orthografisch. Die gemeinsame Bahn wird einzeln benutzt, weitere Doppeldecker stehen im Hangar.
+**Spielentscheidungen.** Der Auftraggeber wünscht nach jedem Auftrag eine automatische Landung. Neue Doppeldecker rollen aus dem Hangar und warten auf einen Auftrag. Der Radius der Kurven, die komprimierte Startstrecke auf einem Baufeld, die Flughöhe und die mit der Höhe zunehmende Modellgröße halten das Spiel im Kartenmaßstab bedienbar. Die Simulation bildet beschleunigtes Rollen, Steigen, Kurven, Rückflug, Sinkflug und Ausrollen ab. Die Perspektive bleibt orthografisch. Jeder Flugplatz hat einen festen Stellplatz. Ein Abschuss gibt ihn für Ersatz frei. Beim Verlust des Platzes geht auch seine Maschine verloren.
 
 Draht und Sandsäcke verbinden sich auf Wunsch des Auftraggebers über gemeinsame Feldkanten. Die Abschnitte behalten ihre eigenen Lebenspunkte. Für den Pionier gilt die bestätigte Kombination aus automatischer Reparatur in der Nähe und einem ausdrücklichen Auftrag außerhalb des Radius. Drei Felder entsprechen dem bisherigen Baubereich. Acht Lebenspunkte je Sekunde ohne Nachschubkosten und höchstens ein arbeitender Trupp pro Ziel sind Spielwerte. Es gibt keine Reparatur zerstörter oder unfertiger Objekte.
 
@@ -364,3 +364,31 @@ Verzicht auf normale Angriffe während der Vorbereitung und des Wartens
 sowie die Pflicht, einen weiteren Hinterhalt neu zu befehlen, begrenzen
 den Vorteil. Die Regel trifft keine Aussage über historische
 Erfolgsquoten oder das Verhalten der dargestellten Verbände.
+
+## Produktion und Baulinien · 14. Dezember 2026
+
+**Gestaltung.** Die Waffenfabrik ist ein frei entworfenes Spielgebäude.
+Für eine solche Fabrik in den beiden Kartenausschnitten liegt kein Beleg vor.
+Ziegelhalle, Schornstein und großes Tor machen die Produktion und die
+Ausfahrt aus der Draufsicht erkennbar. Die Modelle für Fabrik, Hangar und
+fahrende Geschütze entstehen in [scenery.py](../art/scenery.py). Beide
+Gebäude verwenden die gemeinsame HQ-Flagge. Es wurden keine fremden
+Modelle, Bilder oder Texturen übernommen.
+
+**Spielbalance.** Für die Fabrik sind zunächst 440 Lebenspunkte angesetzt.
+Ihr Tor liegt bei beiden Seiten an der gleichen, in der Bauvorschau
+markierten Gebäudekante. Zwei Ausfahrtsfelder lassen Spielraum, wenn
+eine Einheit vor dem Tor steht.
+
+**Festgelegte Spielwerte.** Die Fabrik belegt 2 × 2 Felder, kostet 180
+Nachschub und braucht 12 Sekunden. Die drei Klassen behalten ihre Preise
+und Produktionszeiten. Geschütze bewegen sich mit halber Infanteriegeschwindigkeit
+und können Gräben und Trichter nicht überqueren. Der Rechtsklick verlegt sie.
+Sie geben nur im Stand nach einem Menü- oder Tastaturbefehl Feuer. Ohne
+Auftrag verteilen sie sich hinter dem eigenen Graben. Der Preis für
+Infanterie sinkt von 55 auf gerundet 28 Nachschub.
+
+**Baulinien.** Draht und Sandsäcke werden abschnittsweise bezahlt und gebaut.
+Die gemeinsame Feldkante sichert auch an Biegungen einen sichtbaren Anschluss.
+Nachschubmangel hält die Reihe an. Bei nachträglicher Belegung oder
+Gebietsverlust entfallen nur die betroffenen Abschnitte.

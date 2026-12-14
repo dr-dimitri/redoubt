@@ -117,7 +117,7 @@ public partial class Main
         p.Kind.Artillery() ? UnitList.Artillery : UnitList.Other;
     private static readonly OrderButton assault = new(OrderKind.Assault,"Graben stürmen",Key.None,
         "Gegnerische Grabenlinie wählen. Infanterie und Flammenwerfer rücken vor.");
-    private static readonly OrderButton bombard = new(OrderKind.Barrage,"Dauerfeuer",Key.None,
+    private static readonly OrderButton bombard = new(OrderKind.Barrage,"Dauerfeuer",Key.F,
         "Ein Kartenfeld wählen, auch im Nebel. Die Artillerie feuert bis zum Stopp.");
     private static readonly OrderButton fireLine = new(OrderKind.FireLine,"Sperrfeuer",Key.I,
         "Linie ziehen oder zwei Punkte wählen. Das Ziel wechselt zufällig zwischen erreichbaren Feldern.");
@@ -230,8 +230,8 @@ public partial class Main
             string caption = kind==OrderKind.Capture && Location.TrenchVictory
                 ? "Graben einnehmen" : order.Caption+(order.SecondLine==null ? "" : " "+order.SecondLine);
             Text(caption,r.Position.X+42,c.Y+5,14,Ivory);
-            if (kind==OrderKind.Ambush)
-                Text("Umschalt + H",r.End.X-54,c.Y+5,12,tint,true);
+            if (kind is OrderKind.Ambush or OrderKind.Barrage)
+                Text(kind==OrderKind.Barrage ? "Umschalt + F" : "Umschalt + H",r.End.X-54,c.Y+5,12,tint,true);
             else if (order.Key!=Key.None)
                 Text(order.Key.ToString(),r.End.X-18,c.Y+5,12,tint,true);
             if (kind!=OrderKind.Capture)
@@ -310,9 +310,14 @@ public partial class Main
             ToggleBayonet();
             return true;
         }
-        if (key.Keycode==Key.G && TrainingPost is Piece post)
+        if (key.Keycode==Key.G && TrainingPost is {Kind:Kind.Barracks} post)
         {
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
+            return true;
+        }
+        if (key.Keycode==bombard.Key && key.ShiftPressed)
+        {
+            Issue(bombard,list:UnitList.Artillery);
             return true;
         }
         if (key.Keycode==fireLine.Key)
@@ -408,7 +413,7 @@ public partial class Main
                 return list switch
                 {
                     UnitList.Infantry=>"Für alle markierten Fußtrupps, einschließlich Scharfschützen und Pionieren",
-                    UnitList.Artillery=>"Für die markierte Artillerie   ·   Rechtsklick auf ein Feld startet Dauerfeuer",
+                    UnitList.Artillery=>"Rechtsklick verlegt Geschütze   ·   Shift + F Dauerfeuer   ·   I Sperrfeuer",
                     UnitList.Platoon=>"Offizier und bis zu zehn Trupps auswählen · Zug bilden, führen oder ergänzen",
                     _=>"Befehle für markierte MG-Nester und Doppeldecker"
                 };

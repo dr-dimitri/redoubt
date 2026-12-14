@@ -21,8 +21,7 @@ internal static class Airfields
         {
             foreach (var map in new[] { Somme.Beaumont, Somme.Pozieres })
                 RoundTrip(map,side);
-            Divert(side);
-            Queue(side);
+            Home(side);
             Barriers(side);
             Gap(side);
             ParallelCrews(side);
@@ -57,6 +56,15 @@ internal static class Airfields
         Step(battle,20);
         Require(previous == Plane().Flight,"Bewegung in Pause");
         battle.Paused = false;
+        Require(previous.Phase==FlightPhase.Taxi,"Hangarausfahrt fehlt");
+        Step(battle,16);
+        Require(Plane().Flight!.Phase==FlightPhase.Parked && Plane().Target==null &&
+            battle.Build(side,Kind.Biplane,site)!=null,"Startbereitschaft");
+        previous = Plane().Flight!;
+        phases.Add(FlightPhase.Taxi);
+        phases.Add(FlightPhase.Parked);
+        Require(battle.Command(side,[Plane().Id],map.Zones.First().Cell)==null,"Startauftrag");
+        battle.Advance();
         bool banked = false;
         for (int i = 0; i < 180; i++)
         {
@@ -76,7 +84,7 @@ internal static class Airfields
             previous = pose;
             battle.Advance();
         }
-        Require(banked && Enum.GetValues<FlightPhase>().Where(s => s != FlightPhase.Holding).All(phases.Contains),
+        Require(banked && Enum.GetValues<FlightPhase>().All(phases.Contains),
             $"Flugphasen fehlen {map.Name} {side} {string.Join(',',phases)}");
         var parked = Plane();
         Require(parked.Target == null && battle.Command(side,[parked.Id],map.Zones.Last().Cell) == null,
@@ -87,48 +95,27 @@ internal static class Airfields
         Require(Plane().Flight!.Phase == FlightPhase.Parked,"Landung nach Rückruf");
     }
 
-    private static void Divert(Side side)
+    private static void Home(Side side)
     {
         var game = Prepare(Somme.Beaumont,side,out var site);
         BattleView View() => game.Observe(side);
-        Flight Air() => View().Own.Single(p => p.Flight != null).Flight!;
-        for (int i = 0; i < 160 && Air().Phase != FlightPhase.Approach; i++)
-            game.Advance();
-        Require(Air().Phase == FlightPhase.Approach,"Kein Landeanflug");
-        Step(game,6);
-        Require(game.Dismantle(side,View().Own.Single(p => p.Kind == Kind.Airfield).Id) == null,"Platzabbau");
+        Step(game,60);
+        var other = game.Map.Board.Cells().First(c=>Battle.PlacementError(View(),Kind.Airfield,c)==null);
+        Require(game.Build(side,Kind.Airfield,other)==null,"Zweiter Platz");
+        Step(game,Kind.Airfield.Info().BuildTicks);
+        int id = View().Aircraft(site)!.Id;
+        Require(game.Command(side,[id],game.Map.Zones.First().Cell)==null,"Start");
         Step(game,16);
-        Require(Air().Phase == FlightPhase.Holding && Air().Height > 2,"Keine Warteschleife");
-        var replacement = game.Map.Board.Cells().First(c => c != site &&
-            Battle.PlacementError(View(),Kind.Airfield,c) == null);
-        Require(game.Build(side,Kind.Airfield,replacement) == null,"Ersatzplatz");
-        Step(game,120);
-        Require(Air().Phase == FlightPhase.Parked && View().Own.Single(p => p.Flight != null).Cell == replacement,
-            "Ausweichlandung fehlt");
-    }
-
-    private static void Queue(Side side)
-    {
-        var game = Prepare(Somme.Pozieres,side,out var site);
-        Step(game,9);
-        Require(game.Build(side,Kind.Biplane,site) == null,"Weitere Produktion gesperrt");
-        for (int t = 0; t < 2; t++)
-        {
-            for (int i = 0; i < 210; i++)
-            {
-                game.Advance();
-                var planes = game.Observe(side).Own.Where(p => p.Flight != null).ToArray();
-                Require(planes.Count(p => p.Flight!.Phase is FlightPhase.Approach or FlightPhase.Rollout
-                    or FlightPhase.Takeoff) <= 1,"Überlappende Landungen oder Starts");
-            }
-            var view = game.Observe(side);
-            var fleet = view.Own.Where(p => p.Flight != null).ToArray();
-            Require(fleet.Length == 2 && fleet.All(p => p.Flight!.Phase == FlightPhase.Parked) &&
-                fleet.Count(view.InHangar) == 1,"Hangar oder Warteschlange fehlerhaft");
-            if (t == 0)
-                Require(game.Command(side,fleet.Select(p => p.Id),game.Map.Zones.First().Cell) == null,
-                    "Staffelstart abgelehnt");
-        }
+        Require(View().Aircraft(site)!.Flight!.OnMission && game.Build(side,Kind.Biplane,site)!=null &&
+            game.Build(side,Kind.Biplane,other)==null,"Heimatplatz im Flug");
+        Require(game.Command(side,[id],other)==null,"Rückruf");
+        Step(game,90);
+        Require(View().Aircraft(site) is { Flight.Phase:FlightPhase.Parked } plane && plane.Cell==site &&
+            View().Aircraft(other)!.Cell==other,"Falscher Heimatplatz");
+        game.Command(side,[id],game.Map.Zones.First().Cell);
+        Step(game,18);
+        Require(game.Dismantle(side,View().Own.Single(p=>p.Kind==Kind.Airfield && p.Cell==site).Id)==null &&
+            View().Aircraft(site)==null && View().Aircraft(other)!=null,"Verlust des Heimatplatzes");
     }
 
     private static Battle Course(Side owner)
@@ -157,7 +144,7 @@ internal static class Airfields
         Piece Site() => View().Own.Single(p => p.Cell == site);
         Piece Pioneer() => View().Own.Single(p => p.Kind == Kind.Pioneer);
         if (kind==Kind.Heavy) Step(game,58*Battle.TicksPerSecond);
-        Require(game.Build(side,kind,site) == null && game.Stage(side,Kind.Pioneer,crew) == null,
+        Require(game.Stage(side,kind,site) == null && game.Stage(side,Kind.Pioneer,crew) == null,
             "Reparaturaufbau");
         Step(game,kind.Info().BuildTicks);
         Require(game.Build(side.Other(),Kind.Nest,new(11,3)) == null,"Testgegner");
@@ -199,10 +186,9 @@ internal static class Airfields
         {
             var game = Course(side);
             Cell center = new(6,3), end = new(6,2);
-            foreach (var cell in new[] { center, end, new Cell(6,4) })
-                Require(game.Build(side,kind,cell) == null, "Linienbau");
+            Require(game.OrderLine(side,kind,end,new(6,4))==null,"Linienbau");
             Require(game.Build(side.Other(), Kind.Nest, new(10,3)) == null, "Teststellung");
-            Step(game,kind.Info().BuildTicks);
+            Step(game,3*kind.Info().BuildTicks);
             Require(game.Observe(side).Links(side,kind,end) == 2, "Linie unvollständig");
             Step(game,100);
             var view = game.Observe(side);
@@ -243,7 +229,7 @@ internal static class Airfields
             Cell center = new(4,3);
             int Mask() => View().Links(side,kind,center);
             foreach (var cell in new Cell[] { center,new(5,3),new(4,4),new(3,3),new(4,2) })
-                Require(game.Build(side,kind,cell) == null,"Abschnitt fehlt");
+                Require(game.Stage(side,kind,cell) == null,"Abschnitt fehlt");
             Require(Mask() == 0,"Unfertige Verbindung");
             Step(game,kind.Info().BuildTicks);
             Require(Mask() == 15 && View().Links(side,kind,new(4,2)) == 2,"Kreuzung fehlerhaft");
@@ -256,7 +242,7 @@ internal static class Airfields
             }
             Require(View().Links(side,kind,new(5,3)) == 0,"Lücke fehlt");
             var different = kind == Kind.Wire ? Kind.Sandbags : Kind.Wire;
-            Require(game.Build(side,different,center) == null,"Ersatz");
+            Require(game.OrderLine(side,different,center,new(3,3)) == null,"Ersatz");
             Step(game,different.Info().BuildTicks);
             Require(View().Links(side,kind,new(5,3)) == 0,"Verschiedene Bauarten verbunden");
         }

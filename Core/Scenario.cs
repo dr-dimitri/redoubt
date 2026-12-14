@@ -17,6 +17,7 @@ public sealed class Scenario
     public Flag Ensign(Side side) => side==Side.Blue ? AlliedFlag : Flag.BlackWhiteRed;
     public Board Board { get; }
     public IReadOnlySet<Cell> Bunkers { get; }
+    internal IReadOnlySet<Cell> RoughGround { get; }
     internal TrenchLine[] Lines { get; }
     private readonly Stats light, field;
     public Stats Info(Kind kind) => kind switch
@@ -117,6 +118,7 @@ public sealed class Scenario
             starts.Single(s => s.Side==side && s.Kind==Kind.HQ).Cell,wings[(int)side])).ToArray();
         Starts = starts.AsReadOnly();
         Zones = zones.AsReadOnly();
+        RoughGround = Board.Cells().Where(c=>Terrain(c) is '~' or 'L' or 'O' or 'v').ToHashSet();
         Lines = [new(this,Side.Blue),new(this,Side.Gold)];
         // Measure the open cells between the two front lines in matching
         // lanes. Use one fixed radius per map, including the step from the

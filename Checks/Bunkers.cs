@@ -44,7 +44,7 @@ internal static class BunkerChecks
             {
                 var view = map.Drill(side).Observe(side);
                 var bases = map.Board.Cells().Where(c=>c.Within(map.Base(side),Battle.BaseRadius) &&
-                    Battle.PlacementError(view,Kind.Heavy,c)==null).ToArray();
+                    Battle.PlacementError(view,Kind.Nest,c)==null).ToArray();
                 var trenches = map.Board.Trenches.Where(c=>Battle.EnemyTrench(map,side,c)).ToArray();
                 Check(trenches.Length>0 &&
                     trenches.All(t=>bases.Any(c=>Kind.Heavy.Info().Reaches(c,t))),$"Reichweite {map.Name} {side}");

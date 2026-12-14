@@ -64,6 +64,9 @@ public partial class Main
         }
         if (unit.Assignment is AfterAmbush result && tick-result.TriggeredAt < 2*Battle.TicksPerSecond)
             return "Hinterhalt ausgelöst";
+        if (unit.RollFrom!=null) return "Ausfahrt";
+        if (unit.InTransit(tick)) return unit.Assignment is GunMove {Automatic:true} ? "Zur Stellung" : "Fährt";
+        if (unit.Assignment is GunMove) return "Wartet auf Fahrweg";
         if (unit.Assignment is FireOrder order)
         {
             var name = order.Mode switch

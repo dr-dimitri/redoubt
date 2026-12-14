@@ -45,13 +45,13 @@ internal static class Fieldcraft
         if (kind==Kind.Heavy) Step(battle,80*Battle.TicksPerSecond);
         var site = At(5);
         var edge = At(8);
-        Require(!View().InTerritory(edge) && battle.Build(side, kind, site) == null, "Stellung nicht baubar");
+        Require(!View().InTerritory(edge) && battle.Stage(side, kind, site) == null, "Stellung nicht baubar");
         Step(battle, kind.Info().BuildTicks - 1);
         Require(!View().InTerritory(edge), "Baustelle erweitert Gebiet");
         battle.Advance();
         var view = View();
         Require(view.InTerritory(edge) && !view.InTerritory(At(9)), "Falscher Stellungsradius");
-        Require(Roster.Menu.All(k => view.CanPlace(k, edge) == !k.Trained()), "Bauoption an Stellung fehlt");
+        Require(Roster.Menu.All(k => view.CanPlace(k, edge) == (!k.Trained() && !k.Artillery())), "Bauoption an Stellung fehlt");
         Require(!battle.Observe(side.Other()).InTerritory(edge), "Gegnerische Stellung genutzt");
         Require(battle.Build(side, Kind.Biplane, edge) != null, "Flugplatzpflicht umgangen");
         Require(battle.Build(side, Kind.Infantry, edge) != null && battle.Build(side,Kind.Barracks,edge)==null, "Kasernenpflicht an Stellung");

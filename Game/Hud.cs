@@ -22,15 +22,15 @@ public partial class Main
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
     internal Rect2 Card(int index)
     {
-        float step = (Size.X - 226) / Roster.Menu.Count;
+        float step = (Size.X - 226) / Roster.Construction.Count;
         return new Rect2(216 + index * step, Size.Y - 90, step - 5, 83);
     }
 
     private Kind? CardAt(Vector2 point)
     {
-        for (int i = 0; i < Roster.Menu.Count; i++)
+        for (int i = 0; i < Roster.Construction.Count; i++)
             if (Card(i).HasPoint(point))
-                return Roster.Menu[i];
+                return Roster.Construction[i];
         return null;
     }
 
@@ -320,21 +320,37 @@ public partial class Main
         if (plotting == null && blueprint == null && CanAttackHouses && HouseAtCursor() is Cell house)
             Tile(house, view.Occupant(house)?.Side == Player.Other() ? Enemy :
                 view.Houses[house] == 0 || ShowStances ? Mine : Brass, true);
+        foreach (var line in view.Lines)
+            foreach (var section in line.Pending)
+                Tile(section,Brass,true);
         if (blueprint is Kind type)
         {
             for (int y = 0; y < Location.Board.Height; y++)
             for (int x = 0; x < Location.Board.Width; x++)
             {
                 var cell = new Cell(x, y);
-                if (Battle.PlacementError(view, type, cell) != null)
+                if ((type.Barrier() ? Battle.SectionError(view,type,cell) : Battle.PlacementError(view,type,cell)) != null)
                     continue;
                 Tile(cell, view.InTerritory(cell) ? new Color("92ffdc5d") : new Color("eabd747a"), false);
             }
             if (Location.Board.Contains(hover))
             {
                 var color = Battle.PlacementError(view, type, hover) == null ? new Color("90ffc9") : Enemy;
-                Tile(hover, color, true);
-                Range(hover, type, color);
+                if (type.Barrier())
+                {
+                    foreach (var cell in Battle.ConstructionPath(plotStart ?? hover,hover))
+                        Tile(cell,Battle.SectionError(view,type,cell)==null ? Mine : Enemy,true);
+                }
+                else
+                {
+                    var siteArea = Footprint.Site(type,hover);
+                    foreach (var cell in siteArea.Cells().Where(view.Board.Contains))
+                        Tile(cell,color,true);
+                    if (type==Kind.Factory)
+                        foreach (var door in Battle.Exits(siteArea).Where(view.Board.Contains))
+                            Tile(door,Brass,true);
+                    Range(hover,type,color);
+                }
             }
             if (VisibleAirfieldSite is Cell site)
             {
@@ -428,7 +444,7 @@ public partial class Main
 
     private void Token(Piece p, bool own)
     {
-        if (p.Underground(view.Tick) || view.InHangar(p))
+        if (p.Underground(view.Tick))
             return;
         var at = Marker(p);
         bool balloon = p.Kind == Kind.Balloon;
@@ -459,7 +475,7 @@ public partial class Main
                     var defence = p.Kind==Kind.Officer ? view.Platoons.FirstOrDefault(g=>g.Leader==p.Id)?.Order : null;
                     Range(defence?.Task==Mission.Defend ? defence.Goal : p.Cell,p.Kind,tint);
                 }
-                if (p.Ready(view.Tick) && p.Kind.Outpost() || p.PioneerActive(view.Tick))
+                if (p.Ready(view.Tick) && p.Kind.Outpost() && !p.InTransit(view.Tick) || p.PioneerActive(view.Tick))
                     Ellipse(at, Pixels * (p.Kind.Outpost() ? Battle.OutpostRadius : Battle.PioneerRadius), Brass, 1.8f);
             }
             if ((p.Response?.Destination ?? p.Target ?? p.Station) is Cell target && target != p.Cell)
@@ -471,7 +487,7 @@ public partial class Main
                     OrderKind.Cover or OrderKind.Ambush => ShelterTint, OrderKind.Capture => Brass,
                     _ => p.Automatic!=null || p.Duty!=null ? ShelterTint : Ivory
                 };
-                if (p.Kind.GroundTroop() && !p.WindowOrder && p.Assignment?.Kind != OrderKind.Attack)
+                if (p.Assignment is GunMove || p.Kind.GroundTroop() && !p.WindowOrder && p.Assignment?.Kind != OrderKind.Attack)
                 {
                     if (routesTick != view.Tick)
                     {
@@ -485,7 +501,8 @@ public partial class Main
                     {
                         var occupied = view.Own.Concat(view.Contacts).Where(x => x.Kind != Kind.Biplane)
                             .OccupiedCells();
-                        path = (p.Station!=null && p.Target==null && p.Response==null ? Battle.FormationRoute(view,p,target) :
+                        path = (p.Assignment is GunMove ? Battle.GunRoute(view,p.Cell,target) :
+                            p.Station!=null && p.Target==null && p.Response==null ? Battle.FormationRoute(view,p,target) :
                             p.Assignment is TrenchOrder && p.Response==null
                             ? Battle.AssaultPath(view,p,target,occupied)
                             : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
@@ -515,14 +532,14 @@ public partial class Main
         bool ready = p.Ready(view.Tick);
         bool hq = p.Kind == Kind.HQ;
         bool airBuild = !ready && p.Kind == Kind.Biplane;
-        if (ready && !selected && !hq && p.Kind != Kind.Barracks && !balloon && p.Health == p.Stats.Health && !p.Kind.Mobile())
+        if (ready && !selected && !hq && p.Kind is not (Kind.Barracks or Kind.Factory or Kind.Airfield) && !balloon && p.Health == p.Stats.Health && !p.Kind.Mobile())
         {
             hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 4, Ink);
             hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 2.5f, tint);
             return;
         }
         bool compact = ready && !hq && !selected && camera.Size >= 10;
-        float offset = hq ? -1.39f : airBuild ? -1.02f : -.61f;
+        float offset = hq || p.Kind==Kind.Factory ? -1.39f : airBuild ? -1.02f : -.61f;
         var origin = at + new Vector2(0, balloon ? -Pixels * .49f - 9 :
             compact ? Pixels * .28f : Pixels * offset - 9);
         if (hq && Location.TrenchVictory)
@@ -551,14 +568,15 @@ public partial class Main
             1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
         Fill(new(origin.X - width / 2 - 2, origin.Y - 2, width + 4, 8), Ink);
         Fill(new(origin.X - width / 2, origin.Y, progress * width, 4), ready ? tint : Brass);
-        if (own && ready && p.Kind==Kind.Barracks && !(selected && session.Selection.Count==1))
+        if (own && ready && p.Kind is Kind.Barracks or Kind.Factory or Kind.Airfield &&
+            !(selected && session.Selection.Count==1) && (p.Kind!=Kind.Airfield || view.Aircraft(p.Cell)==null))
         {
             var badge = origin - new Vector2(0,14);
             Fill(new(badge.X-17,badge.Y-10,34,20),Ink);
             if (view.Training.TryGetValue(p.Id,out var recruits))
                 Text(recruits.Count.ToString(),badge.X,badge.Y+5,14,recruits.ReadyAt==null ? Enemy : Brass,true);
             else
-                PanelIcon(Kind.Barracks,badge,.48f,Mine);
+                PanelIcon(p.Kind,badge,.48f,Mine);
         }
         if (own && view.Own.Any(unit => unit.Repairing == p.Id || unit.Treating==p.Id && unit.Cell.Within(p.Cell,1)))
         {
@@ -722,13 +740,28 @@ public partial class Main
         else if (hovering is Kind k)
         {
             var data = Location.Info(k);
-            string hint = k.Trained() ? view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick)) ?
-                "In der Kaserne einreihen" : "Kaserne benötigt   ·   Hier klicken zum Bauen" :
-                k.Artillery() ? data.Hint :
+            string hint = k.Barrier() ? "Je Abschnitt   ·   Linie ziehen oder zwei Felder wählen" :
                 k.Outpost() ? $"Erweitert den Baubereich um {Battle.OutpostRadius} Felder" : data.Hint;
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{data.Cost} Nachschub";
             info = $"{data.Name}   ·   {cost}   ·   {data.Seconds} s     {hint}";
             color = (view.UnlimitedSupply || view.Supply >= data.Cost) ? Ivory : Enemy;
+        }
+        else if (blueprint is Kind barrier && barrier.Barrier())
+        {
+            bool over = view.Board.Contains(hover);
+            string action = plotStart==null ? "Linie ziehen oder Anfang anklicken" : "Endpunkt anklicken";
+            string? error = null;
+            string price = "";
+            if (over)
+            {
+                var path = Battle.ConstructionPath(plotStart ?? hover,hover);
+                error = path.Select(c=>Battle.SectionError(view,barrier,c)).FirstOrDefault(e=>e!=null);
+                if (path.Length>1)
+                    price = view.UnlimitedSupply ? $"{path.Length} Abschnitte   ·   " :
+                        $"{path.Length} × {barrier.Info().Cost} = {path.Length*barrier.Info().Cost} Nachschub   ·   ";
+            }
+            color = error==null ? Mine : Enemy;
+            info = $"{barrier.Info().Name}   ·   {price}{error ?? action}   ·   Esc bricht ab";
         }
         else if (blueprint is Kind type)
         {
@@ -762,14 +795,11 @@ public partial class Main
             session.Selection.Contains(p.Id) && p.Flight != null && p.Ready(view.Tick)) is Piece plane)
         {
             var flight = plane.Flight!;
-            string hint = flight.Phase == FlightPhase.Holding ?
-                view.Own.Any(p => p.Kind == Kind.Airfield && p.Ready(view.Tick)) ? "Wartet auf eine freie Bahn" : "Eigenen Flugplatz bauen" :
-                flight.OnGround ? "Rechtsklick auf neues Ziel" : "S   Rückkehr   ·   Rechtsklick   Neues Ziel";
-            int parked = view.Own.Count(p => p.Flight?.Phase == FlightPhase.Parked &&
-                p.Cell == plane.Cell && p.Ready(view.Tick));
-            string count = parked > 1 ? $" ({parked})" : "";
-            info = $"Doppeldecker{count}   ·   {flight.Label}   ·   {hint}";
+            string hint = flight.OnGround ? "Rechtsklick auf neues Ziel" : "S   Rückkehr   ·   Rechtsklick   Neues Ziel";
+            info = $"Doppeldecker   ·   {flight.Label}   ·   {hint}";
         }
+        else if (SelectedGuns().Length>0 && !ShowStances)
+            info = messageTime>0 ? message : "Rechtsklick   Verlegen     Umschalt + F   Dauerfeuer     I   Sperrfeuer     S   Halt";
         else if (CanOrderAssault && AtCursor(view.Own)==null)
         {
             var participants = view.Own.Where(SelectedAttacker).Where(InTrenchRange).ToArray();
@@ -808,7 +838,7 @@ public partial class Main
                 Location.Board.Ladders.Contains(hover) ? "Leiter   ·   Ausstieg aus dem Graben" :
                 "Schützengraben   ·   Einstieg überall, Ausstieg an Leitern und Einbruchstellen";
             if (session.Selection.Any(id => view.Own.Any(p => p.Id == id && p.Kind.Artillery())) && !view.Breaches.Contains(hover))
-                info = "Rechtsklick auf diesen Abschnitt   ·   Artillerietreffer öffnet einen Ausstieg";
+                info = "Geschütze können Gräben nicht überqueren   ·   Umschalt + F für Dauerfeuer";
         }
         else if (messageTime > 0)
             info = message;
@@ -845,6 +875,9 @@ public partial class Main
             info = $"{unit.Name}   ·   {unit.Health} / {unit.Stats.Health}   ·   {state}{extra}" +
                 (unit.CanRelease ? "   ·   J   Freigeben" : "");
         }
+        else if (view.Lines.FirstOrDefault() is ConstructionLine plan && session.Selection.Count==0)
+            info = $"{plan.Kind.Info().Name}   ·   {plan.Cells.Length-plan.Next} Abschnitte offen" +
+                (!view.UnlimitedSupply && view.Supply<plan.Kind.Info().Cost ? "   ·   Wartet auf Nachschub" : "");
         else if (AtCursor(view.Own.Concat(view.Contacts)) is Piece p)
             info = p.Kind==Kind.HQ && Location.TrenchVictory ? $"{p.Stats.Name}   ·   {p.Stats.Hint}" :
                 $"{p.Stats.Name}    {p.Health} / {p.Stats.Health}    ·    {p.Stats.Hint}";
@@ -870,17 +903,15 @@ public partial class Main
         if (ShowStances)
             DrawStances();
         else
-            Text("BAU & TRUPPEN", Size.X - 149, y + 25, 13, Brass);
+            Text("BAUMENÜ", Size.X - 149, y + 25, 13, Brass);
         if (direct) return;
-        for (int i = 0; i < Roster.Menu.Count; i++)
+        for (int i = 0; i < Roster.Construction.Count; i++)
         {
-            var kind = Roster.Menu[i];
+            var kind = Roster.Construction[i];
             var rect = Card(i);
             var data = kind.Info();
             bool affordable = (view.UnlimitedSupply || view.Supply >= data.Cost);
-            bool available = kind.Trained() ? view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick)) :
-                affordable && (kind != Kind.Biplane ||
-                view.Own.Any(p => p.Kind == Kind.Airfield && Battle.PlacementError(view, kind, p.Cell) == null));
+            bool available = affordable || kind.Barrier();
             bool active = blueprint == kind;
             var tone = active ? Ink : available ? Brass : new Color("859187");
             var txt = active ? Ink : available ? Ivory : Muted;
@@ -889,8 +920,8 @@ public partial class Main
             var center = rect.GetCenter();
             string hotkey = kind switch
             {
-                Kind.Wire => "W", Kind.Pioneer => "P", Kind.Balloon => "B", Kind.Barracks => "N",
-                _ => ((i + 1) % 10).ToString()
+                Kind.Wire => "W", Kind.Factory => "⇧N", Kind.Balloon => "B", Kind.Barracks => "N",
+                _ => Array.IndexOf(NumberKeys,kind).ToString()
             };
             Text(hotkey, rect.Position.X + 7, rect.Position.Y + 16, 12, active ? Ink : Muted);
             PanelIcon(kind,center+new Vector2(0,-16),.83f,tone);

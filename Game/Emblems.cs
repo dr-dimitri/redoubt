@@ -104,6 +104,17 @@ public partial class Main
                 Block(8,1,4,5);
                 Block(-20,13,40,3);
                 break;
+            case Kind.Factory:
+                Block(-18,-16,6,30);
+                Stroke(-12,0,1,-9,3);
+                Stroke(1,-9,1,0,3);
+                Stroke(1,0,17,-9,3);
+                Block(16,-9,3,23);
+                Block(-20,12,40,3);
+                Block(-7,4,6,4);
+                Block(5,4,6,4);
+                Block(-20,-18,10,3);
+                break;
             case Kind.Airfield:
                 Stroke(-19, -3, 0, -13, 3);
                 Stroke(19, -3, 0, -13, 3);

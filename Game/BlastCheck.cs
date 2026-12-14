@@ -106,16 +106,25 @@ public partial class Main
         Cell site = new(6,11);
         int squad = view.Own.Single(p=>p.Kind==Kind.Infantry).Id;
         // Respect the full HQ footprint when picking the fixture's building site.
-        var plot = view.Board.Cells().Where(c=>Location.Info(Kind.Field).Reaches(c,site) &&
-            Battle.PlacementError(view,Kind.Field,c)==null).MinBy(c=>c.Distance(Location.Base(Player)));
-        if (match.Build(Player,Kind.Field,plot) is string buildError)
-            throw new Exception($"Testaufbau für Einschlag bei {plot} · {buildError}");
+        var factory = view.Board.Cells().First(c=>Battle.PlacementError(view,Kind.Factory,c)==null &&
+            Battle.Exits(Footprint.Site(Kind.Factory,c)).All(n=>Battle.PlacementError(view,Kind.Nest,n)==null &&
+                Location.Info(Kind.Field).Reaches(n,site)));
+        if (match.Build(Player,Kind.Factory,factory) is string buildError)
+            throw new Exception($"Testaufbau für Einschlag bei {factory} · {buildError}");
+        for (int i=0;i<Kind.Factory.Info().BuildTicks;i++) match.Advance();
+        if (match.Build(Player,Kind.Field,factory) is string productionError)
+            throw new Exception(productionError);
         if (match.Command(Player,[squad],new(7,12)) is string moveError)
             throw new Exception($"Testtrupp für Einschlag · {moveError}");
         for (int i=0;i<Kind.Field.Info().BuildTicks;i++)
             match.Advance();
         view = session.View;
-        int post = view.Own.Single(p=>p.Kind==Kind.Field).Id;
+        var gun = view.Own.Single(p=>p.Kind==Kind.Field);
+        var plot = gun.Cell;
+        int post = gun.Id;
+        match.Command(Player,[post],null);
+        for (int i=0;i<Battle.RollTicks;i++) match.Advance();
+        view = session.View;
         troops.Reset();
         camera.Size = 9;
         focus = new((plot.X+site.X)*.5f,0,(plot.Y+site.Y)*.5f);

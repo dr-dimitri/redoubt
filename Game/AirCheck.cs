@@ -6,7 +6,58 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
-    // Fly the first automatic mission with the live simulation and an inspection camera.
+    // Film the same deployment clock and mesh instances as an interactive game.
+    private async Task CaptureProduction(string? output)
+    {
+        SetProcess(false);
+        SetProcessUnhandledInput(false);
+        hud.Hide();
+        camera.Near = 1;
+        camera.Far = 24;
+        int frame = 0;
+        if (output!=null) System.IO.Directory.CreateDirectory(output);
+        foreach (var product in new[]{Kind.Field,Kind.Biplane})
+        {
+            bool plane = product==Kind.Biplane;
+            var factory = plane ? Kind.Airfield : Kind.Factory;
+            var battle = Location.Create();
+            var initial = battle.Observe(Player);
+            var site = initial.Board.Cells().Where(c=>Battle.PlacementError(initial,factory,c)==null &&
+                Battle.Exits(Footprint.Site(factory,c)).All(n=>Battle.PlacementError(initial,Kind.Nest,n)==null))
+                .MinBy(c=>c.Distance(new(1,14)));
+            foreach (var kind in new[]{factory,product})
+            {
+                if (battle.Build(Player,kind,site) is string error) throw new Exception(error);
+                for (int i=0;i<kind.Info().BuildTicks;i++) battle.Advance();
+            }
+            troops.Reset();
+            camera.Size = plane ? 1.48f : 2.92f;
+            landscape.Detail(camera.Size);
+            var centre = new Vector3(site.X+(plane ? 0 : .5f),Location.Elevation(site)+(plane ? .38f : .52f),
+                site.Y+(plane ? 0 : 1.05f));
+            camera.Position = centre + new Vector3(3.2f,3.8f,8);
+            camera.LookAt(centre);
+            Vector3? first = null;
+            for (int tick=0;tick<13;tick++)
+            {
+                view = battle.Observe(Player);
+                var moving = view.Own.Single(p=>p.Kind==product);
+                for (int sample=0;sample<6;sample++)
+                {
+                    troops.Update(view,true,1f/24,camera.Size);
+                    first ??= troops.Position(moving,view);
+                    if (output!=null) await SaveFilmFrame($"{output}/Produktion-{frame++:D4}.jpg");
+                }
+                if (tick==12 && (first==null || first.Value.DistanceTo(troops.Position(moving,view))<(plane ? .34f : 1.3f) ||
+                    plane && moving.Flight?.Phase!=FlightPhase.Parked))
+                    throw new Exception($"Ausfahrt fehlt · {product}");
+                battle.Advance();
+            }
+        }
+        GD.Print("AUSFAHRT UND HANGAR OK");
+    }
+
+    // Fly the first ordered mission with the live simulation and an inspection camera.
     private async Task CaptureAirfields(string output, bool film)
     {
         SetProcess(false);
@@ -31,7 +82,7 @@ public partial class Main
             Produce(Kind.Airfield);
             Produce(Kind.Biplane);
             troops.Reset();
-            bool captured = false;
+            bool captured = false, started = false;
             for (int tick = 0; tick < 160; tick++)
             {
                 view = battle.Observe(side);
@@ -61,7 +112,11 @@ public partial class Main
                     }
                 }
                 if (flight.Phase == FlightPhase.Parked)
-                    break;
+                {
+                    if (started) break;
+                    started = true;
+                    battle.Command(side,[plane.Id],Location.Zones.First().Cell);
+                }
                 if (tick == 159)
                     throw new Exception("Rückkehr fehlt");
                 battle.Advance();

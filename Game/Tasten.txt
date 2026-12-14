@@ -21,9 +21,9 @@ Q|Alle mobilen Einheiten
 Klick / Rahmen|Einheiten auswählen
 Umschalt + Klick|Auswahl ändern
 Shift + Rechtsklick|Trupps dem Offizier unterstellen
-Rechtsklick|Ziel oder Zonenbuchstabe
+Rechtsklick|Ziel wählen, Geschütze verlegen
 
-Kaserne und Trupps
+Trupps in der gewählten Kaserne
 N|Kaserne bauen
 G|Verhalten beim Ausrücken
 1|Infanterie
@@ -33,15 +33,16 @@ P|Pionier
 O / Y|Offizier / Sanitäter
 Rechtsklick|Im Auftrag einen Trupp streichen
 
-Bauten und Flugzeuge
-4|Sandsäcke
+Bauten, Geschütze und Flugzeuge
+4|Sandsäcke als Linie
 5|MG-Nest
-6|Leichte Artillerie
-7|Feldartillerie
-8|Schwere Artillerie
+Umschalt + N|Waffenfabrik bauen
+6 / 7 / 8|In Fabrik leicht / Feld / schwer
+Umschalt + F|Dauerfeuer, dann Ziel wählen
 9|Flugplatz, Eingabe für Vorschlag
-0|Doppeldecker am Flugplatz
-W|Stacheldraht
+0|Am Flugplatz bauen / auswählen
+W|Stacheldraht als Linie
+Ziehen / 2 Klicks|Anfang und Ende der Baulinie
 B|Beobachtungsballon
 Umschalt + Klick|Weiterbauen
 Löschen|Bau abbrechen oder entfernen

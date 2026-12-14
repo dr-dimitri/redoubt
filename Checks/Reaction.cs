@@ -52,7 +52,11 @@ internal static class Reaction
                 game.Command(Blue,[post.Id],null);
                 game.Advance();
                 var actor = game.Observe(Blue).Own.Single(p=>p.Id==post.Id);
-                Check((actor.LastAim==Aim)==valid,$"Automatisch {kind} {d}");
+                Check(actor.LastAim==null,$"Feuer ohne Auftrag {kind} {d}");
+                game.Order(Blue,[post.Id],OrderKind.Attack);
+                game.Advance();
+                actor = game.Observe(Blue).Own.Single(p=>p.Id==post.Id);
+                Check((actor.LastAim==Aim)==valid,$"Angriff {kind} {d}");
             }
             Check(!kind.Info().Reaches(new(0,0),new(min-1,1)) &&
                 kind.Info().Reaches(new(0,0),new(min,0)),"Diagonale Mindestentfernung");
@@ -63,6 +67,7 @@ internal static class Reaction
                 var post = At(game,Blue,kind,new(Aim.X-min,9));
                 At(game,Blue,Kind.Balloon,new(23,12));
                 At(game,Gold,Kind.Barracks,Aim);
+                game.Command(Blue,[post.Id],Aim);
                 game.Advance();
                 game.Dismantle(Blue,post.Id);
                 Step(game,Battle.WarningTicks-1);
@@ -107,6 +112,7 @@ internal static class Reaction
             var unit = At(game,side,kind,patrol ? new(19,9) : Aim);
             Piece Current()=>game.Observe(side).Own.Single(p=>p.Id==unit.Id);
             var post = At(game,side.Other(),Kind.Field,new(15,9));
+            game.Command(post.Side,[post.Id],Aim);
             if (patrol)
                 game.Order(side,[unit.Id],OrderKind.Patrol,point:new(24,9),end:new(18,9));
             game.Advance();
@@ -141,6 +147,7 @@ internal static class Reaction
         Cell start = new(20,8), crater = new(20,10);
         var unit = At(game,Blue,Kind.Infantry,order==OrderKind.Hold ? Aim : start);
         var post = At(game,Gold,Kind.Field,new(15,9));
+        game.Command(post.Side,[post.Id],Aim);
         Piece Current()=>game.Observe(Blue).Own.Single(p=>p.Id==unit.Id);
         game.Order(Blue,[unit.Id],order,point:crater,end:start);
         game.Advance();
@@ -164,6 +171,7 @@ internal static class Reaction
             game.Advance();
             Check(Current().CanRelease && !Current().Directed,"Einnahme bleibt direkter Auftrag");
             var post = At(game,Gold,Kind.Field,new(15,9));
+            game.Command(post.Side,[post.Id],Aim);
             Step(game,2);
             game.Dismantle(Gold,post.Id);
             Cell crater = new(20,10);
