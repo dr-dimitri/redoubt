@@ -47,6 +47,7 @@ public sealed partial class Battle
         medicalRoll = new Random(seed ^ 0x741d);
         coverRoll = new Random(seed ^ 0xC0DE);
         bayonetRoll = new Random(seed ^ 0x4B19);
+        ambushRoll = new Random(seed ^ 0x26B3);
         visualRoll = new Random(seed ^ 0x5E71);
         grenadeRoll = new Random(seed ^ 0x37A1);
         lineRoll = new Random(seed ^ 0x41F3);
@@ -316,7 +317,7 @@ public sealed partial class Battle
                 Target = recall ? null : target, Automatic = null, Entering = false,
                 Assignment = null,
                 WindowOrder = unit.Garrisoned && target is Cell aim && unit.Cell.Within(aim, unit.Stats.Range) &&
-                    houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Occupies(aim) && p.Side != side),
+                    houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Occupies(aim) && p.Side != side && !p.Concealed),
                 Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(recall ? target : null),
                 RepairOrder = repairGroup ? repair!.Id : null, Repairing = null
             };
@@ -359,6 +360,7 @@ public sealed partial class Battle
     {
         BattleView? blue=null, gold=null;
         var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
+        var hidden = pieces.Values.Where(p=>p.Concealed).ToArray();
         foreach (int id in pieces.Keys.ToArray())
         {
             var piece = pieces[id];
@@ -396,7 +398,7 @@ public sealed partial class Battle
             // when the opponent leaves the cell or is removed.
             if (piece.WindowOrder)
             {
-                if (!pieces.Values.Any(p => p.Side != piece.Side && p.Occupies(goal)))
+                if (!pieces.Values.Any(p => p.Side != piece.Side && p.Occupies(goal) && !p.Concealed))
                     pieces[id] = piece with { Target = null, WindowOrder = false };
                 continue;
             }
@@ -411,10 +413,14 @@ public sealed partial class Battle
                     continue;
             }
             bool houseGoal = houses.GetValueOrDefault(goal) > 0;
-            if (piece.Entering && (!houseGoal || occupied.Contains(goal) && piece.Sees(goal,Tick)))
+            var occupant = occupied.Contains(goal) ? pieces.Values.FirstOrDefault(p=>p.Id!=id &&
+                p.Kind!=Kind.Biplane && p.Occupies(goal) && (p.Side==piece.Side || !p.Concealed)) : null;
+            if (piece.Entering && !houseGoal || (piece.Entering || piece.Assignment is AmbushOrder) &&
+                occupant!=null && (occupant.Side==piece.Side || Spots(piece,occupant)))
             {
-                // A race for a house may be lost after the order was accepted.
-                pieces[piece.Id] = piece with { Target = null, Entering = false };
+                // A race for the site may be lost after the order was accepted.
+                pieces[piece.Id] = piece with { Target = null, Entering = false,
+                    Assignment = piece.Assignment is AmbushOrder ? new Assignment(OrderKind.Hold) : piece.Assignment };
                 continue;
             }
             if (piece.Assignment is TrenchOrder assault)
@@ -431,12 +437,11 @@ public sealed partial class Battle
                     continue;
                 }
             }
-            var opponent = occupied.Contains(goal) ?
-                pieces.Values.FirstOrDefault(p=>p.Side!=piece.Side && p.Occupies(goal)) : null;
+            var opponent = occupant?.Side==piece.Side ? null : occupant;
             bool enemyHQ = opponent?.Kind==Kind.HQ;
             bool enemyGoal = piece.Assignment?.Kind==OrderKind.Attack || opponent!=null;
             bool close = opponent!=null && ApproachForMelee(piece,opponent);
-            if (goal == piece.Cell || piece.Assignment is not MarchOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
+            if (goal == piece.Cell || piece.Assignment is not MarchOrder and not AmbushOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
                 occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) &&
                 !pieces.Values.Any(p=>p.Cell==goal && p.Side==piece.Side && p.Automatic!=null && piece.Automatic==null))
             {
@@ -451,15 +456,24 @@ public sealed partial class Battle
             // so that enemies can be engaged, without ever stacking ground units.
             int reach = (enemyHQ || houseGoal) && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
             var limit = piece.Automatic?.RouteLimit(board,piece.Cell);
+            // A route must not bend around an unseen ambush. The actual
+            // step below still checks physical occupancy and blocked corners.
+            var known = occupied;
+            if (hidden.Length>0)
+            {
+                known = new HashSet<Cell>(occupied);
+                foreach (var guard in hidden)
+                    if (guard.Side!=piece.Side) known.Remove(guard.Cell);
+            }
             var path = piece.Assignment is TrenchOrder
-                ? AssaultPath(Observe(piece.Side),piece,goal,occupied)
-                : board.Route(piece.Cell, goal, occupied, breaches, reach, piece.Garrisoned, piece.Entering,limit);
+                ? AssaultPath(Observe(piece.Side),piece,goal,known)
+                : board.Route(piece.Cell, goal, known, breaches, reach, piece.Garrisoned, piece.Entering,limit);
             if (path==null && piece.Automatic==null && board.Trenches.Contains(piece.Cell))
             {
-                var open = new HashSet<Cell>(occupied);
-                foreach (var guard in pieces.Values.Where(p=>CanPass(piece,p)))
+                var open = new HashSet<Cell>(known);
+                foreach (var guard in pieces.Values.Where(p=>CanPass(board,piece,p)))
                     open.Remove(guard.Cell);
-                if (open.Count!=occupied.Count)
+                if (open.Count!=known.Count)
                     path = board.Route(piece.Cell,goal,open,breaches,reach,piece.Garrisoned,piece.Entering);
             }
             path ??= board.Route(piece.Cell, goal, null, breaches, reach, piece.Garrisoned, piece.Entering,limit);
@@ -498,7 +512,7 @@ public sealed partial class Battle
             DefenceHouse = entered && !piece.Entering && piece.PlatoonNumber is int number &&
                 platoons[(int)piece.Side][number].Order?.Task==Mission.Defend,
             Entering = piece.Entering && !(entered && arrived),
-            Target = arrived && (entered || piece.Automatic != null) ? null : piece.Target
+            Target = arrived && (entered || piece.Automatic != null || piece.Assignment is AmbushOrder) ? null : piece.Target
         };
         if (arrived && piece.Assignment is MarchOrder march)
             moved = march.Second is Cell turn
@@ -550,7 +564,7 @@ public sealed partial class Battle
     }
 
     private bool CanEngage(Piece actor, Piece other) =>
-        other.Side != actor.Side && !Ignored(other) && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
+        other.Side != actor.Side && !other.Concealed && !Ignored(other) && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
         !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.AimFrom(actor)) && ClearSight(actor,other) &&
         other.Flight?.OnGround != true && (!other.Kind.Airborne() || actor.Kind.CanEngageAir() &&
             (other.Kind == Kind.Balloon || other.Ready(Tick)));
@@ -561,6 +575,9 @@ public sealed partial class Battle
         var damage = new Dictionary<int, int>();
         var masonry = new Dictionary<Cell, int>();
         RegroupFireOrders();
+        foreach (var unit in pieces.Values)
+            if (unit is { Target:null, Assignment:AmbushOrder { Hidden:false } })
+                pieces[unit.Id] = PrepareAmbush(unit);
         var units = pieces.Values.ToArray();
         var visible = units.Where(p=>units.Any(o=>o.Side!=p.Side && Spots(o,p))).ToArray();
         ObserveMedics(visible);
@@ -569,6 +586,12 @@ public sealed partial class Battle
             if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.NextShot > Tick ||
                 actor.Response is {Shell:true} || actor.Repairing != null || actor.Flight is { OnMission: false })
                 continue;
+            if (actor.Target==null && actor.Assignment is AmbushOrder)
+            {
+                if (actor.Concealed)
+                    TriggerAmbush(actor,visible,damage);
+                continue;
+            }
             if (actor.Assignment is FireOrder barrage)
             {
                 Barrage(actor,barrage);
@@ -694,7 +717,8 @@ public sealed partial class Battle
         {
             var victim = pieces[id];
             if (victim.Health > amount)
-                pieces[id] = victim with { Health = victim.Health - amount, AlertUntil = Tick + 10 };
+                pieces[id] = victim with { Health = victim.Health - amount, AlertUntil = Tick + 10,
+                    Assignment = victim.Concealed ? new Assignment(OrderKind.Hold) : victim.Assignment };
             else
                 Remove(victim);
         }

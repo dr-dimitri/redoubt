@@ -195,6 +195,79 @@ public partial class Lobby
         GD.Print($"SEITENWECHSEL UND BAJONETT OK {active.Location.Name}");
     }
 
+    private async Task CheckAmbush(Main active)
+    {
+        var match = active.Current;
+        var map = active.Location;
+        Click(active.UnitRow(0).Position+new Vector2(12,20));
+        Click(active.UnitRow(2).GetCenter());
+        Piece Squad() => match.View.Own.Single(p=>match.Selection.Contains(p.Id));
+        if (Squad().Kind!=Kind.Infantry) throw new Exception("Infanterie für Hinterhalt fehlt");
+        var sites = Battle.AmbushSites(match.View,match.Selection);
+        var centre = new Cell(map.Board.Width/2,10);
+        var site = sites.Keys.Where(c=>map.IsVillage ? match.View.StandingHouse(c) : map.Crater(c))
+            .MinBy(c=>c.Distance(centre));
+        Press(Key.V);
+        var button = InfantryOrder(active,OrderKind.Ambush);
+        active._Process(0);
+        await Capture($"Hinterhalt-{map.Name}-Menü");
+        Click(button);
+        Click(active.Screen(map.Base(match.Player)));
+        Press(Key.Escape);
+        if (match.Match.Paused || !Squad().CanRelease)
+            throw new Exception("Ungültiges Ziel oder Esc beendet Stellung");
+        Press(Key.H,shift:true);
+        active._Process(0);
+        await Capture($"Hinterhalt-{map.Name}-Ziel");
+        Click(active.Screen(site));
+        if (Squad().Assignment is not AmbushOrder || Squad().Target!=site)
+            throw new Exception($"Hinterhalt über Umschalt + H fehlt · {site} · {Squad().Target}");
+        for (int i=0;i<320 && Squad().Target!=null;i++)
+            active._Process(Session.StepSeconds);
+        Press(Key.C);
+        active._Process(1);
+        if (Squad().Cell!=site || Squad().Assignment is not AmbushOrder { Hidden:false, ReadyAt:not null })
+            throw new Exception($"Hinterhalt Vorbereitung {map.Name} · {Squad().Cell} statt {site}");
+        await Capture($"Hinterhalt-{map.Name}-Vorbereitung");
+        Press(Key.F2);
+        active._Process(4);
+        Press(Key.F2);
+        if (Squad().Concealed) throw new Exception("Vorbereitung in F2 weitergelaufen");
+        active._Process(2);
+        if (!Squad().Concealed || !match.View.BayonetActive(Squad()) || Squad().Garrisoned!=map.IsVillage)
+            throw new Exception($"Hinterhalt Tarnung fehlt · {map.Name}");
+        await Capture($"Hinterhalt-{map.Name}-Verborgen");
+        int id = Squad().Id;
+        Press(Key.F3);
+        // Walk up to the site from the other side. The preview, map and
+        // minimap must still look empty while the tile is already in sight.
+        var opposite = Battle.AmbushSites(match.View,match.View.Own.Select(p=>p.Id))[site];
+        match.Select([opposite],false);
+        Click(active.Screen(site),MouseButton.Right);
+        for (int i=0;i<320 && !Squad().Cell.Within(site,3);i++)
+            active._Process(Session.StepSeconds);
+        if (!match.View.Visible(site) || match.View.Contacts.Any(p=>p.Id==id) ||
+            !Battle.AmbushSites(match.View,[opposite]).ContainsKey(site))
+            throw new Exception("Gegner sieht den Hinterhalt oder erreicht das Ziel nicht");
+        await Capture($"Hinterhalt-{map.Name}-Gegensicht");
+        Press(Key.F3);
+        Click(active.UnitRow(0).Position+new Vector2(12,20));
+        Click(active.UnitRow(2).GetCenter());
+        for (int i=0;i<64 && Squad().Concealed;i++)
+            active._Process(Session.StepSeconds);
+        if (Squad().Id!=id || Squad().Assignment is not AfterAmbush || !Squad().CanRelease)
+            throw new Exception("Hinterhalt nicht ausgelöst");
+        await Capture($"Hinterhalt-{map.Name}-Ausgelöst");
+        Click(InfantryOrder(active,OrderKind.Ambush));
+        Click(active.Screen(site));
+        if (Squad().Assignment is not AmbushOrder) throw new Exception("Erneuter Hinterhalt über Menü");
+        Press(Key.S);
+        if (Squad().Id!=id || !Squad().Halted || Squad().Concealed)
+            throw new Exception("Halt im Hinterhalt");
+        Press(Key.R);
+        GD.Print($"HINTERHALT OK {map.Name}");
+    }
+
     private void CheckInfantrySwitch(Main active)
     {
         var match = active.Current;
@@ -233,6 +306,7 @@ public partial class Lobby
             throw new Exception("Tastenübersicht hat die Einweisung beendet");
         Press(Key.Enter);
         await CheckSideSwitch(active);
+        await CheckAmbush(active);
         await CheckAirfieldKey(active,false);
         Press(Key.H);
         Press(Key.N);
@@ -338,6 +412,7 @@ public partial class Lobby
         active.SetProcess(false);
         Press(Key.Enter);
         await CheckSideSwitch(active);
+        await CheckAmbush(active);
         await LeaveExercise();
         Click(levels[(int)Difficulty.Normal].GetGlobalRect().GetCenter());
         GD.Print("ÜBUNG UND TASTEN OK");

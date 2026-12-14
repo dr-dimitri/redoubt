@@ -1,6 +1,6 @@
 namespace Redoubt;
 
-public enum OrderKind { Attack, Retreat, Stop, Hold, Cover, Capture, Advance, Patrol, Assault, Barrage, FireLine }
+public enum OrderKind { Attack, Retreat, Stop, Hold, Cover, Capture, Advance, Patrol, Assault, Barrage, FireLine, Ambush }
 public record Assignment(OrderKind Kind, int ReferenceId = -1);
 
 public sealed partial class Battle
@@ -17,6 +17,8 @@ public sealed partial class Battle
         var group = view.Own.Where(p => selected.Contains(p.Id) && p.Commandable(Tick)).OrderBy(p => p.Id).ToArray();
         if (group.Length == 0 || group.Length != selected.Count)
             return "Einsatzbereite Einheiten wählen";
+        if (kind==OrderKind.Ambush)
+            return Ambush(view,group,point);
         if (kind is OrderKind.Capture or OrderKind.Advance or OrderKind.Patrol or OrderKind.Retreat &&
             SelectedPlatoon(view,selected) is Platoon platoon)
         {
@@ -190,7 +192,8 @@ public sealed partial class Battle
     private void UpdateAssignments()
     {
         // March orders turn or finish when moving onto the waypoint.
-        static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold } and not MarchOrder and not TrenchOrder and not FireOrder;
+        static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold }
+            and not MarchOrder and not TrenchOrder and not FireOrder and not AmbushOrder;
         if (!pieces.Values.Any(NeedsUpdate))
             return;
         foreach (var side in Enum.GetValues<Side>())

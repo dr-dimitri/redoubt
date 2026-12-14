@@ -54,7 +54,7 @@ public sealed partial class Battle
                     bunkerLines[cell] = line;
         }
         return pieces.Values.Any(p=>p.Side!=side && p.Kind.GroundTroop() && p.Ready(Tick) &&
-            !p.Underground(Tick) && line.Any(c=>c.Within(p.Cell,10)));
+            !p.Concealed && !p.Underground(Tick) && line.Any(c=>c.Within(p.Cell,10)));
     }
 
     private CoverResponse? ShelterBelow(Piece unit,int deadline)

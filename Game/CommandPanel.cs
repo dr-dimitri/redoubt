@@ -46,12 +46,24 @@ public partial class Main
         Fill(new(at,new(width*health/max,3)),health*3<=max ? Enemy : health*2<max ? Brass : Mine);
     }
 
-    private string Activity(Piece unit, int tick)
+    private string Activity(Piece unit, int tick, bool compact = false)
     {
         if (unit.Halted) return "Halt · J";
         if (unit.Response?.Visit!=null)
             return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
         if (unit.Response is {Shell:true}) return "Artillerie!";
+        if (unit.Assignment is AmbushOrder ambush)
+        {
+            if (unit.Target!=null) return "Hinterhalt · Anmarsch";
+            if (ambush.Hidden) return "Hinterhalt · Verborgen";
+            if (ambush.ReadyAt is not int ready)
+                return compact ? "Hinterhalt · Gesehen" : "Hinterhalt · Wartet auf Sichtverlust";
+            string time = ((ready-tick)/(float)Battle.TicksPerSecond).ToString("0.0",
+                System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
+            return compact ? $"Hinterhalt · {time} s" : $"Hinterhalt · Vorbereitung {time} s";
+        }
+        if (unit.Assignment is AfterAmbush result && tick-result.TriggeredAt < 2*Battle.TicksPerSecond)
+            return "Hinterhalt ausgelöst";
         if (unit.Assignment is FireOrder order)
         {
             var name = order.Mode switch
@@ -229,13 +241,21 @@ public partial class Main
                 while (font>10 && ThemeDB.FallbackFont.GetStringSize(unit.Name,fontSize:font).X>left-59)
                     font--;
                 Text(unit.Name,55,y+17,font,Ivory);
-                string activity=Activity(unit,view.Tick);
+                string activity=Activity(unit,view.Tick,compact:true);
                 int size=12;
-                float width=unit.Assignment is FireOrder ? 28 : 48;
+                float width=unit.Assignment is FireOrder or AmbushOrder or AfterAmbush ? 28 : 48;
                 while (size>10 && ThemeDB.FallbackFont.GetStringSize(activity,fontSize:size).X>134-width)
                     size--;
-                Text(activity,55,y+35,size,unit.Assignment != null || unit.Halted ? Brass :
-                    unit.Automatic != null || unit.Duty != null ? ShelterTint : tone);
+                var status = unit.Assignment switch
+                {
+                    AmbushOrder { Hidden:true } => ShelterTint,
+                    AmbushOrder when unit.Target!=null => new Color("ffa365"),
+                    AmbushOrder => new Color("f5d875"),
+                    AfterAmbush result when view.Tick-result.TriggeredAt < 2*Battle.TicksPerSecond => Enemy,
+                    _ => unit.Assignment != null || unit.Halted ? Brass :
+                        unit.Automatic != null || unit.Duty != null ? ShelterTint : tone
+                };
+                Text(activity,55,y+35,size,status);
                 Strip(new(194-width,y+30),width,unit.Health,unit.Stats.Health);
             }
             if (rows.Length>RowCount)

@@ -13,6 +13,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
+| Hinterhalt und Tarnung | [Ambush.cs](../Core/Ambush.cs), [Battle.cs](../Core/Battle.cs), [Waypoints.cs](../Game/Waypoints.cs) | [Ambush.cs](../Checks/Ambush.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Explosionsvarianten | [effects.py](../art/effects.py), [Explosions.cs](../Game/Explosions.cs), [Burst.gdshader](../Game/Burst.gdshader) | [Kernprüfung](../Checks/Explosions.cs), [Import](../Game/DetailCheck.cs), [Spielansichten](../Game/BlastCheck.cs) |
 | Feueraufträge und Flugbahn | [FireOrders.cs](../Core/FireOrders.cs), [Artillery.cs](../Core/Artillery.cs), [Waypoints.cs](../Game/Waypoints.cs), [Explosions.cs](../Game/Explosions.cs) | [FireOrders.cs](../Checks/FireOrders.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
@@ -57,6 +58,22 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
    der Einheitenliste. Aktualisiere [Tasten.txt](../Game/Tasten.txt)
    sowie die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
    Prüfe Mindestgröße, F1, F2, Neustart und einen ungültigen Gegenbefehl.
+
+## Hinterhalt
+
+`Battle.AmbushSites` ermittelt aus der eigenen `BattleView` für Vorschau
+und Befehl denselben Trupp je Ziel. `Board.CostsTo` sammelt die Wegkosten
+in einer Suche je Trupp. Ein Haus ist nur als Ziel oder Ausgangspunkt
+begehbar. Bei gleichen Kosten gewinnt die kleinere Trupp-ID.
+
+Während des Anmarschs bleibt `Target` gesetzt. Am Ziel beginnt der
+Spielkern nach der Bewegung mit der Sichtprüfung. Zwölf unbeobachtete
+Schritte schalten `Piece.Concealed` ein. Die Tarnung filtert Kontakte
+und direkte Zielwahl. Die tatsächliche Belegung zählt weiterhin für
+Kollisionen und Flächenschaden. Für die Auslösung verwenden Anzeige und
+Simulation `AmbushFields`. Der einmalige Angriff hat einen eigenen
+Zufallsstrom und geht in die gemeinsame Schadensliste ein.
+`AfterAmbush` ist ein Haltebefehl mit Zeitstempel für die kurze Meldung.
 
 ## Feueraufträge
 
@@ -108,7 +125,7 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   Auf der Karte zählt der Abstand zwischen den Zellmitten. Zwei Felder
   im Graben reichen für den zusätzlichen Schutz noch nicht aus.
 - Nur die manuelle Bajonettwahl wird am Trupp gespeichert. Die Automatik
-  ergibt sich aus dem aktuellen Grabenfeld oder Sturmauftrag. Verwende
+  ergibt sich aus Grabenfeld, Sturmauftrag oder aktivierter Tarnung. Verwende
   im HUD `BattleView.BayonetActive`. Für Schüsse gibt es einen getrennten
   Zufallsstrom. Nahkampfverluste gehen vor der Granatenprüfung in dieselbe
   Schadensliste wie alle anderen Verluste des Schritts.

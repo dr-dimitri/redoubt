@@ -68,6 +68,8 @@ internal static class CommandChanges
                     11 => game.Order(side,ids,OrderKind.Attack),
                     12 => game.Command(side,ids,map.Base(side.Other())),
                     13 => game.SetAutonomy(side,Autonomy.Independent),
+                    14 => game.Order(side,ids,OrderKind.Ambush,point:
+                        map.Board.Cells().Where(c=>map.Crater(c) || before.StandingHouse(c)).MinBy(c=>c.Distance(point))),
                     _ => game.Order(side,ids,OrderKind.Capture,zone)
                 };
                 last = $"Eingabe {input} [{string.Join(',',ids)}] {result}";
@@ -100,6 +102,9 @@ internal static class CommandChanges
                     Require(unit.Assignment?.Kind==OrderKind.Patrol,"Patrouille beendet");
                 if (unit.Directed)
                     Require(unit.Duty==null && unit.Response==null,"Konkurrierende Aufgaben");
+                if (unit.Concealed)
+                    Require(unit.Target==null && (unit.Garrisoned || map.Crater(unit.Cell)) &&
+                        game.Observe(side.Other()).Contacts.All(p=>p.Id!=unit.Id),"Tarnung oder Versteck");
                 if (view.Level(unit)==Autonomy.Manual)
                     Require(unit.Response==null && unit.Automatic is not { AfterRetreat:false },"Manuelle Bewegung");
                 if (unit.Duty!=null)

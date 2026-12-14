@@ -1,3 +1,37 @@
+# Hinterhalt · 14. Dezember 2026
+
+[Die Kernprüfung](../Checks/Ambush.cs) prüft beide Seiten auf beiden
+Karten mit und ohne Zielgräben. Sie deckt die Auswahl des nächsten
+erreichbaren Infanterietrupps, ungültige Ziele, den Vorrang vor
+Zugaufträgen, unterbrochene Vorbereitung, Tarnung, Aufdeckung,
+Flächenschaden und Hauseinsturz ab. In 500 Fällen mit einem geschützten
+Ziel ergab der einmalige Schuss 448 vollständige Truppverluste und
+52 Fehlschüsse. Die Wiederholung lieferte dieselbe Folge.
+
+Der Wechseltest mit `--wechsel 12` umfasste 96 Durchläufe, 16.656
+Eingaben und 83.212 Schritte. Die jeweils 240 Partien von `--liga 10`
+und `--autonomie 20` endeten innerhalb des Testzeitraums. Der
+Computergegner erteilt den neuen Befehl selbst noch nicht.
+
+Die macOS-Abnahme mit Godot 4.8 .NET lief bei 1024 × 640, 2880 × 1800
+und 3456 × 2168 mit jeweils 24 Gefechten und der beidseitigen Übung.
+[Der Eingabetest](../Game/ExerciseCheck.cs) prüft Umschalt + H,
+Infanteriemenü, Esc, F2, F3, Halt und das erneute Erteilen. In
+Beaumont-Hamel löste der Test den Hinterhalt in einem Granattrichter
+aus, in Pozières in einem beschädigten Haus. Die Aufnahmen der Gegenseite
+zeigen das einsehbare Feld ohne Markierung des verborgenen Trupps.
+
+Die Standardmessung mit `--front --vergleich --zuege` auf dem M2 Pro
+verwendete Metal und Forward+ bei 2880 × 1800, Kameragröße 10 und
+46 Trupps. Pro Karte waren bis zu fünf gleichzeitig sichtbar. Die
+480 Bilder je Karte liefen ohne Bildratenbegrenzung und ohne aktive
+Zielvorschau.
+
+| Karte | Bilder pro Sekunde | Median | P95 | P99 |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 101,3 | 9,53 ms | 11,18 ms | 13,25 ms |
+| Pozières | 100,3 | 9,70 ms | 11,42 ms | 13,43 ms |
+
 # Staffelung, Sperrfeuer und Flugbahn · 14. Dezember 2026
 
 [FireOrders.cs](../Checks/FireOrders.cs) prüft drei schwere Stellungen bei

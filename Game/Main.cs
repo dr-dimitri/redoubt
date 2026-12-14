@@ -765,7 +765,7 @@ public partial class Main : Node3D
         if (!OnMap(cursor))
             return;
         if (plotting != null)
-            PlotPoint(hover);
+            PlotPoint(PlotHover);
         else if (blueprint is Kind type)
             PlaceBuilding(type,hover,button.ShiftPressed);
         else if (right)

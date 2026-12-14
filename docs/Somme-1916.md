@@ -325,9 +325,9 @@ Diese symmetrische Aufstellung hinter den Linien dient dem Üben der
 Zugführung. Sie ist keine historische Gefechtsaufstellung.
 
 Die [Bajonettregel](../README.md#bajonett) gilt auf ausdrückliche
-Bestätigung für alle Spielweisen. Die Automatik endet, sobald weder ein
-intaktes Grabenfeld noch ein Grabenangriff vorliegt. Eine manuelle Wahl
-bleibt erhalten. Benachbarte, direkt verbundene Felder bilden den
+Bestätigung für alle Spielweisen. Die Automatik gilt im intakten Graben,
+beim Grabenangriff und während der Tarnung im Hinterhalt. Eine manuelle
+Wahl bleibt erhalten. Benachbarte, direkt verbundene Felder bilden den
 Nahkampf ab. Die zusätzliche Fehlschusschance von zehn Prozent und
 der vollständige Verlust eines getroffenen Trupps sind vorgegebene
 Spielwerte. Die Simulation verwaltet Gesundheit und Verluste pro Trupp.
@@ -348,3 +348,19 @@ drei verteilen die Schüsse der Gruppe zeitlich. Bei drei schweren
 Geschützen entsteht der vorgegebene Abstand von zehn Spielsekunden.
 Diese Taktung und der überhöhte Bogen des Fluglichts dienen dem
 Spieltempo und der Lesbarkeit. Sie sind frei gestaltete Spielwerte.
+
+## Hinterhalt · 14. Dezember 2026
+
+Der Auftraggeber hat den [Hinterhalt](../README.md#hinterhalt) für
+Infanterie in Granattrichtern und stehenden Dorfgebäuden bestätigt.
+In Beaumont-Hamel eignen sich auf dem gewählten Kartenausschnitt nur
+Trichter als Versteck. In Pozières stehen zusätzlich Häuser und Scheunen zur
+Verfügung. Beide Seiten nutzen die bereits vorhandenen Geländeformen.
+
+Die drei unbeobachteten Spielsekunden, die acht Nachbarfelder und die
+90 Prozent für den einmaligen Überraschungsschuss sind Spielwerte.
+Wie beim Nahkampf gilt der Verlust für einen ganzen Trupp. Der
+Verzicht auf normale Angriffe während der Vorbereitung und des Wartens
+sowie die Pflicht, einen weiteren Hinterhalt neu zu befehlen, begrenzen
+den Vorteil. Die Regel trifft keine Aussage über historische
+Erfolgsquoten oder das Verhalten der dargestellten Verbände.

@@ -259,6 +259,7 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 | I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
 | V | Stellung halten | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
 | D | In Deckung gehen | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
+| Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
 | Z | Kontrollzone einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
 | T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
@@ -372,8 +373,8 @@ den Gewehren aller drei Figuren des Trupps. Die Schaltfläche zeigt
 den Zustand an.
 
 - **An** bleibt aktiv, bis du die manuelle Einstellung mit X aufhebst.
-- **Auto** gilt im intakten Graben und während des Befehls **Graben stürmen**.
-  Sobald beides entfällt, endet die automatische Aktivierung.
+- **Auto** gilt im intakten Graben, während des Befehls **Graben stürmen**
+  und beim verborgenen Warten im **Hinterhalt**.
 - **Aus** bedeutet, dass der Trupp ohne Bajonett kämpft. Bei gemischtem
   Zustand zeigt der Knopf die Zahl der aktiven Trupps an.
 
@@ -385,10 +386,50 @@ es keinen Bajonetttreffer. Bei einem direkten Angriff auf einen sichtbaren
 Fußtrupp kann die Infanterie mit aktivem Bajonett bis zum Nachbarfeld
 vorrücken.
 
-Solange das Bajonett aktiv ist, verfehlen **10 % der Gewehrschüsse**
+Solange das Bajonett aktiv ist, verfehlen **10 % der normalen Gewehrschüsse**
 ihr Ziel unabhängig von der Deckung. Kommt die [Deckungsregel](#schutz-bei-direktem-beschuss)
 von 20 % hinzu, beträgt die gesamte Fehlschusschance 28 %. Die Regeln
 für Handgranaten bleiben unverändert.
+
+### Hinterhalt
+
+Wähle Infanterie und drücke **Umschalt + H** oder öffne **Infanterie → Hinterhalt**.
+Klicke auf einen grün markierten Granattrichter oder ein noch stehendes
+Dorfgebäude. Auch beschädigte Häuser und Scheunen kommen infrage. Ein
+bereits dort stehender Infanterietrupp kann sich am Platz verstecken.
+Bei einer Gruppe erhält der Infanterietrupp mit dem kürzesten freien Weg den
+Auftrag. Alle anderen behalten ihre Befehle. **Esc** oder Rechtsklick
+verwirft die Vorschau. **H** allein zentriert weiter das Hauptquartier.
+
+1. **Anmarsch.** Der Trupp geht zum gewählten Feld und zieht bei einem
+   Haus selbstständig ein. Der Einzelbefehl hat auf allen vier
+   Autonomiestufen Vorrang vor Zugaufträgen.
+2. **Vorbereitung.** Am Ziel stellt der Trupp seine Angriffe ein. Er
+   braucht drei Spielsekunden ohne gegnerischen Sichtkontakt. Bei
+   erneuter Beobachtung beginnt die Wartezeit nach Sichtverlust von vorn.
+   Die Einheitenliste zeigt „Gesehen“ oder die verbleibende Zeit.
+3. **Verborgen.** Das Bajonett ist automatisch aktiv. Der Gegner sieht
+   den Trupp weder auf dem Spielfeld noch auf der Minikarte. Wählst du
+   den Trupp aus, siehst du bis zu acht Nachbarfelder einschließlich der
+   Diagonalen. Ein sichtbarer, angreifbarer gegnerischer Fußtrupp auf
+   einem dieser Felder löst den Hinterhalt aus.
+4. **Hinterhalt ausgelöst.** Genau ein Gegner ist betroffen. Ist nach
+   den [Nahkampfregeln](#bajonett) ein Bajonetttreffer möglich, gilt die
+   bestehende Chance von **100 %**. Andernfalls schaltet der erste Schuss
+   den ganzen gegnerischen Trupp mit **90 %** Wahrscheinlichkeit aus.
+   Bei einem Fehlschuss bleibt er unverletzt. Für diesen einen Angriff
+   entfallen Handgranate und zusätzliche Fehlschussprüfungen.
+
+Nach dem Angriff endet die Tarnung auch bei einem Fehlschuss. Der Trupp
+wechselt zu **Stellung halten** und verteidigt sich wieder nach den
+normalen Regeln. Deine manuelle Einstellung unter **X** bleibt erhalten.
+Erleidet der verborgene Trupp Flächenschaden oder stürzt sein Haus ein,
+endet der Hinterhalt. Für einen weiteren Versuch ist ein neuer Befehl
+nötig. **S** oder ein gültiger Folgebefehl bricht den Auftrag ab.
+
+Die Sichtregeln gelten auch für den Computergegner. Er erteilt den Befehl
+derzeit nicht selbst. In der **Übung** kannst du mit **F3** die Gegenseite
+übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 
 ### Grabenangriff und Trommelfeuer
 

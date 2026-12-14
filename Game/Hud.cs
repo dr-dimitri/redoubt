@@ -447,11 +447,14 @@ public partial class Main
         var tint = own ? Mine : Enemy;
         if (selected)
         {
+            if (p.Concealed && plotting==null && blueprint==null)
+                foreach (var cell in Battle.AmbushFields(view.Board,p.Cell))
+                    Tile(cell,new Color(ShelterTint,.6f),false);
             if (p.Garrisoned)
                 Tile(p.Cell,Ivory,true);
             if (session.Selection.Count == 1)
             {
-                if (!balloon && p.Flight?.OnGround != true)
+                if (!balloon && p.Flight?.OnGround != true && p is not { Assignment:AmbushOrder, Target:null })
                 {
                     var defence = p.Kind==Kind.Officer ? view.Platoons.FirstOrDefault(g=>g.Leader==p.Id)?.Order : null;
                     Range(defence?.Task==Mission.Defend ? defence.Goal : p.Cell,p.Kind,tint);
@@ -465,7 +468,7 @@ public partial class Main
                 {
                     OrderKind.Advance => AdvanceTint, OrderKind.Patrol => PatrolTint,
                     OrderKind.Retreat => Mine, OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage => Enemy,
-                    OrderKind.Cover => ShelterTint, OrderKind.Capture => Brass,
+                    OrderKind.Cover or OrderKind.Ambush => ShelterTint, OrderKind.Capture => Brass,
                     _ => p.Automatic!=null || p.Duty!=null ? ShelterTint : Ivory
                 };
                 if (p.Kind.GroundTroop() && !p.WindowOrder && p.Assignment?.Kind != OrderKind.Attack)
@@ -583,6 +586,8 @@ public partial class Main
         {
             if (p.Side != Player)
                 return $"{info}   ·   Gegner im Haus   ·   Rechtsklick zum Angreifen";
+            if (p.Assignment is AmbushOrder)
+                return $"{info}   ·   {Activity(p,view.Tick)}";
             return $"{info}   ·   {p.Stats.Name} {p.Health}/{p.Stats.Health}   ·   " +
                 (session.Selection.Contains(p.Id) ? "Ziel im Freien zum Verlassen" : "Klick zum Auswählen");
         }
@@ -656,7 +661,7 @@ public partial class Main
         playtest?.Record(view.Tick,$"Bayonet {enabled}",session.Selection,error ?? "OK");
         view = session.View;
         expanded = null;
-        Notify(error ?? (enabled ? "Bajonett manuell aktiviert" : "Bajonett nur im Graben und beim Grabenangriff"));
+        Notify(error ?? (enabled ? "Bajonett manuell aktiviert" : "Bajonett automatisch im Graben, beim Sturm und im Hinterhalt"));
     }
 
     private void DrawStances()
@@ -707,7 +712,8 @@ public partial class Main
         if (plotting != null)
         {
             info = messageTime > 0 ? message : PlotHint();
-            color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint : AdvanceTint;
+            color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint :
+                plotting == OrderKind.Ambush ? ShelterTint : AdvanceTint;
         }
         else if (messageTime>0 && (OrderBar.HasPoint(cursor) || InSidebar(cursor)))
             info = message;
@@ -826,7 +832,7 @@ public partial class Main
                 state = unit.Repairing != null ? "Repariert" : "Auf dem Weg zu";
                 extra = $" {site.Stats.Name}   ·   {site.Health} / {site.Stats.Health}";
             }
-            if (unit.Kind==Kind.Infantry)
+            if (unit.Kind==Kind.Infantry && unit.Assignment is not AmbushOrder)
             {
                 int seconds = Mathf.CeilToInt((unit.GrenadeAt-view.Tick)/(float)Battle.TicksPerSecond);
                 extra = seconds>0 ? $"   ·   Handgranate in {seconds} s" : "   ·   Handgranate bereit";
