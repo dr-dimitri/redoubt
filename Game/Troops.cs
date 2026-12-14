@@ -8,6 +8,7 @@ using Side = Redoubt.Side;
 internal sealed partial class Troops
 {
     private const float FigureScale = .74f;
+    internal const float Centimetre = FigureScale * FigureMesh.Scale;
     private static readonly StringName Portrait = "portrait", Pose = "posture", Motion = "motion";
 
     private static readonly StringName Swivel = "swivel", Drift = "drift", Collapse = "collapse";
