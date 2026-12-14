@@ -2,6 +2,10 @@
 
 An beiden Orten wählt der Spieler die alliierte oder die deutsche Seite. Die jeweils andere Seite übernimmt der Computer. Diese Entscheidung gilt auch für die Abnahme mit drei Schwierigkeitsstufen, insgesamt zwölf Partien.
 
+Die [Höhenprofile beider Ausschnitte](Hoehenprofile.md) verknüpfen die
+historischen Befunde mit heutigen Messwerten des IGN. Sie zeigen auch,
+wo die Darstellung der Schlucht und des Rückens auf Annahmen beruht.
+
 ## Beaumont-Hamel · 1. Juli 1916, Vormittag
 
 **Einstieg**

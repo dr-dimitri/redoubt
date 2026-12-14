@@ -6,6 +6,14 @@ Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026
 
 ## Vom Höhenfeld zum Spielbild
 
+[Relief.cs](../Core/Relief.cs) interpoliert die [Höhenprofile des IGN](Hoehenprofile.md).
+Die Grundfläche trägt das Bauraster und die Sichtmaske. Die Kamera
+berücksichtigt beim Drehen die Höhe über und unter dem Kartenmittelpunkt.
+Für Marschbefehle schneidet der Mausstrahl die verfeinerte Oberfläche mit
+Trichtern, Gräben und der Y-Schlucht. Ein Klick direkt auf eine projizierte
+Feldmitte trifft diese auch hinter einer Böschung. Für Bauaufträge
+entscheidet die sichtbare Rasterfläche.
+
 [Landscape.cs](../Game/Landscape.cs) erzeugt das Gelände mit acht Unterteilungen pro Achse und Spielfeld. Das Höhenfeld stützt auch Trupps und Markierungen. Eine gemeinsame Verteilung bestimmt, wo Wiesentextur, Halme und Fruchtstände erscheinen. Der Shader [Ground.gdshader](../Game/Ground.gdshader) mischt je zwei unterschiedlich gedrehte und skalierte Ausschnitte. Mipmaps und anisotrope Filterung reduzieren das Flimmern in der schrägen Ansicht. Fahrspuren, Auswurf, feuchte und trockene Trichter setzen sich von den Flächen dazwischen ab.
 
 Das Gelände besteht aus Kacheln mit höchstens 12 × 12 Spielfeldern. So kann Godot beim Heranzoomen ganze Abschnitte außerhalb des Bildes auslassen. Benachbarte Kacheln lesen Höhe und Oberflächennormale am gemeinsamen Rand aus demselben Höhenfeld. Die Dreiecke verlaufen entlang derselben Diagonale, die auch `FloorAt` für die Position der Figuren verwendet.
@@ -20,7 +28,7 @@ Die zwei Beleuchtungen, vorbeiziehende Wolkenschatten, Wind und Bodennässe sind
 
 In der Kartenübersicht blendet [`DrawFog`](../Game/Hud.cs) das Gelände jenseits der bespielbaren Fläche in den Hintergrund aus. Bei Änderungen an Kontrast, Sättigung oder Hintergrundfarbe in [Main.cs](../Game/Main.cs) die Randfarbe der Sichtmaske erneut mit dem gerenderten Hintergrund abgleichen. Die Sichtprüfung auf den Spielfeldern bleibt davon unabhängig.
 
-Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00275, Australian War Memorial](https://www.awm.gov.au/collection/C1756) ausschlaggebend. Das Foto diente ausschließlich als Quelle für die Interpretation. Die Datenlage und die Abweichungen sind im [Schlachtdossier](Somme-1916.md) festgehalten. Der nächste Schritt für das großräumige Relief ist in [Issue #13](https://github.com/dr-dimitri/redoubt/issues/13) beschrieben.
+Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00275, Australian War Memorial](https://www.awm.gov.au/collection/C1756) ausschlaggebend. Das Foto diente ausschließlich als Quelle für die Interpretation. Die Datenlage und die Abweichungen sind im [Schlachtdossier](Somme-1916.md) festgehalten.
 
 ## Eigene Vorschaubilder
 

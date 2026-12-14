@@ -126,6 +126,7 @@ public partial class Lobby
             }
             var licenses = LicenseText();
             if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
+                !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||
                 !licenses.Contains(".NET 10.0.16") || !licenses.Contains("Microsoft"))
                 throw new Exception("Lizenztexte fehlen");
             await Frame();

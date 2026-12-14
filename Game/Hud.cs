@@ -138,6 +138,9 @@ public partial class Main
     // A soft low-resolution mask follows the same per-cell visibility as the simulation.
     private int fogTick = -1;
     private ImageTexture? fog;
+    private Vector3[] fogSurface = [];
+    private Vector2[] fogScreen = [], fogUv = [];
+    private int[] fogTriangles = [];
 
     private void DrawFog()
     {
@@ -160,31 +163,62 @@ public partial class Main
                 if (view.Visible(cell))
                     mask.SetPixel(cell.X + border, cell.Y + border, new Color("11202700"));
             if (fog == null)
+            {
                 fog = ImageTexture.CreateFromImage(mask);
+                PrepareFogSurface(w,h,border);
+            }
             else
                 fog.Update(mask);
             fogTick = view.Tick;
         }
-        var origin = new Vector3(-border - .5f, 0, -border - .5f);
-        origin.Y = Location.Grade(origin.X, origin.Z);
-        hud.DrawSetTransformMatrix(GridTransform(origin));
-        hud.DrawTextureRect(fog, new Rect2(0, 0, w, h), false);
-        hud.DrawSetTransform(Vector2.Zero);
+        // Orthographic projection is affine in 3D. A single flat texture
+        // transform would displace the visibility boundary on the slopes.
+        var origin = camera.UnprojectPosition(Vector3.Zero);
+        var dx = camera.UnprojectPosition(Vector3.Right)-origin;
+        var dy = camera.UnprojectPosition(Vector3.Up)-origin;
+        var dz = camera.UnprojectPosition(Vector3.Back)-origin;
+        for (int i=0; i<fogSurface.Length; i++)
+        {
+            var p = fogSurface[i];
+            fogScreen[i] = origin+dx*p.X+dy*p.Y+dz*p.Z;
+        }
+        RenderingServer.CanvasItemAddTriangleArray(hud.GetCanvasItem(),fogTriangles,fogScreen,
+            [Colors.White],fogUv,texture:fog!.GetRid());
     }
 
-    private Transform2D GridTransform(Vector3 origin)
+    private void PrepareFogSurface(int w, int h, int border)
     {
-        Vector2 Project(float x, float z) => camera.UnprojectPosition(new(x, Location.Grade(x, z), z));
-        var at = camera.UnprojectPosition(origin);
-        return new(Project(origin.X + 1, origin.Z) - at, Project(origin.X, origin.Z + 1) - at, at);
+        fogSurface = new Vector3[(w+1)*(h+1)];
+        fogScreen = new Vector2[fogSurface.Length];
+        fogUv = new Vector2[fogSurface.Length];
+        fogTriangles = new int[w*h*6];
+        int k = 0;
+        for (int row=0; row<=h; row++)
+        for (int column=0; column<=w; column++)
+        {
+            int i = row*(w+1)+column;
+            float x = column-border-.5f, z = row-border-.5f;
+            fogSurface[i] = new(x,Location.Grade(x,z),z);
+            fogUv[i] = new((float)column/w,(float)row/h);
+            if (row==0 || column==0) continue;
+            int above = i-w-1;
+            fogTriangles[k++] = above-1;
+            fogTriangles[k++] = above;
+            fogTriangles[k++] = i;
+            fogTriangles[k++] = above-1;
+            fogTriangles[k++] = i;
+            fogTriangles[k++] = i-1;
+        }
     }
 
     private void Tile(Cell cell, Color tint, bool hover)
     {
-        var grid = GridTransform(new(cell.X, Location.Grade(cell.X, cell.Y), cell.Y));
-        grid.Origin = Screen(cell);
-        Vector2[] corners = [grid * new Vector2(-.47f, -.47f), grid * new Vector2(.47f, -.47f),
-            grid * new Vector2(.47f, .47f), grid * new Vector2(-.47f, .47f)];
+        Vector2 Corner(float dx, float dz)
+        {
+            float x = cell.X+dx, z = cell.Y+dz;
+            return camera.UnprojectPosition(new(x,Location.Grade(x,z),z));
+        }
+        Vector2[] corners = [Corner(-.47f,-.47f), Corner(.47f,-.47f), Corner(.47f,.47f), Corner(-.47f,.47f)];
         if (!hover)
             hud.DrawColoredPolygon(corners, new Color(tint, .17f));
         hud.DrawPolyline([..corners, corners[0]], tint, hover ? 3 : 1, true);

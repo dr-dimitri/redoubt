@@ -20,6 +20,8 @@ internal sealed partial class Landscape(Scenario map)
     private readonly int columns = (map.Board.Width + 12) * Subdivisions;
     private readonly int rows = (map.Board.Height + 12) * Subdivisions;
     private float[] heights = [];
+    private float low, high;
+    internal float VerticalRadius { get; private set; }
 
     // Godot distance thresholds don't track zoom on an orthographic camera.
     // The shader tapers the last few pixels before the whole batch is hidden.
@@ -50,6 +52,32 @@ internal sealed partial class Landscape(Scenario map)
             : heights[start] * (1 - v) + heights[end] * (v - u) + heights[end + 1] * u;
     }
 
+    // The projected terrain is no longer a plane. Camera and construction
+    // use the continuous grade. For a ground click find the front face of
+    // the local relief first, including the near bank of a depression.
+    internal Vector3 Intersect(Vector3 origin, Vector3 direction, bool detail)
+    {
+        float near = (high-origin.Y)/direction.Y, far = (low-origin.Y)/direction.Y;
+        if (detail)
+        {
+            const float stride = .5f/Subdivisions;
+            while (near+stride < far && origin.Y+direction.Y*(near+stride) >
+                FloorAt(origin+direction*(near+stride)))
+                near += stride;
+            far = Math.Min(near+stride,far);
+        }
+        for (int i=0; i<17; i++)
+        {
+            float t = (near+far)*.5f;
+            var p = origin+direction*t;
+            if (p.Y > (detail ? FloorAt(p) : map.Grade(p.X,p.Z)))
+                near = t;
+            else
+                far = t;
+        }
+        return origin+direction*((near+far)*.5f);
+    }
+
     private float Random(float min, float max) => rng.NextSingle() * (max - min) + min;
     private static Vector3 Point(float x, float y, float z) => new(x, y, z);
 
@@ -71,6 +99,10 @@ internal sealed partial class Landscape(Scenario map)
             int index = j*stride+i;
             heights[index] = Height(x,z,cell,out surfaces[index],out tracks[index]);
         }
+        low = heights.Min()-.1f;
+        high = heights.Max()+.1f;
+        float centre = map.Grade((map.Board.Width-1)*.5f,(map.Board.Height-1)*.5f);
+        VerticalRadius = Math.Max(high-centre,centre-low);
         const int span = 12*Subdivisions;
         for (int z=0; z<rows; z+=span)
         for (int x=0; x<columns; x+=span)
@@ -120,7 +152,6 @@ internal sealed partial class Landscape(Scenario map)
     public void Build(Node3D root)
     {
         PrepareTrenches(map);
-        PrepareValley();
         var soil = new ShaderMaterial { Shader = GD.Load<Shader>("res://Ground.gdshader") };
         marks.Fill(Colors.Black);
         scorch = ImageTexture.CreateFromImage(marks);
@@ -172,51 +203,6 @@ internal sealed partial class Landscape(Scenario map)
         BuildBanks(map, root);
     }
 
-    // Follow the centre of each paired row of valley cells. Long runs form the eastern arm.
-    private readonly List<(Vector2 Start, Vector2 End)> valley = [];
-    private void PrepareValley()
-    {
-        Vector2? previous = null;
-        for (int y = 0; y < map.Board.Height; y++)
-        {
-            int left = -1, right = -1;
-            for (int x = 0; x < map.Board.Width; x++)
-                if (map.Terrain(new(x, y)) == 'v')
-                {
-                    if (left < 0)
-                        left = x;
-                    right = x;
-                }
-            if (left < 0)
-                continue;
-            var center = new Vector2(left + .5f, y + .5f);
-            if (previous is Vector2 start)
-                valley.Add((start, center));
-            if (right - left > 1)
-                valley.Add((center, new Vector2(right - .5f, center.Y)));
-            previous = center;
-            y++;
-        }
-    }
-
-    private float ValleyWeight(float x, float z)
-    {
-        if (valley.Count == 0)
-            return 0;
-        var point = new Vector2(x, z);
-        float distance = 4;
-        foreach (var (a, b) in valley)
-        {
-            if (Mathf.Abs(z - a.Y) > 4)
-                continue;
-            var dir = b - a;
-            float t = Mathf.Clamp((point - a).Dot(dir) / dir.LengthSquared(), 0, 1);
-            distance = Mathf.Min(distance, point.DistanceSquaredTo(a.Lerp(b, t)));
-        }
-        float trace = .086f * Mathf.Cos(z * 2.12f + x) + .061f * Mathf.Sin(z - x * 2.21f);
-        return 1 - Mathf.SmoothStep(.61f, 1.59f, Mathf.Sqrt(distance) + trace);
-    }
-
     private float Height(float x, float z, Cell cell, out Color surface, out Vector2 tracks)
     {
         int maxX = map.Board.Width - 1, maxZ = map.Board.Height - 1;
@@ -233,9 +219,9 @@ internal sealed partial class Landscape(Scenario map)
         float growth = Growth(x,z);
         float height = grade + (roughness * .017f + (growth-.5f) * .068f +
             Mathf.Sin(z * 8 + x * 5) * .011f) * (1-.76f*road) - .032f*rut;
-        float mud = ValleyWeight(x, z), pool = 0;
+        float mud = map.ValleyWeight(x, z), pool = 0;
         float spoil = 0;
-        height -= .33f * mud;
+        height -= Scenario.ValleyDepth * mud;
         for (int j = cell.Y - 1; j <= cell.Y + 1; j++)
         for (int i = cell.X - 1; i <= cell.X + 1; i++)
         {
@@ -277,6 +263,15 @@ internal sealed partial class Landscape(Scenario map)
             spoil = Math.Max(spoil,1 - Mathf.SmoothStep(.085f,.49f,Mathf.Abs(rim-.143f)));
             float cut = 1 - Mathf.SmoothStep(-.116f, .095f, rim);
             height = Mathf.Lerp(height + lip, grade - Scenario.TrenchDepth, cut);
+        }
+        // Keep the centre of every playable tile on the simulation surface.
+        // Level the foundations without moving the street or the neighbours.
+        if (map.Board.Contains(cell))
+        {
+            float offset = Math.Max(Math.Abs(x-cell.X),Math.Abs(z-cell.Y));
+            bool foundation = tile is '#' or 'H' or 'Q';
+            float blend = foundation ? Mathf.SmoothStep(.35f,.5f,offset) : Mathf.SmoothStep(0,.27f,offset);
+            if (blend<1) height = Mathf.Lerp(map.Elevation(cell),height,blend);
         }
         surface = new Color(road, mud, pool, growth);
         tracks = new(Mathf.Clamp(avenue,-2,2),spoil);

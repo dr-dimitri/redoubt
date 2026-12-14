@@ -224,6 +224,10 @@ public partial class Lobby : Control
         }
 
         var text = new StringBuilder("Redoubt\n").AppendLine(Read("RedoubtLicense"));
+        text.AppendLine("Höhenraster Beaumont-Hamel und Pozières · bearbeitet und interpoliert")
+            .AppendLine("© IGN (France), RGE ALTI® · Datenstand bis 2024, Katalog vom 01.10.2026")
+            .AppendLine("https://www.data.gouv.fr/datasets/rge-alti-r")
+            .AppendLine("Licence Ouverte / Open Licence 2.0 · https://github.com/etalab/licence-ouverte/blob/master/LO.md");
         text.AppendLine("Godot Engine").AppendLine(Engine.GetLicenseText());
         foreach (var component in Engine.GetCopyrightInfo())
         {

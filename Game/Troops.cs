@@ -372,7 +372,8 @@ internal sealed partial class Troops
                     model.Travel += delta;
                     float t = Math.Min(1, model.Travel / model.Duration);
                     var current = model.From.Lerp(position, t);
-                    if (model.Scramble || model.Descend)
+                    if (model.Scramble || model.Descend ||
+                        !model.Jump && !model.Climb && !view.Map.Board.Trenches.Contains(p.Cell))
                         current.Y = landscape.FloorAt(current) + .003f;
                     if (model.Jump)
                         current.Y += .31f * Mathf.Sin(Mathf.Pi * t);
@@ -409,9 +410,10 @@ internal sealed partial class Troops
             if (p.Kind.Barrier())
             {
                 var map = view.Map;
-                float grade = map.Grade(0,0);
-                root.Basis = new Basis(new(1,map.Grade(1,0)-grade,0), new(0,.16f+.84f*progress,0),
-                    new(0,map.Grade(0,1)-grade,1));
+                var at = p.Cell;
+                float dx = map.Grade(at.X+.5f,at.Y)-map.Grade(at.X-.5f,at.Y);
+                float dz = map.Grade(at.X,at.Y+.5f)-map.Grade(at.X,at.Y-.5f);
+                root.Basis = new Basis(new(1,dx,0),new(0,.16f+.84f*progress,0),new(0,dz,1));
             }
             if (model.Balloon)
             {

@@ -207,11 +207,13 @@ public partial class Main : Node3D
 
     // Both map and selection bounds are projections of rectangles. Include
     // all four corners even when an axis points west or north.
-    private float FitSize(float width, float height, float margin = 0)
+    private float FitSize(float width, float height, float margin = 0, float relief = 0)
     {
         var axis = RightAxis.Abs();
         float w = width * axis.X + height * axis.Z + margin;
-        float h = (height * axis.X + width * axis.Z) * (overhead ? 1 : .7f) + margin;
+        float sin = overhead ? 1 : .7f;
+        float h = (height * axis.X + width * axis.Z) * sin + margin
+            + 2 * relief * Mathf.Sqrt(1 - sin * sin);
         return Mathf.Max(w * Size.Y / FieldArea.Size.X, h * Size.Y / FieldArea.Size.Y);
     }
 
@@ -220,7 +222,7 @@ public partial class Main : Node3D
         StopCamera();
         bool fit = overview == 0 || camera.Size >= overview - .01f;
         var b = Location.Board;
-        overview = FitSize(b.Width, b.Height, 2);
+        overview = FitSize(b.Width, b.Height, 2, landscape.VerticalRadius);
         camera.Size = fit ? overview : Mathf.Min(camera.Size, overview);
         Aim();
     }
@@ -802,28 +804,20 @@ public partial class Main : Node3D
             .OrderBy(item => item.Distance).FirstOrDefault().Unit;
     }
 
-    // Intersect the actual sloping grade before testing depressions and the trench floor.
-    private Vector3 GroundPoint(Vector2 position)
-    {
-        var origin = camera.ProjectRayOrigin(position);
-        var dir = camera.ProjectRayNormal(position);
-        float start = origin.Y - Location.Grade(origin.X, origin.Z);
-        var next = origin + dir;
-        float end = next.Y - Location.Grade(next.X, next.Z);
-        return origin + dir * (start / (start - end));
-    }
+    private Vector3 GroundPoint(Vector2 position, bool detail = false) =>
+        landscape.Intersect(camera.ProjectRayOrigin(position),camera.ProjectRayNormal(position),detail);
 
     private Cell Pick(Vector2 position)
     {
         var board = Location.Board;
-        var best = new Cell(-1, -1);
-        float distance = Pixels * .71f;
-        var point = GroundPoint(position);
+        bool construction = blueprint is Kind building && !building.Mobile();
+        var point = GroundPoint(position,!construction);
         int column = Mathf.RoundToInt(point.X), row = Mathf.RoundToInt(point.Z);
-        // Buildable tiles are drawn on the grade. Match their projected
-        // edges exactly, even after turning the map or next to a depression.
-        if (blueprint is Kind building && !building.Mobile())
-            return board.Contains(new(column,row)) ? new Cell(column,row) : best;
+        var best = board.Contains(new(column,row)) ? new Cell(column,row) : new Cell(-1,-1);
+        if (construction) return best;
+        // A bank can obscure the floor at shallow angles. Keep a direct
+        // click on a cell marker reliable, including after a breach.
+        float distance = Pixels*.14f;
         for (int x = column - 2; x <= column + 2; x++)
         for (int y = row - 2; y <= row + 2; y++)
         {

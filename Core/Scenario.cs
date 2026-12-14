@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Redoubt;
 
 public record Deployment(Side Side, Cell Cell, Kind Kind);
@@ -24,9 +26,12 @@ public sealed class Scenario
     public Cell Base(Side side) => bases[(int)side];
     public IReadOnlyList<Zone> Zones { get; }
     public bool TrenchVictory { get; }
+    internal Relief? Profile { get; init; }
     public bool ObjectiveTrench(Cell cell) => TrenchVictory && Zones.Any(z => z.Contains(cell));
     public IReadOnlyList<Deployment> Starts { get; }
     private readonly string[] rows;
+    private readonly List<(Vector2 Start,Vector2 End)> valley = [];
+    private readonly int valleyStart;
 
     public Scenario(string name, string date, string introduction, string allied, string german,
         params string[] terrain)
@@ -41,6 +46,22 @@ public sealed class Scenario
             string.IsNullOrWhiteSpace(german))
             throw new ArgumentException("Kartendaten oder Szenarioangaben fehlen.");
         rows = [.. terrain];
+        valleyStart = rows[0].Length;
+        // Paired rows trace the two western arms. The long pair also
+        // carries the eastward stem. Never infer a valley on another map.
+        Vector2? previous = null;
+        for (int y=0; y<rows.Length; y++)
+        {
+            int left = rows[y].IndexOf('v');
+            if (left<0) continue;
+            valleyStart = Math.Min(valleyStart,left-2);
+            int right = rows[y].LastIndexOf('v');
+            var centre = new Vector2(left+.5f,y+.5f);
+            if (previous is Vector2 start) valley.Add((start,centre));
+            if (right-left>1) valley.Add((centre,new(right-.5f,centre.Y)));
+            previous = centre;
+            y++;
+        }
         IsVillage = rows.Any(row => row.Contains('='));
         Name = name;
         Date = date;
@@ -125,7 +146,7 @@ public sealed class Scenario
             sections.Add(new Zone(path[path.Length/2]) { Section = [.. path] });
         }
         return new(Name, Date, Introduction, AlliedUnit, GermanUnit,
-            terrain.Select(row => new string(row)).ToArray(), sections.ToArray());
+            terrain.Select(row => new string(row)).ToArray(), sections.ToArray()) { Profile = Profile };
     }
 
     public char Terrain(Cell cell) => rows[cell.Y][cell.X];
@@ -136,11 +157,33 @@ public sealed class Scenario
     public const int CraterExitTicks = 2;
     public bool Crater(Cell cell) => Board.Contains(cell) && Terrain(cell) == 'O';
     public const float TrenchDepth = .35f;
-    public float Grade(float x, float y) => IsVillage
-        ? (x + Board.Height - 1 - y) * .017f : (Board.Width - x) * .021f;
+    public const float ValleyDepth = .48f;
+    public float Grade(float x, float y) =>
+        Profile?.Height(x/(Board.Width-1), y/(Board.Height-1)) ?? 0;
 
-    public float Elevation(Cell cell) => Grade(cell.X, cell.Y) +
-        (Terrain(cell) switch { '~' or 'L' => -TrenchDepth, 'O' => -CraterDepth, 'v' => -.33f, _ => 0 });
+    public float ValleyWeight(float x, float y)
+    {
+        if (x<valleyStart || valley.Count==0) return 0;
+        var point = new Vector2(x,y);
+        float distance = 4;
+        foreach (var (a,b) in valley)
+        {
+            if (Math.Abs(y-a.Y)>4) continue;
+            var dir = b-a;
+            float t = Math.Clamp(Vector2.Dot(point-a,dir)/dir.LengthSquared(),0,1);
+            distance = Math.Min(distance,Vector2.DistanceSquared(point,a+dir*t));
+        }
+        float trace = .086f*MathF.Cos(y*2.12f+x)+.061f*MathF.Sin(y-x*2.21f);
+        float bank = Math.Clamp((MathF.Sqrt(distance)+trace-.61f)/.98f,0,1);
+        return 1-bank*bank*(3-2*bank);
+    }
+
+    public float Elevation(Cell cell) => Grade(cell.X, cell.Y) -
+        (Terrain(cell) switch
+        {
+            '~' or 'L' => TrenchDepth, 'O' => CraterDepth,
+            _ => ValleyDepth*ValleyWeight(cell.X,cell.Y)
+        });
 
     public int TravelTicks(Cell from, Cell to)
     {
@@ -197,7 +240,8 @@ public static class Somme
         ".....~.......~................OO.O.................................~........vv.....",
         "......~.......~...................T.O......O........................~.........vv...",
         ".......L......L....O......O......................O...................L........vv...",
-        ".......~.....~............O..........................................~.............");
+        ".......~.....~............O..........................................~.............")
+        { Profile = Relief.Beaumont };
 
     public static readonly Scenario Pozieres = new("Pozières", "23. Juli 1916",
         "Die Straße von Albert nach Bapaume führt durch das Dorf. Zwischen beschädigten Häusern und Gärten steigt das Gelände zum Höhenrücken an.",
@@ -233,7 +277,8 @@ public static class Somme
         "..............~...O......O......................=......................~..........",
         "...............~....O...........................=...O.................~...........",
         "...............L...........O....................=..........O....O.....L...........",
-        "..............~.......O........O.O..............=........O.............~..........");
+        "..............~.......O........O.O..............=........O.............~..........")
+        { Profile = Relief.Pozieres };
 
     public static IReadOnlyList<Scenario> Maps { get; } = [Beaumont, Pozieres];
     public static IReadOnlyList<Scenario> TrenchMaps { get; } =
