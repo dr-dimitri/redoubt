@@ -44,6 +44,7 @@ PostingChecks.Run();
 ExplosionChecks.Check();
 FireOrderChecks.Check();
 AmbushChecks.Run();
+AmbushPlannerChecks.Run();
 PracticeChecks.Run();
 Reaction.Run();
 InitiativeChecks.Run();

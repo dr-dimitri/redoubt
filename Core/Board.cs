@@ -20,6 +20,8 @@ public sealed record Zone(Cell Cell, int Value = 1)
 
 public sealed class Board
 {
+    internal const int StepCost = 20;
+    private const int DiagonalCost = 28;
     private readonly HashSet<Cell> blocked;
     private readonly Cell[][] neighbors;
     public int Width { get; }
@@ -100,12 +102,13 @@ public sealed class Board
         IReadOnlySet<Cell> breaches, Func<Cell,int> penalty, Func<Cell,bool>? allowed = null, bool enterHouse = false) =>
         Search(start,goal,occupied,breaches,0,!Open(start),enterHouse,null,penalty,allowed);
 
-    // Collect all candidate destinations in one search for the order preview.
+    // Collect all candidates in one search. The computer can limit the
+    // distance without giving up the movement rules of the order preview.
     internal Dictionary<Cell,int> CostsTo(Cell start, IReadOnlySet<Cell> goals, IReadOnlySet<Cell> occupied,
-        IReadOnlySet<Cell> breaches, bool leaveHouse)
+        IReadOnlySet<Cell> breaches, bool leaveHouse, int budget)
     {
         var costs = new Dictionary<Cell,int>();
-        Search(start,start,occupied,breaches,0,leaveHouse,true,goals,distances:costs);
+        Search(start,start,occupied,breaches,0,leaveHouse,true,goals,distances:costs,budget:budget);
         return costs;
     }
 
@@ -114,7 +117,7 @@ public sealed class Board
     // endpoints when paths have equal cost, then use a stable insertion order.
     private Cell[]? Search(Cell start, Cell target, IReadOnlySet<Cell>? occupied, IReadOnlySet<Cell>? breaches,
         int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null,
-        Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null)
+        Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null, int budget = int.MaxValue)
     {
         if (!Contains(start) || !Contains(target) || !leaveHouse && !Open(start) ||
             goals == null && !enterHouse && reach <= 0 && !Open(target))
@@ -132,6 +135,7 @@ public sealed class Board
         while (queue.TryDequeue(out var item,out _))
         {
             var (index,cost) = item;
+            if (cost>budget) break; // Only the multi-goal Dijkstra search has a finite budget.
             if (cost != costs[index])
                 continue;
             var current = new Cell(index % Width, index / Width);
@@ -154,11 +158,11 @@ public sealed class Board
             foreach (var next in neighbors[index])
             {
                 int n = Index(next);
-                if (costs[n] <= cost + 20 || confined && !Trenches.Contains(next) ||
+                if (costs[n] <= cost + StepCost || confined && !Trenches.Contains(next) ||
                     occupied != null && (next != target && occupied.Contains(next) || !CornerClear(current,next,occupied)) ||
                     allowed != null && !allowed(next))
                     continue;
-                int total = cost + (current.X != next.X && current.Y != next.Y ? 28 : 20);
+                int total = cost + (current.X != next.X && current.Y != next.Y ? DiagonalCost : StepCost);
                 if (penalty != null)
                     total += penalty(next) * 5;
                 if (total >= costs[n])
@@ -170,7 +174,7 @@ public sealed class Board
                 {
                     int dx = Math.Max(0, Math.Abs(next.X - target.X) - reach);
                     int dy = Math.Max(0, Math.Abs(next.Y - target.Y) - reach);
-                    estimate = 20 * Math.Max(dx,dy) + 8 * Math.Min(dx,dy);
+                    estimate = StepCost * Math.Max(dx,dy) + (DiagonalCost-StepCost) * Math.Min(dx,dy);
                     offset = Math.Abs((target.X-start.X)*(next.Y-start.Y) - (target.Y-start.Y)*(next.X-start.X));
                 }
                 queue.Enqueue((n,total),(total+estimate,offset,serial++));
@@ -188,11 +192,11 @@ public sealed class Board
                     allowed != null && !allowed(door))
                     continue;
                 int n = Index(door);
-                if (costs[n] <= cost + 20)
+                if (costs[n] <= cost + StepCost)
                     continue;
                 previous[n] = index;
-                costs[n] = cost + 20;
-                queue.Enqueue((n,cost+20),(cost+20,0,serial++));
+                costs[n] = cost + StepCost;
+                queue.Enqueue((n,costs[n]),(costs[n],0,serial++));
             }
         }
         return null;
