@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
+    <EmbeddedResource Include="Tasten.txt" LogicalName="Tasten" />
     <EmbeddedResource Include="../LICENSE" LogicalName="RedoubtLicense" />
     <EmbeddedResource Include="DotnetNotices.txt" LogicalName="DotnetNotices" />
   </ItemGroup>

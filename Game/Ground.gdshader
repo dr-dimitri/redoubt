@@ -1,35 +1,67 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://Weather.gdshaderinc"
 
+uniform vec2 extent;
+uniform sampler2D soil_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D meadow_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D scorch : repeat_disable, filter_linear;
+uniform float chalk;
 varying vec3 world;
 
 void vertex() {
     world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float hash(vec2 p) {
-    vec3 n = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-    n += dot(n, n.yzx + 33.33);
-    return fract((n.x + n.y) * n.z);
-}
-
-float noise(vec2 p) {
-    vec2 grid = floor(p);
-    vec2 w = smoothstep(vec2(0.), vec2(1.), fract(p));
-    return mix(mix(hash(grid), hash(grid + vec2(1,0)), w.x),
-               mix(hash(grid + vec2(0,1)), hash(grid + vec2(1,1)), w.x), w.y);
-}
-
 void fragment() {
     vec2 p = world.xz;
-    float grain = noise(p * 85.0);
-    float earth = noise(p * 2.2) * 0.42 + noise(p * 9.0) * 0.3 + noise(p * 28.0) * 0.16 + grain * 0.12;
-    float grass = smoothstep(0.29, 0.68, noise(p * 0.65) * 0.43 + earth * 0.57);
-    vec3 soil = mix(vec3(0.125, 0.083, 0.055), vec3(0.245, 0.235, 0.092), grass);
-    soil = mix(soil, vec3(0.42, 0.30, 0.185), smoothstep(0.18, 0.66, COLOR.r + earth * 0.23));
-    soil = mix(soil, vec3(0.068, 0.042, 0.025), COLOR.g);
-    float border = max(abs(p.x - 11.0) - 11.5, abs(p.y - 7.0) - 7.5);
-    float light = 1.0 - 0.63 * smoothstep(0.0, 1.4, border);
-    ALBEDO = soil * light * (0.25 + 1.35 * earth + 0.16 * grain);
-    ROUGHNESS = 0.94;
+    float fine = 1.0 - smoothstep(0.008, 0.044, length(fwidth(p)));
+    float grain = mix(field_noise(p * 54.0), field_noise(p * 151.0), fine * 0.65);
+    float earth = field_noise(p * 2.2) * 0.44 + field_noise(p * 10.0) * 0.28 + field_noise(p * 28.0) * 0.18 + grain * 0.10;
+    float mud = smoothstep(0.13, 0.89, COLOR.g + (earth - 0.5) * 1.07);
+    float grass = smoothstep(.21,.71, COLOR.a + (earth-.5)*1.12) * (1.0 - mud);
+    vec2 wear = texture(scorch,(p+.5)/extent).rg;
+    float trail = smoothstep(.034,.65,wear.g*(.68+grain*.7));
+    grass *= 1. - trail*.91;
+    // Crossfade two differently scaled and rotated samples outside the regular grid.
+    vec2 other = mat2(vec2(.8, .6), vec2(-.6, .8)) * p;
+    float patch = field_noise(p * .41);
+    vec3 scan = mix(texture(soil_scan, p * .61).rgb,
+        texture(soil_scan, other * .35 + vec2(.37, .1)).rgb, smoothstep(.18, .79, patch));
+    vec3 field = mix(texture(meadow_scan, other * .43).rgb,
+        texture(meadow_scan, p * .27 + vec2(.43, .81)).rgb, smoothstep(.32, .75, patch));
+    float luma = dot(mix(scan,field,grass), vec3(.23, .64, .13));
+    vec3 soil = mix(scan * 1.28, vec3(.152, .113, .078), .19);
+    vec3 turf = field * mix(vec3(1.28,1.08,.96),vec3(.81,1.08,.77),smoothstep(.42,.88,COLOR.a));
+    soil = mix(soil, turf, grass);
+    // A common distance field for both lanes of the main road and the byways.
+    float track = (field_noise(p * 1.25) - .5) * .083;
+    float lane = abs(abs(UV.x + track) - .194);
+    float side = min(abs(abs(p.x - 40. + track) - .194) + max(0.,abs(p.y - 8.4) - 4.65),
+                     abs(abs(p.x - 48. + track) - .194) + max(0.,9.85-p.y));
+    float rut = 1.0 - smoothstep(.01, .072, min(lane,side));
+    float road = smoothstep(.22, .72, COLOR.r + (earth - 0.5) * 0.75);
+    soil = mix(soil, (vec3(.219, .168, .112) + scan * .86) * (1.0 - .44 * rut), road);
+    soil = mix(soil, vec3(.018, .013, .012) + scan * .72, mud * .94);
+    float spoil = smoothstep(.4,.96,UV.y + (grain-.52)*.69 + (earth-.52)*1.62);
+    soil = mix(soil,vec3(.324,.267,.198)+scan*1.39,spoil*chalk*(.46+.47*patch));
+    soil *= 1. - .27*trail;
+    float mark = wear.r;
+    float strike = smoothstep(.09,.64,mark * (.74+earth*.57));
+    soil = mix(soil, (.21 + (1.-mark)*.92)*scan + vec3(.009,.009,.008), strike);
+    float puddle = smoothstep(.25, .6, COLOR.b + .35*(earth-.5));
+    float ripple = field_noise(other * vec2(20.,59.) + vec2(.73,.2)*TIME);
+    float reflection = pow(1.0-clamp(dot(NORMAL,VIEW),0.,1.),3.);
+    vec3 water = mix(vec3(.047,.051,.041),vec3(.49,.61,.72),.11+reflection+.13*ripple);
+    vec2 margin = abs(p + .5 - extent * .5) - extent * .5;
+    float border = max(margin.x, margin.y);
+    float light = 1.0 - 0.77 * smoothstep(0.0, 1.28, border);
+    float flecks = smoothstep(.56, .93, grain) * .38;
+    soil *= .63 + .59 * earth + .13 * grain + flecks * .56;
+    ALBEDO = mix(soil * daylight(p,TIME),water,puddle) * light;
+    ROUGHNESS = mix(.95 - .33 * mud - .18 * road * rut + .13 * (grain - .5), .14, puddle);
+    // Screen-space slope of continuous world detail, fading before subpixel aliasing.
+    float grit = mix(grain*.47 + earth*1.1 + luma*2.7 + .25*spoil - .19*road*rut - .35*trail - 1.37*mark,
+        .18*ripple,puddle);
+    NORMAL = normalize(NORMAL + vec3(-dFdx(grit), dFdy(grit), .0) * mix(.09, .43, fine));
 }

@@ -2,66 +2,114 @@ using Godot;
 using Redoubt;
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using Side = Redoubt.Side;
 
 public partial class Main : Node3D
 {
-    private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Size = 18 };
-    private readonly Control hud = new() { Name = "Control", MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 110 };
+    private readonly Control hud = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly HBoxContainer actions = new();
     private Session session = null!;
+    private BattleView view = null!;
     internal Session Current => session;
     private Troops troops = null!;
-    private Vector3 focus = new(11, .45f, 7);
+    private Landscape landscape = null!;
+    private Vector3 focus;
+    private const float InitialYaw = -.155f;
+    private float yaw = InitialYaw;
+    private bool overhead;
+    private Vector3 BackAxis => new(Mathf.Sin(yaw), 0, Mathf.Cos(yaw));
+    private Vector3 RightAxis => new(BackAxis.Z, 0, -BackAxis.X);
+    private float overview;
     private double elapsed;
+    private bool briefing = true;
+    internal bool Inspecting { get; private set; }
     private string message = "";
-
+    private double messageTime;
+    private Kind? blueprint;
+    private Cell? airfieldSite;
+    private Cell? VisibleAirfieldSite => blueprint == Kind.Airfield && airfieldSite is Cell site &&
+        OnMap(Screen(site)) ? site : null;
+    private Vector2 cursor = new(-1, -1);
+    private Vector2? drag;
+    private Cell hover = new(-1, -1);
+    private bool Stopped => session.Match.Paused || session.Match.Finished || AutonomyOpen;
+    private double cameraActivity;
+    internal int FrameLimit => Stopped && !Inspecting ? 12 :
+        Practice && cameraActivity <= 0 && drag == null ? 30 : 60;
+    private Vector2 Size => GetViewport().GetVisibleRect().Size;
+    private float Pixels => Size.Y / camera.Size;
+    private float Inclination => overhead ? 1 : Mathf.Lerp(.48f, .70f, Mathf.SmoothStep(1.5f, 30, camera.Size));
     public Scenario Location { get; init; } = Somme.Beaumont;
     public Side Player { get; init; }
     public Difficulty Level { get; init; }
     public event Action? Back;
-    private bool briefing = true;
-    private readonly HBoxContainer actions = new();
+    public event Action? Help;
+    public bool Practice { get; init; }
+    private string ModeName => Practice ? "Übungsmodus" : Level.ToString();
 
     public override void _Ready()
     {
-        var args = OS.GetCmdlineUserArgs();
-        session = new Session(Location.Create, Player, Level);
+        bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
+        bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme");
+        session = new Session(() => new Battle(Location,scripted ? 1916 : System.Random.Shared.Next(),
+            Practice ? Player : null),Player,Level);
+        session.Match.SetAutonomy(Player, InitialAutonomy);
         session.Match.Paused = true;
+        view = session.View;
+        lastCapture = new int[Location.Zones.Count];
+        GetWindow().MouseExited += StopEdge;
+        GetWindow().MouseEntered += RecheckPointer;
+        GetWindow().FocusEntered += RecheckPointer;
+        GetWindow().FocusExited += StopEdge;
+        SetupWarning();
         AddChild(camera);
-        Aim();
         AddChild(new DirectionalLight3D
         {
-            RotationDegrees = new Vector3(-42, -50, 0), ShadowEnabled = true, LightEnergy = 1.15f,
-            LightColor = new Color("ffe6bc"), DirectionalShadowMaxDistance = 60,
-            ShadowBias = .025f, ShadowNormalBias = .4f
+            RotationDegrees = Location.IsVillage ? new(-46,-37,0) : new(-31,-55,0),
+            ShadowEnabled = true, LightEnergy = Location.IsVillage ? 1.51f : 1.92f,
+            LightColor = new Color(Location.IsVillage ? "fff3df" : "ffe5bf"), DirectionalShadowMaxDistance = 89,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Orthogonal,
+            ShadowBias = .029f, ShadowNormalBias = .56f, ShadowBlur = 1.25f
         });
         AddChild(new WorldEnvironment
         {
             Environment = new Godot.Environment
             {
                 BackgroundMode = Godot.Environment.BGMode.Color,
-                BackgroundColor = new Color("252922"),
+                BackgroundColor = new Color("202624"),
                 AmbientLightSource = Godot.Environment.AmbientSource.Color,
-                AmbientLightColor = new Color("d2e1ff"),
-                AmbientLightEnergy = .57f
+                AmbientLightColor = new Color("c8daee"), AmbientLightEnergy = .59f,
+                FogEnabled = true, FogMode = Godot.Environment.FogModeEnum.Depth,
+                // In the orthographic view the pivot is always 50 units away.
+                FogDepthBegin = 47, FogDepthEnd = 82, FogDepthCurve = .87f, FogSkyAffect = 0,
+                FogDensity = Location.IsVillage ? .16f : .22f,
+                FogLightColor = new Color(Location.IsVillage ? "d4c7af" : "acbdcd"),
+                SsaoEnabled = true, SsaoRadius = .49f, SsaoIntensity = 2.4f, SsaoPower = 1.6f,
+                SsaoLightAffect = .28f,
+                AdjustmentEnabled = true, AdjustmentContrast = 1.085f, AdjustmentSaturation = .94f
             }
         });
-        new Landscape(Location).Build(this);
-        troops = new Troops(this);
+        landscape = new Landscape(Location);
+        landscape.Build(this);
+        troops = new Troops(this, landscape);
+        interfaceFont.BaseFont = ThemeDB.FallbackFont;
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         hud.Draw += DrawHud;
+        hud.Resized += ResizeCamera;
         hud.AddChild(actions);
         actions.Alignment = BoxContainer.AlignmentMode.Center;
         actions.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        actions.OffsetLeft = -310;
-        actions.OffsetRight = 310;
-        actions.OffsetTop = 67;
-        actions.OffsetBottom = 112;
+        actions.OffsetLeft = -342;
+        actions.OffsetRight = 342;
+        actions.OffsetTop = 90;
+        actions.OffsetBottom = 135;
         actions.AddThemeConstantOverride("separation", 13);
+        ResizeCamera();
+        troops.Update(view, false, 0, camera.Size);
         ShowActions();
-        if (args.Contains("--benchmark"))
+        if (benchmark)
         {
             actions.Hide();
             _ = MeasureRendering();
@@ -70,21 +118,28 @@ public partial class Main : Node3D
 
     private void ShowActions()
     {
+        StopCamera();
         foreach (Node child in actions.GetChildren())
         {
             actions.RemoveChild(child);
             child.QueueFree();
         }
-        bool stopped = session.Match.Paused || session.Match.Finished;
-        actions.Visible = stopped;
+        actions.Visible = Stopped;
         hud.QueueRedraw();
-        if (!stopped)
+        if (!Stopped)
             return;
+        expanded = null;
+        drag = null;
+        blueprint = null;
+        troops.Preview(view, null, hover);
         if (!session.Match.Finished)
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
         if (!briefing)
             ActionButton("Neu starten", Restart);
         ActionButton("Zur Auswahl", () => Back?.Invoke());
+        if (view.Finished)
+            ActionButton("Schlachtfeld", InspectRuins);
+        ActionButton("Beenden", () => GetTree().Quit());
         actions.GetChild<Button>(0).GrabFocus();
     }
 
@@ -92,6 +147,9 @@ public partial class Main : Node3D
     {
         var button = new Button { Text = title, CustomMinimumSize = new Vector2(158, 44) };
         button.Pressed += action;
+        button.AddThemeStyleboxOverride("normal", Lobby.Box(new Color("3c4c49")));
+        button.AddThemeStyleboxOverride("hover", Lobby.Box(new Color("586c64")));
+        button.AddThemeStyleboxOverride("focus", Lobby.Box(Colors.Transparent, 2));
         actions.AddChild(button);
     }
 
@@ -102,149 +160,664 @@ public partial class Main : Node3D
         ShowActions();
     }
 
+    private void InspectRuins()
+    {
+        Inspecting = true;
+        actions.Hide();
+        camera.Size = 3.25f;
+        Center(Location.TrenchVictory ? Location.Zones[1].Cell :
+            Location.Base(view.Outcome == "Sieg" ? Player.Other() : Player));
+        hud.QueueRedraw();
+    }
+
+    private void EndInspection()
+    {
+        Inspecting = false;
+        ShowActions();
+    }
+
     private void Restart()
     {
+        Inspecting = false;
         session.Restart();
-        elapsed = 0;
-        message = "";
-        camera.Size = 18;
-        focus = new Vector3(11, .45f, 7);
-        Aim();
+        Array.Clear(lastCapture);
+        expanded = null;
+        warning.Stop();
+        heardUntil = -1;
+        CancelPlot();
+        firstRow = 0;
+        routes.Clear();
+        view = session.View;
+        elapsed = messageTime = 0;
+        drag = null;
+        blueprint = null;
+        yaw = InitialYaw;
+        overhead = false;
+        overview = 0;
+        landscape.Update(view);
+        ResizeCamera();
+        fogTick = -1;
+        troops.Reset();
+        troops.Update(view, false, 0, camera.Size);
         Resume();
     }
 
-    private async Task MeasureRendering()
+    // Both map and selection bounds are projections of rectangles. Include
+    // all four corners even when an axis points west or north.
+    private float FitSize(float width, float height, float margin = 0)
     {
-        session.Match.Paused = true;
-        var first = session.View.Own[0].Cell;
-        foreach (float size in new float[] { 18, 10, 5 })
-        {
-            focus = new Vector3(first.X, .5f, first.Y);
-            camera.Size = size;
-            Aim();
-            var times = new double[60];
-            ulong previous = Time.GetTicksUsec();
-            for (int i = -15; i < times.Length; i++)
-            {
-                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                ulong now = Time.GetTicksUsec();
-                if (i >= 0)
-                    times[i] = (now - previous) / 1000.0;
-                previous = now;
-            }
-            Array.Sort(times);
-            int visible = session.View.Own.Count(s => camera.IsPositionInFrustum(
-                new Vector3(s.Cell.X, Location.Elevation(s.Cell), s.Cell.Y)));
-            GD.Print($"{Location.Name} {GetWindow().Size}, Zoom {size}, Trupps {visible}, Median {times[30]:F2} ms, P95 {times[56]:F2} ms");
-        }
-        GetTree().Quit();
+        var axis = RightAxis.Abs();
+        float w = width * axis.X + height * axis.Z + margin;
+        float h = (height * axis.X + width * axis.Z) * (overhead ? 1 : .7f) + margin;
+        return Mathf.Max(w * Size.Y / FieldArea.Size.X, h * Size.Y / FieldArea.Size.Y);
+    }
+
+    private void ResizeCamera()
+    {
+        StopCamera();
+        bool fit = overview == 0 || camera.Size >= overview - .01f;
+        var b = Location.Board;
+        overview = FitSize(b.Width, b.Height, 2);
+        camera.Size = fit ? overview : Mathf.Min(camera.Size, overview);
+        Aim();
     }
 
     private void Aim()
     {
-        float limit = Mathf.Max(0, 9.5f - camera.Size / 2);
-        focus.X = Mathf.Clamp(focus.X, 11 - limit * 1.35f, 11 + limit * 1.35f);
-        focus.Z = Mathf.Clamp(focus.Z, 7 - limit, 7 + limit);
-        camera.Position = focus + new Vector3(0, 20, 14);
-        camera.LookAt(focus);
-        hud.QueueRedraw();
+        landscape.Detail(camera.Size);
+        var b = Location.Board;
+        // At tactical zoom the pivot may reach the outermost tile, even
+        // while the projected size of the full map changes during a turn.
+        float zoom = Mathf.Clamp((1 - camera.Size / overview) / .78f, 0, 1);
+        float midX = (b.Width - 1) * .5f, midZ = (b.Height - 1) * .5f;
+        float limitX = zoom * midX;
+        float limitZ = zoom * midZ;
+        focus.X = Mathf.Clamp(focus.X, midX - limitX, midX + limitX);
+        focus.Z = Mathf.Clamp(focus.Z, midZ - limitZ, midZ + limitZ);
+        focus.Y = Location.Grade(focus.X, focus.Z);
+        var center = focus - RightAxis * (LeftEdge/(2*Pixels))
+            + BackAxis * ((Size.Y - BottomEdge - Header) / (2 * Pixels * Inclination));
+        // A tight depth interval improves contact shadows at portrait zoom.
+        camera.Near = Mathf.Max(1, 50 - Mathf.Max(9, camera.Size * 1.55f));
+        camera.Far = 50 + Mathf.Max(9, camera.Size * 1.55f);
+        float sin = Inclination, cos = Mathf.Sqrt(1 - sin * sin);
+        var back = BackAxis * cos + Vector3.Up * sin;
+        // LookAt with a world-up vector is singular when looking straight down.
+        var transform = new Transform3D(new Basis(RightAxis, Vector3.Up * cos - BackAxis * sin, back), center + back * 50);
+        if (camera.Transform != transform)
+        {
+            cameraActivity = .6;
+            camera.Transform = transform;
+        }
+        UpdateCursor();
     }
 
     private void Pan(Vector2 shift)
     {
-        float scale = camera.Size / GetViewport().GetVisibleRect().Size.Y;
-        focus += new Vector3(shift.X * scale, 0, shift.Y * scale * 1.22f);
+        focus += (RightAxis * shift.X + BackAxis * (shift.Y / Inclination)) / Pixels;
         Aim();
     }
 
     private void Zoom(float factor, Vector2 center)
     {
-        float before = camera.Size;
-        camera.Size = Mathf.Clamp(before * factor, 5, 18);
-        Pan((center - GetViewport().GetVisibleRect().Size / 2) * (before / camera.Size - 1));
+        var anchor = GroundPoint(center);
+        camera.Size = Mathf.Clamp(camera.Size * factor, .92f, overview);
+        Aim();
+        focus += anchor - GroundPoint(center);
+        Aim();
+    }
+
+    private void Center(Cell cell)
+    {
+        StopCamera();
+        camera.Size = Math.Min(10, camera.Size);
+        focus = new Vector3(cell.X, .45f, cell.Y);
+        Aim();
     }
 
     public override void _Process(double delta)
     {
-        troops.Update(Location, session, delta);
-        if (session.Match.Paused || session.Match.Finished)
-            return;
-        var movement = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
-        if (movement != Vector2.Zero)
-            Pan(movement * (float)delta * 650);
-        elapsed += delta;
-        while (elapsed >= Session.StepSeconds)
+        cameraActivity -= delta;
+        if (!Stopped || Inspecting)
         {
-            elapsed -= Session.StepSeconds;
-            session.Step();
-            hud.QueueRedraw();
-            if (session.Match.Finished)
+            int turn = (Input.IsKeyPressed(Key.Period) ? 1 : 0) - (Input.IsKeyPressed(Key.Comma) ? 1 : 0);
+            if (turn != 0 && !Input.IsKeyPressed(Key.Meta) && !Input.IsKeyPressed(Key.Ctrl))
+                RotateMap(turn * Mathf.Min(.06f, (float)delta) * 1.65f);
+            var movement = Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down");
+            if (movement != Vector2.Zero)
             {
-                ShowActions();
-                break;
+                StopCamera();
+                Pan(movement * (float)delta * 650);
+            }
+            else
+                AdvanceCamera((float)delta);
+        }
+        bool updateHud = messageTime > 0 && messageTime <= delta;
+        if (!Stopped)
+        {
+            elapsed += delta;
+            messageTime -= delta;
+            while (elapsed >= Session.StepSeconds)
+            {
+                updateHud = true;
+                elapsed -= Session.StepSeconds;
+                session.Step();
+                var previous = view;
+                view = session.View;
+                if (Location.TrenchVictory)
+                    for (int i=0; i<view.Control.Length; i++)
+                        if (view.Control[i]!=previous.Control[i])
+                            lastCapture[i] = view.Tick;
+                landscape.Update(view,previous);
+                if (session.Match.Finished)
+                {
+                    ShowActions();
+                    break;
+                }
+                if (plotting is OrderKind kind && !CanPlot(kind,plotList))
+                    CancelPlot();
+                if (blueprint == Kind.Airfield && (airfieldSite is not Cell suggested ||
+                    Battle.PlacementError(view, Kind.Airfield, suggested) != null))
+                    airfieldSite = Battle.AirfieldNearHQ(view);
+                if (blueprint != null)
+                    UpdateCursor();
             }
         }
+        UpdateWarning();
+        troops.Update(view, !Stopped, (float)delta, camera.Size);
+        UpdateRings();
+        // Camera and pointer changes invalidate the HUD themselves. Let
+        // Godot reuse its draw list between ticks when all markers are still.
+        if (!Stopped && (updateHud || troops.MarkersMoving || view.Impacts.Length > 0))
+            hud.QueueRedraw();
+    }
+
+    private void Notify(string text)
+    {
+        message = text;
+        messageTime = 3;
+    }
+
+    private void Choose(Kind? kind)
+    {
+        expanded = null;
+        CancelPlot();
+        blueprint = blueprint == kind ? null : kind;
+        drag = null;
+        messageTime = 0;
+        airfieldSite = blueprint == Kind.Airfield ? Battle.AirfieldNearHQ(view) : null;
+        if (airfieldSite is Cell site)
+        {
+            StopCamera();
+            // Preserve a local build area (e.g. at a pioneer) when zoomed in.
+            if (Pixels < 32 || !OnMap(Screen(site)) && !view.Board.Cells().Any(c =>
+                Battle.PlacementError(view,Kind.Airfield,c)==null && OnMap(Screen(c))))
+                Center(site);
+        }
+        UpdateCursor();
+    }
+
+    private void PlaceBuilding(Kind type, Cell site, bool repeat)
+    {
+        var error = session.Match.Build(Player, type, site);
+        if (error == null)
+        {
+            view = session.View;
+            if (!repeat)
+                Choose(null);
+            else
+            {
+                if (type == Kind.Airfield)
+                    airfieldSite = Battle.AirfieldNearHQ(view);
+                UpdateCursor();
+            }
+        }
+        Notify(error ?? $"{type.Info().Name} in Auftrag gegeben");
+    }
+
+    private void RecheckPointer()
+    {
+        cursor = GetViewport().GetMousePosition();
+        RearmEdge();
+    }
+
+    private void UpdateCursor()
+    {
+        hover = OnMap(cursor) ? Pick(cursor) : new Cell(-1, -1);
+        if (Battle.EnemyTrench(Location,Player,hover) && !previewTrench.Contains(hover))
+            previewTrench = Battle.TrenchSection(Location,Player,hover);
+        if (blueprint == Kind.Biplane && OnMap(cursor))
+            hover = AtCursor(view.Own.Where(p => p.Kind == Kind.Airfield))?.Cell ?? hover;
+        troops.Preview(view, blueprint, hover);
+        hud.QueueRedraw();
+    }
+
+    private void GiveOrder(Cell target, bool attackBuilding = false)
+    {
+        CancelPlot();
+        string result = session.Command(target,attackBuilding);
+        view = session.View;
+        if (session.Selection.Any(id => view.Own.Any(p => p.Id == id && p.RepairOrder != null && p.Target == target)))
+            result = "Reparatur beauftragt";
+        Notify(result);
+    }
+
+    private void ExitHouse(Piece unit)
+    {
+        var site = unit.Cell;
+        foreach (var cell in new[] { site with { Y=site.Y+1 }, site with { X=site.X-1 },
+            site with { X=site.X+1 }, site with { Y=site.Y-1 } })
+        {
+            if (!view.Board.Open(cell) || view.Own.Concat(view.Contacts).Any(p=>p.Cell==cell && p.Kind!=Kind.Biplane))
+                continue;
+            GiveOrder(cell);
+            return;
+        }
+        Notify("Alle Ausgänge belegt");
+    }
+
+    private void SetPosture(Posture preference)
+    {
+        Choose(null);
+        string? error = session.Match.SetPosture(Player, session.Selection, preference);
+        view = session.View;
+        Notify(error ?? $"Haltung   {preference.Label()}");
+    }
+
+    internal void PrepareHelp()
+    {
+        StopCamera();
+        drag = null;
+    }
+
+    private void Pause()
+    {
+        session.Match.Paused = true;
+        ShowActions();
     }
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (input is InputEventKey { Pressed: true, Echo: false } shortcut)
+        if (!session.Match.Paused && !session.Match.Finished && AutonomyInput(input))
+            return;
+        if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
-            if (shortcut.Keycode == Key.R)
+            hud.QueueRedraw();
+            if (Inspecting && key.Keycode is Key.Escape or Key.Enter or Key.Space)
+            {
+                EndInspection();
+                return;
+            }
+            if (key.Keycode == Key.R)
+            {
                 Restart();
-            if (shortcut.Keycode is Key.Space or Key.Escape && !session.Match.Finished)
+                return;
+            }
+            if (key.Keycode == Key.Tab && (!Stopped || Inspecting) && !key.AltPressed && !key.MetaPressed)
+            {
+                overhead = !overhead;
+                ResizeCamera();
+                return;
+            }
+            if (key.Keycode==Key.Escape && expanded!=null)
+            {
+                expanded = null;
+                hud.QueueRedraw();
+                return;
+            }
+            if (!Stopped && key.Keycode == Key.Escape && TrainingPost != null)
+            {
+                CloseTraining();
+                return;
+            }
+            if (key.Keycode == Key.Escape && (blueprint != null || drag != null || plotting != null))
+            {
+                Choose(null);
+                return;
+            }
+            if (key.Keycode is Key.Space or Key.Escape && !session.Match.Finished)
             {
                 if (session.Match.Paused)
                     Resume();
                 else
-                {
-                    session.Match.Paused = true;
-                    ShowActions();
-                }
+                    Pause();
                 return;
             }
+            if (Stopped)
+                return;
+            if (key.Keycode is Key.Enter or Key.KpEnter && VisibleAirfieldSite is Cell site)
+            {
+                PlaceBuilding(Kind.Airfield, site, false);
+                return;
+            }
+            if (key.Keycode == Key.E && SelectedOccupant is Piece occupant)
+            {
+                ExitHouse(occupant);
+                return;
+            }
+            if (CommandKey(key))
+                return;
+            if (key.Keycode is Key.Backspace or Key.Delete && session.Selection.Count == 1)
+            {
+                string? error = session.DismantleSelected();
+                if (error == null)
+                    view = session.View;
+                Notify(error ?? "Bau entfernt");
+            }
+            if (key.Keycode == Key.N)
+                BuildCard(Kind.Barracks);
+            if (key.Keycode == Key.B)
+                BuildCard(Kind.Balloon);
+            if (key.Keycode == Key.P)
+                BuildCard(Kind.Pioneer);
+            if (key.Keycode is Key.K or Key.L or Key.A)
+                SetPosture(key.Keycode == Key.K ? Posture.Kneel : key.Keycode == Key.L ? Posture.Prone : Posture.Auto);
+            if (key.Keycode == Key.W)
+                BuildCard(Kind.Wire);
+            if (key.Keycode == Key.H)
+                Center(blueprint == Kind.Airfield && airfieldSite is Cell strip ? strip : Location.Base(Player));
+            if (key.Keycode == Key.Q)
+                SelectMobile();
+            if (key.Keycode is >= Key.Key0 and <= Key.Key9)
+                BuildCard(Roster.Menu[((int)key.Keycode - (int)Key.Key0 + 9) % 10]);
         }
-        if (session.Match.Paused || session.Match.Finished)
+        if (Stopped && !Inspecting)
             return;
-        if (input is InputEventMouseMotion motion && motion.ButtonMask.HasFlag(MouseButtonMask.Middle))
-            Pan(-motion.Relative);
-        if (input is InputEventPanGesture pan)
-            Pan(pan.Delta * 24);
-        if (input is InputEventMagnifyGesture pinch && pinch.Factor > 0)
-            Zoom(1 / pinch.Factor, pinch.Position);
-        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.S })
-            message = session.Command(null);
-        if (input is InputEventMouseButton { Pressed: true } button)
+        if (input is InputEventMouseMotion motion)
         {
-            if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+            cursor = motion.Position;
+            edgeActive = motion.ButtonMask==0 && OnMap(cursor);
+            if (!edgeActive)
+                StopEdge();
+            if (motion.ButtonMask.HasFlag(MouseButtonMask.Middle) && (Inspecting || OnMap(cursor)))
             {
-                float amount = button.ButtonIndex == MouseButton.WheelUp ? -.13f : .13f;
-                Zoom(1 + amount * button.Factor, button.Position);
-                return;
+                if (motion.ShiftPressed)
+                    RotateMap(motion.Relative.X * .006f);
+                else
+                    DragMap(-motion.Relative*.55f);
             }
-            var cell = Pick(button.Position);
-            if (button.ButtonIndex == MouseButton.Left && !button.CtrlPressed)
-            {
-                session.Select(cell, button.ShiftPressed);
-                message = $"{session.Selection.Count} ausgewählt";
-            }
-            if (button.ButtonIndex == MouseButton.Right || button.ButtonIndex == MouseButton.Left && button.CtrlPressed)
-                message = session.Command(cell);
+            UpdateCursor();
         }
-        hud.QueueRedraw();
+        if (input is InputEventPanGesture pan)
+        {
+            if (!Inspecting && InSidebar(pan.Position))
+            {
+                scrollDelta += pan.Delta.Y;
+                if (Mathf.Abs(scrollDelta)>=1)
+                {
+                    ScrollUnits((int)scrollDelta);
+                    scrollDelta %= 1;
+                    hud.QueueRedraw();
+                }
+            }
+            else if (Inspecting || OnMap(pan.Position))
+            {
+                cursor = pan.Position;
+                if (pan.ShiftPressed)
+                    RotateMap(pan.Delta.X * .028f);
+                else
+                    ScrollTrackpad(pan.Delta);
+            }
+        }
+        if (input is InputEventMagnifyGesture pinch && pinch.Factor > 0 && (Inspecting || OnMap(pinch.Position)))
+            RequestZoom(-Mathf.Log(pinch.Factor)*.5f,pinch.Position);
+        if (input is InputEventMouseButton button)
+        {
+            cursor = button.Position;
+            UpdateCursor();
+            if (button.Pressed)
+                MouseDown(button);
+            else if (button.ButtonIndex == MouseButton.Left && drag is Vector2 start)
+            {
+                drag = null;
+                messageTime = 0;
+                if (start.DistanceTo(cursor) > 6)
+                {
+                    var rect = new Rect2(start, cursor - start).Abs().Intersection(FieldArea);
+                    session.Select(view.Own.Where(p => p.Kind.Mobile() && p.Ready(view.Tick) &&
+                        rect.HasPoint(Marker(p))).Select(p => p.Id), button.ShiftPressed);
+                }
+                else if (OnMap(cursor))
+                {
+                    var selected = AtCursor(view.Own);
+                    if (selected==null && !button.ShiftPressed && CanOrderAssault)
+                    {
+                        Notify(session.Match.Order(Player,session.Selection,OrderKind.Assault,point:hover));
+                        view = session.View;
+                        routes.Clear();
+                    }
+                    else
+                        session.Select(selected == null ? [] : [selected.Id], button.ShiftPressed);
+                }
+            }
+            if (!button.Pressed && button.ButtonMask==0)
+                RearmEdge();
+            hud.QueueRedraw();
+        }
     }
 
-    internal Vector2 Screen(Cell cell) => camera.UnprojectPosition(new Vector3(cell.X, Location.Elevation(cell), cell.Y));
+    private void MouseDown(InputEventMouseButton button)
+    {
+        if (button.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+        {
+            if (!Inspecting && !OnMap(cursor))
+            {
+                if (InSidebar(cursor))
+                    ScrollUnits(button.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
+                return;
+            }
+            float amount = button.ButtonIndex == MouseButton.WheelUp ? -.08f : .08f;
+            RequestZoom(amount * button.Factor,cursor);
+            return;
+        }
+        StopCamera();
+        if (Inspecting)
+        {
+            if (button.ButtonIndex == MouseButton.Left && ResultsButton.HasPoint(cursor))
+                EndInspection();
+            return;
+        }
+        bool right = button.ButtonIndex == MouseButton.Right || button.ButtonIndex == MouseButton.Left && button.CtrlPressed;
+        if (!right && button.ButtonIndex != MouseButton.Left)
+            return;
+        if (right && (blueprint != null || plotting != null))
+        {
+            Choose(null);
+            return;
+        }
+        if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right))
+            return;
+        if (!right && AutonomyButton.HasPoint(cursor))
+        {
+            ToggleAutonomy();
+            return;
+        }
+        if (ZoneAt(cursor) is int zone)
+        {
+            if (right)
+                Issue(ButtonFor(OrderKind.Capture),zone,UnitList.Infantry);
+            else if (MiniMap.HasPoint(cursor))
+                MapTrip(Location.Zones[zone].Cell);
+            else
+                Center(Location.Zones[zone].Cell);
+            return;
+        }
+        if (!right && KeyButton.HasPoint(cursor))
+        {
+            Help?.Invoke();
+            return;
+        }
+        if (PauseButton.HasPoint(cursor))
+        {
+            Pause();
+            return;
+        }
+        if (MiniMap.HasPoint(cursor))
+        {
+            var point = (cursor - MiniMap.Position) / MiniMap.Size;
+            var cell = new Cell((int)(point.X * Location.Board.Width), (int)(point.Y * Location.Board.Height));
+            if (plotting != null)
+                PlotPoint(cell);
+            else if (right)
+                GiveOrder(cell,button.AltPressed);
+            else
+                MapTrip(cell);
+            return;
+        }
+        if (!right && SelectedOccupant is Piece occupant && ExitHouseButton.HasPoint(cursor))
+        {
+            ExitHouse(occupant);
+            return;
+        }
+        if (ShowStances && SelectedOccupant == null && !right)
+            for (int i = 0; i < Stances.Length; i++)
+                if (StanceButton(i).HasPoint(cursor))
+                {
+                    SetPosture(Stances[i].Mode);
+                    return;
+                }
+        if (!right && CardAt(cursor) is Kind option)
+        {
+            BuildCard(option);
+            return;
+        }
+        if (!OnMap(cursor))
+            return;
+        if (plotting != null)
+            PlotPoint(hover);
+        else if (blueprint is Kind type)
+            PlaceBuilding(type,hover,button.ShiftPressed);
+        else if (right)
+        {
+            Piece? friendly = null;
+            if (view.Own.Any(p => p.Kind == Kind.Pioneer && session.Selection.Contains(p.Id)))
+                friendly = AtCursor(view.Own.Where(p => p.Damaged(view.Tick)));
+            if (friendly == null && view.Own.Any(p => p.Flight != null && session.Selection.Contains(p.Id)))
+                friendly = AtCursor(view.Own.Where(p => p.Kind == Kind.Airfield && p.Ready(view.Tick)));
+            Cell? house = CanAttackHouses ? HouseAtCursor() : null;
+            GiveOrder(friendly?.Cell ?? AtCursor(view.Contacts)?.Cell ?? house ?? hover,button.AltPressed);
+        }
+        else
+            drag = cursor;
+    }
+
+    private System.Collections.Immutable.ImmutableArray<Cell> previewTrench = [];
+    private bool TrenchHover => !Stopped && blueprint==null && plotting is null or OrderKind.Assault && drag==null &&
+        Battle.EnemyTrench(Location,Player,hover);
+    private bool SelectedAttacker(Piece p) => session.Selection.Contains(p.Id) &&
+        p.Commandable(view.Tick) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
+    private bool CanOrderAssault => TrenchHover && view.Own.Any(SelectedAttacker);
+    private bool InTrenchRange(Piece p) => !p.Kind.Artillery() ||
+        previewTrench.Any(c=>p.Stats.Reaches(p.Cell,c));
+
+    private bool CanAttackHouses => view.Own.Any(p =>
+        p.Stats.Power > 0 && p.Ready(view.Tick) && session.Selection.Contains(p.Id));
+
+    private Cell? HouseAtCursor()
+    {
+        if (!OnMap(cursor))
+            return null;
+        foreach (var member in view.Own.Concat(view.Contacts))
+            if (member.Garrisoned && Screen(member.Cell).Y >= Header-Pixels*.2f &&
+                OccupantBadge(member,session.Selection.Contains(member.Id)).HasPoint(cursor))
+                return member.Cell;
+        if (overhead)
+            return view.Houses.ContainsKey(hover) ? hover : null;
+        // At an oblique angle the front windows can project onto the next
+        // row. Test the occupied facade before falling back to the tile.
+        foreach (var member in view.Own.Concat(view.Contacts))
+        {
+            if (!member.Garrisoned)
+                continue;
+            var offset = (cursor-Screen(member.Cell))/Pixels;
+            if (Mathf.Abs(offset.X) < .41f && offset.Y is > -.32f and < .17f)
+                return member.Cell;
+        }
+        if (view.Houses.ContainsKey(hover))
+            return hover;
+        Cell? hit = null;
+        float best = .45f * Pixels;
+        foreach (var (cell, hp) in view.Houses)
+        {
+            if (hp == 0)
+                continue;
+            var delta = cursor - Screen(cell);
+            float top = hp*3 <= Buildings.HouseHealth ? .31f : .63f;
+            float distance = new Vector2(delta.X, delta.Y+Pixels*top*.62f).Length();
+            if (distance < best)
+            {
+                hit = cell;
+                best = distance;
+            }
+        }
+        return hit;
+    }
+
+    internal Rect2 FieldArea => new(LeftEdge,Header,Size.X-LeftEdge,BottomEdge-Header);
+    private bool OnMap(Vector2 p) => FieldArea.HasPoint(p) && (Inspecting || !FoldButton.HasPoint(p) && !MenuArea.HasPoint(p));
+    internal Vector2 Screen(Cell cell) => camera.UnprojectPosition(new(cell.X, view.Ground(cell), cell.Y));
+    internal Vector2 Marker(Piece p) => camera.UnprojectPosition(troops.Position(p, view));
+
+    private Piece? AtCursor(System.Collections.Generic.IEnumerable<Piece> units)
+    {
+        if (!OnMap(cursor))
+            return null;
+        if (HouseAtCursor() is Cell cell && view.Occupant(cell) is Piece member &&
+            units.Any(p => p.Id == member.Id))
+            return member;
+        // The envelope projects several tiles away from its mooring at shallow zoom.
+        float Distance(Piece p)
+        {
+            if (p.Garrisoned)
+                return float.MaxValue;
+            if (p.Flight != null)
+                return Marker(p).DistanceTo(cursor);
+            if (p.Kind != Kind.Balloon)
+                return (Marker(p) - new Vector2(0, overhead ? 0 : Pixels * .18f)).DistanceTo(cursor);
+            // Project the tilted long axis of the envelope into this view.
+            var center = troops.Position(p, view);
+            var at = camera.UnprojectPosition(center);
+            var axis = camera.UnprojectPosition(center + new Vector3(1, .161f, 0)) - at;
+            var delta = (cursor - at).Rotated(-axis.Angle());
+            float hull = new Vector2(delta.X * .57f / Mathf.Max(.38f, axis.Length() / Pixels),
+                delta.Y * 1.56f).Length();
+            return Mathf.Min(hull, Screen(p.Cell).DistanceTo(cursor));
+        }
+        return units.Where(p => !p.Underground(view.Tick) && (p.Flight == null || p.Ready(view.Tick) && !view.InHangar(p)))
+            .Select(p => (Unit: p, Distance: Distance(p)))
+            .Where(item => item.Distance < Pixels * (item.Unit.Flight is { OnGround: true } ? .296f : .59f)
+                || item.Unit.Cell == hover && item.Unit.Flight == null && item.Unit.Kind != Kind.Balloon)
+            .OrderBy(item => item.Distance).FirstOrDefault().Unit;
+    }
+
+    // Intersect the actual sloping grade before testing depressions and the trench floor.
+    private Vector3 GroundPoint(Vector2 position)
+    {
+        var origin = camera.ProjectRayOrigin(position);
+        var dir = camera.ProjectRayNormal(position);
+        float start = origin.Y - Location.Grade(origin.X, origin.Z);
+        var next = origin + dir;
+        float end = next.Y - Location.Grade(next.X, next.Z);
+        return origin + dir * (start / (start - end));
+    }
 
     private Cell Pick(Vector2 position)
     {
         var board = Location.Board;
         var best = new Cell(-1, -1);
-        float distance = GetViewport().GetVisibleRect().Size.Y / camera.Size * .71f;
-        for (int x = 0; x < board.Width; x++)
-        for (int y = 0; y < board.Height; y++)
+        float distance = Pixels * .71f;
+        var point = GroundPoint(position);
+        int column = Mathf.RoundToInt(point.X), row = Mathf.RoundToInt(point.Z);
+        // Buildable tiles are drawn on the grade. Match their projected
+        // edges exactly, even after turning the map or next to a depression.
+        if (blueprint is Kind building && !building.Mobile())
+            return board.Contains(new(column,row)) ? new Cell(column,row) : best;
+        for (int x = column - 2; x <= column + 2; x++)
+        for (int y = row - 2; y <= row + 2; y++)
         {
             var cell = new Cell(x, y);
+            if (!board.Contains(cell))
+                continue;
             float current = position.DistanceTo(Screen(cell));
             if (current < distance)
             {
@@ -253,97 +826,5 @@ public partial class Main : Node3D
             }
         }
         return best;
-    }
-
-    private void Text(string text, Vector2 position, int size = 18)
-    {
-        var font = ThemeDB.FallbackFont;
-        hud.DrawStringOutline(font, position, text, HorizontalAlignment.Left, -1, size, 5, Colors.Black);
-        hud.DrawString(font, position, text, HorizontalAlignment.Left, -1, size, Colors.White);
-    }
-
-    private void DrawHud()
-    {
-        var view = session.View;
-        var size = GetViewport().GetVisibleRect().Size;
-        var ink = new Color("18201ff5");
-        var gold = new Color("edca80");
-        var blue = new Color("91d9ea");
-        var red = new Color("ef926d");
-        float pixels = size.Y / camera.Size;
-        for (int i = 0; i < view.Zones.Length; i++)
-        {
-            var zone = view.Zones[i].Cell;
-            var center = Screen(zone);
-            bool mine = view.Own.Any(s => s.Cell == zone);
-            bool enemy = view.Contacts.Any(c => c.Cell == zone);
-            var color = mine == enemy ? gold : mine ? blue : red;
-            float radius = pixels * .54f;
-            hud.DrawArc(center, radius, 0, Mathf.Tau, 64, color, 3, true);
-            string label = i == 0 ? "A" : "B";
-            if (mine && enemy)
-                label += "  geteilt";
-            var origin = center + new Vector2(-14, radius + 5);
-            hud.DrawRect(new Rect2(origin, new Vector2(label.Length == 1 ? 28 : 91, 24)), ink);
-            Text(label, origin + new Vector2(8, 18), 15);
-        }
-
-        foreach (var squad in view.Own)
-        {
-            var at = Screen(squad.Cell);
-            bool selected = session.Selection.Contains(squad.Id);
-            if (selected && squad.Target is Cell target && target != squad.Cell)
-            {
-                hud.DrawDashedLine(at, Screen(target), Colors.White, 2);
-                hud.DrawArc(Screen(target), 8, 0, Mathf.Tau, 24, Colors.White, 2, true);
-            }
-            Token(at, squad.Energy, squad.Rest, true, selected);
-        }
-        foreach (var contact in view.Contacts)
-            Token(Screen(contact.Cell), contact.Energy, contact.Rest, false, false);
-
-        var time = TimeSpan.FromSeconds(Math.Ceiling(view.Remaining * Session.StepSeconds));
-        hud.DrawRect(new Rect2(0, 0, size.X, 60), ink);
-        hud.DrawLine(new(0, 60), new(size.X, 60), gold, 2);
-        Text(Location.Name, new(24, 38), 23);
-        Text($"Eigene Punkte   {view.Score}", new(size.X / 2 - 260, 37));
-        Text(time.ToString(@"mm\:ss"), new(size.X / 2 - 33, 39), 25);
-        Text($"Gegner   {view.RivalScore}", new(size.X / 2 + 95, 37));
-        Text(session.Difficulty.ToString(), new(size.X - 106, 37));
-        hud.DrawRect(new Rect2(0, size.Y - 82, size.X, 82), ink);
-        Text($"{Location.Unit(session.Player)}      {message}", new(24, size.Y - 51), 19);
-        Text("Klick   Auswahl      ⇧   Mehrfachwahl      Rechtsklick   Ziel      S   Halt      Pfeile   Kamera      Scrollen   Zoom      Leertaste   Pause      R   Neustart", new(24, size.Y - 18), 15);
-        if (actions.Visible)
-        {
-            string result = session.Match.Finished ? $"{view.Outcome}   ·   Zeit abgelaufen   {view.Score} : {view.RivalScore}" : "Pause";
-            hud.DrawRect(new Rect2(size / 2 - new Vector2(345, 144), new Vector2(690, 288)), ink);
-            if (briefing)
-                result = $"{Location.Name}   ·   {Location.Date}";
-            var width = ThemeDB.FallbackFont.GetStringSize(result, fontSize: 26).X;
-            Text(result, size / 2 + new Vector2(-width / 2, -88), 26);
-            if (briefing)
-            {
-                Text("Wähle einen Trupp mit Linksklick. Rechtsklick setzt das Ziel.", size / 2 + new Vector2(-292, -41));
-                Text("Halte A oder B allein für einen Punkt pro Sekunde.", size / 2 + new Vector2(-292, -10));
-                Text("Nach 90 Sekunden gewinnt die Seite mit den meisten Punkten.", size / 2 + new Vector2(-292, 21));
-            }
-            else
-                Text(Location.Unit(Player), size / 2 + new Vector2(-210, -10));
-        }
-    }
-
-    private void Token(Vector2 at, int energy, int rest, bool own, bool selected)
-    {
-        float scale = GetViewport().GetVisibleRect().Size.Y / camera.Size;
-        var color = own ? new Color("91d9ea") : new Color("ef926d");
-        if (own)
-            hud.DrawArc(at, scale * .37f, 0, Mathf.Tau, 40, selected ? Colors.White : color, selected ? 4 : 2, true);
-        else
-            hud.DrawRect(new Rect2(at - Vector2.One * scale * .31f, Vector2.One * scale * .62f), color, false, 2);
-        var marker = at + new Vector2(own ? -16 : 16, -scale * .62f - 8);
-        hud.DrawRect(new Rect2(marker.X - 14, marker.Y, 28, 7), Colors.Black);
-        hud.DrawRect(new Rect2(marker.X - 12, marker.Y + 2, 24f * energy / Squad.Capacity, 3), color);
-        if (rest > 0)
-            Text("Erholung", marker + new Vector2(-28, -5), 14);
     }
 }

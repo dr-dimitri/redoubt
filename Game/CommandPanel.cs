@@ -1,0 +1,306 @@
+using Godot;
+using Redoubt;
+using System;
+using System.Linq;
+
+public partial class Main
+{
+    private const float Rail = 216, Bar = 44;
+    private const float GroupStep = 55, RowStep = 48;
+    private bool folded;
+    private int firstRow;
+    private float scrollDelta;
+    private float LeftEdge => folded || Inspecting ? 0 : Rail;
+    private float BottomEdge => Size.Y - Deck - (Inspecting ? 0 : Bar);
+    private Rect2 Sidebar => new(0,Header,Rail,BottomEdge-Header);
+    internal Rect2 FoldButton => new(folded ? 0 : Rail-41,Header+7,34,30);
+    internal Rect2 GroupButton(int i) => new(12+i%2*99, Header+47+i/2*GroupStep, 93,GroupStep-6);
+    internal Rect2 ClearButton(int i) => new(GroupButton(i).End.X-21,GroupButton(i).Position.Y,21,22);
+    private float ListTop => Header+47+((Session.GroupCount+1)/2)*GroupStep+68;
+    internal Rect2 UnitRow(int row) => new(12,ListTop+RowStep*row,Rail-25,RowStep-4);
+    private int RowCount => Math.Max(1,(int)((BottomEdge-ListTop-6)/RowStep));
+    private Rect2 AllButton => new(Rail-79,ListTop-34,66,26);
+    private Rect2 PageButton(int i) => new(12+i*99, ListTop-63,93,24);
+    private Piece[] RosterRows() => view.Own.Where(p=>p.Commandable(view.Tick)).OrderBy(p=>p.Id).ToArray();
+
+    private static readonly Color Slate = new("243332"), Hover = new("394e4b"), Trim = new("455452"),
+        Active = new("183c42"), Patina = new("9aaea6");
+    private void PanelIcon(Kind kind, Vector2 center, float scale, Color color)
+    {
+        hud.DrawSetTransform(center,0,Vector2.One*scale);
+        Emblem(kind,Vector2.Zero,color);
+        hud.DrawSetTransform(Vector2.Zero);
+    }
+
+    private void Arrow(Vector2 at, int direction, Color tone)
+    {
+        var tip = at + new Vector2(direction*3,0);
+        Line(at+new Vector2(-direction*3,-6),tip,tone,2);
+        Line(tip,at+new Vector2(-direction*3,6),tone,2);
+    }
+
+    private void Strip(Vector2 at, float width, int health, int max)
+    {
+        Fill(new(at,new(width,3)),new("0f1919"));
+        Fill(new(at,new(width*health/max,3)),health*3<=max ? Enemy : health*2<max ? Brass : Mine);
+    }
+
+    private static string Activity(Piece unit, int tick)
+    {
+        if (unit.Halted) return "Halt · J";
+        if (unit.Response?.Visit!=null)
+            return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
+        if (unit.Response is {Shell:true}) return "Artillerie!";
+        if (unit.Assignment is TrenchOrder { Kind:OrderKind.Barrage } order)
+            return order.Section.Length==1 ? "Dauerfeuer" : "Trommelfeuer";
+        if (unit.Assignment?.Kind==OrderKind.Assault) return "Grabenangriff";
+        if (unit.Response is {Maneuver:true}) return "Weicht aus";
+        if (unit.Assignment is MarchOrder route)
+        {
+            if (route.Second == null)
+                return unit.Firing(tick) ? "Im Gefecht" : "Rückt vor";
+            return unit.Target == route.First ? "Patrouille → 1" : "Patrouille → 2";
+        }
+        if (unit.Assignment?.Kind == OrderKind.Hold)
+            return unit.Garrisoned ? "Hält Haus" : unit.Directed ? "Hält Stellung" :
+                unit.Target!=null ? "Kehrt zurück" : "Gesichert";
+        if (unit.Assignment?.Kind == OrderKind.Cover) return "Sucht Schutz";
+        if (unit.Assignment is {Kind: OrderKind.Capture} job) return $"Zone {(char)('A'+job.ReferenceId)}";
+        if (unit.Assignment?.Kind == OrderKind.Retreat) return "Rückzug";
+        if (unit.Assignment?.Kind == OrderKind.Attack) return "Angriff";
+        if (unit.Flight != null) return unit.Flight.Label;
+        if (unit.Repairing != null) return "Reparatur";
+        if (unit.Entering) return "Einzug";
+        if (unit.Garrisoned) return "Im Haus";
+        if (unit.Duty is { } duty) return duty.Kind==DutyKind.Zone ? $"Auto · {Letter(duty.Zone)}" : "Auto · HQ";
+        if (unit.Firing(tick)) return "Im Gefecht";
+        if (unit.Automatic is { } post)
+        {
+            if (post.Trench) return unit.Target!=null ? "Zum Graben" : "Im Graben";
+            if (unit.Target!=null) return "Zur Kaserne";
+            return unit.Kind==Kind.Pioneer ? "Bereitschaft" : "Reserve";
+        }
+        if (unit.Target != null) return unit.Kind.Mobile() ? "Unterwegs" : "Ziel erfasst";
+        return "Bereit";
+    }
+
+    private int[] Memberships(int id) => Enumerable.Range(0,Session.GroupCount)
+        .Where(i=>session.Group(i).Contains(id)).Select(i=>i+1).ToArray();
+
+    private void DrawGroups()
+    {
+        if (!folded)
+        {
+            Fill(Sidebar,Ink);
+            Fill(new(Rail-1,Header,1,Sidebar.Size.Y),Hairline);
+            var pole = new Vector2(17,Header+12);
+            Line(pole,pole+new Vector2(0,20),Brass,2);
+            hud.DrawColoredPolygon([pole,pole+new Vector2(16,0),pole+new Vector2(12,5),
+                pole+new Vector2(16,10),pole+new Vector2(0,10)],Brass);
+            Text("GRUPPEN",43,Header+28,15,Ivory);
+            var units = RosterRows();
+            int preview = -1;
+            for (int i=0; i<Session.GroupCount; i++)
+            {
+                var ids = session.Group(i);
+                var members = units.Where(p=>ids.Contains(p.Id)).ToArray();
+                var rect = GroupButton(i);
+                bool selected = ids.Count>0 && session.Selection.SetEquals(ids);
+                bool over = rect.HasPoint(cursor);
+                if (over && ids.Count>0)
+                    preview = i;
+                var x = rect.Position.X;
+                var y = rect.Position.Y;
+                Fill(rect,over ? Hover : selected ? Active : members.Length==0 ? new("1d292a") : Slate);
+                Frame(rect,over ? Brass : selected ? Mine : Trim,selected ? 2 : 1);
+                var tone = selected ? Mine : members.Length==0 ? Patina : Brass;
+                Text($"{i+1}",x+14,y+30,17,tone,true);
+                Line(new(x+26,y+8),new(x+26,y+36),Trim);
+                if (members.Length==0)
+                {
+                    var color = over ? Brass : session.Selection.Count>0 ? Muted : Trim;
+                    Line(new(x+51,y+25),new(x+67,y+25),color,2);
+                    Line(new(x+59,y+17),new(x+59,y+33),color,2);
+                    continue;
+                }
+                if (members.Any(p=>p.Kind!=members[0].Kind))
+                {
+                    // Distinguish a mixed formation from several identical squads.
+                    foreach (var offset in new[] { new Vector2(0,-6),new(-7,6),new(7,6) })
+                    {
+                        var point = new Vector2(x+45,y+22)+offset;
+                        hud.DrawCircle(point,3.3f,tone);
+                        Line(point+new Vector2(-4,5),point+new Vector2(4,5),tone,2);
+                    }
+                }
+                else
+                    PanelIcon(members[0].Kind,new(x+45,y+22),.62f,tone);
+                Text(members.Length.ToString(),x+67,y+31,15,Ivory,true);
+                var clear = ClearButton(i);
+                var c = clear.GetCenter();
+                var cross = clear.HasPoint(cursor) ? Enemy : Patina;
+                Line(c-new Vector2(4,4),c+new Vector2(4,4),cross,1.6f);
+                Line(c-new Vector2(4,-4),c+new Vector2(4,-4),cross,1.6f);
+                Strip(new(x+8,y+42),rect.Size.X-16,members.Sum(p=>p.Health),members.Sum(p=>p.Stats.Health));
+            }
+            firstRow = Math.Clamp(firstRow,0,Math.Max(0,units.Length-RowCount));
+            if (units.Length > RowCount)
+            {
+                for (int i=0; i<2; i++)
+                {
+                    var page = PageButton(i);
+                    Fill(page,page.HasPoint(cursor) ? Hover : Slate);
+                    Text(i==0 ? "Zurück" : "Weiter", page.GetCenter().X,page.Position.Y+17,13,
+                        (i==0 ? firstRow>0 : firstRow+RowCount<units.Length) ? Ivory : Hairline,true);
+                }
+            }
+            else
+                Text("Auswahl mit + speichern",Rail/2,ListTop-46,13,Muted,true);
+            Line(new(12,ListTop-38),new(Rail-13,ListTop-38),Trim);
+            Text($"EINHEITEN   {units.Length}",13,ListTop-16,13,Brass);
+            Fill(AllButton,AllButton.HasPoint(cursor) ? Hover : Slate);
+            Frame(AllButton,Trim);
+            Text("Mobil   Q",AllButton.GetCenter().X,ListTop-16,13,Ivory,true);
+            for (int row=0; row<RowCount && firstRow+row<units.Length; row++)
+            {
+                var unit = units[firstRow+row];
+                var rect = UnitRow(row);
+                bool selected = session.Selection.Contains(unit.Id);
+                float y = rect.Position.Y;
+                var tone = selected ? Mine : Muted;
+                Fill(rect,rect.HasPoint(cursor) ? Hover : selected ? Active : Slate);
+                if (selected)
+                    Fill(new(12,y,3,rect.Size.Y),Mine);
+                if (preview>=0 && session.Group(preview).Contains(unit.Id))
+                    Frame(rect,Brass);
+                var slots = Memberships(unit.Id);
+                int badges = Math.Min(3,slots.Length);
+                float left = 197-badges*16;
+                for (int i=0; i<badges; i++)
+                {
+                    float x = left+i*16+6;
+                    Fill(new(x-7,y+5,14,16),Ink);
+                    Text(i==2 && slots.Length>3 ? "+" : slots[i].ToString(),x,y+17,12,Brass,true);
+                }
+                PanelIcon(unit.Kind,new(34,y+22),.7f,tone);
+                if (unit.Override is Autonomy level)
+                {
+                    // A round badge on the emblem distinguishes an override
+                    // from the square group numbers at the end of the row.
+                    hud.DrawCircle(new(42,y+33),9,Ink);
+                    Text(((int)level+1).ToString(),42,y+37,12,Brass,true);
+                }
+                int font = 14;
+                while (font>10 && ThemeDB.FallbackFont.GetStringSize(unit.Stats.Name,fontSize:font).X>left-59)
+                    font--;
+                Text(unit.Stats.Name,55,y+17,font,Ivory);
+                Text(Activity(unit,view.Tick),55,y+35,12,unit.Assignment != null || unit.Halted ? Brass :
+                    unit.Automatic != null || unit.Duty != null ? ShelterTint : tone);
+                Strip(new(146,y+30),48,unit.Health,unit.Stats.Health);
+            }
+            if (units.Length>RowCount)
+            {
+                float height = RowCount*RowStep-4;
+                Fill(new(Rail-8,ListTop,3,height),Slate);
+                Fill(new(Rail-8,ListTop+firstRow*height/units.Length,3,RowCount*height/units.Length),Brass);
+            }
+        }
+        Fill(FoldButton,FoldButton.HasPoint(cursor) ? Hover : Slate);
+        Frame(FoldButton,Hairline);
+        Arrow(FoldButton.GetCenter(),folded ? 1 : -1,Brass);
+    }
+
+    private void SelectMobile()
+    {
+        Choose(null);
+        session.Select(view.Own.Where(p=>p.Kind.Mobile() && p.Ready(view.Tick)).Select(p=>p.Id),false);
+    }
+
+    private void CenterSelection()
+    {
+        StopCamera();
+        var members = view.Own.Where(p=>session.Selection.Contains(p.Id)).ToArray();
+        if (members.Length == 0)
+            return;
+        var a = new Cell(members.Min(p=>p.Cell.X),members.Min(p=>p.Cell.Y));
+        var b = new Cell(members.Max(p=>p.Cell.X),members.Max(p=>p.Cell.Y));
+        float w = b.X-a.X+3, h = b.Y-a.Y+4;
+        camera.Size = Mathf.Min(overview,Mathf.Max(Mathf.Min(10,camera.Size),FitSize(w,h)));
+        focus = new((a.X+b.X)*.5f,0,(a.Y+b.Y)*.5f);
+        Aim();
+    }
+
+    private void UseGroup(int slot, bool save, bool extend, bool center)
+    {
+        Choose(null);
+        if (save)
+        {
+            Notify(session.StoreGroup(slot) ? $"Gruppe {slot+1} gespeichert" : "Erst einsatzbereite Einheiten wählen");
+            return;
+        }
+        if (!session.RecallGroup(slot,extend))
+        {
+            Notify($"Gruppe {slot+1} ist frei");
+            return;
+        }
+        if (center)
+            CenterSelection();
+        int at = Array.FindIndex(RosterRows(),p=>session.Selection.Contains(p.Id));
+        if (at>=0 && (at<firstRow || at>=firstRow+RowCount))
+            firstRow = at;
+    }
+
+    private void ScrollUnits(int delta) =>
+        firstRow = Math.Clamp(firstRow+delta,0,Math.Max(0,RosterRows().Length-RowCount));
+
+    private bool InSidebar(Vector2 point) => !MenuArea.HasPoint(point) &&
+        (FoldButton.HasPoint(point) || !folded && Sidebar.HasPoint(point));
+
+    private bool PanelClick(InputEventMouseButton click, bool right)
+    {
+        if (FoldButton.HasPoint(cursor))
+        {
+            folded = !folded;
+            ResizeCamera();
+            return true;
+        }
+        if (!InSidebar(cursor))
+            return false;
+        for (int i=0; i<Session.GroupCount; i++)
+        {
+            if (!GroupButton(i).HasPoint(cursor))
+                continue;
+            bool empty = session.Group(i).Count == 0;
+            if (click.DoubleClick && empty)
+                return true;
+            if (!empty && ClearButton(i).HasPoint(cursor))
+            {
+                session.ClearGroup(i);
+                Notify($"Gruppe {i+1} aufgelöst   ·   Einheiten bleiben erhalten");
+            }
+            else
+                UseGroup(i,empty || right || click.MetaPressed,click.ShiftPressed,click.DoubleClick);
+            return true;
+        }
+        if (right)
+            return true;
+        if (AllButton.HasPoint(cursor))
+            SelectMobile();
+        var rows = RosterRows();
+        if (rows.Length>RowCount)
+            for (int i=0; i<2; i++)
+                if (PageButton(i).HasPoint(cursor))
+                    ScrollUnits((i==0 ? -1 : 1)*RowCount);
+        for (int row=0; row<RowCount && firstRow+row<rows.Length; row++)
+        {
+            if (!UnitRow(row).HasPoint(cursor))
+                continue;
+            Choose(null);
+            session.Select([rows[firstRow+row].Id],click.ShiftPressed);
+            if (click.DoubleClick)
+                CenterSelection();
+            break;
+        }
+        return true;
+    }
+}

@@ -1,91 +1,606 @@
 using Godot;
 using Redoubt;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Side = Redoubt.Side;
 
-internal sealed class Troops
+internal sealed partial class Troops
 {
-    private sealed record Figure(Node3D Root, Node3D Left, Node3D Right);
-    private readonly Dictionary<int, Figure> figures = [];
+    private const float FigureScale = .74f;
+    private static readonly StringName Portrait = "portrait", Pose = "posture", Motion = "motion";
+
+    private static readonly StringName Swivel = "swivel", Drift = "drift", Collapse = "collapse";
+
+    private sealed class Model
+    {
+        public readonly Node3D Root = new();
+        public readonly List<MeshInstance3D> Bodies = [];
+        public readonly List<(MeshInstance3D Hip, MeshInstance3D Knee)> Legs = [];
+        public FigureMesh.Quality? Level;
+        public Cell Cell;
+        public Vector3 From, Sway;
+        public int Links, SampleTick = -1;
+        public Condition Condition;
+        public Flight? OldPose, Pose;
+        public float Blend, Propeller;
+        public float Turn, Fall;
+        public bool Balloon, Inside;
+        public Cell? WindowTarget;
+        public MeshInstance3D? Light;
+        public MeshInstance3D? Ring;
+        public Vector4 RingStyle;
+        public Vector3 Envelope => Root.Transform * (Vector3.Up * Models.Altitude + Sway);
+        public float Travel, Duration;
+        public bool Jump, Climb, Scramble, Descend;
+        public float Step, Walk, Kneel, Prone, Raise, Yaw, Pulse;
+        public int Attack = -100;
+    }
+
+    private readonly Dictionary<int, Model> figures = [];
+    private readonly List<Model> falling = [];
+    private readonly Models meshes = new();
+    private readonly FigureMesh soldiers = new();
+    private readonly Landscape landscape;
     private readonly Node3D holder = new();
+    private readonly MeshInstance3D ghost = new();
+    private readonly List<(MeshInstance3D Node, FigureMesh.Part Part)> ghostLegs = [];
+    private readonly StandardMaterial3D valid = PreviewColor(new("77e8bd98"));
+    private readonly StandardMaterial3D invalid = PreviewColor(new("ff684eaa"));
+    private readonly List<(MeshInstance3D Puff, float Age, float Size, float Drift)> smoke = [];
+    private readonly QuadMesh dust = new()
+    {
+        Size = new(1.69f, 1.69f),
+        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Dust.gdshader") }
+    };
+    private int lastTick = -1;
     private double phase;
+    internal bool MarkersMoving { get; private set; }
 
-    public Troops(Node3D parent)
+    public Troops(Node3D parent, Landscape landscape)
     {
+        this.landscape = landscape;
+        landscape.BindHeights(ringMaterial);
+        ringMesh.Material = ringMaterial;
         parent.AddChild(holder);
-    }
-
-    private static void Part(Node3D parent, Vector3 position, Vector3 size, string color, bool round = false)
-    {
-        PrimitiveMesh shape = round ? new SphereMesh { RadialSegments = 12, Rings = 6 } : new BoxMesh();
-        shape.Material = new StandardMaterial3D { AlbedoColor = new Color(color) };
-        parent.AddChild(new MeshInstance3D { Position = position, Scale = size, Mesh = shape });
-    }
-
-    private Figure Create(Side side)
-    {
-        bool allied = side == Side.Blue;
-        string coat = allied ? "908056" : "69716a";
-        string helmet = allied ? "6a6240" : "414b48";
-        var root = new Node3D();
-        holder.AddChild(root);
-        var left = new Node3D { Position = new(-.07f, .29f, 0) };
-        var right = new Node3D { Position = new(.07f, .29f, 0) };
-        foreach (var leg in new[] { left, right })
+        PrepareBlasts();
+        ghost.Visible = false;
+        ghost.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        holder.AddChild(ghost);
+        foreach (int side in new[] { -1, 1 })
+        foreach (var part in new[] { FigureMesh.Part.Thigh, FigureMesh.Part.Shin })
         {
-            root.AddChild(leg);
-            Part(leg, new(0, -.12f, 0), new(.107f, .23f, .125f), coat);
-            Part(leg, new(0, -.2f, 0), new(.11f, .11f, .13f), "4a4134");
-            Part(leg, new(0, -.255f, -.024f), new(.115f, .075f, .17f), "302620");
-        }
-        Part(root, new(0, .41f, 0), new(.27f, .32f, .19f), coat);
-        Part(root, new(0, .34f, 0), new(.29f, .05f, .21f), "44301e");
-        Part(root, new(0, .46f, .135f), new(.235f, .24f, .12f), "64543a");
-        foreach (int sideSign in new[] { -1, 1 })
-        {
-            Part(root, new(.17f * sideSign, .44f, -.01f), new(.082f, .24f, .115f), coat);
-            Part(root, new(.08f * sideSign, .47f, -.1f), new(.035f, .2f, .025f), "59432b");
-            Part(root, new(.085f * sideSign, .33f, -.12f), new(.09f, .08f, .05f), "6b472e");
-        }
-        Part(root, new(0, .625f, -.02f), new(.195f, .22f, .2f), "bd8863", true);
-        Part(root, new(0, .703f, 0), new(.26f, .17f, .27f), helmet, true);
-        Part(root, new(0, .693f, 0), allied ? new(.36f, .042f, .36f) : new(.3f, .09f, .315f), helmet, true);
-        return new Figure(root, left, right);
-    }
-
-    public void Update(Scenario map, Session game, double delta)
-    {
-        if (!game.Match.Paused && !game.Match.Finished)
-            phase += delta * 17;
-        var view = game.View;
-        foreach (var figure in figures.Values)
-            figure.Root.Visible = false;
-        int index = 0;
-        foreach (var squad in view.Own)
-            Place(index++, game.Player, squad.Cell, squad.Rest > 0);
-        foreach (var contact in view.Contacts)
-            Place(index++, game.Computer, contact.Cell, contact.Rest > 0);
-
-        void Place(int slot, Side side, Cell cell, bool resting)
-        {
-            if (!figures.TryGetValue(slot, out var figure))
-                figures[slot] = figure = Create(side);
-            var body = figure.Root;
-            body.Visible = true;
-            var target = new Vector3(cell.X + (side == Side.Blue ? -.13f : .13f), map.Elevation(cell) + .04f, cell.Y);
-            var offset = target - body.Position;
-            bool walking = offset.Length() is > .015f and < 1.65f;
-            if (walking && !game.Match.Paused)
+            float y = part == FigureMesh.Part.Thigh ? FigureMesh.Hip : FigureMesh.Knee;
+            var leg = new MeshInstance3D
             {
-                body.Rotation = new Vector3(0, Mathf.Atan2(-offset.X, -offset.Z), 0);
-                body.Position = body.Position.MoveToward(target, (float)delta * 5);
+                Position = new Vector3(side * 9.14f, y, 0) * FigureMesh.Scale,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            ghost.AddChild(leg);
+            ghostLegs.Add((leg, part));
+        }
+    }
+
+    private static StandardMaterial3D PreviewColor(Color color) => new()
+    {
+        AlbedoColor = color, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
+    };
+
+    private static Vector3 Point(BattleView view, Cell cell) => new(cell.X, view.Ground(cell) + (view.Map.Board.Trenches.Contains(cell) ? .034f : .002f), cell.Y);
+
+    public void Preview(BattleView view, Kind? kind, Cell cell)
+    {
+        ghost.Visible = kind != null && view.Map.Board.Contains(cell);
+        if (!ghost.Visible || kind is not Kind type)
+            return;
+        ghost.Position = Point(view, cell) + (type == Kind.Biplane ?
+            new Vector3(-.29f * Flight.Direction(view.Map.Board, cell), .157f, .228f) : Vector3.Up * .03f);
+        ghost.Mesh = type.GroundTroop() ? soldiers.Get(type, view.Side, FigureMesh.Quality.Distant)
+            : meshes.Get(type, view.Side, FigureMesh.Quality.Distant, type.Barrier() ? view.Links(view.Side, type, cell) : 0);
+        ghost.Scale = Vector3.One * (type.GroundTroop() ? FigureScale : type == Kind.Biplane ? .332f : 1);
+        ghost.MaterialOverride = Battle.PlacementError(view, type, cell) == null ? valid : invalid;
+        foreach (var (node, part) in ghostLegs)
+        {
+            node.Visible = type.GroundTroop();
+            if (node.Visible)
+            {
+                node.Mesh = soldiers.Get(type, view.Side, FigureMesh.Quality.Distant, part);
+                node.MaterialOverride = ghost.MaterialOverride;
             }
-            else if (!walking)
-                body.Position = target;
-            float swing = walking ? Mathf.Sin((float)phase) * .57f : 0;
-            figure.Left.Rotation = new Vector3(swing, 0, 0);
-            figure.Right.Rotation = new Vector3(-swing, 0, 0);
-            body.Scale = new Vector3(1, resting ? .67f : 1, 1);
+        }
+        ghost.Rotation = new(0, type.Barrier() || type is Kind.Airfield or Kind.Barracks ? 0 :
+            type == Kind.Biplane ? -1.571f * Flight.Direction(view.Map.Board, cell) :
+            type == Kind.Balloon || view.Side == Side.Blue ? -1.571f : 1.571f, 0);
+    }
+
+    public Vector3 Position(Piece piece, BattleView view) => figures.TryGetValue(piece.Id, out var model)
+        ? model.Balloon ? model.Envelope : piece.Kind == Kind.Biplane ? model.Bodies[0].GlobalPosition :
+            model.Root.Position : Point(view, piece.Cell);
+
+    internal Vector3 AirPosition(BattleView view, Cell cell, Kind kind)
+    {
+        foreach (var piece in view.Own)
+            if (piece.Cell == cell && piece.Kind == kind)
+                return Position(piece, view);
+        foreach (var piece in view.Contacts)
+            if (piece.Cell == cell && piece.Kind == kind)
+                return Position(piece, view);
+        if (kind == Kind.Balloon)
+            foreach (var lost in falling)
+                if (lost.Cell == cell)
+                    return lost.Envelope;
+        return Point(view, cell) + Vector3.Up * (kind == Kind.Balloon ? Models.Altitude : 2.45f);
+    }
+
+    internal MeshInstance3D InspectionModel(int id) => figures[id].Bodies[0];
+
+    public void Reset()
+    {
+        foreach (var figure in figures.Values)
+            figure.Root.QueueFree();
+        foreach (var puff in smoke)
+            puff.Puff.QueueFree();
+        foreach (var loss in falling)
+            loss.Root.QueueFree();
+        foreach (var structure in structures.Values)
+            structure.Node.QueueFree();
+        structures.Clear();
+        foreach (var part in debris)
+            part.Node.QueueFree();
+        debris.Clear();
+        lastBuildings = null;
+        falling.Clear();
+        smoke.Clear();
+        figures.Clear();
+        phase = 0;
+        lastTick = -1;
+        ghost.Hide();
+    }
+
+    private Model Create(Piece p, Vector3 position)
+    {
+        var model = new Model { Cell = p.Cell, Balloon = p.Kind == Kind.Balloon };
+        holder.AddChild(model.Root);
+        model.Root.Position = position;
+        model.Root.Rotation = new(0, p.Kind == Kind.HQ ? -.16f : p.Kind.Barrier() || p.Kind is Kind.Airfield or Kind.Barracks ? 0 :
+            model.Balloon || p.Side == Side.Blue ? -1.571f : 1.571f, 0);
+        model.Yaw = model.Root.Rotation.Y;
+        int count = p.Kind switch { Kind.Infantry => 3, Kind.Sniper or Kind.Flame or Kind.Pioneer => 2, _ => 1 };
+        for (int i = 0; i < count; i++)
+        {
+            var body = new MeshInstance3D();
+            model.Root.AddChild(body);
+            model.Bodies.Add(body);
+            if (model.Balloon)
+                body.ExtraCullMargin = 1.5f;
+            if (!p.Kind.GroundTroop())
+                continue;
+            // Allow for the torso extending past its standing bounds when prone.
+            body.ExtraCullMargin = .61f;
+            Formation(model,p,i,count);
+            body.Rotation = new(0, i == 0 ? -.05f : i == 1 ? .23f : -.25f, 0);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var hip = new MeshInstance3D
+                {
+                    Position = new Vector3(9.14f * side, FigureMesh.Hip, 0) * FigureMesh.Scale
+                };
+                var knee = new MeshInstance3D
+                {
+                    Position = Vector3.Down * ((FigureMesh.Hip - FigureMesh.Knee) * FigureMesh.Scale)
+                };
+                body.AddChild(hip);
+                hip.AddChild(knee);
+                model.Legs.Add((hip, knee));
+            }
+        }
+        return model;
+    }
+
+    public void Update(BattleView view, bool running, float delta, float zoom)
+    {
+        MarkersMoving = false;
+        if (running)
+            phase += delta;
+        var detail = zoom < 3.8f ? FigureMesh.Quality.Fine :
+            zoom < 10 ? FigureMesh.Quality.Standard : FigureMesh.Quality.Distant;
+        bool changed = view.Tick != lastTick;
+        UpdateBlasts(view, running, changed, delta, zoom);
+        if (changed)
+        {
+            lastTick = view.Tick;
+            var shown = view.Own.Concat(view.Contacts).Select(p => p.Id).ToHashSet();
+            foreach (var id in figures.Keys.Where(id => !shown.Contains(id)).ToArray())
+            {
+                var lost = figures[id];
+                lost.Ring?.Hide();
+                if (lost.Balloon && view.Impacts.Any(hit => hit.Destroyed && hit.Kind == Kind.Balloon && hit.At == lost.Cell))
+                {
+                    Emit(lost.Envelope, .74f);
+                    falling.Add(lost);
+                }
+                else
+                    lost.Root.QueueFree();
+                figures.Remove(id);
+            }
+            foreach (var hit in view.Impacts)
+            {
+                if (hit.Destroyed && hit.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks)
+                    BreakApart(Point(view,hit.At),Condition.Ruin,true,detail);
+                if (hit.Destroyed ? hit.Loss != null && hit.Kind is not (Kind.Balloon or Kind.Flame) : hit.Kind == Kind.Flame)
+                    Emit(Point(view, hit.At), hit.Destroyed ? .59f : .29f);
+                if (hit.Kind.Artillery() || hit.Kind == Kind.Biplane || hit.From == hit.At)
+                    continue;
+                var actor = view.Own.Concat(view.Contacts).FirstOrDefault(p => p.Cell == hit.From && p.Kind == hit.Kind);
+                if (actor != null && figures.TryGetValue(actor.Id, out var model))
+                {
+                    float yaw = Mathf.Atan2(hit.From.X - hit.At.X, hit.From.Y - hit.At.Y);
+                    model.Yaw = yaw;
+                    if (!actor.Kind.GroundTroop() && !actor.Kind.Outpost())
+                        model.Root.Rotation = new(0, yaw, 0);
+                }
+            }
+        }
+        if (running || view.Finished)
+        {
+            AnimateFalling(delta);
+            AnimateSmoke(delta);
+            Settle(delta);
+        }
+        UpdateBuildings(view, detail);
+        foreach (var piece in view.Own)
+            Place(piece);
+        foreach (var piece in view.Contacts)
+            Place(piece);
+
+        void Place(Piece p)
+        {
+            bool plane = p.Kind == Kind.Biplane;
+            bool ready = p.Ready(view.Tick);
+            var position = Point(view, p.Cell);
+            float clock = (float)phase + p.Id;
+            if (!figures.TryGetValue(p.Id, out var model))
+                figures[p.Id] = model = Create(p, position);
+            int links = p.Kind.Barrier() && ready && (changed || model.Level == null)
+                ? view.Links(p.Side, p.Kind, p.Cell) : model.Links;
+            var state = p.Kind.Mobile() ? Condition.Intact : Buildings.State(p.Health, p.Stats.Health);
+            if (model.Level != detail || links != model.Links || model.Condition != state)
+            {
+                if (state > model.Condition && model.Level != null)
+                {
+                    Emit(position + Vector3.Up * .344f,.346f);
+                    if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks)
+                        BreakApart(position,state,true,detail);
+                }
+                model.Condition = state;
+                model.Links = links;
+                for (int i = 0; i < model.Bodies.Count; i++)
+                {
+                    var body = model.Bodies[i];
+                    if (p.Kind.GroundTroop())
+                    {
+                        body.Mesh = soldiers.Get(p.Kind, p.Side, detail);
+                        body.SetInstanceShaderParameter(Portrait, (float)((i + p.Id) % 3));
+                    }
+                    else
+                    {
+                        body.Mesh = meshes.Get(p.Kind, p.Side, detail, links,
+                            p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? state : Condition.Intact);
+                        if (!plane)
+                            body.SetInstanceShaderParameter(Damage, (float)state * .25f);
+                    }
+                }
+                foreach (var (hip, knee) in model.Legs)
+                {
+                    hip.Mesh = soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Thigh);
+                    knee.Mesh = soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Shin);
+                }
+                model.Level = detail;
+            }
+            var root = model.Root;
+            if (p.Kind.GroundTroop())
+            {
+                bool emerging = !root.Visible;
+                root.Visible = !p.Underground(view.Tick);
+                if (!root.Visible)
+                {
+                    root.Position = Point(view,p.Response!.Visit!.Door);
+                    return;
+                }
+                if (emerging)
+                {
+                    root.Position = position-Vector3.Up*.29f;
+                    model.Travel = model.Duration;
+                }
+                if (p.Response?.Visit is { } visit)
+                {
+                    MarkersMoving = true;
+                    var path = visit.Trail;
+                    float walk = Mathf.Clamp(path.Length+view.Tick-visit.InsideAt+
+                        betweenTicks*Battle.TicksPerSecond,0,path.Length);
+                    int i = Math.Min((int)walk,path.Length-1);
+                    var next = Point(view,path[Math.Min(i+1,path.Length-1)]);
+                    if (i==path.Length-1)
+                        next -= Vector3.Up*.36f;
+                    position = Point(view,path[i]).Lerp(next,walk-i);
+                    root.Position = position;
+                }
+            }
+            if (plane && p.Flight is Flight flight)
+            {
+                MarkersMoving = true;
+                root.Visible = ready && !view.InHangar(p);
+                if (ready)
+                    AnimateFlight(model, flight, view, running, delta);
+                return;
+            }
+            if (p.Kind == Kind.HQ)
+                model.Bodies[0].SetInstanceShaderParameter(Drift,
+                    new Vector3(clock*2.7f, clock*3.1f, .036f*Mathf.Sin(2.6f*clock)));
+            if (p.Kind == Kind.Airfield)
+                model.Bodies[0].SetInstanceShaderParameter(Drift,
+                    new Vector3(0,.044f*Mathf.Sin(3.2f*clock),.135f*Mathf.Sin(1.7f*clock)));
+            if (model.Inside && !p.Garrisoned)
+            {
+                model.Inside = false;
+                model.WindowTarget = null;
+                model.Light?.Hide();
+                for (int i = 0; i < model.Bodies.Count; i++)
+                    Formation(model,p,i,model.Bodies.Count);
+            }
+            var previous = root.Position;
+            var offset = position - previous;
+            bool walking = offset.Length() > .015f;
+            MarkersMoving |= walking || model.Balloon;
+            if (p.Kind.GroundTroop() && p.Cell != model.Cell)
+            {
+                var trenches = view.Map.Board.Trenches;
+                model.Jump = !trenches.Contains(model.Cell) && trenches.Contains(p.Cell) && !view.Breaches.Contains(p.Cell);
+                model.Climb = trenches.Contains(model.Cell) && !trenches.Contains(p.Cell) && !view.Breaches.Contains(model.Cell);
+                model.Scramble = view.Map.Crater(model.Cell);
+                model.Descend = view.Map.Crater(p.Cell);
+                model.Duration = view.Map.TravelTicks(model.Cell, p.Cell) * (float)Session.StepSeconds;
+                model.From = root.Position;
+                model.Cell = p.Cell;
+                model.Travel = 0;
+            }
+            if (walking && running)
+            {
+                if (model.Travel < model.Duration)
+                {
+                    model.Travel += delta;
+                    float t = Math.Min(1, model.Travel / model.Duration);
+                    var current = model.From.Lerp(position, t);
+                    if (model.Scramble || model.Descend)
+                        current.Y = landscape.FloorAt(current) + .003f;
+                    if (model.Jump)
+                        current.Y += .31f * Mathf.Sin(Mathf.Pi * t);
+                    if (model.Climb)
+                        current.Y = Mathf.Lerp(model.From.Y, position.Y + .09f, Mathf.SmoothStep(.06f, .52f, t))
+                            - .09f * Mathf.SmoothStep(.52f, .85f, t);
+                    root.Position = current;
+                }
+                else
+                    root.Position = root.Position.MoveToward(position, delta * 1.45f);
+                if (Mathf.Abs(offset.X) + Mathf.Abs(offset.Z) > .02f)
+                {
+                    if (view.Tick - p.LastAttack > 2)
+                        model.Yaw = Mathf.Atan2(-offset.X, -offset.Z);
+                }
+            }
+            if (p.Garrisoned)
+            {
+                if (changed)
+                    foreach (var hit in view.Impacts)
+                        if (!hit.Destroyed && hit.From == p.Cell && hit.Kind == p.Kind && hit.At != hit.From)
+                        {
+                            model.WindowTarget = hit.At;
+                            Emit(WindowPoint(view,p.Cell,hit.At),.094f);
+                        }
+                if (model.Inside || root.Position.DistanceTo(position) < .42f || p.Firing(view.Tick))
+                {
+                    AtWindows(model,p,view,running ? delta : 0,clock);
+                    return;
+                }
+            }
+            float progress = ready ? 1 : 1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
+            root.Scale = new Vector3(1, .16f + .84f * progress, 1) * (p.Kind.GroundTroop() ? FigureScale : 1);
+            if (p.Kind.Barrier())
+            {
+                var map = view.Map;
+                float grade = map.Grade(0,0);
+                root.Basis = new Basis(new(1,map.Grade(1,0)-grade,0), new(0,.16f+.84f*progress,0),
+                    new(0,map.Grade(0,1)-grade,1));
+            }
+            if (model.Balloon)
+            {
+                float ascent = Mathf.SmoothStep(.32f, 1, progress);
+                root.Scale = Vector3.One * (.34f + .66f * Mathf.SmoothStep(0, .45f, progress));
+                model.Sway = new Vector3(.122f * Mathf.Sin(clock * .72f),
+                    -1.18f * (1 - ascent) + .061f * Mathf.Sin(clock * 1.04f), .077f * Mathf.Cos(clock * .57f));
+                model.Bodies[0].SetInstanceShaderParameter(Drift, model.Sway);
+            }
+            if (p.Kind.Outpost())
+            {
+                if (p.LastAim is Cell aim)
+                    model.Yaw = Mathf.Atan2(p.Cell.X-aim.X,p.Cell.Y-aim.Y);
+                if (running)
+                    model.Turn = Mathf.LerpAngle(model.Turn, model.Yaw - root.Rotation.Y, 1 - Mathf.Exp(-13 * delta));
+                model.Bodies[0].SetInstanceShaderParameter(Swivel, model.Turn);
+            }
+            if (!p.Kind.GroundTroop())
+                return;
+
+            bool moving = walking && model.Travel < model.Duration;
+            float dt = running ? delta : 0;
+            if (running)
+            {
+                root.Rotation = new(0, Mathf.LerpAngle(root.Rotation.Y, model.Yaw, 1 - Mathf.Exp(-14 * dt)), 0);
+                model.Step += previous.DistanceTo(root.Position) * 13.45f;
+            }
+            bool shooting = p.Firing(view.Tick) && p.Repairing == null;
+            if (p.Repairing is int id && view.Own.FirstOrDefault(b => b.Id == id) is Piece site)
+                model.Yaw = Mathf.Atan2(p.Cell.X - site.Cell.X, p.Cell.Y - site.Cell.Y);
+            bool trench = view.Map.Board.Trenches.Contains(p.Cell) && !view.Breaches.Contains(p.Cell);
+            if (shooting && model.Attack != p.LastAttack)
+            {
+                model.Attack = p.LastAttack;
+                model.Pulse = 1;
+            }
+            var stance = moving ? Posture.Stand : view.Stance(p);
+            model.Walk = Mathf.MoveToward(model.Walk, moving ? 1 : 0, dt * 7);
+            model.Prone = Mathf.MoveToward(model.Prone, stance == Posture.Prone ? 1 : 0, dt * 2.45f);
+            model.Kneel = Mathf.MoveToward(model.Kneel, stance == Posture.Kneel ? 1 : 0, dt * 3.15f);
+            model.Raise = Mathf.MoveToward(model.Raise, shooting ? 1 : 0, dt * (shooting ? 6 : 3));
+            model.Pulse = Mathf.MoveToward(model.Pulse, 0, dt * 4.5f);
+            bool crossing = moving && (model.Jump || model.Climb);
+            float slope = moving && (model.Scramble || model.Climb) ?
+                Mathf.Sin(Mathf.Pi * model.Travel / model.Duration) : 0;
+            for (int i = 0; i < model.Bodies.Count; i++)
+            {
+                var body = model.Bodies[i];
+                float time = clock + i * 1.29f;
+                float swing = model.Step + i * 2.16f;
+                float stagger = i * .054f;
+                float prone = Mathf.SmoothStep(.38f + stagger, 1, model.Prone);
+                float bend = Mathf.Max(Mathf.SmoothStep(stagger, 1, model.Kneel),
+                    Mathf.SmoothStep(stagger, .51f + stagger, model.Prone));
+                float kneel = bend * (1 - prone);
+                float raise = Mathf.Max(Mathf.SmoothStep(.18f, .74f, model.Prone),
+                    Mathf.SmoothStep(stagger, 1, model.Raise));
+                float kick = model.Pulse * raise;
+                float bob = model.Walk * (4.8f * Mathf.Cos(2 * swing) - 5.4f);
+                float left = PoseLeg(model.Legs[i * 2], -1, model.Walk, swing + Mathf.Pi, bend, prone, bob);
+                float right = PoseLeg(model.Legs[i * 2 + 1], 1, model.Walk, swing, bend, prone, bob);
+                float gaze = (.19f * Mathf.Sin(time * .77f) + .13f * Mathf.Cos(time * .43f)) * (1 - raise);
+                float lean = .021f + .012f * Mathf.Sin(2 * time) + .19f * slope
+                    + model.Walk * ((trench ? .34f : .12f) + Mathf.Sin(2 * swing) * .026f)
+                    + kneel * (trench ? .58f - raise * .41f : .23f - raise * .09f) + .068f * raise;
+                lean = Mathf.Lerp(lean, 1.29f, prone);
+                if (p.Repairing != null)
+                    lean += .24f + .11f * Mathf.Sin(time*5);
+                float drop = 42 * kneel + 80 * prone - bob;
+                var local = body.Position;
+                float floor = ready && !trench && !crossing ?
+                    Mathf.Clamp(landscape.FloorAt(body.GlobalPosition) - root.Position.Y, -.13f, .13f) : 0;
+                local.Y = floor / FigureScale - drop * FigureMesh.Scale * body.Scale.Y;
+                body.Position = local;
+                float spread = i == 0 ? -.05f : i == 1 ? .23f : -.25f;
+                body.Rotation = new(0, spread * (1 - .84f * raise) + .053f * Mathf.Sin(swing) * model.Walk,
+                    .038f * Mathf.Cos(swing) * model.Walk);
+                body.SetInstanceShaderParameter(Pose, new Vector4(left, right, gaze, lean));
+                body.SetInstanceShaderParameter(Motion, new Vector4(kneel, prone, raise, kick));
+            }
+        }
+    }
+
+    private static void AnimateFlight(Model model, Flight pose, BattleView view, bool running, float delta)
+    {
+        if (model.SampleTick != view.Tick)
+        {
+            model.OldPose = running && model.SampleTick == view.Tick - 1 ? model.Pose : pose;
+            model.Pose = pose;
+            model.SampleTick = view.Tick;
+            model.Blend = 0;
+        }
+        if (running)
+            model.Blend = Mathf.Min(1, model.Blend + delta * Battle.TicksPerSecond);
+        float t = model.Blend;
+        var last = model.OldPose ?? pose;
+        float x = Mathf.Lerp(last.Position.X,pose.Position.X,t);
+        float z = Mathf.Lerp(last.Position.Y,pose.Position.Y,t);
+        float height = Mathf.Lerp(last.Height,pose.Height,t);
+        float scale = .332f + .668f * Mathf.SmoothStep(0,2.25f,height);
+        float pitch = Mathf.Lerp(last.Pitch,pose.Pitch,t);
+        float course = Mathf.LerpAngle(last.Course,pose.Course,t);
+        float bank = Mathf.Lerp(last.Bank,pose.Bank,t);
+        float throttle = Mathf.Lerp(last.Throttle,pose.Throttle,t);
+        float wheels = .08f + .218f * Mathf.Cos(pitch) - .229f * Mathf.Sin(pitch);
+        model.Root.Position = new(x,view.Map.Grade(x,z) + .043f + wheels * scale + height,z);
+        model.Root.Rotation = new(pitch,-Mathf.Pi*.5f-course,bank);
+        model.Root.Scale = Vector3.One * scale;
+        if (running)
+            model.Propeller = (model.Propeller + throttle * delta * 39) % Mathf.Tau;
+        model.Bodies[0].SetInstanceShaderParameter(Swivel, model.Propeller + .46f);
+    }
+
+    private static float PoseLeg((MeshInstance3D Hip, MeshInstance3D Knee) leg, float side, float walk,
+        float rhythm, float kneel, float prone, float bob)
+    {
+        // Set the foot on the ground during the support phase, then lift it on the return arc.
+        float reach = Mathf.Lerp(side * 9.5f, 41 * Mathf.Sin(rhythm), walk);
+        float lift = walk * 18 * Mathf.Max(0, Mathf.Cos(rhythm));
+        float down = FigureMesh.Hip - .55f + bob - lift;
+        float thigh = FigureMesh.Hip - FigureMesh.Knee;
+        float cosine = (reach * reach + down * down - thigh * thigh - FigureMesh.Knee * FigureMesh.Knee)
+            / (2 * thigh * FigureMesh.Knee);
+        float flex = Mathf.Acos(Mathf.Clamp(cosine, -1, 1));
+        float angle = Mathf.Atan2(reach, down) + Mathf.Atan2(FigureMesh.Knee * Mathf.Sin(flex),
+            thigh + FigureMesh.Knee * Mathf.Cos(flex));
+        angle = Mathf.Lerp(angle, side < 0 ? 1.5f : -.18f, kneel);
+        flex = Mathf.Lerp(flex, side < 0 ? 1.47f : 1.65f, kneel);
+        angle = Mathf.Lerp(angle, -1.44f, prone);
+        flex = Mathf.Lerp(flex, .33f, prone);
+        leg.Hip.Rotation = new(angle, -(.115f + .18f * kneel - .36f * prone) * side, .032f * side);
+        leg.Knee.Rotation = new(-flex, 0, 0);
+        return angle;
+    }
+
+    private void AnimateFalling(float dt)
+    {
+        for (int i = falling.Count - 1; i >= 0; i--)
+        {
+            var loss = falling[i];
+            loss.Fall += dt / 1.24f;
+            if (loss.Fall >= 1)
+            {
+                Emit(loss.Root.Position, .38f);
+                loss.Root.QueueFree();
+                falling.RemoveAt(i);
+                continue;
+            }
+            float t = loss.Fall;
+            var body = loss.Bodies[0];
+            body.SetInstanceShaderParameter(Drift, loss.Sway.Lerp(new(.23f, -2.02f, .29f), t * t));
+            body.SetInstanceShaderParameter(Collapse, t);
+            body.Transparency = Mathf.SmoothStep(.72f, 1, t);
+        }
+    }
+
+    private void Emit(Vector3 position, float scale)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            var puff = new MeshInstance3D
+            {
+                Mesh = dust, Position = position + new Vector3(Mathf.Sin(i) * .116f, .115f, Mathf.Cos(i) * .132f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            holder.AddChild(puff);
+            float size = scale * (.53f + .1f * i);
+            puff.Scale = Vector3.One * size * .38f;
+            puff.Transparency = .31f;
+            smoke.Add((puff, 0, size, .3f + .12f * i));
+        }
+    }
+
+    private void AnimateSmoke(float dt)
+    {
+        for (int i = smoke.Count - 1; i >= 0; i--)
+        {
+            var (puff, age, size, drift) = smoke[i];
+            age += dt;
+            if (age >= 1.5f)
+            {
+                puff.QueueFree();
+                smoke.RemoveAt(i);
+                continue;
+            }
+            puff.Position += new Vector3(.19f, drift, -.08f) * dt;
+            puff.Scale = Vector3.One * size * (.38f + age);
+            puff.Transparency = .31f + .69f * age / 1.5f;
+            smoke[i] = (puff, age, size, drift);
         }
     }
 }

@@ -1,0 +1,196 @@
+using Godot;
+using Redoubt;
+using System;
+using System.Linq;
+
+internal static class AutonomyText
+{
+    internal static string Title(this Autonomy level) => level switch
+    {
+        Autonomy.Manual => "Manuell",
+        Autonomy.Protection => "Schutz",
+        Autonomy.Support => "Unterstützt",
+        Autonomy.Independent => "Eigenständig",
+        _ => throw new ArgumentOutOfRangeException(nameof(level))
+    };
+
+    internal static string Description(this Autonomy level, bool trenches, bool practice) => level switch
+    {
+        Autonomy.Manual => "Trupps verteidigen sich am Platz. Du bestimmst jeden Ortswechsel.",
+        Autonomy.Protection => "Freie Trupps suchen bei Gefahr Deckung oder einen Unterstand.",
+        Autonomy.Support => "Zusätzlich Abstand halten, Stellungen beziehen und vor Ort reparieren.",
+        Autonomy.Independent when trenches => "Freie Trupps wählen Gräben und verstärken umkämpfte Abschnitte.",
+        Autonomy.Independent when practice => "Freie Trupps verteilen sich auf die Ziele A und B.",
+        Autonomy.Independent => "Freie Trupps sichern Ziele und schützen bei Bedarf das eigene HQ.",
+        _ => throw new ArgumentOutOfRangeException(nameof(level))
+    };
+}
+
+public partial class Main
+{
+    public Autonomy InitialAutonomy { get; init; } = Autonomy.Support;
+    internal bool AutonomyOpen { get; private set; }
+    private bool forSelection;
+    internal Rect2 AutonomyButton => new(229,9,175,44);
+    private Vector2 PanelOrigin => Size * .5f - new Vector2(347,269);
+    internal Rect2 ScopeButton(bool selection) =>
+        new(PanelOrigin + new Vector2(selection ? 352 : 30,83),new(312,41));
+    internal Rect2 LevelButton(Autonomy level) =>
+        new(PanelOrigin + new Vector2(30,139 + 64*(int)level),new(634,58));
+    internal Rect2 InheritButton => new(PanelOrigin+new Vector2(30,410),new(309,40));
+    internal Rect2 ReleaseButton => new(PanelOrigin+new Vector2(355,410),new(309,40));
+    private Rect2 CloseAutonomy => new(PanelOrigin+new Vector2(549,23),new(115,34));
+    private Piece[] SelectedTroops() => view.Own.Where(p => p.Kind.GroundTroop() && p.Ready(view.Tick) &&
+        session.Selection.Contains(p.Id)).ToArray();
+
+    private void AutonomyStatus()
+    {
+        var troops = SelectedTroops();
+        var button = AutonomyButton;
+        var pos = button.Position;
+        string title = troops.Length==0 ? view.DefaultAutonomy.Title() :
+            troops.All(p=>view.Level(p)==view.Level(troops[0])) ? view.Level(troops[0]).Title() : "Gemischt";
+        Fill(button,button.HasPoint(cursor) ? Hover : Slate);
+        Frame(button,AutonomyOpen ? Brass : Trim);
+        Text(troops.Length==0 ? "AUTONOMIE" : $"AUTONOMIE   ·   {troops.Length}",pos.X+10,pos.Y+16,11,Brass);
+        Text(title,pos.X+10,pos.Y+35,15,Ivory);
+        Text("F2",button.End.X-23,pos.Y+28,14,Brass,true);
+    }
+
+    private void DrawAutonomy()
+    {
+        var o = PanelOrigin;
+        var troops = SelectedTroops();
+        bool any = troops.Length>0;
+        Fill(new(Vector2.Zero,Size),new("050f13ac"));
+        var pane = new Rect2(o,new(694,538));
+        Fill(pane,Ink);
+        Frame(pane,Brass,1.7f);
+        Text("BEFEHLE   /   BODENTRUPPS",o.X+30,o.Y+28,12,Brass);
+        Text("Autonomie",o.X+30,o.Y+62,27,Ivory);
+        if (any)
+            Text("Tab   Auswahl / Vorgabe",o.X+431,o.Y+56,14,Muted,true);
+
+        void Button(Rect2 area, string title, bool active=false, bool enabled=true)
+        {
+            Fill(area,!enabled ? Ink : area.HasPoint(cursor) ? Hover : active ? Active : Slate);
+            Frame(area,active ? Mine : Trim,active ? 2 : 1);
+            Text(title,area.GetCenter().X,area.GetCenter().Y+5,15,!enabled ? Patina : active ? Mine : Ivory,true);
+        }
+        Button(CloseAutonomy,"Zurück   Esc");
+        Button(ScopeButton(false),$"Vorgabe   ·   {view.DefaultAutonomy.Title()}",!forSelection);
+        Button(ScopeButton(true),$"Auswahl   ·   {troops.Length}",forSelection,any);
+        foreach (var level in Enum.GetValues<Autonomy>())
+        {
+            var area = LevelButton(level);
+            int count = troops.Count(p=>view.Level(p)==level);
+            bool active = forSelection ? count==troops.Length : view.DefaultAutonomy==level;
+            Fill(area,area.HasPoint(cursor) ? Hover : active ? Active : Slate);
+            Frame(area,active ? Mine : Trim,active ? 2 : 1);
+            var p = area.Position;
+            var center = p + new Vector2(27,29);
+            hud.DrawCircle(center,14,Ink);
+            Text(((int)level+1).ToString(),center.X,center.Y+5,14,Brass,true);
+            Text(level.Title(),p.X+54,p.Y+22,16,active ? Mine : Ivory);
+            if (active)
+                Text(forSelection && troops.All(t=>t.Override==null) ? "VORGABE" : "AKTIV",p.X+578,p.Y+22,12,Mine,true);
+            else if (forSelection && count>0)
+                Text($"{count} von {troops.Length}",p.X+578,p.Y+22,13,Brass,true);
+            Text(level.Description(Location.TrenchVictory,Practice),p.X+54,p.Y+44,14,Muted);
+        }
+        Button(InheritButton,"0   Vorgabe übernehmen",enabled:any);
+        Button(ReleaseButton,"J   Stellung freigeben",enabled:troops.Any(p=>p.CanRelease));
+        Text("Direkte Aufträge gehen vor. Halt und Stellung halten gelten bis zur Freigabe.",o.X+30,o.Y+479,15,Ivory);
+        int custom = troops.Count(p=>p.Override!=null);
+        Text(any ? $"Mit eigener Stufe   {custom} von {troops.Length}     ·     Bau und Ausbildung bleiben bei dir." :
+            "Bau und Ausbildung bleiben bei dir. Eigene Stufen haben Vorrang vor der Vorgabe.",o.X+30,o.Y+504,14,Muted);
+    }
+
+    private void ToggleAutonomy()
+    {
+        if (!AutonomyOpen)
+        {
+            Choose(null);
+            StopCamera();
+            forSelection = SelectedTroops().Length > 0;
+        }
+        AutonomyOpen = !AutonomyOpen;
+        hud.QueueRedraw();
+    }
+
+    private void ApplyLevel(Autonomy? level)
+    {
+        bool selected = forSelection || level == null;
+        var ids = SelectedTroops().Select(p=>p.Id).ToArray();
+        if (selected && ids.Length == 0) return;
+        var error = session.Match.SetAutonomy(Player,level,selected ? ids : null);
+        view = session.View;
+        routes.Clear();
+        Notify(error ?? (selected ? $"Auswahl   ·   {ids.Length}" : "Vorgabe") +
+            "   ·   " + (level?.Title() ?? $"Wie Vorgabe ({view.DefaultAutonomy.Title()})"));
+        ToggleAutonomy();
+    }
+
+    private void ReleaseSelection()
+    {
+        int count = session.Match.Release(Player,session.Selection);
+        view = session.View;
+        routes.Clear();
+        Notify(count==0 ? "Kein angehaltener Trupp gewählt" : $"Freigegeben   ·   {count}");
+        if (AutonomyOpen && count>0)
+            ToggleAutonomy();
+        hud.QueueRedraw();
+    }
+
+    private bool AutonomyInput(InputEvent input)
+    {
+        if (input is InputEventKey { Pressed:true, Echo:false, MetaPressed:false, AltPressed:false, CtrlPressed:false } key)
+        {
+            if (key.Keycode==Key.F2 || AutonomyOpen && key.Keycode is Key.Escape or Key.Space)
+            {
+                ToggleAutonomy();
+                return true;
+            }
+            if (key.Keycode==Key.J)
+            {
+                ReleaseSelection();
+                return true;
+            }
+            if (!AutonomyOpen) return false;
+            if (key.Keycode==Key.Tab && SelectedTroops().Length>0)
+                forSelection = !forSelection;
+            else if (key.Keycode is >=Key.Key1 and <=Key.Key4)
+                ApplyLevel((Autonomy)((int)key.Keycode-(int)Key.Key1));
+            else if (key.Keycode==Key.Key0)
+                ApplyLevel(null);
+            hud.QueueRedraw();
+            return true;
+        }
+        if (!AutonomyOpen) return false;
+        if (input is InputEventMouseMotion motion)
+        {
+            cursor = motion.Position;
+            hud.QueueRedraw();
+        }
+        if (input is InputEventMouseButton { Pressed:true } click)
+        {
+            cursor = click.Position;
+            if (click.ButtonIndex==MouseButton.Right)
+                ToggleAutonomy();
+            else if (click.ButtonIndex==MouseButton.Left)
+            {
+                if (CloseAutonomy.HasPoint(cursor) || AutonomyButton.HasPoint(cursor)) ToggleAutonomy();
+                else if (ScopeButton(false).HasPoint(cursor)) forSelection = false;
+                else if (ScopeButton(true).HasPoint(cursor)) forSelection = SelectedTroops().Length>0;
+                else if (InheritButton.HasPoint(cursor)) ApplyLevel(null);
+                else if (ReleaseButton.HasPoint(cursor)) ReleaseSelection();
+                else
+                    foreach (var level in Enum.GetValues<Autonomy>())
+                        if (LevelButton(level).HasPoint(cursor))
+                            ApplyLevel(level);
+            }
+            hud.QueueRedraw();
+        }
+        return true;
+    }
+}

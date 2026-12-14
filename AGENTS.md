@@ -1,5 +1,7 @@
 # Redoubt – Projektvorgaben
 
+Der [Leitfaden für Erweiterungen](docs/Erweiterungen.md) beschreibt den Spielkern, die Priorität von Befehlen, die Kartenvarianten und die zugehörigen Prüfungen.
+
 ## Spiel und Technik
 
 - Entwickle ein Echtzeit-Taktikspiel an historisch belegten Schauplätzen des Ersten Weltkriegs. Die Spieler steuern Einheiten aus einer schrägen, zoombaren 3D-Draufsicht.

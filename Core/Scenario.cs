@@ -1,5 +1,7 @@
 namespace Redoubt;
 
+public record Deployment(Side Side, Cell Cell, Kind Kind);
+
 public sealed class Scenario
 {
     public string Name { get; }
@@ -8,108 +10,237 @@ public sealed class Scenario
     public string AlliedUnit { get; }
     public string GermanUnit { get; }
     public Board Board { get; }
-    public int Duration { get; }
-    public int Interval { get; }
+    public IReadOnlySet<Cell> Bunkers { get; }
+    internal TrenchLine[] Lines { get; }
+    private readonly Stats light, field;
+    public Stats Info(Kind kind) => kind switch
+    {
+        Kind.HQ when TrenchVictory => kind.Info() with { Description = "Unzerstörbare Basis   ·   Gräben bringen Siegpunkte" },
+        Kind.Light => light,
+        Kind.Field => field,
+        _ => kind.Info()
+    };
+    private readonly Cell[] bases;
+    public Cell Base(Side side) => bases[(int)side];
     public IReadOnlyList<Zone> Zones { get; }
-    public IReadOnlyList<Squad> Starts { get; }
+    public bool TrenchVictory { get; }
+    public bool ObjectiveTrench(Cell cell) => TrenchVictory && Zones.Any(z => z.Contains(cell));
+    public IReadOnlyList<Deployment> Starts { get; }
     private readonly string[] rows;
 
     public Scenario(string name, string date, string introduction, string allied, string german,
-        int duration, int interval, params string[] terrain)
+        params string[] terrain)
+        : this(name, date, introduction, allied, german, terrain, null) { }
+
+    private Scenario(string name, string date, string introduction, string allied, string german,
+        string[] terrain, Zone[]? sections)
     {
         if (terrain.Length == 0 || terrain.Any(row => row.Length != terrain[0].Length) ||
             string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(date) ||
             string.IsNullOrWhiteSpace(introduction) || string.IsNullOrWhiteSpace(allied) ||
-            string.IsNullOrWhiteSpace(german) || interval <= 0 || duration < interval)
+            string.IsNullOrWhiteSpace(german))
             throw new ArgumentException("Kartendaten oder Szenarioangaben fehlen.");
         rows = [.. terrain];
+        IsVillage = rows.Any(row => row.Contains('='));
         Name = name;
         Date = date;
         Introduction = introduction;
         AlliedUnit = allied;
         GermanUnit = german;
-        Duration = duration;
-        Interval = interval;
         var walls = new List<Cell>();
-        var starts = new List<Squad>();
-        var zones = new List<Zone>();
+        var trenches = new List<Cell>();
+        var ladders = new List<Cell>();
+        var starts = new List<Deployment>();
+        Kind Role(Side side) => starts.Count(s => s.Side == side && s.Kind != Kind.HQ) switch
+        {
+            0 => Kind.Infantry, 1 => Kind.Sniper, _ => Kind.Flame
+        };
+        TrenchVictory = sections != null;
+        var zones = new List<Zone>(sections ?? []);
         for (int y = 0; y < rows.Length; y++)
         for (int x = 0; x < rows[y].Length; x++)
         {
             var cell = new Cell(x, y);
             switch (Terrain(cell))
             {
-                case 'A': starts.Add(new Squad(starts.Count, Side.Blue, cell)); break;
-                case 'D': starts.Add(new Squad(starts.Count, Side.Gold, cell)); break;
+                case 'A': starts.Add(new Deployment(Side.Blue, cell, Role(Side.Blue))); break;
+                case 'D': starts.Add(new Deployment(Side.Gold, cell, Role(Side.Gold))); break;
+                case 'H': starts.Add(new Deployment(Side.Blue, cell, Kind.HQ)); break;
+                case 'Q': starts.Add(new Deployment(Side.Gold, cell, Kind.HQ)); break;
                 case '*': zones.Add(new Zone(cell)); break;
-                case '#' or 'T' or 'O': walls.Add(cell); break;
-                case '.' or '=' or '~' or 'v': break;
+                case '#' or 'T': walls.Add(cell); break;
+                case 'L': ladders.Add(cell); goto case '~';
+                case '~': trenches.Add(cell); break;
+                case '.' or '=' or 'v' or 'O': break;
                 default: throw new ArgumentException($"Unbekanntes Gelände bei {cell}.");
             }
         }
-        Board = new Board(rows[0].Length, rows.Length, walls);
-        if (zones.Count != 2 || starts.Count(s => s.Side == Side.Blue) != 3 ||
-            starts.Count(s => s.Side == Side.Gold) != 3 ||
+        Board = new Board(rows[0].Length, rows.Length, walls, trenches, ladders);
+        if (zones.Count != (TrenchVictory ? 3 : 2) || Enum.GetValues<Side>().Any(side =>
+            starts.Count(s => s.Side == side) != 4 ||
+            starts.Count(s => s.Side == side && s.Kind == Kind.HQ) != 1) ||
             starts.Any(s => zones.Any(z => Board.Route(s.Cell, z.Cell) == null)))
             throw new ArgumentException($"Startplätze oder erreichbare Zonen fehlen in {name}.");
+        bases = Enum.GetValues<Side>().Select(side => starts.Single(s => s.Side == side && s.Kind == Kind.HQ).Cell).ToArray();
         Starts = starts.AsReadOnly();
         Zones = zones.AsReadOnly();
+        Lines = [new(this,Side.Blue),new(this,Side.Gold)];
+        // Measure the open cells between the two front lines in matching
+        // lanes. Use one fixed radius per map, including the step from the
+        // reference emplacement immediately behind the friendly trench.
+        var gaps = Lines[0].Front.Join(Lines[1].Front, Lines[0].Lane, Lines[1].Lane,
+            (a,b) => a.Distance(b) - 1).ToArray();
+        double gap = gaps.Length == 0 ? 0 : gaps.Average();
+        Stats WithRange(Kind kind, double fraction)
+        {
+            var stats = kind.Info();
+            int range = 1 + (int)Math.Round(gap * fraction, MidpointRounding.AwayFromZero);
+            // Small practice fixtures without two distinct fronts use the roster.
+            return range > stats.MinimumRange ? stats with { Range = range } : stats;
+        }
+        light = WithRange(Kind.Light, .30);
+        field = WithRange(Kind.Field, .50);
+        Bunkers = Battle.PlaceBunkers(Board).Except(Zones.SelectMany(z => z.Section));
+    }
+
+    // One x coordinate per consecutive row. Keep the historical scenario
+    // unchanged and reject any overlay that would erase an existing feature.
+    internal Scenario WithObjectives(params (int Row, int[] Columns)[] paths)
+    {
+        var terrain = rows.Select(r => r.Replace('*', '.').ToCharArray()).ToArray();
+        var sections = new List<Zone>();
+        foreach (var (row, columns) in paths)
+        {
+            var path = columns.Select((x, i) => new Cell(x, row + i)).ToArray();
+            if (path.Length < 3)
+                throw new ArgumentException("Grabenabschnitt zu kurz");
+            for (int i = 0; i < path.Length; i++)
+            {
+                var cell = path[i];
+                if (!Board.Contains(cell) || terrain[cell.Y][cell.X] != '.' ||
+                    i > 0 && Math.Abs(cell.X - path[i-1].X) > 1)
+                    throw new ArgumentException($"Ungültiger Graben in {Name} bei {cell}");
+                terrain[cell.Y][cell.X] = i == 0 || i == path.Length-1 || i == path.Length/2 ? 'L' : '~';
+            }
+            sections.Add(new Zone(path[path.Length/2]) { Section = [.. path] });
+        }
+        return new(Name, Date, Introduction, AlliedUnit, GermanUnit,
+            terrain.Select(row => new string(row)).ToArray(), sections.ToArray());
     }
 
     public char Terrain(Cell cell) => rows[cell.Y][cell.X];
     public string Unit(Side side) => side == Side.Blue ? AlliedUnit : GermanUnit;
-    public Match Create() => new(Board, Zones, Starts, Duration, Interval);
+    public Battle Create() => new(this);
 
-    public float Elevation(Cell cell)
+    public const float CraterDepth = .235f;
+    public const int CraterExitTicks = 2;
+    public bool Crater(Cell cell) => Board.Contains(cell) && Terrain(cell) == 'O';
+    public const float TrenchDepth = .35f;
+    public float Grade(float x, float y) => IsVillage
+        ? (x + Board.Height - 1 - y) * .017f : (Board.Width - x) * .021f;
+
+    public float Elevation(Cell cell) => Grade(cell.X, cell.Y) +
+        (Terrain(cell) switch { '~' or 'L' => -TrenchDepth, 'O' => -CraterDepth, 'v' => -.33f, _ => 0 });
+
+    public int TravelTicks(Cell from, Cell to)
     {
-        float grade = rows.Length - 1 - cell.Y;
-        float slope = IsVillage ? (cell.X + grade) * .034f : (Board.Width - cell.X) * .042f;
-        return slope + (Terrain(cell) switch { '~' => -.19f, 'v' => -.33f, _ => 0 });
+        if (Board.Trenches.Contains(from) && !Board.Trenches.Contains(to))
+            return 5;
+        int ticks = Terrain(to) switch { '=' => 2, '~' or 'L' or 'v' => 4, _ => 3 };
+        if (from.X != to.X && from.Y != to.Y && !Board.Trenches.Contains(from))
+            ticks = (int)Math.Round(ticks * Math.Sqrt(2));
+        return ticks + (Crater(from) ? CraterExitTicks : 0);
     }
 
-    public bool IsVillage => rows.Any(row => row.Contains('='));
+    // Both approaches span 22 columns, 17 more than on the original
+    // 48-column map. Keep the centre and the two ends at their own scale.
+    public static float RoadAxis(float x) =>
+        x - Math.Clamp((x-13)*17/22,0,17) - Math.Clamp((x-48)*17/22,0,17);
+
+    public bool IsVillage { get; }
 }
 
 public static class Somme
 {
-    // A/D starts, * zone, ~ trench, v depression, = road, # ruin, T tree, O crater.
+    // A/D starts, H/Q headquarters, * zone, ~ trench, L ladder, v depression, = road, # village building, T tree, O crater.
     public static readonly Scenario Beaumont = new("Beaumont-Hamel", "1. Juli 1916",
         "Vom Höhenzug fällt das offene Gelände zur Y-Schlucht ab. Zwischen den Gräben stehen nur noch einzelne Baumreste.",
-        "Newfoundland Regiment", "Reserve-Infanterie-Regiment 119", 360, 4,
-        "..~..~..........~...v..",
-        "..~..~~...O....~~..v...",
-        ".~~...~........~..v....",
-        ".A~..~~..*..O..~.v..D..",
-        "..~~~~....T....~~v.....",
-        "..~..~.O......O.~v.....",
-        ".~~..~~....O....~~v....",
-        ".A~...~.........~.vvvvv",
-        "..~..~~..O....~~~.v....",
-        "..~..~.......*..~v..D..",
-        "..~~~~.O...O....~v.....",
-        ".A~..~~.........~.v....",
-        ".~~...~......O.~~..vD..",
-        "..~..~~..O.....~....v..",
-        "..~..~.........~.....v.");
+        "Newfoundland Regiment", "Reserve-Infanterie-Regiment 119",
+        "......~.....~..............O....................................O...~..............",
+        "......~.....~..O.......O....OO..O..........O....O.........OO.........~......vv.....",
+        ".......L.....L........................................O..............L......vv.....",
+        "........~.....~.................T......O......................O.....~.....vv.......",
+        "........~.....~..................O.....O..O.........O...O..........~......vv.......",
+        "........~....~.......O..............................O........O....~.....vv.........",
+        ".......~....~..........................................O...O......~.....vv.........",
+        "...A..~.....~........................*.....O.......................~..vv....D......",
+        "......L......L....................O..................O..............L.vv...........",
+        ".....~~~....~.~....................O...T.......O...........O........~.vv...........",
+        ".....~..L~~L...~.......................O.......O...................~..vv...........",
+        "...H..~........~........O......................O...O.....O.........~..vv...........",
+        ".......~.......~........................O................O....O.....~.vv...........",
+        ".......~......~..........................O.......O...................~..vv....Q....",
+        "........L....L...O.....................O.....O.......................L..vv.........",
+        "...A....~...~.............O............................O....O.......~...vvvvvvvvvv.",
+        ".......~....~..................O....O..........O..O....O...........~....vvvvvvvvvv.",
+        ".......~....~..O........TO....O......O........O...................~.....vv.........",
+        "......~......~...................................................~......vv.........",
+        "......~~~.....~...O.O................O..O.O..*.................O.~....vv....D......",
+        "......L..L...L~L............O.......................O.............L...vv...........",
+        ".......~..~~~..~............OO...........O.........................~..vv...........",
+        "........~.....~.................O.......O....O.....................~..vv...........",
+        "...A....~....~.............O........................................~...vv.........",
+        ".......~....~.....................................O.................~...vv.........",
+        "......~....~............................O....O.....................~......vvD......",
+        ".....L.....L..........O......................O.....O..............L.......vv.......",
+        ".....~......~..................O.....O............T...............~.........vv.....",
+        ".....~.......~................OO.O.................................~........vv.....",
+        "......~.......~...................T.O......O........................~.........vv...",
+        ".......L......L....O......O......................O...................L........vv...",
+        ".......~.....~............O..........................................~.............");
 
     public static readonly Scenario Pozieres = new("Pozières", "23. Juli 1916",
         "Die Straße von Albert nach Bapaume führt durch das Dorf. Zwischen beschädigten Häusern und Gärten steigt das Gelände zum Höhenrücken an.",
-        "1. australische Division", "Infanterie-Regiment 157", 360, 4,
-        "....O.......T........==",
-        "..T......#...#..D..==..",
-        "......#..#.=.....==....",
-        "....O......=.#.==..#..D",
-        ".....##.T..=.==..#.....",
-        "...T...=...*=..##...O..",
-        "....#..=..==.....T.....",
-        ".....#.===..#..=...#..D",
-        "......==.#....*=.#.....",
-        "...#==.....#...=....O..",
-        "..==..T.##...#.=..T....",
-        "==..A......O...=.......",
-        "..A.....#......=..O....",
-        ".....T.....A...=.......",
-        "...............=.......");
+        "1. australische Division", "Infanterie-Regiment 157",
+        "........~.................................................T....O.....~...........=",
+        ".........~...............TO....OT.........T..................O.......~.........==.",
+        ".........L............TT......................O.............O.........L......==...",
+        ".....T....~..............O....O..O..#.......#.................T....D...~...==.....",
+        ".......O...~.......O................#...=...#.....TOO........O.........~.==.......",
+        "...........~.#......................##..=..................T..##......~==..Q......",
+        "..........~..#.........O.....O......#...=..............##.....====O===~......O....",
+        ".........~........O.....O......T........=...##........=========......~...##O...D..",
+        "........L....................O..........=...#...=======.............L....#........",
+        "........~..####..............T....T.....=.....==....................~##.O.........",
+        ".........~.#.#...............O..........=...==..=..##T.O..#.O........~............",
+        ".......T..~..........O..................*.==....#.........#.......###.~....O......",
+        "...........~..................O.........==......#......O...........#..~...........",
+        ".........##~.....T........T..#........===.......=..O.T...............T.~..........",
+        ".........#L.........O....T...#......==..........=.......................L.........",
+        "..........~##........##O.....O=======.....##....=.......T...............~#.....D..",
+        "...........~............=======...........#.....=...O..................~.#........",
+        "............~.===========....T......##........*.=...OO...............#~...........",
+        "............=~=.....T....O###....#..#...........=....................#~...........",
+        ".......#..==.~...................#.....O##O.....=......T....O.....O..~.....O......",
+        ".......#==....L..........O.....O........#.......=.OO............O....L............",
+        "......==.....T.~..................###.......##..=O....O...............~T..........",
+        "....==.........~............OT....#.#O.O....#..O=......................~..........",
+        "..==.....A....~....O..OO................O.......=..O....................~.........",
+        "==...........~.........O...O.O..................=........................~........",
+        ".....A.H....~........O.O...T......#.............=....T.................O.~........",
+        "............L........T............#.............=.O....T................L.........",
+        ".......O...T.~......A...........................=T.......O..............~.........",
+        "..............~...O......O......................=......................~..........",
+        "...............~....O...........................=...O.................~...........",
+        "...............L...........O....................=..........O....O.....L...........",
+        "..............~.......O........O.O..............=........O.............~..........");
 
     public static IReadOnlyList<Scenario> Maps { get; } = [Beaumont, Pozieres];
+    public static IReadOnlyList<Scenario> TrenchMaps { get; } =
+    [
+        Beaumont.WithObjectives((3, [40,40,39,39,40,41,41]), (13, [38,38,39,39,38,38,39]),
+            (24, [40,39,39,40,40,41,41])),
+        Pozieres.WithObjectives((2, [39,38,38,39,39,38,38]), (12, [44,44,45,45,44,44,45]),
+            (24, [45,45,44,44,45,46,46]))
+    ];
 }

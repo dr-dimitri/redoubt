@@ -1,59 +1,75 @@
 namespace Redoubt;
 
-public sealed class Session(Func<Match> create, Side player, Difficulty difficulty)
+public sealed partial class Session(Func<Battle> create, Side player, Difficulty difficulty)
 {
-    public const double StepSeconds = 0.25;
-    public Match Match { get; private set; } = create();
+    public const double StepSeconds = 1.0 / Battle.TicksPerSecond;
+    public Battle Match { get; private set; } = create();
     public Side Player { get; } = player;
-    public Side Computer => Player == Side.Blue ? Side.Gold : Side.Blue;
+    public Side Computer => Player.Other();
     public Difficulty Difficulty { get; } = difficulty;
     public HashSet<int> Selection { get; } = [];
-    public View View => Match.Observe(Player);
+    public BattleView View => Match.Observe(Player);
 
     public void Restart()
     {
+        var level = View.DefaultAutonomy;
         Match = create();
+        Match.SetAutonomy(Player, level);
         Selection.Clear();
+        foreach (var group in groups)
+            group.Clear();
     }
 
-    public void Select(Cell cell, bool extend)
+    public void Select(IEnumerable<int> ids, bool extend)
     {
+        var own = View.Own;
         if (!extend)
             Selection.Clear();
-        foreach (var squad in View.Own.Where(s => s.Cell == cell && s.Rest == 0))
-            if (!Selection.Add(squad.Id))
-                Selection.Remove(squad.Id);
+        foreach (var id in ids.Distinct())
+        {
+            var unit = own.FirstOrDefault(p => p.Id == id);
+            if (unit == null)
+                continue;
+            if (!unit.Commandable(Match.Tick) || own.Any(p => !p.Commandable(Match.Tick) && Selection.Contains(p.Id)))
+                Selection.Clear();
+            if (!Selection.Add(id))
+                Selection.Remove(id);
+        }
     }
 
-    public string Command(Cell? target)
+    public string Command(Cell? target, bool attackBuilding = false)
     {
-        if (Selection.Count == 0)
-            return "Zuerst einen Trupp auswählen";
-        var orders = Selection.Select(id => new Order(id, target)).ToArray();
-        foreach (var order in orders)
+        if (target is Cell site && !attackBuilding && Match.Map.Board.Contains(site) && Match.Map.Terrain(site) == '#')
         {
-            var error = Match.Validate(Player, order);
-            if (error != null)
-                return error;
+            var view = View;
+            if (view.StandingHouse(site) && view.Own.Any(p => Selection.Contains(p.Id) && p.Kind.GroundTroop()) &&
+                view.Occupant(site)?.Side != Computer)
+                return Match.Command(Player, Selection, site, occupy:true) ?? "Gebäude besetzen";
         }
-        foreach (var order in orders)
-            Match.Submit(Player, order);
-        return target == null ? "Angehalten" : "Ziel bestätigt";
+        // In mixed selections a fixed position must not veto an ordinary move.
+        IEnumerable<int> participants = Selection;
+        if (target is Cell goal && Selection.Count > 1)
+        {
+            var view = View;
+            var members = view.Own.Where(p => Selection.Contains(p.Id)).ToArray();
+            if (members.Length>0 && members.All(p=>p.Kind.Artillery()))
+                return Match.Order(Player,Selection,OrderKind.Barrage,point:goal);
+            if (members.Any(p => p.Kind.Outpost()) && members.Any(p => p.Kind.Mobile()))
+                participants = members.Where(p => p.Kind.Mobile() || p.Stats.Reaches(p.Cell,goal) &&
+                    (p.Kind.Artillery() ? Battle.CanBombard(p,view.Map,goal) : view.StandingHouse(goal) || view.Contacts.Any(e => e.Cell == goal)))
+                    .Select(p => p.Id);
+        }
+        return Match.Command(Player, participants, target) ?? (target == null ? "Angehalten" : "Auftrag bestätigt");
     }
 
     public void Step()
     {
         if (Match.Finished || Match.Paused)
             return;
-        foreach (var decision in Planner.Decide(Match.Observe(Computer), Difficulty))
-        {
-            var error = Match.Submit(Computer, decision.Order);
-            if (error != null)
-                throw new InvalidOperationException(error);
-        }
+        BattlePlanner.Play(Match, Computer, Difficulty);
         Match.Advance();
-        foreach (var squad in View.Own)
-            if (squad.Rest > 0)
-                Selection.Remove(squad.Id);
+        var view = View;
+        Selection.RemoveWhere(id => !view.Own.Any(p => p.Id == id));
+        PruneGroups(view);
     }
 }

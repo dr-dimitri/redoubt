@@ -1,0 +1,97 @@
+using Godot;
+using System.IO;
+using System.Linq;
+
+public partial class Lobby
+{
+    private readonly Control reference = new() { Visible=false, MouseFilter=MouseFilterEnum.Stop };
+    private bool resumeAfterKeys;
+    private static readonly string[][] bindings = ReadKeys();
+    private static string[][] ReadKeys()
+    {
+        using var stream = typeof(Lobby).Assembly.GetManifestResourceStream("Tasten")!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().ReplaceLineEndings("\n").Trim().Split("\n\n")
+            .Select(block=>block.Split('\n')).ToArray();
+    }
+
+    private Vector2 SheetOrigin => (reference.Size-new Vector2(1240,754))*.5f;
+    private Rect2 CloseKeys => new(SheetOrigin+new Vector2(1020,28),new Vector2(182,42));
+
+    private void SetupKeys()
+    {
+        var layer = new CanvasLayer { Layer=20 };
+        GetParent().CallDeferred(Node.MethodName.AddChild,layer);
+        layer.AddChild(reference);
+        reference.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        reference.Draw += DrawKeys;
+    }
+
+    private void ToggleKeys()
+    {
+        if (reference.Visible)
+        {
+            reference.Hide();
+            if (resumeAfterKeys && game!=null)
+                game.Current.Match.Paused = false;
+            return;
+        }
+        resumeAfterKeys = game!=null && !game.Current.Match.Paused && !game.Current.Match.Finished;
+        game?.PrepareHelp();
+        if (resumeAfterKeys)
+            game!.Current.Match.Paused = true;
+        reference.Show();
+        reference.QueueRedraw();
+    }
+
+    private bool HandleKeys(InputEvent input)
+    {
+        if (input is InputEventKey {Pressed:true,Echo:false,Keycode:Key.F1})
+            ToggleKeys();
+        else if (!reference.Visible)
+            return false;
+        else if (input is InputEventKey {Pressed:true,Echo:false,Keycode:Key.Escape or Key.Enter} ||
+            input is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Left} click &&
+            CloseKeys.HasPoint(click.Position))
+            ToggleKeys();
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
+
+    private void DrawKeys()
+    {
+        var o = SheetOrigin;
+        var muted = new Color("b8c5c0");
+        var rule = new Color("41534f");
+        void Text(string value,float x,float y,int size,Color tone,bool strong=false) =>
+            reference.DrawString(strong ? bold : ThemeDB.FallbackFont,o+new Vector2(x,y),value,
+                HorizontalAlignment.Left,-1,size,tone);
+        reference.DrawRect(new Rect2(Vector2.Zero,reference.Size),new Color("071110e6"));
+        var sheet = new Rect2(o,new(1240,754));
+        reference.DrawRect(sheet,ink);
+        reference.DrawRect(sheet,accent,false,1.5f);
+        Text("REDOUBT     /     SOMME 1916",38,36,14,accent,true);
+        Text("Tastenbelegung",37,75,31,light,true);
+        reference.DrawRect(CloseKeys,new Color("374746"));
+        Text("Schließen    F1 / Esc",1035,55,15,light,true);
+        for (int col=0;col<3;col++)
+        {
+            float x=38+col*397, y=116;
+            for (int part=0;part<2;part++)
+            {
+                var block = bindings[2*col+part];
+                Text(block[0],x,y,18,accent,true);
+                reference.DrawLine(o+new Vector2(x,y+10),o+new Vector2(x+367,y+10),rule);
+                for (int i=1;i<block.Length;i++)
+                {
+                    var pair = block[i].Split('|');
+                    y+=col==2 ? 28 : 30;
+                    Text(pair[0],x,y+3,14,light,true);
+                    Text(pair[1],x+(col==2 ? 146 : 134),y+3,14,muted);
+                }
+                y+=50;
+            }
+        }
+        Text("Mac    ·    Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick",38,730,14,muted);
+    }
+}

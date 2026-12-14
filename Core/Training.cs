@@ -1,0 +1,119 @@
+using System.Collections.Immutable;
+
+namespace Redoubt;
+
+public readonly record struct Batch(Kind Kind, int Count);
+public sealed record TrainingLine(ImmutableArray<Batch> Batches, int? ReadyAt = null)
+{
+    public int Count => Batches.Sum(b => b.Count);
+    public Kind Current => Batches[0].Kind;
+}
+
+public sealed partial class Battle
+{
+    // One immutable queue per building. Existing observations do not change
+    // when the next squad completes or the player cancels a batch.
+    private readonly Dictionary<int,TrainingLine> training = [];
+
+    public string? Train(Side side, int building, Kind kind, int count = 1)
+    {
+        if (Paused || Finished)
+            return "Partie angehalten";
+        if (!kind.Trained() || count < 1)
+            return "Ungültiger Ausbildungsauftrag";
+        if (!pieces.TryGetValue(building,out var post) || post.Side != side ||
+            post.Kind != Kind.Barracks || !post.Ready(Tick))
+            return "Fertige eigene Kaserne wählen";
+        var line = training.GetValueOrDefault(building) ?? new TrainingLine([]);
+        if (count > int.MaxValue - line.Count)
+            return "Warteschlange zu lang";
+        var batches = line.Batches;
+        if (batches.Length > 0 && batches[^1].Kind == kind)
+            batches = batches.SetItem(batches.Length-1,new(kind,batches[^1].Count+count));
+        else
+            batches = batches.Add(new(kind,count));
+        training[building] = line with { Batches = batches };
+        StartNext(post);
+        return null;
+    }
+
+    public bool CancelTraining(Side side, int building, int index, bool wholeBatch)
+    {
+        if (Paused || Finished || !training.TryGetValue(building,out var line) ||
+            pieces[building].Side != side || index < 0 || index >= line.Batches.Length)
+            return false;
+        var post = pieces[building];
+        var batch = line.Batches[index];
+        bool remove = wholeBatch || batch.Count == 1;
+        if (PracticeSide!=side && remove && index == 0 && line.ReadyAt != null)
+            supply[(int)side] = Math.Min(9999,supply[(int)side]+batch.Kind.Info().Cost/2);
+        var remaining = remove ? line.Batches.RemoveAt(index) :
+            line.Batches.SetItem(index,batch with { Count = batch.Count-1 });
+        if (remaining.IsEmpty)
+            training.Remove(building);
+        else
+        {
+            training[building] = new(remaining,remove && index == 0 ? null : line.ReadyAt);
+            StartNext(post);
+        }
+        return true;
+    }
+
+    private void StartNext(Piece post)
+    {
+        var line = training[post.Id];
+        var stats = line.Current.Info();
+        int owner = (int)post.Side;
+        if (line.ReadyAt != null || PracticeSide!=post.Side && supply[owner] < stats.Cost)
+            return;
+        if (PracticeSide!=post.Side)
+            supply[owner] -= stats.Cost;
+        training[post.Id] = line with { ReadyAt = Tick + stats.BuildTicks };
+    }
+
+    private void UpdateTraining()
+    {
+        if (training.Count == 0)
+            return;
+        foreach (int id in training.Keys.Order().ToArray())
+        {
+            var post = pieces[id];
+            var line = training[id];
+            if (line.ReadyAt == null)
+            {
+                StartNext(post);
+                continue;
+            }
+            if (line.ReadyAt > Tick || !Deploy(post,line.Current))
+                continue;
+            var batch = line.Batches[0];
+            var remaining = batch.Count == 1 ? line.Batches.RemoveAt(0) :
+                line.Batches.SetItem(0,batch with { Count = batch.Count-1 });
+            if (remaining.IsEmpty)
+                training.Remove(id);
+            else
+            {
+                training[id] = new(remaining);
+                StartNext(post);
+            }
+        }
+    }
+
+    private bool Deploy(Piece post, Kind kind)
+    {
+        var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).Select(p=>p.Cell).ToHashSet();
+        var home = post.Cell;
+        Cell[] exits = [home with { Y=home.Y+1 },home with { X=home.X-1 },
+            home with { X=home.X+1 },home with { Y=home.Y-1 }];
+        // Keep the doorway rule even if the only available exit is a dead end.
+        var doors = exits.Where(c=>board.Open(c) && !occupied.Contains(c)).ToArray();
+        if (doors.Length==0)
+            return false;
+        var door = doors.FirstOrDefault(c=>board.PassingPlace(c,occupied,breaches)!=null,doors[0]);
+        int id = nextId;
+        Add(post.Side,kind,door,Tick);
+        if (Level(pieces[id]) >= Autonomy.Support)
+            BeginPosting(pieces[id],post.Id);
+        return true;
+    }
+}

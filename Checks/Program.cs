@@ -1,5 +1,17 @@
 using Redoubt;
 
+if (args.FirstOrDefault() == "--wechsel")
+{
+    CommandChanges.Run(args.Length > 1 ? int.Parse(args[1]) : 12);
+    return;
+}
+
+if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie")
+{
+    League.Run(args.Length > 1 ? int.Parse(args[1]) : 10,args[0]);
+    return;
+}
+
 int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
 var difficulty = args.Length > 1 ? Enum.Parse<Difficulty>(args[1], true) : Difficulty.Normal;
 var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
@@ -8,7 +20,24 @@ CheckRules();
 Planning.Check();
 Play.Check();
 Profiles.Check(TestField);
+TrainingChecks.Check();
+PostingChecks.Run();
+ExplosionChecks.Check();
+Reaction.Run();
+InitiativeChecks.Run();
+BunkerChecks.Run();
+ControlChecks.Check();
+AutonomyChecks.Run();
 Scenarios.Check();
+Combat.Check();
+Trenches.Check();
+Fieldcraft.Check();
+Balloons.Check();
+Airfields.Check();
+BuildingRules.Check();
+Garrison.Check();
+Orders.Check();
+PositionOrders.Check();
 var first = Run(seed, difficulty, ai);
 Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
 Console.Write(first);
@@ -77,7 +106,8 @@ static void CheckRules()
     for (int step = 0; step < 6; step++)
         game.Advance();
     var end = game.Observe(Side.Blue);
-    Require(end.Tick == 4 && end.Score == 2 && game.Submit(Side.Blue, move) != null, "Zeitlimit");
+    // One diagonal and one straight step reach the zone on tick 2.
+    Require(end.Tick == 4 && end.Score == 3 && game.Submit(Side.Blue, move) != null, "Zeitlimit");
     Require(Nearest.Plan(before with { Zones = [before.Zones[0]] }).Single().Order.Destination == null,
         "Kein gültiges Ziel");
 }

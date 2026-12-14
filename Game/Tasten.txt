@@ -1,0 +1,64 @@
+Befehle
+F|Feind angreifen
+M|Vorrücken, dann Ziel wählen
+U|Patrouille, zwei Punkte wählen
+V|Stellung halten
+D|In Deckung gehen
+Z|Nächstes Gebiet einnehmen
+T|Rückzug oder Rückflug
+S|Halt bis zur Freigabe
+J|Halt oder Stellung freigeben
+E|Gebäude verlassen
+
+Haltung und Auswahl
+A|Automatische Haltung
+K|Knien
+L|Liegen
+Q|Alle mobilen Einheiten
+Klick / Rahmen|Einheiten auswählen
+Umschalt + Klick|Auswahl ändern
+Rechtsklick|Ziel oder Zonenbuchstabe
+
+Kaserne und Trupps
+N|Kaserne bauen
+1|Infanterie
+2|Scharfschütze
+3|Flammenwerfer
+P|Pionier
+Rechtsklick|Im Auftrag einen Trupp streichen
+
+Bauten und Flugzeuge
+4|Sandsäcke
+5|MG-Nest
+6|Leichte Artillerie
+7|Feldartillerie
+8|Schwere Artillerie
+9|Flugplatz, Eingabe für Vorschlag
+0|Doppeldecker am Flugplatz
+W|Stacheldraht
+B|Beobachtungsballon
+Umschalt + Klick|Weiterbauen
+Löschen|Bau abbrechen oder entfernen
+
+Gruppen und Kamera
+Cmd + 1 bis 6|Gruppe speichern
+Alt + 1 bis 6|Gruppe auswählen
+Shift + Alt + Nr.|Gruppe hinzufügen
+C|Auswahl zentrieren
+H|Zum Hauptquartier
+Pfeile / Rand|Karte verschieben
+Mitteltaste ziehen|Karte verschieben
+Rad / Spreizen|Zoom am Zeiger
+Komma / Punkt|Karte drehen
+Shift + Wischen|Karte horizontal drehen
+Tab|Draufsicht ein / aus
+Alt + Rechtsklick|Dorfgebäude angreifen
+
+Spiel und Ansicht
+F1|Tastenübersicht
+F2|Autonomie ändern (1 bis 4, 0 erbt)
+F11|Vollbild umschalten
+Leertaste|Pause oder fortsetzen
+Esc|Abbrechen, schließen oder Pause
+R|Partie neu starten
+Eingabe|Markierten Knopf auswählen

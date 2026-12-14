@@ -1,0 +1,677 @@
+namespace Redoubt;
+
+public sealed partial class Battle
+{
+    public const int TicksPerSecond = 4;
+    public const int BaseRadius = 5;
+    internal const string OccupiedSite = "Feld belegt";
+    public const int OutpostRadius = 3;
+    public const int PioneerRadius = 3;
+    public const int ZoneRadius = 3;
+    public const int StartingSupply = 340;
+    public const int BaseIncome = 5;
+    public const int ZoneIncome = 3;
+    private readonly Dictionary<int, Piece> pieces = [];
+    private readonly int[] supply = [StartingSupply, StartingSupply];
+    private readonly List<Impact> impacts = [];
+    private readonly bool earlySpecialists;
+    private readonly Side?[] control;
+    private readonly HashSet<Cell> breaches = [];
+    private Board board;
+    private readonly Dictionary<Cell, int> houses = [];
+    private readonly Dictionary<Cell, Wreck> wrecks = [];
+    private int nextId;
+
+    public Scenario Map { get; }
+    public Side? PracticeSide { get; }
+    public int Tick { get; private set; }
+    public bool Paused { get; set; }
+    public bool Finished { get; private set; }
+    private Side? winner;
+
+    public Battle(Scenario map, int seed = 1916, Side? practiceSide = null)
+    {
+        // A stable opening for both sides in a replay. Varying the plan
+        // must never consume randomness from combat or terrain.
+        earlySpecialists = (seed & 1)==0;
+        incidents = new Random(seed);
+        grenadeRoll = new Random(seed ^ 0x37A1);
+        scatter = new Random(seed ^ 0x564f);
+        Map = map;
+        PracticeSide = practiceSide;
+        board = map.Board;
+        foreach (var cell in map.Board.Cells())
+            if (map.Terrain(cell) == '#')
+                houses[cell] = Buildings.InitialHealth(cell);
+        control = new Side?[map.Zones.Count];
+        captures = new CaptureState[map.Zones.Count];
+        points = [new int[map.Zones.Count],new int[map.Zones.Count]];
+        foreach (var start in map.Starts)
+            if (practiceSide==null || start.Side==practiceSide)
+                Add(start.Side, start.Kind, start.Cell, 0);
+        UpdateControl();
+    }
+
+    internal void Add(Side side, Kind kind, Cell cell, int readyAt)
+    {
+        pieces.Add(nextId, new Piece(nextId, side, kind, cell, kind.Info().Health, readyAt)
+        {
+            Stats = Map.Info(kind),
+            Flight = kind == Kind.Biplane ? Flight.Parked(Map.Board, cell) : null
+        });
+        nextId++;
+    }
+
+    private int Income(Side side) => BaseIncome + ZoneIncome * control.Count(owner => owner == side);
+
+    public BattleView Observe(Side side)
+    {
+        Piece[] own = pieces.Values.Where(p => p.Side == side).ToArray();
+        bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
+        var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
+            .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
+                Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null,
+                WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
+        bool OriginVisible(Cell from, Kind kind) => kind.GroundTroop()
+            ? own.Any(p=>p.Cell==from && p.Kind==kind) || contacts.Any(p=>p.Cell==from && p.Kind==kind)
+            : Visible(from);
+        var effects = impacts.Where(e => e.Loss == side || Visible(e.At))
+            .Select(e => OriginVisible(e.From,e.Kind) ? e : e with { From = e.At }).ToArray();
+        string result = !Finished ? "" : winner == null ? "Unentschieden" : winner == side ? "Sieg" : "Niederlage";
+        return new BattleView(Map, side, Tick, supply[(int)side], Income(side), own, contacts,
+            [.. control], effects, new HashSet<Cell>(breaches), Finished, result)
+        {
+            DefaultAutonomy = defaults[(int)side],
+            EarlySpecialists = earlySpecialists,
+            Captures = [.. captures],
+            Points = Map.TrenchVictory ? [.. points[(int)side]] : [],
+            RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
+            BunkerHits = new Dictionary<Cell,int>(bunkerHits),
+            Board = board, UnlimitedSupply = PracticeSide == side,
+            Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
+            Explosions = explosions.Where(e => Visible(e.At) ||
+                own.Any(p=>p.Cell.Within(e.At,e.Width))).ToArray(),
+            Training = training.Where(t=>pieces[t.Key].Side==side).ToDictionary(),
+            Houses = new Dictionary<Cell, int>(houses),
+            Wrecks = wrecks.Where(pair => pair.Value.Kind == Kind.HQ ||
+                pair.Value.Side == side || Visible(pair.Key)).ToDictionary()
+        };
+    }
+
+    public static string? PlacementError(BattleView view, Kind kind, Cell cell)
+    {
+        if (!Roster.Menu.Contains(kind))
+            return "Nicht baubar";
+        if (view.Finished)
+            return "Partie beendet";
+        if (kind.Trained())
+            return view.CanPlace(kind,cell) ? null : "Fertige eigene Kaserne wählen";
+        if (!view.UnlimitedSupply && view.Supply < kind.Info().Cost)
+            return "Zu wenig Nachschub";
+        if (!view.Board.Open(cell))
+            return "Kein freier Baugrund";
+        if (!view.CanPlace(kind, cell))
+            return "Außerhalb des eigenen Baubereichs";
+        if (kind == Kind.Biplane)
+        {
+            if (!view.Own.Any(p => p.Kind == Kind.Airfield && p.Cell == cell && p.Ready(view.Tick)))
+                return "Fertigen eigenen Flugplatz wählen";
+            if (view.Own.Any(p => p.Flight?.RunwayBusy(cell, p.Ready(view.Tick)) == true))
+                return "Startplatz belegt";
+            return null;
+        }
+        if (!kind.Mobile() && view.Map.Terrain(cell) is '~' or 'L' or 'v' or 'O')
+            return "Für Bauten ebenes Gelände wählen";
+        if (view.Map.Zones.Any(z => z.Cell == cell))
+            return "Zonenmitte freihalten";
+        if (view.Own.Concat(view.Contacts).Any(p => p.Cell == cell && p.Kind != Kind.Biplane))
+            return OccupiedSite;
+        return null;
+    }
+
+    public static Cell? AirfieldNearHQ(BattleView view)
+    {
+        var home = view.Map.Base(view.Side);
+        // Leave room between the suggestion and the HQ model and label.
+        var anchor = home with { X = home.X + 2 * Math.Sign(view.Map.Base(view.Side.Other()).X - home.X) };
+        Cell? best = null;
+        int distance = int.MaxValue;
+        for (int y = home.Y - BaseRadius; y <= home.Y + BaseRadius; y++)
+        for (int x = home.X - BaseRadius; x <= home.X + BaseRadius; x++)
+        {
+            var site = new Cell(x,y);
+            if (site.Distance(anchor) >= distance || !site.Within(home, BaseRadius) ||
+                PlacementError(view, Kind.Airfield, site) != null)
+                continue;
+            best = site;
+            distance = site.Distance(anchor);
+        }
+        return best;
+    }
+
+    public string? Build(Side side, Kind kind, Cell cell)
+    {
+        if (Paused)
+            return "Partie pausiert";
+        if (PracticeSide!=null && PracticeSide!=side)
+            return "Diese Seite nimmt nicht an der Übung teil";
+        var error = PlacementError(Observe(side), kind, cell);
+        if (error != null)
+            return error;
+        if (kind.Trained())
+        {
+            var post = pieces.Values.Single(p => p.Side==side && p.Kind==Kind.Barracks && p.Cell==cell);
+            return Train(side,post.Id,kind);
+        }
+        // A squad obscured by smoke is absent from the construction preview.
+        // Check the actual site only on placement, before charging supply.
+        if (kind!=Kind.Biplane && pieces.Values.Any(p=>p.Cell==cell && p.Kind!=Kind.Biplane))
+            return OccupiedSite;
+        if (PracticeSide!=side)
+            supply[(int)side] -= kind.Info().Cost;
+        if (!kind.Mobile())
+        {
+            wrecks.Remove(cell);
+            houses.Remove(cell);
+        }
+        Add(side, kind, cell, Tick + kind.Info().BuildTicks);
+        return null;
+    }
+
+    public string? Dismantle(Side side, int id)
+    {
+        if (Paused || Finished || !pieces.TryGetValue(id, out var piece) || piece.Side != side ||
+            piece.Kind == Kind.HQ || (piece.Ready(Tick) && piece.Kind.Mobile()))
+            return "Kein eigener Bau ausgewählt";
+        if (piece.Kind == Kind.Airfield && pieces.Values.Any(p => p.Kind == Kind.Biplane &&
+            p.Side == side && p.Cell == piece.Cell && p.Flight!.OnGround))
+            return "Zuerst den Doppeldecker starten oder den Bau abbrechen";
+        training.Remove(id);
+        pieces.Remove(id);
+        if (PracticeSide!=side && !piece.Ready(Tick))
+            supply[(int)side] = Math.Min(9999, supply[(int)side] + piece.Stats.Cost / 2);
+        return null;
+    }
+
+    public string? SetPosture(Side side, IEnumerable<int> ids, Posture preference)
+    {
+        if (Paused || Finished)
+            return "Partie angehalten";
+        if (preference is not (Posture.Auto or Posture.Kneel or Posture.Prone))
+            return "Unbekannte Haltung";
+        var group = ids.Distinct().Select(id => pieces.GetValueOrDefault(id)).ToArray();
+        if (group.Any(p => p == null || p.Side != side || !p.Ready(Tick)))
+            return "Einheit nicht verfügbar";
+        if (!group.Any(p => p!.Kind.GroundTroop()))
+            return "Zuerst einen Bodentrupp wählen";
+        foreach (var member in group)
+            if (member!.Kind.GroundTroop())
+                pieces[member.Id] = member with
+                {
+                    Preference = preference, Automatic = null,
+                    Target = member.Automatic == null ? member.Target : null
+                };
+        return null;
+    }
+
+    public string? Command(Side side, IEnumerable<int> ids, Cell? target, bool occupy = false) =>
+        ApplyCommand(side, ids, target, occupy, halt: target == null);
+
+    // Clearing an old order during a transition is distinct from a player's Halt.
+    private string? ApplyCommand(Side side, IEnumerable<int> ids, Cell? target, bool occupy = false,
+        bool halt = false)
+    {
+        if (Paused || Finished)
+            return "Partie angehalten";
+        var group = ids.Distinct().ToArray();
+        if (group.Length == 0)
+            return "Zuerst eine Einheit wählen";
+        if (occupy && target is Cell siteToEnter)
+            return EnterHouse(side, group, siteToEnter);
+        if (target is Cell building && houses.GetValueOrDefault(building) > 0 &&
+            pieces.Values.Any(p => p.Garrisoned && p.Cell == building && p.Side == side))
+            return "Eigener Trupp im Gebäude";
+        var repair = pieces.Values.FirstOrDefault(p => p.Side == side && p.Cell == target && p.Damaged(Tick));
+        foreach (int id in group)
+        {
+            if (!pieces.TryGetValue(id, out var piece) || piece.Side != side || !piece.Ready(Tick))
+                return "Einheit nicht verfügbar";
+            if (target is not Cell goal)
+                continue;
+            if (!Map.Board.Contains(goal))
+                return "Außerhalb der Karte";
+            if (Map.TrenchVictory && goal == Map.Base(side.Other()))
+                return ProtectedHeadquarters;
+            if (piece.Kind==Kind.Heavy && goal==Map.Base(side.Other()))
+                return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
+            if (!piece.Kind.Mobile())
+            {
+                if (piece.Stats.Power == 0 || !piece.Stats.Reaches(piece.Cell,goal))
+                    return piece.Kind.Artillery() ? $"Ziel muss {piece.Stats.MinimumRange} bis {piece.Stats.Range} Felder entfernt sein" :
+                        "Ziel außerhalb der Reichweite";
+                if (houses.GetValueOrDefault(goal)>0 || piece.Kind.Artillery())
+                    continue;
+                if (!Observe(side).Contacts.Any(c => c.Cell == goal))
+                    return "Sichtbares gegnerisches Ziel wählen";
+            }
+            else if (piece.Kind.GroundTroop() && board.Route(piece.Cell, goal, breaches: breaches,
+                reach: houses.GetValueOrDefault(goal) > 0 ? piece.Stats.Range :
+                    repair != null && piece.Kind == Kind.Pioneer ? PioneerRadius : 0,
+                leaveHouse: piece.Garrisoned) == null)
+                return "Ziel unerreichbar";
+        }
+        // A mixed selection keeps its other orders when given a balloon as its target.
+        bool balloon = target is Cell site && pieces.Values.Any(p => p.Cell == site &&
+            p.Side != side && p.Kind == Kind.Balloon) && pieces.Values.Any(p => p.Side == side && p.Sees(site, Tick));
+        if (balloon && !group.Any(id => pieces[id].Kind.CanEngageAir()))
+            return "Für Ballone Infanterie, MG-Nest oder Doppeldecker wählen";
+        bool repairGroup = repair != null && group.Any(id => pieces[id].Kind == Kind.Pioneer);
+        foreach (int id in group)
+        {
+            var unit = pieces[id];
+            if (balloon && !unit.Kind.CanEngageAir() || repairGroup && unit.Kind != Kind.Pioneer)
+                continue;
+            bool recall = unit.Flight != null && pieces.Values.Any(p =>
+                p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));
+            pieces[id] = unit with
+            {
+                Response = null, Duty = null, Halted = halt && unit.Kind.GroundTroop(),
+                Target = recall ? null : target, Automatic = null, Entering = false,
+                Assignment = unit.Kind.Artillery() && target is Cell land
+                    ? new TrenchOrder(OrderKind.Barrage,[land]) : null,
+                WindowOrder = unit.Garrisoned && target is Cell aim && unit.Cell.Within(aim, unit.Stats.Range) &&
+                    houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Cell == aim && p.Side != side),
+                Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(recall ? target : null),
+                RepairOrder = repairGroup ? repair!.Id : null, Repairing = null
+            };
+        }
+        return null;
+    }
+
+    public void Advance()
+    {
+        if (Paused || Finished)
+            return;
+        DelegateOrders();
+        Tick++;
+        impacts.Clear();
+        Move();
+        LeaveShelters();
+        Repair();
+        ResolveCombat();
+        if (impacts.Any(i=>i.Destroyed && i.Kind.Artillery()))
+            LeaveShelters();
+        UpdateHaze();
+        React();
+        UpdateControl();
+        if (!Finished)
+            UpdateAssignments();
+        if (Tick % TicksPerSecond == 0 && !Finished && PracticeSide==null)
+            foreach (var side in Enum.GetValues<Side>())
+                supply[(int)side] = Math.Min(9999, supply[(int)side] + Income(side));
+        if (!Finished)
+        {
+            UpdateTraining();
+            UpdatePostings();
+        }
+    }
+
+    private void Move()
+    {
+        var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).Select(p => p.Cell).ToHashSet();
+        foreach (int id in pieces.Keys.ToArray())
+        {
+            var piece = pieces[id];
+            if (!piece.Kind.Mobile() || !piece.Ready(Tick) || piece.MoveAt > Tick)
+                continue;
+            if (piece.Flight != null)
+            {
+                Fly(piece);
+                continue;
+            }
+            if (piece.Response is { } response)
+            {
+                MoveToCover(piece,response,occupied);
+                continue;
+            }
+            if (piece.Target is not Cell goal)
+                continue;
+            // Keep the destination through contact and cooldowns. Ordinary
+            // combat picks targets again every tick, including after a loss.
+            if (piece.Assignment?.Kind == OrderKind.Advance && pieces.Values.Any(other =>
+                CanEngage(piece,other) && piece.Sees(other.Cell,Tick)))
+                continue;
+            // An in-range attack from cover must never become a move order
+            // when the opponent leaves the cell or is removed.
+            if (piece.WindowOrder)
+            {
+                if (!pieces.Values.Any(p => p.Side != piece.Side && p.Cell == goal))
+                    pieces[id] = piece with { Target = null, WindowOrder = false };
+                continue;
+            }
+            if (piece.RepairOrder is int order)
+            {
+                if (!pieces.TryGetValue(order, out var site) || !site.Damaged(Tick))
+                {
+                    pieces[piece.Id] = piece with { Target = null, RepairOrder = null, Repairing = null };
+                    continue;
+                }
+                if (piece.Cell.Within(goal, PioneerRadius))
+                    continue;
+            }
+            bool houseGoal = houses.GetValueOrDefault(goal) > 0;
+            if (piece.Entering && (!houseGoal || occupied.Contains(goal) && piece.Sees(goal,Tick)))
+            {
+                // A race for a house may be lost after the order was accepted.
+                pieces[piece.Id] = piece with { Target = null, Entering = false };
+                continue;
+            }
+            if (piece.Assignment is TrenchOrder assault)
+            {
+                if (goal==piece.Cell)
+                {
+                    pieces[id] = piece with { Target = null, Assignment = null };
+                    continue;
+                }
+                if (pieces.Values.Any(p=>p.Id!=id && p.Side==piece.Side && p.Cell==goal && p.Kind.GroundTroop()))
+                {
+                    var nextGoal = AssaultPlace(piece,assault.Section,FixedSites(Observe(piece.Side)));
+                    pieces[id] = piece with { Target = nextGoal, Assignment = nextGoal==null ? null : assault };
+                    continue;
+                }
+            }
+            bool enemyGoal = piece.Assignment?.Kind == OrderKind.Attack ||
+                occupied.Contains(goal) && pieces.Values.Any(p => p.Side != piece.Side && p.Cell == goal);
+            if (goal == piece.Cell || piece.Assignment is not MarchOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
+                occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) &&
+                !pieces.Values.Any(p=>p.Cell==goal && p.Side==piece.Side && p.Automatic!=null && piece.Automatic==null))
+            {
+                pieces[piece.Id] = piece with { Target = null };
+                continue;
+            }
+            if (!piece.Entering && (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range))
+                continue;
+            // Prefer a free detour. In a blocked passage approach the obstruction
+            // so that enemies can be engaged, without ever stacking ground units.
+            int reach = houseGoal && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
+            var path = piece.Assignment is TrenchOrder
+                ? AssaultPath(Observe(piece.Side),piece,goal,occupied)
+                : board.Route(piece.Cell, goal, occupied, breaches, reach, piece.Garrisoned, piece.Entering);
+            if (path==null && piece.Automatic==null && board.Trenches.Contains(piece.Cell))
+            {
+                var open = new HashSet<Cell>(occupied);
+                foreach (var guard in pieces.Values.Where(p=>CanPass(piece,p)))
+                    open.Remove(guard.Cell);
+                if (open.Count!=occupied.Count)
+                    path = board.Route(piece.Cell,goal,open,breaches,reach,piece.Garrisoned,piece.Entering);
+            }
+            path ??= board.Route(piece.Cell, goal, null, breaches, reach, piece.Garrisoned, piece.Entering);
+            if (path is not { Length: > 0 })
+                continue;
+            var next = path[0];
+            // The fallback route ignores congestion. Its first step must
+            // still respect occupied corners before we actually move.
+            if (!board.CornerClear(piece.Cell,next,occupied))
+                continue;
+            if (occupied.Contains(next))
+            {
+                if (PassGuard(piece,next,occupied))
+                    continue;
+                if (piece.Assignment is not MarchOrder || next != goal ||
+                    !pieces.Values.Any(p => p.Cell == goal && p.Side == piece.Side && p.Target == piece.Cell &&
+                        p.Assignment is MarchOrder && p.MoveAt <= Tick) ||
+                    board.PassingPlace(piece.Cell,occupied,breaches) is not Cell free)
+                    continue;
+                next = free;
+            }
+            StepTroop(piece,next,occupied,piece.Entering && next==goal);
+        }
+    }
+
+    // A detour into shelter can also reach the current patrol waypoint.
+    private void StepTroop(Piece piece, Cell next, HashSet<Cell> occupied, bool entered)
+    {
+        occupied.Remove(piece.Cell);
+        occupied.Add(next);
+        bool arrived = piece.Target==next;
+        var moved = piece with
+        {
+            Cell = next, MoveAt = Tick + Map.TravelTicks(piece.Cell,next), Repairing = null,
+            Garrisoned = entered, WindowOrder = false,
+            Entering = piece.Entering && !(entered && arrived),
+            Target = arrived && (entered || piece.Automatic != null) ? null : piece.Target
+        };
+        if (arrived && piece.Assignment is MarchOrder march)
+            moved = march.Second is Cell turn
+                ? moved with { Target = next == march.First ? turn : march.First }
+                : moved with { Target = null, Assignment = null };
+        pieces[piece.Id] = moved;
+        // Cancel older friendly orders aimed at what used to be an empty building.
+        if (entered)
+            foreach (var other in pieces.Values.Where(p => p.Side == piece.Side && p.Target == next &&
+                p.Assignment?.Kind!=OrderKind.Barrage).ToArray())
+                pieces[other.Id] = other with { Target = null, Assignment = null, Entering = false };
+    }
+
+    public const int RepairPerTick = 2;
+
+    private void Repair()
+    {
+        // Explicit orders get priority. Multiple crews cannot multiply the rate on one site.
+        var claimed = new HashSet<int>();
+        foreach (var crew in pieces.Values.Where(p => p.PioneerActive(Tick) && p.Response==null)
+                     .OrderBy(p => p.RepairOrder == null).ThenBy(p => p.Id).ToArray())
+        {
+            // A guard stays put and gives defence priority over automatic repairs.
+            if (crew.RepairOrder == null && (Level(crew) < Autonomy.Support || crew.Halted ||
+                crew.Assignment?.Kind == OrderKind.Hold && pieces.Values.Any(p =>
+                CanEngage(crew,p))))
+            {
+                if (crew.Repairing != null)
+                    pieces[crew.Id] = crew with { Repairing = null };
+                continue;
+            }
+            var site = pieces.Values.Where(p => p.Side == crew.Side && p.Damaged(Tick) &&
+                    p.Cell.Within(crew.Cell, PioneerRadius) && !claimed.Contains(p.Id) &&
+                    (crew.RepairOrder == null ? crew.Target == null : p.Id == crew.RepairOrder))
+                .MinBy(p => ((float)p.Health / p.Stats.Health, p.Id));
+            if (site == null)
+            {
+                if (crew.Repairing != null)
+                    pieces[crew.Id] = crew with { Repairing = null };
+                continue;
+            }
+            claimed.Add(site.Id);
+            int hp = Math.Min(site.Stats.Health, site.Health + RepairPerTick);
+            pieces[site.Id] = site with { Health = hp };
+            pieces[crew.Id] = hp == site.Stats.Health
+                ? crew with { Target = null, RepairOrder = null, Repairing = null }
+                : crew with { Repairing = site.Id };
+        }
+    }
+
+    private bool CanEngage(Piece actor, Piece other) =>
+        other.Side != actor.Side && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
+        !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.Cell) && ClearSight(actor,other) &&
+        other.Flight?.OnGround != true && (!other.Kind.Airborne() || actor.Kind.CanEngageAir() &&
+            (other.Kind == Kind.Balloon || other.Ready(Tick)));
+
+    private void ResolveCombat()
+    {
+        // Both sides act on the same snapshot. A simultaneous loss of both HQs is a draw.
+        var damage = new Dictionary<int, int>();
+        var masonry = new Dictionary<Cell, int>();
+        var units = pieces.Values.ToArray();
+        var visible = units.Where(p=>units.Any(o=>o.Side!=p.Side && Spots(o,p))).ToArray();
+        foreach (var actor in units)
+        {
+            if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.FireAt > Tick ||
+                actor.Response is {Shell:true} || actor.Repairing != null || actor.Flight is { OnMission: false })
+                continue;
+            if (actor.Assignment is TrenchOrder barrage && actor.Kind.Artillery())
+            {
+                Barrage(actor,barrage);
+                continue;
+            }
+            bool house = !actor.Entering && actor.Target is Cell site && houses.GetValueOrDefault(site)>0 &&
+                actor.Stats.Reaches(actor.Cell,site);
+            if (house)
+            {
+                var cell = actor.Target!.Value;
+                int strength = actor.Stats.Power * (actor.Kind==Kind.Flame ? 2 : 1);
+                masonry[cell] = masonry.GetValueOrDefault(cell) + strength;
+                impacts.Add(new Impact(actor.Cell,cell,actor.Kind,false));
+            }
+            else
+            {
+                var target = visible.Where(p => CanEngage(actor,p))
+                    .MinBy(p => (actor.Assignment is { Kind: OrderKind.Attack } attack
+                            ? p.Id != attack.ReferenceId : p.Cell != actor.Target,
+                        p.Kind != Kind.Flame, p.Stats.Power == 0, actor.Cell.Distance(p.Cell), p.Health, p.Id));
+                if (target == null)
+                    continue;
+                if (actor.Kind.Artillery())
+                {
+                    Launch(actor,target.Cell,false);
+                    continue;
+                }
+                if (TryGrenade(actor,target,units))
+                {
+                    smallArms[target.Id] = actor;
+                    continue;
+                }
+                int amount = actor.Stats.Power;
+                if (!target.Kind.Mobile() && actor.Kind==Kind.Flame)
+                    amount *= 2;
+                Hit(target,amount);
+                if ((actor.Kind.GroundTroop() || actor.Kind==Kind.Nest) && target.Kind.GroundTroop())
+                    smallArms[target.Id] = actor;
+                if (target.Garrisoned)
+                    masonry[target.Cell] = masonry.GetValueOrDefault(target.Cell) + Math.Max(1, amount / 3);
+                impacts.Add(new Impact(actor.Cell, target.Cell, actor.Kind, false, target.Kind));
+            }
+            pieces[actor.Id] = actor with { FireAt = Tick + actor.Stats.Cooldown, LastAttack = Tick };
+        }
+
+        // Resolve at the landing cell, never at the target's new position.
+        // Already launched shots survive the loss of their source.
+        foreach (var shot in incoming)
+        {
+            var blast = shot.Impact;
+            if (blast.Born!=Tick)
+                continue;
+            var at = blast.At;
+            bool breach = BreakTrench(at);
+            int power = blast.Kind.Info().Power;
+            bool house = houses.GetValueOrDefault(at)>0;
+            var target = units.FirstOrDefault(p=>p.Cell==at && !p.Kind.Airborne() && !p.Underground(Tick));
+            if (house && (shot.House || target==null))
+            {
+                masonry[at] = masonry.GetValueOrDefault(at)+power*(blast.Kind==Kind.Heavy ? 2 : 1);
+                target = null;
+            }
+            else if (target!=null)
+            {
+                Hit(target,power * (!target.Kind.Mobile() && blast.Kind==Kind.Heavy ? 2 : 1));
+                if (target.Garrisoned)
+                    masonry[at] = masonry.GetValueOrDefault(at)+Math.Max(1,power/3);
+            }
+            Blast(blast,power,target?.Id,house);
+            impacts.Add(new Impact(shot.From,at,blast.Kind,breach,target?.Kind));
+        }
+        incoming.RemoveAll(s=>s.Impact.Born<=Tick);
+        foreach (var toss in throws)
+            if (toss.Impact.Born==Tick)
+                Blast(toss.Impact,GrenadePower);
+        throws.RemoveAll(t=>t.Impact.Born<=Tick);
+
+        List<Cell>? collapsed = null;
+        // Resolve simultaneous losses in waves. A collapse or another
+        // explosion may cause a further loss, never two rolls for one squad.
+        var resolved = new HashSet<int>();
+        while (true)
+        {
+            foreach (var (cell, amount) in masonry)
+            {
+                houses[cell] = Math.Max(0,houses[cell]-amount);
+                if (houses[cell]>0)
+                    continue;
+                (collapsed ??= []).Add(cell);
+                Collapse(cell,damage);
+            }
+            masonry.Clear();
+            bool anotherWave = false;
+            foreach (var lost in units)
+            {
+                if (lost.Kind != Kind.Flame || damage.GetValueOrDefault(lost.Id)<lost.Health ||
+                    !resolved.Add(lost.Id) || incidents.Next(5)==0)
+                    continue;
+                Blast(Explosion.Create(lost.Cell,lost.Cell,lost.Kind,Tick,++explosionId),40,lost.Id);
+                anotherWave = true;
+            }
+            if (!anotherWave)
+                break;
+        }
+        if (collapsed != null)
+            board = board.WithoutWalls(collapsed);
+        foreach (var (id, amount) in damage)
+        {
+            var victim = pieces[id];
+            if (victim.Health > amount)
+                pieces[id] = victim with { Health = victim.Health - amount, AlertUntil = Tick + 10 };
+            else
+                Remove(victim);
+        }
+        foreach (var plane in pieces.Values.Where(p => p.Flight?.OnGround == true).ToArray())
+            if (!pieces.Values.Any(p => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Cell == plane.Cell))
+                Remove(plane);
+        var bases = pieces.Values.Where(p => p.Kind == Kind.HQ).ToArray();
+        Finished = PracticeSide==null && bases.Length < 2;
+        if (Finished)
+            winner = bases.SingleOrDefault()?.Side;
+
+        void Blast(Explosion blast, int power, int? primary = null, bool houseTarget = false)
+        {
+            explosions.Add(blast);
+            int splash = blast.Kind is Kind.Flame or Kind.Infantry ? power : power/2;
+            foreach (var other in units)
+                if (other.Id != primary && !other.Kind.Airborne() && blast.Contains(other.Cell))
+                    Hit(other,splash);
+            foreach (var (cell,hp) in houses)
+                if (hp>0 && blast.Contains(cell) && (!houseTarget || cell!=blast.At))
+                    masonry[cell] = masonry.GetValueOrDefault(cell)+splash;
+        }
+
+        void Hit(Piece victim, int amount)
+        {
+            if (victim.Underground(Tick) || Map.TrenchVictory && victim.Kind == Kind.HQ)
+                return;
+            if (victim.Kind.GroundTroop())
+            {
+                if (victim.Garrisoned)
+                {
+                    int protection = Buildings.Protection(houses[victim.Cell]);
+                    amount = (amount * (100-protection) + 99) / 100;
+                }
+                else if (Map.Crater(victim.Cell) || houses.GetValueOrDefault(victim.Cell, -1) == 0 || wrecks.ContainsKey(victim.Cell))
+                    amount = (amount * 4 + 4) / 5;
+                else if (Map.Board.Trenches.Contains(victim.Cell) && !breaches.Contains(victim.Cell))
+                    amount = (amount * 3 + 3) / 4;
+            }
+            if (victim.Kind != Kind.Sandbags && !victim.Kind.Airborne() &&
+                units.Any(p => p.Side == victim.Side && p.Kind == Kind.Sandbags &&
+                    p.Ready(Tick) && p.Cell.Within(victim.Cell, 2)))
+                amount = (amount * 2 + 2) / 3;
+            damage[victim.Id] = damage.GetValueOrDefault(victim.Id) + amount;
+        }
+
+        void Remove(Piece victim)
+        {
+            training.Remove(victim.Id);
+            pieces.Remove(victim.Id);
+            if (!victim.Kind.Mobile())
+                wrecks[victim.Cell] = new(victim.Side, victim.Kind);
+            impacts.Add(new Impact(victim.Cell, victim.Cell, victim.Kind, true, victim.Kind, victim.Side));
+        }
+    }
+}

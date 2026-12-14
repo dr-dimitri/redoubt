@@ -1,6 +1,5 @@
 namespace Redoubt;
 
-public enum Side { Blue, Gold }
 public record Squad(int Id, Side Side, Cell Cell, Cell? Target = null, int Energy = 4, int Rest = 0)
 {
     public const int Capacity = 4;
