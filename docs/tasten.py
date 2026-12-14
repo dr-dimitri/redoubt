@@ -52,7 +52,7 @@ for column, groups in enumerate(((0, 1, 4), (2, 3, 5))):
         y += 3
         for row in rows:
             key, action = row.split("|")
-            y += 17.8
+            y += 17.3
             w = max(24, stringWidth(key, "Helvetica-Bold", 9.2)+12)
             dx = 99 if index in (1, 3, 4) else 88
             assert w < dx-3, key

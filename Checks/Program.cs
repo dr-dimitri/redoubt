@@ -42,6 +42,7 @@ TrainingChecks.Check();
 PlatoonChecks.Run();
 PostingChecks.Run();
 ExplosionChecks.Check();
+FireOrderChecks.Check();
 PracticeChecks.Run();
 Reaction.Run();
 InitiativeChecks.Run();

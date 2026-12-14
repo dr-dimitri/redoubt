@@ -339,3 +339,12 @@ Größen sind für die Spielkamera gestaltet. Der Durchmesser der
 Artillerieeffekte orientiert sich an der Seitenlänge des betroffenen
 Quadrats. Die Animation verändert weder die Trefferfläche noch die
 Rauchdauer. Es wurden keine fremden Bilder oder Modelle übernommen.
+
+Die drei gemeinsamen Feueraufträge der Artillerie folgen auf beiden
+Karten derselben Spielregel. Trommelfeuer wechselt zwischen Feldern des
+gegnerischen Grabens, Dauerfeuer bleibt auf einem Feld und Sperrfeuer
+wählt zufällig wechselnde Felder auf einer frei gezogenen Linie. Alle
+drei verteilen die Schüsse der Gruppe zeitlich. Bei drei schweren
+Geschützen entsteht der vorgegebene Abstand von zehn Spielsekunden.
+Diese Taktung und der überhöhte Bogen des Fluglichts dienen dem
+Spieltempo und der Lesbarkeit. Sie sind frei gestaltete Spielwerte.

@@ -2,6 +2,7 @@ Befehle
 F|Feind angreifen
 M|Vorrücken, dann Ziel wählen
 U|Patrouille, zwei Punkte wählen
+I|Sperrfeuer, Linie ziehen
 V|Stellung halten
 D|In Deckung gehen
 Z|Nächstes Gebiet einnehmen

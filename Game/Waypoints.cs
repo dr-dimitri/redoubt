@@ -6,12 +6,24 @@ public partial class Main
 {
     private OrderKind? plotting;
     private UnitList? plotList;
-    private Cell? patrolStart;
+    private Cell? plotStart;
+    private Vector2? lineDrag;
+
+    private Cell MiniCell()
+    {
+        var p = (cursor - MiniMap.Position) / MiniMap.Size;
+        return new((int)(p.X * Location.Board.Width),(int)(p.Y * Location.Board.Height));
+    }
+
+    private Cell PlotHover => MiniMap.HasPoint(cursor) ? MiniCell() : hover;
+    private Piece[] SelectedGuns() => view.Own.Where(p=>session.Selection.Contains(p.Id) &&
+        p.Kind.Artillery() && p.Ready(view.Tick)).ToArray();
+
     private bool CanPlot(OrderKind order,UnitList? list) => view.Own.Any(p =>
         session.Selection.Contains(p.Id) && p.Commandable(view.Tick) && (list==null || Category(p)==list) &&
         (order switch
         {
-            OrderKind.Barrage => p.Kind.Artillery(),
+            OrderKind.Barrage or OrderKind.FireLine => p.Kind.Artillery(),
             OrderKind.Assault => Battle.CanAssault(p.Kind),
             _ => p.Kind.GroundTroop()
         }));
@@ -20,15 +32,19 @@ public partial class Main
     {
         plotting = null;
         plotList = null;
-        patrolStart = null;
+        plotStart = null;
+        lineDrag = null;
     }
 
     private string PlotHint()
     {
+        if (plotting==OrderKind.FireLine)
+            return plotStart==null ? "Sperrfeuer   ·   Linie ziehen oder zwei Felder anklicken   ·   Esc bricht ab" :
+                "Sperrfeuer   ·   Endpunkt wählen   ·   Rot wird ausgelassen   ·   Esc bricht ab";
         string action = plotting==OrderKind.Barrage ? "Dauerfeuer   ·   Kartenfeld wählen" :
             plotting==OrderKind.Assault ? "Gegnerischen Graben wählen" :
             plotting == OrderKind.Advance ? "Vorrücken   ·   Ziel anklicken" :
-            patrolStart == null ? "Patrouille   ·   Ersten Punkt anklicken" : "Patrouille   ·   Zweiten Punkt anklicken";
+            plotStart == null ? "Patrouille   ·   Ersten Punkt anklicken" : "Patrouille   ·   Zweiten Punkt anklicken";
         return action + "     ·     Esc oder Rechtsklick zum Abbrechen";
     }
 
@@ -51,13 +67,23 @@ public partial class Main
 
     private string? PlotError(Cell point)
     {
+        if (plotting==OrderKind.FireLine)
+        {
+            if (!view.Board.Contains(point)) return "Ein Kartenfeld wählen";
+            if (plotStart is not Cell origin) return null;
+            if (origin==point) return "Zwei verschiedene Kartenfelder wählen";
+            var posts=SelectedGuns();
+            return Battle.FireLine(origin,point).Any(c=>!view.FriendlyHouse(c) && posts.Any(p=>Battle.CanBombard(p,Location,c)))
+                ? null : "Kein Feld der Linie in Reichweite";
+        }
         if (plotting==OrderKind.Assault)
             return Battle.EnemyTrench(Location,Player,point) ? null : "Gegnerischen Graben wählen";
         if (plotting==OrderKind.Barrage)
         {
             if (Location.TrenchVictory && Location.Headquarters(Player.Other()).Contains(point))
                 return Battle.ProtectedHeadquarters;
-            var guns = view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Kind.Artillery() && p.Ready(view.Tick));
+            if (view.FriendlyHouse(point)) return "Eigener Trupp im Gebäude";
+            var guns = SelectedGuns();
             if (Location.Headquarters(Player.Other()).Contains(point) && guns.All(p=>p.Kind==Kind.Heavy))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
             return view.Board.Contains(point) && guns.Any(p=>Battle.CanBombard(p,Location,point)) ?
@@ -65,9 +91,9 @@ public partial class Main
         }
         if (Battle.PointError(view,point) is string error)
             return error;
-        if (point == patrolStart)
+        if (point == plotStart)
             return "Zwei verschiedene Patrouillenpunkte wählen";
-        if (patrolStart is Cell first && PatrolPath(first,point) == null)
+        if (plotStart is Cell first && PatrolPath(first,point) == null)
             return "Kein begehbarer Hin- und Rückweg";
         return null;
     }
@@ -76,9 +102,9 @@ public partial class Main
     {
         if (plotting is not OrderKind kind)
             return;
-        if (patrolStart is Cell start && Battle.PointError(view,start)!=null)
+        if (kind==OrderKind.Patrol && plotStart is Cell start && Battle.PointError(view,start)!=null)
         {
-            patrolStart = null;
+            plotStart = null;
             Notify("Erster Punkt blockiert   ·   Bitte neu wählen");
             return;
         }
@@ -88,18 +114,39 @@ public partial class Main
             return;
         }
         // Keep the current order intact while the player picks the second point.
-        if (kind == OrderKind.Patrol && patrolStart == null)
+        if (kind is OrderKind.Patrol or OrderKind.FireLine && plotStart == null)
         {
-            patrolStart = point;
+            plotStart = point;
+            if (kind==OrderKind.FireLine)
+                lineDrag=cursor;
             messageTime = 0;
             return;
         }
         string result = IssueOrder(Participants(plotList),kind,
-            point:patrolStart ?? point,end:patrolStart == null ? null : point);
+            point:plotStart ?? point,end:plotStart == null ? null : point);
         CancelPlot();
         view = session.View;
         routes.Clear();
         Notify(result);
+    }
+
+    private void DrawFireLine()
+    {
+        var end=PlotHover;
+        if (plotStart is not Cell start || !view.Board.Contains(end) || start==end)
+        {
+            if (plotStart is Cell origin) Tile(origin,Brass,true);
+            else if (view.Board.Contains(end)) Tile(end,Brass,true);
+            return;
+        }
+        var guns=SelectedGuns();
+        Line(Screen(start),Screen(end),Ink,4);
+        Line(Screen(start),Screen(end),Brass,1.5f);
+        foreach (var cell in Battle.FireLine(start,end))
+        {
+            bool valid=!view.FriendlyHouse(cell) && guns.Any(p=>Battle.CanBombard(p,Location,cell));
+            Tile(cell,valid ? Brass : Enemy,cell==start || cell==end);
+        }
     }
 
     private void DrawWaypoints()
@@ -129,9 +176,14 @@ public partial class Main
             Text(number,center.X,center.Y+5,14,tone,true);
         }
 
+        if (plotting==OrderKind.FireLine)
+        {
+            DrawFireLine();
+            return;
+        }
         if (plotting != null)
         {
-            if (patrolStart is Cell start)
+            if (plotStart is Cell start)
                 Pin(start,"1",true);
             if (!view.Board.Contains(hover))
                 return;
@@ -141,12 +193,17 @@ public partial class Main
                 Tile(hover,tint,true);
             if (plotting == OrderKind.Patrol && valid)
             {
-                if (patrolStart is Cell first)
+                if (plotStart is Cell first)
                     Trail(first,hover,.8f);
-                Pin(hover,patrolStart == null ? "1" : "2",true);
+                Pin(hover,plotStart == null ? "1" : "2",true);
             }
             return;
         }
+
+        foreach (var cell in view.Own.Where(p=>session.Selection.Contains(p.Id))
+            .Select(p=>p.Assignment).OfType<FireOrder>().Where(o=>o.Mode==OrderKind.FireLine)
+            .SelectMany(o=>o.Section).Distinct())
+            Tile(cell,Brass,false);
 
         // Show a single pair of numbers over a group's individual paths.
         var leader = view.Own.FirstOrDefault(p => session.Selection.Contains(p.Id) &&

@@ -105,7 +105,7 @@ public static class BattlePlanner
             if (unit.PlatoonNumber!=null || !Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
                 !unit.Kind.Artillery() && !unit.Cell.Within(contact.Cell,7))
                 continue;
-            if (unit.Assignment is TrenchOrder || view.Board.Trenches.Contains(unit.Cell) &&
+            if (unit.Assignment is TrenchOrder or FireOrder || view.Board.Trenches.Contains(unit.Cell) &&
                 Battle.EnemyTrench(view.Map,view.Side,unit.Cell))
                 participating.Add(unit.Id);
             else
@@ -115,7 +115,7 @@ public static class BattlePlanner
         {
             game.Order(view.Side,fresh,OrderKind.Assault,point:contact.Cell);
             foreach (var unit in game.Observe(view.Side).Own)
-                if (unit.Assignment is TrenchOrder)
+                if (unit.Assignment is TrenchOrder or FireOrder)
                     participating.Add(unit.Id);
         }
         return participating;

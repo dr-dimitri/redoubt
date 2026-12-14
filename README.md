@@ -249,13 +249,14 @@ und anschließend die Fußtrupps vorrücken lassen. **Weitere** enthält die
 Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 
 **Halt** und **Zentrieren** rechts in der Leiste gelten für die gesamte Auswahl.
-**Trommelfeuer Stop** beendet alle eigenen Feueraufträge der Artillerie.
+**Artillerie Stopp** links beendet alle eigenen Feueraufträge der Artillerie.
 
 | Taste | Schaltfläche | Wirkung |
 | --- | --- | --- |
 | F | Feind angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
 | M | Vorrücken | Ziel anklicken. Bei Feindkontakt in Reichweite bleiben die Trupps stehen, kämpfen und setzen ihren Marsch anschließend fort. |
 | U | Patrouillieren | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
+| I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
 | V | Stellung halten | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
 | D | In Deckung gehen | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
 | Z | Kontrollzone einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
@@ -408,12 +409,30 @@ Figur wählt sie weiterhin aus.
   das Ziel an. Mit ausgewählter Artillerie genügt auch ein Rechtsklick
   auf ein Feld. Das geht im unbekannten Gebiet und läuft auch nach
   einem Einsturz weiter. Die Anzeige nennt die Zeit bis zum nächsten Schuss.
+- Für **Artillerie → Sperrfeuer** oder **I** ziehst du mit gedrückter
+  linker Maustaste eine Linie. Alternativ klickst du Anfang und Ende
+  an. Beides geht auch auf der Minikarte. Gold markiert auf dem Spielfeld
+  die erreichbaren Felder, Rot die ausgelassenen. Häuser mit eigenen
+  Trupps sind bei der Zielwahl ausgenommen. Bis zur Bestätigung
+  bleibt der bisherige Auftrag bestehen. Mit **Esc** oder Rechtsklick
+  brichst du die Eingabe ab.
+- Beim Sperrfeuer wechselt das Ziel zufällig entlang der Linie. Das
+  zuletzt gewählte Feld wird übersprungen, wenn das nächste Geschütz
+  eine andere Wahl hat. Die [Streuung](#reichweite-und-automatische-deckung) bleibt bestehen.
+  Stellungen ohne erreichbares Feld behalten ihren bisherigen Auftrag.
 - **Artillerie → Feuer einstellen** beendet die Feueraufträge der markierten
-  Geschütze. **Trommelfeuer Stop** links beendet alle eigenen Feueraufträge
+  Geschütze. **Artillerie Stopp** links beendet alle eigenen Feueraufträge
   der Artillerie, auch nach einem Auswahlwechsel oder in der Kaserne.
   Der Grabenangriff der Trupps läuft weiter. Mit **S** beendest du nur
   die Aufträge der aktuellen Auswahl. Bereits abgefeuerte Geschosse
   schlagen noch ein. Die Stellungen verteidigen sich weiter selbstständig.
+
+Ein gemeinsamer Auftrag für **Trommelfeuer, Sperrfeuer oder Dauerfeuer**
+verteilt die Schüsse über die Zeit. Drei einsatzbereite schwere Geschütze
+geben zusammen alle **10 Spielsekunden** einen Schuss ab. Bei gemischten
+Gruppen ordnet das Spiel langsamere Geschütze in die freien Zeiten ein.
+Jede Stellung behält ihre eigene Wartezeit. Die Einheitenliste zeigt den
+nächsten Termin für jede Stellung an.
 
 ### Bewegung und Stellung
 
@@ -607,6 +626,8 @@ Nur die schwere Artillerie streut. Das Spiel wählt das Einschlagfeld
 zufällig aus einem Quadrat von **5 × 5 Feldern** rund um das Ziel.
 Am Kartenrand zählen nur Felder auf der Karte. Nach dem Abschuss bleibt
 der Einschlagort fest, auch wenn der anvisierte Trupp weiterläuft.
+Ein helles Fluglicht folgt dem Bogen bis zum tatsächlichen Einschlag.
+Bei gegnerischen Schüssen siehst du nur den Teil in deinem Sichtbereich.
 
 Ein Pfeifton und ein **!** warnen vor einem Einschlag. Alle sechs
 Bodentruppentypen beider Seiten können ab Stufe 2 reagieren, sofern

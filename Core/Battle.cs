@@ -49,6 +49,7 @@ public sealed partial class Battle
         bayonetRoll = new Random(seed ^ 0x4B19);
         visualRoll = new Random(seed ^ 0x5E71);
         grenadeRoll = new Random(seed ^ 0x37A1);
+        lineRoll = new Random(seed ^ 0x41F3);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
         Practice = practice;
@@ -108,6 +109,7 @@ public sealed partial class Battle
             RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
             BunkerHits = new Dictionary<Cell,int>(bunkerHits),
             Board = board, UnlimitedSupply = Practice,
+            Incoming = [..incoming],
             Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
             Explosions = explosions.Where(e => Visible(e.At) ||
                 own.Any(p=>p.Cell.Within(e.At,e.Width))).ToArray(),
@@ -296,9 +298,13 @@ public sealed partial class Battle
         if (balloon && !group.Any(id => pieces[id].Kind.CanEngageAir()))
             return "Für Ballone Infanterie, MG-Nest oder Doppeldecker wählen";
         bool repairGroup = repair != null && group.Any(id => pieces[id].Kind == Kind.Pioneer);
+        if (!balloon && !repairGroup && target is Cell land && group.Any(id=>pieces[id].Kind.Artillery()))
+            AssignFire(group.Select(id=>pieces[id]),OrderKind.Barrage,[land]);
         foreach (int id in group)
         {
             var unit = pieces[id];
+            if (target!=null && unit.Kind.Artillery())
+                continue;
             if (balloon && !unit.Kind.CanEngageAir() || repairGroup && unit.Kind != Kind.Pioneer)
                 continue;
             bool recall = unit.Flight != null && pieces.Values.Any(p =>
@@ -308,8 +314,7 @@ public sealed partial class Battle
                 Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
                 Response = null, Duty = null, Halted = halt && unit.Kind.GroundTroop(),
                 Target = recall ? null : target, Automatic = null, Entering = false,
-                Assignment = unit.Kind.Artillery() && target is Cell land
-                    ? new TrenchOrder(OrderKind.Barrage,[land]) : null,
+                Assignment = null,
                 WindowOrder = unit.Garrisoned && target is Cell aim && unit.Cell.Within(aim, unit.Stats.Range) &&
                     houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Occupies(aim) && p.Side != side),
                 Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(recall ? target : null),
@@ -555,15 +560,16 @@ public sealed partial class Battle
         // Both sides act on the same snapshot. A simultaneous loss of both HQs is a draw.
         var damage = new Dictionary<int, int>();
         var masonry = new Dictionary<Cell, int>();
+        RegroupFireOrders();
         var units = pieces.Values.ToArray();
         var visible = units.Where(p=>units.Any(o=>o.Side!=p.Side && Spots(o,p))).ToArray();
         ObserveMedics(visible);
         foreach (var actor in units)
         {
-            if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.FireAt > Tick ||
+            if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.NextShot > Tick ||
                 actor.Response is {Shell:true} || actor.Repairing != null || actor.Flight is { OnMission: false })
                 continue;
-            if (actor.Assignment is TrenchOrder barrage && actor.Kind.Artillery())
+            if (actor.Assignment is FireOrder barrage)
             {
                 Barrage(actor,barrage);
                 continue;

@@ -33,6 +33,24 @@ def bayonet(level):
     m.finish()
 
 
+def tracer():
+    """Bright leading bead and a short, tapered wake pointing along local +Z."""
+    m = Model("Tracer")
+
+    def profile(colour, sections):
+        rings = []
+        for z, radius, value in sections:
+            rings.append([((radius*cos(i*tau/10), radius*sin(i*tau/10), z), value)
+                          for i in range(10)])
+        m.loft(rings, linear(colour), 0)
+
+    profile("fff9cc", [(-1, .07, 1), (-.75, .68, 1), (-.25, .97, 1),
+                       (.17, 1, 1), (.56, .8, .96)])
+    profile("ffad35", [(.10, 1.02, 1), (.55, 1, 1), (1.85, .67, .86), (4.8, .25, .62)])
+    profile("754a36", [(1.74, .7, 1), (4, .44, .7), (7.5, .03, .47)])
+    m.finish()
+
+
 # Shader animation groups. The mesh contains the full three-dimensional form
 # at the crest of the burst. The same geometry is rendered by render.py in Cycles.
 SKIRT, CLOUD, JET, CORE, SPARK = range(5)
@@ -127,6 +145,7 @@ if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for lod in range(3):
         bayonet(lod)
+    tracer()
     for family, jets, height, heat in [("Infantry", 5, .76, .86), ("Light", 7, .89, .93),
                                        ("Field", 10, 1, 1), ("Heavy", 14, 1.17, 1.07),
                                        ("Flame", 8, 1.04, 1.52)]:

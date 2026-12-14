@@ -10,7 +10,7 @@ public partial class Lobby
     {
         var match = active.Current;
         var side = match.Player;
-        foreach (var site in new Cell[]{new(4,11),new(4,9)})
+        foreach (var site in new Cell[]{new(4,11),new(4,9),new(1,9)})
         {
             if (match.Match.Build(side,Kind.Heavy,site) is string error)
                 throw new Exception($"Schwere Artillerie · {error}");
@@ -30,15 +30,59 @@ public partial class Lobby
         Click(active.Screen(unseen));
         active._Process(.25);
         if (match.View.Visible(unseen) ||
-            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage && p.LastAim==unseen)!=2 ||
+            match.View.Own.Count(p=>p.Assignment is FireOrder {Mode:OrderKind.Barrage} && p.Target==unseen)!=3 ||
+            match.View.Own.Count(p=>p.LastAim==unseen)!=1 ||
             match.View.Own.Any(p=>p.Kind.GroundTroop() && p.Assignment!=null))
             throw new Exception("Dauerfeuer über die Artillerieliste");
+        var guns = match.View.Own.Where(p=>p.Kind==Kind.Heavy).ToArray();
+        int next=guns.Min(p=>p.NextShot);
+        if (next-match.View.Tick!=10*Battle.TicksPerSecond)
+            throw new Exception("Dauerfeuer nicht gestaffelt");
+        var last=unseen with { X=unseen.X+7, Y=11 };
+        Press(Key.I);
+        Click(active.Screen(unseen));
+        Press(Key.Escape);
+        if (match.View.Own.Any(p=>p.Kind==Kind.Heavy && !guns.Contains(p)))
+            throw new Exception("Abbruch hat den Feuerauftrag verändert");
+        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        Click(active.OrderRect(OrderKind.FireLine).GetCenter());
+        var from=active.Screen(unseen);
+        var to=active.Screen(last);
+        using var down=new InputEventMouseButton { ButtonIndex=MouseButton.Left, Pressed=true, Position=from, GlobalPosition=from };
+        GetViewport().PushInput(down,true);
+        using var move=new InputEventMouseMotion { Position=to, GlobalPosition=to,
+            Relative=to-from, ButtonMask=MouseButtonMask.Left };
+        GetViewport().PushInput(move,true);
+        await Frame();
+        await Capture("Sperrfeuer");
+        using var up=new InputEventMouseButton { ButtonIndex=MouseButton.Left, Position=to, GlobalPosition=to };
+        GetViewport().PushInput(up,true);
+        var line=Battle.FireLine(unseen,last);
+        if (match.View.Own.Count(p=>p.Assignment is FireOrder {Mode:OrderKind.FireLine} fire &&
+            fire.Section.SequenceEqual(line))!=3 || match.View.Own.Any(p=>p.Kind.GroundTroop() && p.Assignment!=null))
+            throw new Exception("Sperrfeuer durch Ziehen mit gemischter Auswahl");
+        Vector2 Mini(Cell c) => active.MiniMap.Position+active.MiniMap.Size*
+            new Vector2((c.X+.5f)/match.View.Board.Width,(c.Y+.5f)/match.View.Board.Height);
+        Press(Key.I);
+        Click(Mini(last));
+        Click(Mini(unseen));
+        active._Process(10);
+        if (match.View.Own.Count(p=>p.Assignment is FireOrder fire && fire.Section.SequenceEqual(line.Reverse()))!=3 ||
+            !match.View.Own.Any(p=>p.Kind==Kind.Heavy && p.LastAttack==next && p.LastAim is Cell at && line.Contains(at)))
+            throw new Exception("Sperrfeuer auf der Minikarte oder Folgetermin nach Zielwechsel");
+        active._Process(10);
+        if (!match.View.Own.Where(p=>p.Kind==Kind.Heavy).Select(p=>p.LastAttack).Order()
+            .SequenceEqual([next-40,next,next+40]))
+            throw new Exception("Abstände bei drei schweren Geschützen");
+        await Frame();
+        await Capture("Sperrfeuer-Aktiv");
+        GD.Print("SPERRFEUER UND STAFFELUNG OK");
         Click(active.ListButton(Main.UnitList.Infantry).GetCenter());
         await Frame();
         await Capture("Infanteriebefehle");
         Click(active.OrderRect(OrderKind.Hold).GetCenter()-Vector2.Right*115);
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
-            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Infanterieliste bei gemischter Auswahl");
         Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.Stop).GetCenter());
@@ -52,7 +96,7 @@ public partial class Lobby
         Click(active.OrderRect(OrderKind.Barrage).GetCenter());
         active._Process(1);
         Click(active.Screen(unseen));
-        if (match.Selection.Count!=2 || match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+        if (match.Selection.Count!=3 || match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Artillerie ohne Infanterie verliert die Zielwahl");
         Press(Key.S);
         foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
@@ -63,12 +107,12 @@ public partial class Lobby
         using var motion = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         GetViewport().PushInput(motion,true);
         await Frame();
-        if (match.View.Own.Any(p=>p.Assignment is TrenchOrder))
+        if (match.View.Own.Any(p=>p.Assignment is TrenchOrder or FireOrder))
             throw new Exception("Grabenangriff ohne Klick");
         await Capture("Grabenangriff");
         Click(point);
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2 ||
-            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Grabenangriff oder Trommelfeuer fehlt");
         var attacker = match.View.Own.Single(p=>p.Kind==Kind.Infantry && p.Assignment?.Kind==OrderKind.Assault);
         if (!match.View.BayonetActive(attacker) || attacker.ManualBayonet)

@@ -1,12 +1,42 @@
+using System.Numerics;
+
 namespace Redoubt;
 
 // Only free squads can temporarily hand movement to a response.
 public sealed record CoverResponse(Cell? Destination, int Until, bool Shell, bool Maneuver = false, ShelterVisit? Visit = null);
 
+internal readonly record struct Shell(Side Side, Cell From, Cell Aim, Explosion Impact, bool House);
+public readonly record struct ShotMark(Vector3 Position, Vector3 Direction);
+
+public partial record BattleView
+{
+    internal Shell[] Incoming { get; init; } = [];
+
+    // Sample the existing flight clock. Only the visible marker crosses the
+    // view boundary, never a hidden opponent's origin or destination.
+    public IEnumerable<ShotMark> Shots(float tickFraction)
+    {
+        foreach (var shot in Incoming)
+        {
+            var from = shot.From;
+            var to = shot.Impact.At;
+            float t = 1-(shot.Impact.Born-Tick-Math.Clamp(tickFraction,0,1))/Battle.WarningTicks;
+            var start = new Vector3(from.X,Ground(from)+.36f,from.Y);
+            var end = new Vector3(to.X,Ground(to)+.04f,to.Y);
+            var at = Vector3.Lerp(start,end,t);
+            if (shot.Side!=Side && !Visible(new((int)MathF.Round(at.X),(int)MathF.Round(at.Z))))
+                continue;
+            float lift = Math.Clamp(Vector3.Distance(start,end)*.17f,2.1f,6f);
+            at.Y += 4*lift*t*(1-t);
+            var direction = end-start+Vector3.UnitY*(4*lift*(1-2*t));
+            yield return new(at,Vector3.Normalize(direction));
+        }
+    }
+}
+
 public sealed partial class Battle
 {
     public const int WarningTicks = 6;
-    private readonly record struct Shell(Cell From, Cell Aim, Explosion Impact, bool House);
     private readonly List<Shell> incoming = [];
     private readonly Random scatter;
     private readonly Dictionary<int,Piece> smallArms = [];
@@ -22,7 +52,7 @@ public sealed partial class Battle
                      scatter.Next(Math.Max(0,aim.Y-2), Math.Min(board.Height,aim.Y+3)));
         }
         var blast = Explosion.Create(at,post.Cell,post.Kind,Tick+WarningTicks,++explosionId);
-        incoming.Add(new(post.Cell,aim,blast,house));
+        incoming.Add(new(post.Side,post.Cell,aim,blast,house));
         pieces[post.Id] = post with
         {
             LastAttack = Tick,

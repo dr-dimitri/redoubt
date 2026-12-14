@@ -29,6 +29,15 @@ public partial class Main
             Line(center+new Vector2(a,b),center+new Vector2(c,d),color,w);
         switch (kind)
         {
+            case OrderKind.FireLine:
+                Stroke(-10,6,10,-6);
+                foreach (int i in new[]{-1,0,1})
+                {
+                    var dot = center+new Vector2(i*10,-i*6);
+                    hud.DrawCircle(dot,4,Slate);
+                    hud.DrawCircle(dot,3,color,false,1.8f,true);
+                }
+                break;
             case OrderKind.Barrage:
             case OrderKind.Assault:
             case OrderKind.Attack:
@@ -102,11 +111,14 @@ public partial class Main
         "Gegnerische Grabenlinie wählen. Infanterie und Flammenwerfer rücken vor.");
     private static readonly OrderButton bombard = new(OrderKind.Barrage,"Dauerfeuer",Key.None,
         "Ein Kartenfeld wählen, auch im Nebel. Die Artillerie feuert bis zum Stopp.");
+    private static readonly OrderButton fireLine = new(OrderKind.FireLine,"Sperrfeuer",Key.I,
+        "Linie ziehen oder zwei Punkte wählen. Das Ziel wechselt zufällig zwischen erreichbaren Feldern.");
     private static OrderButton ButtonFor(OrderKind? kind) => Orders.Single(o=>o.Kind==kind);
     private static readonly OrderButton[] infantry = [..Orders.Where(o=>o.Kind!=null),assault];
     private static readonly OrderButton[] artillery = [bombard,assault with { Caption="Trommelfeuer",
         Hint="Eine gegnerische Grabenlinie wählen. Die Artillerie wechselt zwischen erreichbaren Abschnitten." },
-        ButtonFor(OrderKind.Attack),ButtonFor(OrderKind.Stop) with { Caption="Feuer einstellen", Hint="Laufende Feueraufträge der markierten Artillerie beenden." }];
+        fireLine, ButtonFor(OrderKind.Attack),ButtonFor(OrderKind.Stop) with { Caption="Feuer einstellen",
+            Key=Key.None, Hint="Laufende Feueraufträge der markierten Artillerie beenden." }];
     private static readonly OrderButton[] others =
         [ButtonFor(OrderKind.Attack),ButtonFor(OrderKind.Retreat),ButtonFor(OrderKind.Stop)];
     private static readonly OrderButton[] general = [ButtonFor(OrderKind.Stop),ButtonFor(null)];
@@ -166,7 +178,9 @@ public partial class Main
         var guns = view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Kind.Artillery()).ToArray();
         if (guns.Length>0 && Size.X>1460)
         {
-            int secs = Mathf.CeilToInt((guns.Min(p=>p.FireAt)-view.Tick)/(float)Battle.TicksPerSecond);
+            int next = guns.Where(p=>p.Assignment is FireOrder).Select(p=>p.NextShot)
+                .DefaultIfEmpty(guns.Min(p=>p.FireAt)).Min();
+            int secs = Mathf.CeilToInt((next-view.Tick)/(float)Battle.TicksPerSecond);
             Text(secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit",x,BottomEdge+27,14,Brass);
         }
         else if (Size.X>1460 && FocusedPlatoon() is Platoon focus)
@@ -193,11 +207,12 @@ public partial class Main
             var r = Entry(i);
             var c = r.GetCenter();
             var kind = order.Kind;
-            bool active = kind!=null && view.Own.Any(p=>members.Contains(p.Id) && p.Assignment?.Kind==kind);
+            bool active = kind!=null && view.Own.Any(p=>members.Contains(p.Id) &&
+                (p.Assignment is FireOrder fire ? fire.Mode : p.Assignment?.Kind)==kind);
             var tint = kind switch
             {
                 OrderKind.Advance=>AdvanceTint, OrderKind.Patrol=>PatrolTint, OrderKind.Cover=>ShelterTint,
-                OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage=>Enemy, _=>Brass
+                OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage or OrderKind.FireLine=>Enemy, _=>Brass
             };
             Fill(r,r.HasPoint(cursor) ? Hover : active ? Active : Slate);
             if (order.Action==null)
@@ -227,8 +242,8 @@ public partial class Main
         Fill(stop,stop.HasPoint(cursor) ? new("91352b") : new("662d28"));
         Frame(stop,Enemy);
         var center = stop.GetCenter();
-        Text("Trommelfeuer",center.X,center.Y-2,12,Ivory,true);
-        Text($"Stop  ·  {BarrageCount}",center.X,center.Y+12,13,Ivory,true);
+        Text("Artillerie",center.X,center.Y-2,12,Ivory,true);
+        Text($"Stopp  ·  {BarrageCount}",center.X,center.Y+12,13,Ivory,true);
     }
 
     private void Issue(OrderButton order, int? zone = null, UnitList? list = null)
@@ -240,10 +255,11 @@ public partial class Main
             return;
         }
         int[] participants = Participants(list);
-        if (order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Barrage or OrderKind.Assault)
+        if (order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Barrage or OrderKind.FireLine or OrderKind.Assault)
         {
             if (!CanPlot(order.Kind.Value,list))
-                Notify(order.Kind==OrderKind.Assault ? "Infanterie oder Flammenwerfer wählen" :
+                Notify(list==UnitList.Artillery ? "Einsatzbereite Artillerie wählen" :
+                    order.Kind==OrderKind.Assault ? "Infanterie oder Flammenwerfer wählen" :
                     "Einsatzbereite Trupps wählen");
             else
             {
@@ -287,6 +303,11 @@ public partial class Main
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
             return true;
         }
+        if (key.Keycode==fireLine.Key)
+        {
+            Issue(fireLine,list:UnitList.Artillery);
+            return true;
+        }
         foreach (var order in Orders)
             if (order.Key == key.Keycode)
             {
@@ -321,7 +342,7 @@ public partial class Main
         }
         if (!right && BarrageStop.HasPoint(cursor) && BarrageCount>0)
         {
-            expanded = null;
+            Choose(null);
             var result = session.Match.StopBarrage(Player);
             playtest?.Record(view.Tick,"StopBarrage",[],result);
             Notify(result);
