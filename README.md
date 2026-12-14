@@ -113,7 +113,8 @@ Eine kleine runde Zahl am Truppsymbol links zeigt eine eigene Stufe an.
 | 4 · Eigenständig | Freie Bodentrupps wählen erreichbare Ziele, verstärken umkämpfte Abschnitte und verteidigen im HQ-Gefecht bei Bedarf die Basis. |
 
 Auf den Stufen 1 bis 3 brauchen auch neu ausgebildete Trupps deinen
-Auftrag für einen Graben. Wähle sie aus und klicke mit rechts auf A, B oder C.
+Auftrag, um einen der Zielgräben zu erobern. Wähle sie aus und klicke
+mit rechts auf A, B oder C.
 
 **Bau und Ausbildung bleiben bei dir.** Auch bei Stufe 4 gibst du den
 Angriff auf das gegnerische HQ selbst in Auftrag. Links stehen automatische
@@ -191,8 +192,9 @@ auch im Spiel den Modus.
    Umschalt hält die Baukarte aktiv. Rechtsklick oder Esc bricht die
    Vorschau kostenlos ab. Klicke nach acht Sekunden die fertige Kaserne an.
    Mit **+1**, **+5** und **+10** reihst du Trupps zur Ausbildung ein.
-   Ab Stufe 3 verteilen sie sich von selbst. **S** stoppt die Automatik
-   für die Auswahl, **J** gibt die Trupps wieder frei.
+   Unter **Ausrücken** wählst du mit einem Klick oder **G**, wie sich neue
+   Trupps ab Stufe 3 verteilen. **S** stoppt die Automatik für die Auswahl,
+   **J** gibt die Trupps wieder frei.
 5. Baue einen Flugplatz. Wähle anschließend den Doppeldecker und klicke auf
    einen fertigen eigenen Flugplatz im Baubereich. Nach der Produktion
    startet das Flugzeug zur nächsten Zone. Du kannst es wie einen Trupp
@@ -383,32 +385,42 @@ Die Ausbildung läuft weiter.
 
 ### Automatische Verteilung
 
-Ab Stufe 3 beziehen Infanterie, Scharfschützen und Flammenwerfer nach der Ausbildung
-selbstständig die **vorderste eigene Grabenlinie**. Der erste Trupp geht
-möglichst auf Höhe des Hauptquartiers in den Graben. Die nächsten verteilen
-sich auf die Lücken zu beiden Seiten. Schon vergebene Plätze zählen mit,
-auch wenn mehrere Kasernen gleichzeitig Trupps entsenden.
+Jede Kaserne hat eine eigene Einstellung für **Infanterie, Scharfschützen
+und Flammenwerfer**. Die Bauvorschau zeigt die Vorgabe. Wähle die fertige
+Kaserne und klicke unter **Ausrücken** auf die gewünschte Option oder
+wechsle mit **G**. Es zählt die Einstellung, wenn der Trupp die Kaserne
+verlässt. So kannst du auch während einer Serie wechseln. Bereits
+ausgerückte Trupps behalten ihre Aufgabe.
 
-- **Infanterie und Scharfschützen** besetzen die hinteren Gräben, sobald
-  vorne kein freier Platz erreichbar ist.
-- **Flammenwerfer** folgen derselben Reihenfolge. Bei der Platzwahl bleibt
-  möglichst auch diagonal ein Feld Abstand zu anderen Trupps. Bei wenig
-  Platz kann der Abstand kleiner ausfallen.
-- **Pioniere** sammeln sich meist drei bis vier Felder von der Kaserne
-  entfernt und halten die Ausgänge frei. Dort können sie wie gewohnt
-  bauen und automatisch reparieren.
+| Vorgabe ab Stufe 3 | Wo sie gilt | Was die Trupps tun |
+| --- | --- | --- |
+| **Gehe in den Graben** | Hinter der eigenen Grabenlinie oder im Baubereich des HQ (fünf Felder) | Sie besetzen zuerst die vorderste eigene Grabenlinie. Der erste Trupp geht möglichst auf Höhe des HQ in den Graben. Die nächsten füllen die Lücken zu beiden Seiten. |
+| **Verteile dich und verteidige die Stellung** | Vor der eigenen Grabenlinie im Niemandsland, auch an eroberten Punkten außerhalb des HQ-Bereichs | Sie verteilen sich auf freie Plätze zwei bis sechs Felder um die Kaserne und verteidigen den Ort. Sie bleiben dort auch dann, wenn hinten ein Grabenplatz frei wird oder die Kaserne verloren geht. |
+
+Die Trupps berücksichtigen bereits vergebene Plätze, auch wenn mehrere
+Kasernen gleichzeitig Trupps entsenden.
+
+- Bei **Gehe in den Graben** besetzen die Trupps die hinteren Gräben,
+  sobald vorne kein freier Platz erreichbar ist.
 - **Reserve** bedeutet, dass gerade kein freier Grabenplatz erreichbar ist.
   Der Trupp wartet bei der Kaserne und rückt bei einer Lücke nach. Zerstörte
   Abschnitte bleiben frei. Im vollen Graben machen automatisch platzierte
   Trupps auf dem Weg zur Leiter Platz, indem sie mit einem befehligten
   Trupp die Plätze tauschen.
+- **Flammenwerfer** halten bei beiden Einstellungen möglichst auch
+  diagonal ein Feld Abstand zu anderen Trupps. Bei wenig Platz kann der
+  Abstand kleiner ausfallen.
+- **Pioniere** sammeln sich bei beiden Einstellungen meist drei bis vier
+  Felder von der Kaserne entfernt und halten die Ausgänge frei. Dort
+  können sie wie gewohnt bauen und automatisch reparieren.
 
-Auf Stufe 4 kann die selbstständige Zielwahl die Verteilung nach der
-Ausbildung ersetzen. Die grüne Statuszeile in der Truppenliste zeigt die Automatik an.
+Auf **Stufe 1 und 2** gibt es keine automatische Verteilung nach der Ausbildung.
+Auf **Stufe 4** können freie Trupps bei beiden Einstellungen selbstständig
+andere Ziele wählen. Die grüne Statuszeile in der Truppenliste zeigt die Automatik an.
 Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
 eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
-**Rückzug (T)** aktiviert sie nach Ankunft an der Stellung wieder.
-So können auch die drei Starttrupps in die Verteilung einsteigen.
+Nach **Rückzug (T)** gilt bei Ankunft die bisherige Grabenverteilung
+unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
 
 ### Reichweite und automatische Deckung
 

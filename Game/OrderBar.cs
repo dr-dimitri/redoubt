@@ -262,6 +262,11 @@ public partial class Main
         }
         if (key.MetaPressed || key.CtrlPressed || key.AltPressed)
             return false;
+        if (key.Keycode==Key.G && TrainingPost is Piece post)
+        {
+            ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
+            return true;
+        }
         foreach (var order in Orders)
             if (order.Key == key.Keycode)
             {

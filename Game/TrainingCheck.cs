@@ -15,6 +15,17 @@ public partial class Lobby
         int id = match.View.Own.Single(p=>p.Kind==Kind.Barracks && p.Cell==site).Id;
         Click(active.Screen(site));
         int supply = match.View.Supply;
+        RallyMode? Mode() => match.View.Own.Single(p=>p.Id==id).Rally;
+        if (Mode()!=RallyMode.Trench)
+            throw new Exception("Kaserne am HQ ohne Grabenverteilung");
+        Click(active.RallyButton(RallyMode.Defend).GetCenter());
+        Press(Key.Escape);
+        Click(active.Screen(site));
+        if (Mode()!=RallyMode.Defend || !match.Selection.SetEquals([id]))
+            throw new Exception("Kasernenwahl nach erneuter Auswahl verloren");
+        Press(Key.G);
+        if (Mode()!=RallyMode.Trench || match.View.Supply!=supply || match.View.Training.ContainsKey(id))
+            throw new Exception("Ausrücken per G");
         void Add(int row, int column) => Click(active.RecruitButton(row,column).GetCenter());
         Add(0,2);
         Add(1,1);
@@ -46,5 +57,40 @@ public partial class Lobby
             throw new Exception("Scharfschütze über Kurztaste");
         Press(Key.Escape);
         GD.Print($"KASERNE OK {active.Location.Name} {match.Player}");
+    }
+
+    private async Task CheckForwardBarracks(Main active)
+    {
+        var match = active.Current;
+        var unit = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        match.Match.Order(match.Player,[unit.Id],OrderKind.Capture,0);
+        active._Process(55);
+        var zone = active.Location.Zones[0].Cell;
+        var site = new Cell(zone.X-2,zone.Y+1);
+        Press(Key.N);
+        Click(active.Screen(site));
+        active._Process(Kind.Barracks.Info().Seconds);
+        var post = match.View.Own.Single(p=>p.Kind==Kind.Barracks);
+        if (post.Cell!=site || post.Rally!=RallyMode.Defend)
+            throw new Exception("Kaserne im Niemandsland ohne örtliche Verteidigung");
+        Click(active.Screen(site));
+        Click(active.RecruitButton(0,1).GetCenter());
+        active._Process(Kind.Infantry.Info().Seconds*5+10);
+        var recruits = match.View.Own.Where(p=>p.Id>post.Id).ToArray();
+        if (recruits.Length!=5 || recruits.Any(p=>p.Automatic?.DefendAt!=site ||
+            p.Target!=null || p.Cell.Distance(site) is <2 or >6))
+            throw new Exception("Neue Trupps verteidigen die vorgeschobene Kaserne nicht");
+        Press(Key.C);
+        ScrollMap(active,site,MouseButton.WheelUp,10);
+        active._Process(0);
+        await Frame();
+        await Capture("Kaserne-Niemandsland");
+        Press(Key.Key2);
+        Click(active.RallyButton(RallyMode.Trench).GetCenter());
+        active._Process(Kind.Sniper.Info().Seconds);
+        if (match.View.Own.MaxBy(p=>p.Id) is not { Kind:Kind.Sniper, Automatic.Trench:true } ||
+            match.View.Own.Count(p=>p.Automatic?.DefendAt==site)!=5)
+            throw new Exception("Kasernenwechsel bei laufender Ausbildung");
+        GD.Print("KASERNE IM NIEMANDSLAND OK");
     }
 }

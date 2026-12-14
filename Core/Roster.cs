@@ -78,6 +78,7 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
         Assignment is not SecuredPosition &&
         (Assignment != null || Target != null && Automatic == null && Duty == null);
     public Posting? Automatic { get; init; }
+    public RallyMode? Rally { get; init; }
     public int GrenadeAt { get; init; }
     public Cell? LastAim { get; init; }
     public Flight? Flight { get; init; }

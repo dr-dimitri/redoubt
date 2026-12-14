@@ -99,9 +99,11 @@ internal static class TrainingChecks
         Require(View().Training[a].ReadyAt<game.Tick && !View().Training.ContainsKey(b) &&
             View().Own.Any(p=>p.Kind==Kind.Pioneer && p.Cell.Distance(posts[1].Cell)==1),
             "Blockierte Tür behindert zweite Kaserne");
+        Require(game.SetRally(side,a,RallyMode.Defend)==null,"Wechsel bei blockierter Tür");
         game.Dismantle(side,View().Own.Single(p=>p.Cell==door).Id);
         game.Advance();
-        Require(View().Training.Count==0 && View().Own.Any(p=>p.Kind==Kind.Infantry && p.Cell==door) &&
+        Require(View().Training.Count==0 && View().Own.Any(p=>p.Kind==Kind.Infantry && p.Cell==door &&
+            p.Automatic?.DefendAt==posts[0].Cell) &&
             View().Supply==start+Battle.BaseIncome*Kind.Pioneer.Info().Seconds,"Freigabe der Tür oder doppelte Abbuchung");
     }
 }
