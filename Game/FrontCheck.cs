@@ -147,7 +147,8 @@ public partial class Main
         {
             map = Location.Name, width = GetWindow().Size.X, height = GetWindow().Size.Y,
             zone = Letter(zone), force, visible, zoom = camera.Size, start, tick, fixedClock, omit,
-            images = frames.Length, median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
+            images = frames.Length, fps = 1000 / frames.Average(),
+            median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
         });
         if (output!=null)
         {
