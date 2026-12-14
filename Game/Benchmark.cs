@@ -375,6 +375,13 @@ public partial class Main
                 return;
             }
             CheckRelief();
+            if (OS.GetCmdlineUserArgs().Contains("--ausstattung"))
+            {
+                await CheckWorks(output);
+                CheckFrame();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--landschaft"))
             {
                 if (output!=null) await CaptureLandscape(output);

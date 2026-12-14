@@ -13,8 +13,9 @@ from workshop import Model, export, linear, power
 # UV.x is the surface in Field.gdshader, UV.y the moving part.
 WOOD, CLOTH, PAINT, IRON, EARTH, CORD = range(6)
 WING, BODY, TAIL = 9, 11, 13
-GRASS, BRICK, LIME, TILE, ZINC, SIDING, GLASS, SHARD, LAMP, FLAG, TEAM = range(14,25)
-FIXED, TURN, AIR, PROP, SOCK, FLY, PANE = 0, 1, 4, 5, 6, 7, 8
+GRASS, BRICK, LIME, TILE, ZINC, SIDING, GLASS, SHARD, LAMP = range(14,23)
+TEAM = 24
+FIXED, TURN, AIR, PROP, SOCK, PANE = 0, 1, 4, 5, 6, 8
 
 
 class Scene(Model):
@@ -196,17 +197,7 @@ def ensign(m):
             m.link((x,.32,z),(x+i*.018,1.384,z+.012),.005,'dac291',CORD)
         for y in (.22,.42,.965,1.39):
             m.bar((x,y,z),(.039,.015,.039),'453727',IRON,roundness=m.n)
-    m.group = FLY
-    cols,rows = (10,18,32)[m.level], (3,6,12)[m.level]
-    for j in range(rows+1):
-        for i in range(cols+1):
-            u,v = i/cols,j/rows
-            p = (x+.014+.84*u,1.387-.42*v-.024*sin(u*pi)+.013*u*sin(8*u+2*v),
-                 z+.032*sin(9*u-1.6*v)*u-.074*u)
-            k = m.vertex(p,(u,v,.5))
-            if i and j:
-                m.face((k-cols-2,k-1,k,k-cols-1),FLAG,True)
-    m.group = FIXED
+    m.banner(m.level,x,1.387,z)
 
 
 def headquarters(level,loss):

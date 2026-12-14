@@ -11,7 +11,7 @@ internal static class Workshop
     private static Dictionary<string,Mesh> ReadModels()
     {
         var result = new Dictionary<string,Mesh>();
-        foreach (var library in new[]{"Models","Scenery","Landscape"})
+        foreach (var library in new[]{"Models","Scenery","Landscape","Works"})
         {
             var scene = GD.Load<PackedScene>($"res://Workshop/{library}.glb").Instantiate();
             try
@@ -30,12 +30,15 @@ internal static class Workshop
 
     public static Mesh Get(string name) => Library[name];
 
-    public static Mesh WithMaterial(string name,ShaderMaterial surface)
+    public static Mesh WithMaterial(string name,Material surface)
     {
         var mesh = (Mesh)Get(name).Duplicate();
         mesh.SurfaceSetMaterial(0,surface);
         return mesh;
     }
+
+    public static Mesh Fragment(string name) => WithMaterial(name,
+        new StandardMaterial3D { VertexColorUseAsAlbedo=true, Roughness=.96f });
 
     public static Texture2D Bake(string name) => GD.Load<Texture2D>($"res://Workshop/{name}.png");
 }

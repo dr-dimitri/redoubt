@@ -12,13 +12,8 @@ internal sealed partial class Troops
     private FigureMesh.Quality? previousQuality;
 
     private readonly List<(MeshInstance3D Node, Vector3 Velocity, float Floor, float Spin)> debris = [];
-    private readonly BoxMesh plank = Chip("5c4131", new(.126f,.015f,.031f));
-    private readonly BoxMesh brick = Chip("995941", new(.07f,.031f,.038f));
-
-    private static BoxMesh Chip(string color,Vector3 size) => new()
-    {
-        Size = size, Material = new StandardMaterial3D { AlbedoColor = new(color), Roughness = .93f }
-    };
+    private readonly Mesh plank = Workshop.Fragment("Splinter");
+    private readonly Mesh brick = Workshop.Fragment("BrickChip");
 
     private void BreakApart(Vector3 origin, Condition state, bool timber, FigureMesh.Quality quality)
     {

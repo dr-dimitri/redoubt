@@ -40,6 +40,19 @@ class Model:
         self.faces.append(indices)
         self.styles.append((material, smooth))
 
+    def banner(self, level, x, top, z, scale=1):
+        """Store distance from hoist and top in RG for Ensign.gdshaderinc."""
+        cols, rows = (10,18,32)[level], (3,6,12)[level]
+        for j in range(rows+1):
+            for i in range(cols+1):
+                u, v = i/cols, j/rows
+                p = (x+scale*(.014+.84*u),
+                     top+scale*(-.42*v-.024*sin(u*pi)+.013*u*sin(8*u+2*v)),
+                     z+scale*(.032*sin(9*u-1.6*v)*u-.074*u))
+                k = self.vertex(p,(u,v,.5))
+                if i and j:
+                    Model.face(self,(k-cols-2,k-1,k,k-cols-1),(23,7),True)
+
     def loft(self, rings, dye, material, smooth=True):
         """Join closed, consistently ordered sections with end caps."""
         first = prev = None
@@ -267,6 +280,17 @@ def cabin(level, loss):
         entrance(m, level)
     if count:
         stores(m, level)
+        # A separate pole stands to the left of the crates and survives
+        # partial roof loss. Its fly clears the chimney and the entrance.
+        x,z = -.434,.389
+        n = (7,10,16)[level]
+        bar((x,.439,z),(.019,.921,.019),'91653a',roundness=n)
+        bar((x,.902,z),(.031,.041,.031),'c29c59',IRON,roundness=n)
+        if near:
+            bar((x-.013,.493,z+.004),(.003,.781,.003),'e4d3ab')
+            for y in (.072,.294,.622,.881):
+                bar((x,y,z),(.026,.011,.026),'574537',IRON,roundness=n)
+        m.banner(level,x,.88,z,.61)
     if loss:
         # Keep the remaining debris inside the playable cell, including the ruin.
         for i in range(7*loss):
@@ -383,7 +407,7 @@ def helmet(level, blue):
 
 
 def infantry(level, blue):
-    """Fitted coat and field pack in centimetres. Use the existing rig's
+    """Fitted coat and belt pouches in centimetres. Use the existing rig's
     belt line, shoulder width and attachment points for the webbing.
     """
     m = Model(("Khaki" if blue else "Grey")+str(level))
@@ -425,30 +449,7 @@ def infantry(level, blue):
                 ring.append((p,light))
             rings.append(ring)
     m.loft(rings,dye,0)
-    # Soft gussets, reinforced flap, rawhide edging and two bellows pockets.
-    top, base, half = (131,115,12.27) if blue else (137,111,15.18)
     strap = 'b29970' if blue else '50392a'
-    rings = []
-    for y, w, d in ((base,.88,4.2),(base+1.6,1,5.52),(top-4,1,5.4),(top,.94,4.43)):
-        ring = []
-        for i in range(n):
-            a = tau*i/n
-            p = (half*w*power(cos(a),.32), y+.43*cos(3*a),
-                 17.45+d*power(sin(a),.32)+.28*sin(8*a))
-            ring.append((p,.75+.22*(y-base)/(top-base)+.067*cos(4*a)))
-        rings.append(ring)
-    m.loft(rings,linear('746047'),1)
-    m.bar((0,top-3.1,22.58),(2*half,8.12,2.52),'8f7650',1,edge=.8)
-    m.bar((0,top+.12,18.43),(2*half-1,2.3,10.6),'8f7650',1,edge=.65)
-    m.bar((0,top-6.86,23.95),(2*half-.8,.57,.53),'53402b',2)
-    # A rolled wool blanket, slightly gathered under the webbing.
-    roll = []
-    for x in (-17.6,-16.3,-13,-9,0,9,13,16.3,17.6):
-        bind = 6.46 if blue else 9.09
-        r = 5.61-.8*exp(-((abs(x)-bind)/2)**2)
-        roll.append([((x,top+5+sin(a)*r,16+cos(a)*r),.93+.09*cos(5*a))
-                     for a in (i*tau/n for i in range(n))])
-    m.loft(roll,linear('71664c' if blue else '515b54'),0)
     # A rounded canteen, leather cradle and cork, visible from the back.
     x = 16.7
     m.loft([[((x+w*power(cos(t),.67),y,11.44+d*power(sin(t),.73)),.88+.09*cos(5*t))
@@ -461,8 +462,6 @@ def infantry(level, blue):
         m.bar((x,99,15.6),(10.9,2.36,.98),'583624',2,edge=.21)
         m.bar((x,99,16.3),(1.38,1.38,.58),'b49a5d',4)
         m.bar((16,110,14.4),(2.5,12.76,.94),strap,2,roll=.16)
-        m.bar((.1,base+6.6,24.04),(7.22,5.54,.81),'524631',2,edge=.48)
-        m.bar((.1,base+6.6,24.61),(6.02,4.35,.49),'a79671',1,edge=.28)
     for s in (-1,1):
         # A pair of small webbing satchels, curved around the belt. The
         # attachment sits above the hip pivot for both kneeling and walking.
@@ -475,6 +474,32 @@ def infantry(level, blue):
                 m.bar(((x+.32)*s,117,z-.64),(6.4,4.1,6.45),strap,1,yaw=turn,edge=.56)
                 m.bar(((x-3.68*sin(turn)*s)*s,114,z-3.68*cos(turn)),
                       (1.65,5.8,.72),'675139',2,yaw=turn,edge=.16)
+    m.finish()
+
+
+def pack(level, blue, leather):
+    m = Model(("Leather" if leather else "Canvas")+("Small" if blue else "Large")+str(level))
+    n = (12,24,48)[level]
+    # Soft gussets, reinforced flap, rawhide edging and two bellows pockets.
+    top, base, half = (131,115,12.27) if blue else (137,111,15.18)
+    strap = 'b29970' if blue else '50392a'
+    rings = []
+    for y, w, d in ((base,.88,4.2),(base+1.6,1,5.52),(top-4,1,5.4),(top,.94,4.43)):
+        ring = []
+        for i in range(n):
+            a = tau*i/n
+            p = (half*w*power(cos(a),.32), y+.43*cos(3*a),
+                 17.45+d*power(sin(a),.32)+.28*sin(8*a))
+            ring.append((p,.75+.22*(y-base)/(top-base)+.067*cos(4*a)))
+        rings.append(ring)
+    m.loft(rings,linear('634838' if leather else '746047'),2 if leather else 1)
+    m.bar((0,top-3.1,22.58),(2*half,8.12,2.52),'78513c' if leather else '8f7650',2 if leather else 1,edge=.8)
+    m.bar((0,top+.12,18.43),(2*half-1,2.3,10.6),'78513c' if leather else '8f7650',2 if leather else 1,edge=.65)
+    m.bar((0,top-6.86,23.95),(2*half-.8,.57,.53),'53402b',2)
+    if level:
+        m.bar((.1,base+6.6,24.04),(7.22,5.54,.81),'524631',2,edge=.48)
+        m.bar((.1,base+6.6,24.61),(6.02,4.35,.49),'a79671',1,edge=.28)
+    for s in (-1,1):
         if level:
             m.bar((s*(half-1.6),base+5.1,22.48),(1.24,10.2,1.3),'604932',2)
         m.bar((s*(6.46 if blue else 9.09),base+6,23.69),(2.45,14,1.04),strap,1,edge=.25)
@@ -485,6 +510,22 @@ def infantry(level, blue):
     if level==2:
         for i in range(-10,11):
             m.bar((i*1.1,top-6.2,23.94),(.69,.17,.19),'dbc399',1)
+    m.finish()
+
+
+def blanket(level, blue):
+    m = Model(("RollLow" if blue else "RollHigh")+str(level))
+    n = (12,24,48)[level]
+    top = 131 if blue else 137
+    # A rolled wool blanket, slightly gathered under the webbing.
+    roll = []
+    for x in (-17.6,-16.3,-13,-9,0,9,13,16.3,17.6):
+        bind = 6.46 if blue else 9.09
+        r = 5.61-.8*exp(-((abs(x)-bind)/2)**2)
+        roll.append([((x,top+5+sin(a)*r,16+cos(a)*r),.93+.09*cos(5*a))
+                     for a in (i*tau/n for i in range(n))])
+    m.loft(roll,linear('71664c' if blue else '515b54'),0)
+    if level==2:
         for s in (-1,1):
             for i in reversed(range(3)):
                 r = 1.15+1.65*i
@@ -512,4 +553,7 @@ if __name__ == "__main__":
         for allied in (False,True):
             helmet(lod,allied)
             infantry(lod,allied)
+            blanket(lod,allied)
+            for leather in (False,True):
+                pack(lod,allied,leather)
     export("Models.glb")

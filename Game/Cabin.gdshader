@@ -3,7 +3,9 @@ render_mode cull_disabled;
 #include "res://Weather.gdshaderinc"
 
 uniform sampler2D timber : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D cloth_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool allied;
+#include "res://Ensign.gdshaderinc"
 instance uniform float damage = 0.;
 varying vec3 local;
 varying vec3 dye;
@@ -15,6 +17,10 @@ void vertex() {
     dye = COLOR.rgb;
     sky = daylight(NODE_POSITION_WORLD.xz,TIME);
     finish = floor(UV.x);
+    if (UV.y > 6.) {
+        finish = 23.;
+        fly_flag(VERTEX,NORMAL,dye.rg,.61);
+    }
 }
 
 void fragment() {
@@ -23,7 +29,14 @@ void fragment() {
     float gloss = .84;
     vec2 board = UV - vec2(finish,0.);
     float relief = 0.;
-    if (m == 0 || m == 4) {
+    if (m == 23) {
+        float px = max(.0001, length(fwidth(local)) / .61);
+        paint = flag_colour(dye.rg, min(.038,px*1.12));
+        float cloth = texture(cloth_map,dye.rg*vec2(3.,1.5)).b - .5;
+        EMISSION = .106*paint;
+        paint *= .99 + .43*cloth;
+        relief = .5*cloth;
+    } else if (m == 0 || m == 4) {
         vec2 uv = board * vec2(.93,1.8) + dye.rb*4.;
         vec3 grain = texture(timber,uv).rgb;
         float fibre = grain.b-.5;
@@ -56,7 +69,7 @@ void fragment() {
         EMISSION = vec3(1.,.51,.12)*1.6;
     }
     float soot = smoothstep(.38,.77,local.x+damage*.75+relief*.16);
-    ALBEDO = paint*sky*(1.-damage*.32-soot*.57);
+    ALBEDO = paint*sky*(m == 23 ? 1. : 1.-damage*.32-soot*.57);
     ROUGHNESS = gloss;
     NORMAL = normalize(NORMAL + vec3(-dFdx(relief),dFdy(relief),0.)*.63);
 }

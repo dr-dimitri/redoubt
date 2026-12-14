@@ -7,7 +7,6 @@ using System.Linq;
 internal sealed partial class Landscape(Scenario map)
 {
     private readonly Random rng = new(map.IsVillage ? 23 : 1);
-    private readonly List<(Transform3D Transform, Color Color)> blocks = [];
     private readonly List<(Transform3D Transform, Color Color)> rocks = [];
     private readonly List<(Transform3D Transform, Color Color)> grasses = [];
     private readonly List<(Transform3D Transform, Color Color)> seedHeads = [];
@@ -34,7 +33,6 @@ internal sealed partial class Landscape(Scenario map)
     {
         meadow.Visible = span < FarGrassEnd;
         herbs.Visible = span < NearGrassEnd;
-        DetailBags(span);
         DetailScenery(span);
     }
 
@@ -186,7 +184,7 @@ internal sealed partial class Landscape(Scenario map)
 
     public void Build(Node3D root)
     {
-        PrepareTrenches(map);
+        PrepareTrenches();
         PrepareCraters();
         soil = GrainMaterial("res://Ground.gdshader");
         marks.Fill(Colors.Black);
@@ -229,7 +227,7 @@ internal sealed partial class Landscape(Scenario map)
         rocks.Clear();
         grasses.Clear();
         seedHeads.Clear();
-        BuildBanks(map, root);
+        BuildBanks(root);
     }
 
     private float Height(float x, float z, Cell cell, out Color surface, out Vector2 tracks)
@@ -358,16 +356,10 @@ internal sealed partial class Landscape(Scenario map)
         return distance;
     }
 
-    private void Block(Vector3 at, Vector3 size, string color, float yaw = 0, float tilt = 0)
-    {
-        var basis = Basis.FromEuler(new Vector3(0, yaw, tilt)).ScaledLocal(size);
-        blocks.Add((new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.7f, 1.05f)));
-    }
-
-    private void Stone(Vector3 at, Vector3 size, string color, float yaw = 0, bool bag = false)
+    private (Transform3D Transform, Color Color) Scatter(Vector3 at, Vector3 size, string color, float yaw)
     {
         var basis = Basis.FromEuler(new Vector3(Random(-.11f, .11f), yaw, Random(-.13f, .13f))).ScaledLocal(size);
-        (bag ? sacks : rocks).Add((new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.68f, 1.12f)));
+        return (new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.68f, 1.12f));
     }
 
     // Broad swathes of dry grass, bare patches and pockets of greener growth.
@@ -430,8 +422,8 @@ internal sealed partial class Landscape(Scenario map)
         for (int i = 0; i < count; i++)
         {
             float scale = Random(.013f, .047f);
-            Stone(Surface(p + Point(Random(-.48f, .48f), 0, Random(-.48f, .48f))),
-                new(scale, scale * .68f, scale), i % 2 == 0 ? "75644c" : "ab9475", Random(0, 3));
+            rocks.Add(Scatter(Surface(p + Point(Random(-.48f, .48f), 0, Random(-.48f, .48f))),
+                new(scale, scale * .68f, scale), i % 2 == 0 ? "75644c" : "ab9475", Random(0, 3)));
         }
     }
 }
