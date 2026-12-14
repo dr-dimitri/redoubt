@@ -1,5 +1,12 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--la-boisselle")
+{
+    LaBoisselleChecks.Run();
+    PracticeChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault()=="--uebungsheft")
 {
     LessonChecks.Run();
@@ -59,6 +66,7 @@ FireOrderChecks.Check();
 AmbushChecks.Run();
 AmbushPlannerChecks.Run();
 PracticeChecks.Run();
+LaBoisselleChecks.Run();
 LessonChecks.Run();
 Reaction.Run();
 InitiativeChecks.Run();

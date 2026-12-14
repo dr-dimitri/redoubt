@@ -13,6 +13,14 @@ verwenden keine externen Modelle oder Bildvorlagen. Die Skripte, ihre
 und des [Ausbaus](screenshots/ausbau)
 stehen unter der [MIT-Lizenz](../LICENSE).
 
+* [lochnagar.py](../art/lochnagar.py) erzeugt für
+  [Lochnagar.glb](../Game/Workshop/Lochnagar.glb) die Kreidebrocken
+  und Erdschollen des Großkraters in drei Detailstufen. Alle Stufen
+  behalten dieselben großen Bruchstücke. [Rim.gdshader](../Game/Rim.gdshader)
+  setzt ihre Unterseiten auf das Geländeraster. Die Mulde und der
+  Wall folgen in allen Stufen dem [Profil im Spielkern](../Core/LaBoisselle.cs).
+  Modell, Profil und [Vorschau](../Game/LaBoisselle.png) sind eigene
+  Arbeiten für Redoubt unter der [MIT-Lizenz](../LICENSE).
 * [workshop.py](../art/workshop.py) baut die Kaserne in fünf
   Schadensstufen, einen verformten Sandsack und die Uniformröcke,
   Helme und Gepäckstücke aller vier Bodentrupparten beider Seiten.
@@ -129,7 +137,7 @@ Die [Vergleichsbilder zum Vollbild](screenshots/vollbild) sind verkleinerte Aufn
 
 Das [Spielbild in der Anleitung](Grabenherrschaft.png) ist eine unveränderte Aufnahme der macOS-App vom 14. Dezember 2026 bei 1024 × 640 Pixeln. `--abnahme --klein --aufnahme=…` erzeugt sie unter dem Namen `Pozières-Einnahme.png`. Für die Aufnahme gilt wie für die Vorschauen die MIT-Lizenz dieses Projekts.
 
-Godot rendert die vier Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf 1524 × 450 Pixel zu. Zu den Dateien gehören `Beaumont.png`, `Pozieres.png`, `Beaumont-Graeben.png` und `Pozieres-Graeben.png` im Verzeichnis `Game`.
+Godot rendert die Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. Die [Kartenprüfung](../Game/LaBoisselleCheck.cs) erzeugt mit `--la-boisselle --aufnahme=…` im Vollbild `LaBoisselle.png`. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf bis zu 1524 × 450 Pixel zu. Alle fünf Dateien liegen unter `Game`.
 
 ## Prompt für Meadow.png
 

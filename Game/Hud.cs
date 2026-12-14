@@ -818,6 +818,9 @@ public partial class Main
         }
         else if (view.WreckAt(hover) is Wreck wreck)
             info = $"Trümmer   ·   {wreck.Kind.Info().Name}   ·   20 % Deckung   ·   Neubau räumt die Trümmer";
+        else if (Location.Landmark is { } crater && crater.Contains(hover))
+            info = crater.Basin(hover) ? "Lochnagar   ·   Kratermulde gesperrt" :
+                "Lochnagar   ·   Begehbarer Kreiderand   ·   Kein Bauplatz";
         else if (Location.Crater(hover))
             info = "Granattrichter   ·   20 % Deckung   ·   Ausstieg dauert 0,5 s länger";
         else if (Location.Bunkers.Contains(hover) && !view.Breaches.Contains(hover))
@@ -950,7 +953,9 @@ public partial class Main
         {
             var c = new Cell(x, y);
             var terrain = Location.Terrain(c);
-            if (view.Ruin(c))
+            if (Location.Landmark is { } crater && crater.Contains(c))
+                Fill(new(At(c)-tile/2,tile),crater.Basin(c) ? new("281f1b") : new("dbc49b"));
+            else if (view.Ruin(c))
                 Fill(new(At(c) - tile / 2, tile), new("876a55"));
             else if (terrain is '~' or 'L' or 'v' or '=' or 'O' || !view.Board.Open(c))
                 Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain == '=' ? new("938163") : new("313830"));

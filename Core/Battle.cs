@@ -69,6 +69,8 @@ public sealed partial class Battle
         foreach (var cell in map.Board.Cells())
             if (map.Terrain(cell) == '#')
                 houses[cell] = Buildings.InitialHealth(cell);
+            else if (map.Terrain(cell) == 'r')
+                houses[cell] = 0;
         control = new Side?[map.Zones.Count];
         captures = new CaptureState[map.Zones.Count];
         points = [new int[map.Zones.Count],new int[map.Zones.Count]];

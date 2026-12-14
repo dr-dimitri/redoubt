@@ -1,3 +1,76 @@
+# Übungskarte La Boisselle · 14. Dezember 2026
+
+Für [#52](https://github.com/dr-dimitri/redoubt/issues/52) wurden beide
+Startseiten im [C#-Kern](../Checks/LaBoisselle.cs) und im
+[signierten macOS-Export](../Game/LaBoisselleCheck.cs) geprüft.
+Nach dem [Bauen](Erweiterungen.md#prüfen-auf-macos) im Projektstamm
+lassen sich die Prüfungen wie folgt wiederholen.
+
+```sh
+dotnet run -c Release --project Checks -- --la-boisselle
+codesign --verify --deep --strict build/Redoubt.app
+app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+mkdir -p build/bois build/bois-klein
+"$app" --fullscreen --disable-vsync -- --la-boisselle --aufnahme="$PWD/build/bois"
+"$app" --fullscreen --disable-vsync -- --la-boisselle --klein --aufnahme="$PWD/build/bois-klein"
+"$app" --fullscreen -- --abnahme --klein
+```
+
+## Kartenmerkmale für die Folgeübungen
+
+| Aufgabe | Geprüfte Voraussetzung auf beiden Seiten |
+| --- | --- |
+| #55 Trommelfeuer | Jede der beiden Linien hat 36 Felder und mehrere Ausstiege. Von jedem Feld derselben Linie liefert `TrenchSection` dieselbe Feldmenge. Zu Beginn gibt es keine eingebrochenen Abschnitte. |
+| #56 Sperrfeuer | Die freie Strecke von (24,30) bis (44,30) umfasst in beiden Richtungen dieselben 21 Felder. Die Testaufstellung ergibt eine zusammenhängende Teilmenge mit ausgelassenen Feldern. |
+| #62 Halt und Freigabe | Drei freie Trupps erreichen beide Zonen bei belegten Startplätzen. Beim Wechsel auf Stufe 4 und gemeinsamer Freigabe entfallen zwei Bindungen. Der dritte Trupp erreicht sein Bewegungsziel. |
+
+Die Beispielaufstellungen verwenden `Lesson` mit `RunSource.Check` aus
+#51. In der Mulde wird kein Bodentrupp als Start akzeptiert und am
+Kraterrand kein Bau. Die Tests erzeugen weder Heftaufgaben noch
+Trainingsdaten. Der vollständige Kernlauf `1916` bestand. Die Protokolle
+von `--wechsel 12` (96 Wechsel) und den 1.680 Partien aus `--liga 10`,
+`--spiegel 40`, `--autonomie 20` und `--eingriffe 10` blieben gegenüber
+dem Stand mit #51 bytegleich.
+Die bestehende Exportabnahme bei 1024 × 640 bestand für das
+Übungsheft, die freie Übung auf den bisherigen Karten und alle
+24 regulären Gefechte.
+
+## Bild und Eingabe
+
+Godot 4.8 .NET, Metal 4 und Forward+ auf dem Apple M2 Pro. Die freie
+Übung startete je Seite mit einem HQ und drei Zügen zu je elf Einheiten.
+Geprüft wurden der Wechsel zum Heft und zurück, Start, F3 und die
+Rückkehr zur regulären Auswahl. Je Seite und Fenstergröße stimmten
+13.680 Feldmitten in fünf Kameraeinstellungen, 2.340 Bauecken und
+alle 2.736 Minikartenfelder mit dem Raster überein. Nach getrennten
+Rechtsklicks auf Spielfeld und Minikarte entsprach der gezeichnete
+Weg der Route im Kern. Beide Wege verliefen über den Rand um die Mulde.
+
+Die Aufnahmen zeigen die neutralen Hausreste, den kleinteiligen
+Trichtergürtel, die zusammenhängenden Gräben und den breiten
+Kreidering. Der Ring bleibt auch in der Übersicht und auf der
+Minikarte zu erkennen. Die Modellprüfung kontrolliert die drei
+Blender-Netze und den Wechsel beim Überqueren von Zoom 3,8 und 10
+in beiden Richtungen. Die [Vorschau](../Game/LaBoisselle.png) stammt
+aus der Spielansicht ohne Bedienoberfläche bei Zoom 17.
+
+**Bildzeiten in Millisekunden, Median / 95. Perzentil.** Je 20 Bilder
+Vorlauf und 120 gemessene Abstände zwischen gerenderten Bildern.
+Die Simulation erhält pro Bild 1/60 s. VSync und das übliche
+Bildratenlimit der freien Übung sind für diesen Vergleich aus.
+Gemessen wurden Nahansicht am Trupp, Krater bei Zoom 10 und Übersicht
+(Zoom 59,5 im Vollbild, 61 im Fenster). Der 3D-Faktor war jeweils 1.
+
+| Auflösung und Glättung | Startseite | Zoom 2 | Zoom 10 | Übersicht |
+| --- | --- | ---: | ---: | ---: |
+| 3456 × 2168, FXAA | Alliierte | 11,93 / 12,12 | 13,01 / 13,14 | 12,95 / 13,03 |
+| 3456 × 2168, FXAA | Deutsches Reich | 14,04 / 14,78 | 13,21 / 13,48 | 12,95 / 13,04 |
+| 1024 × 640, MSAA 2× | Alliierte | 6,57 / 12,68 | 8,09 / 16,50 | 7,53 / 12,85 |
+| 1024 × 640, MSAA 2× | Deutsches Reich | 8,25 / 13,28 | 4,36 / 12,23 | 6,15 / 7,96 |
+
+Die Werte gelten für die Startbelegung der freien Übung. Die
+späteren Abläufe der drei Aufgaben benötigen eigene Messungen.
+
 # Gemeinsames Szenariosystem und Übungsheft · 14. Dezember 2026
 
 Die Aufgabe „Zwei Abschnitte“ auf der Grabenkarte von Beaumont-Hamel

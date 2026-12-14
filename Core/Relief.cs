@@ -1,10 +1,10 @@
 namespace Redoubt;
 
-// Modern ground elevations in metres, not surveyed 1916 positions.
-// © IGN, RGE ALTI®, 2024, Licence Ouverte 2.0. Coordinates, source and
-// interpretation of the two regular sample grids in docs/Hoehenprofile.md.
-internal sealed class Relief(float datum, float scale, float[,] metres)
+internal sealed class Relief(float datum, float scale, float[,] samples)
 {
+    // Modern ground elevations in metres, not surveyed 1916 positions.
+    // © IGN, RGE ALTI®, 2024, Licence Ouverte 2.0. Coordinates, source and
+    // interpretation of the two regular sample grids in docs/Hoehenprofile.md.
     internal static readonly Relief Beaumont = new(115, .105f, new float[,]
     {
         {134.73f,137.63f,139.56f,141.58f,143.40f,142.80f,140.30f,137.30f,133.57f,131.51f,133.94f},
@@ -35,11 +35,11 @@ internal sealed class Relief(float datum, float scale, float[,] metres)
 
     internal float Height(float u, float v)
     {
-        int right = metres.GetLength(1)-1, bottom = metres.GetLength(0)-1;
+        int right = samples.GetLength(1)-1, bottom = samples.GetLength(0)-1;
         float x = Math.Clamp(u,0,1)*right, y = Math.Clamp(v,0,1)*bottom;
         int i = Math.Min((int)x,right-1), j = Math.Min((int)y,bottom-1);
-        float Row(int r) => Interpolate(metres[r,Math.Max(0,i-1)],metres[r,i],
-            metres[r,i+1],metres[r,Math.Min(right,i+2)],x-i);
+        float Row(int r) => Interpolate(samples[r,Math.Max(0,i-1)],samples[r,i],
+            samples[r,i+1],samples[r,Math.Min(right,i+2)],x-i);
         float altitude = Interpolate(Row(Math.Max(j-1,0)),Row(j),Row(j+1),Row(Math.Min(j+2,bottom)),y-j);
         return (altitude-datum)*scale;
     }
