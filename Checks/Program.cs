@@ -1,5 +1,17 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--uebungsheft")
+{
+    LessonChecks.Run();
+    return;
+}
+
+if (args.FirstOrDefault()=="--uebungslauf")
+{
+    LessonChecks.Series(args);
+    return;
+}
+
 if (args.FirstOrDefault() == "--zuege")
 {
     PlatoonChecks.Run();
@@ -47,6 +59,7 @@ FireOrderChecks.Check();
 AmbushChecks.Run();
 AmbushPlannerChecks.Run();
 PracticeChecks.Run();
+LessonChecks.Run();
 Reaction.Run();
 InitiativeChecks.Run();
 BunkerChecks.Run();

@@ -300,7 +300,7 @@ public partial class Main
         }
         if (key.MetaPressed || key.CtrlPressed || key.AltPressed)
             return false;
-        if (key.Keycode==Key.F3 && Practice)
+        if (key.Keycode==Key.F3 && CanSwitch)
         {
             SwitchSide();
             return true;
@@ -361,7 +361,7 @@ public partial class Main
         {
             Choose(null);
             var result = session.Match.StopBarrage(Player);
-            playtest?.Record(view.Tick,"StopBarrage",[],result);
+            RecordInput(view.Tick,"StopBarrage",[],result);
             Notify(result);
             view = session.View;
             return true;
@@ -391,7 +391,7 @@ public partial class Main
 
     private string? PanelHint()
     {
-        if (Practice && SideButton.HasPoint(cursor))
+        if (CanSwitch && SideButton.HasPoint(cursor))
             return "F3   Seite wechseln   ·   H zum eigenen HQ";
         if (ShowBayonet && BayonetButton.HasPoint(cursor))
             return "Automatisch im Graben, beim Sturm und im Hinterhalt   ·   10 % Fehlschüsse";

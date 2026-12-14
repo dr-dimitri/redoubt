@@ -5,7 +5,7 @@ Pozières, die alliierte oder die deutsche Seite und eine Spielweise.
 Du kannst deine Bodentrupps selbst führen oder ihnen mit **F2**
 zunehmend Aufgaben überlassen. **Deine Befehle haben Vorrang.**
 
-[Installation](#installation-auf-dem-mac) · [Spielweisen](#drei-spielweisen) · [Erste Partie](#schnellstart-im-gefecht) · [Tastenbelegung](#übungsmodus-und-tastenbelegung)
+[Installation](#installation-auf-dem-mac) · [Spielweisen](#drei-spielweisen) · [Übungsheft](#übungsheft) · [Erste Partie](#schnellstart-im-gefecht) · [Tastenbelegung](#tastenbelegung)
 
 ![Beaumont-Hamel im Spiel](Game/Beaumont.png)
 
@@ -58,9 +58,9 @@ direkt im Finder starten.
 | --- | --- | --- |
 | HQ-Gefecht | Das gegnerische Hauptquartier zerstören und das eigene schützen. | A und B gehören der Seite, die dort allein steht. Leere und umkämpfte Zonen sind neutral. |
 | Grabenherrschaft | Mit drei Gräben um 300 Punkte spielen. Beide HQs bleiben unzerstörbar. | Zehn Sekunden ohne Gegner im Abschnitt sichern den Besitz bis zur Rückeroberung. |
-| Übungsmodus | Beide Seiten mit je drei Zügen führen. F3 wechselt die Seite. | Für A und B gelten die Regeln des HQ-Gefechts. |
+| Üben | In der freien Übung beide Seiten führen oder im Übungsheft eine kurze Aufgabe wiederholen. | In der freien Übung gelten die Zonenregeln des HQ-Gefechts. Im Heft steht das Regelwerk bei der Aufgabe. |
 
-Es gibt kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
+Gefechte und freie Übung haben kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
 selben Schritt, endet die Partie unentschieden.
 
 ### Grabenherrschaft
@@ -149,9 +149,46 @@ bestellt bei Bedarf Verstärkung, sobald die Kaserne frei wird. Auf „Schwer“
 berücksichtigt er zusätzlich, wer beim aktuellen Punktetempo zuerst
 gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.
 
-## Übungsmodus und Tastenbelegung
+## Üben und Tastenbelegung
 
-Wähle **Übungsmodus**, deine Startseite und **Übung starten**. In
+Unter **Üben** kannst du frei spielen oder eine vorbereitete Aufgabe
+auswählen. Die Uhr im Übungsheft läuft erst nach **Losspielen**.
+
+### Übungsheft
+
+Wähle **Übungsheft → Zwei Abschnitte**. In Beaumont-Hamel stehen auf
+beiden Seiten je zwei Infanterietrupps, das HQ und eine fertige Kaserne
+bereit. Die Aufstellung dient der Übung. Für die Aufgabe gelten die
+Regeln der Grabenherrschaft. In der Ausgangslage hast du 90 Spielsekunden
+für die beiden angezeigten Ziele. Wähle die Startseite, die Autonomie
+und eine der drei Übungsarten.
+
+| Übungsart | Ablauf |
+| --- | --- |
+| Geführt | Sichere B und dann A. Die obere Leiste zeigt den nächsten Schritt und erklärt die Bedienung. |
+| Selbstständig | Spiele dieselbe Lage mit Startwert 1916 ohne Lösungshinweise. Beide Übungsarten laufen ohne Computergegner. |
+| Herausforderung | Mit **Neue Lage** wechselst du Startplätze und Ziele. Spiele ohne Gegner oder wähle den klassischen Gegner auf Leicht, Normal oder Schwer. |
+
+**F2** regelt die eigenen Trupps unabhängig vom Gegner. **F3** ist nur
+ohne Computergegner verfügbar. Der Auftrag bleibt bei der Startseite.
+Mit **Leertaste** pausierst du, mit **Zeitlupe** halbierst du das Tempo.
+**R** stellt die Startseite, Aufstellung, Autonomie und den Startwert
+wieder her. Nach dem ersten Ziel kannst du in der Pause oder nach dem
+Versuch **Nur Ziel 2** wählen. Dann gehört dir B bereits und du hast
+45 Spielsekunden. **Gesamtaufgabe** führt zum vollständigen Versuch,
+**Zur Auswahl** zurück ins Heft.
+
+Die Auswertung zeigt die erreichten und verfehlten Ziele, die Spielzeit,
+die verlorenen Bodentrupps der Startseite und die Anzahl deiner
+Befehlseingaben. Eine lokale Bestzeit zählt nur für die gelöste
+Gesamtaufgabe. Übungsart, Version, Startseite, Startwert, Gegner und
+Autonomiestufe werden getrennt verglichen. Ein Seitenwechsel, Zeitlupe
+oder eine Änderung der Autonomie im laufenden Versuch schließen eine
+Bestzeit aus. Menschliche Versuche fließen nicht ins KI-Training ein.
+
+### Freie Übung
+
+Wähle **Üben → Freie Übung**, deine Startseite und **Übung starten**. In
 Beaumont-Hamel und Pozières führst du beide Seiten. Jede hat ein HQ und
 **drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
 Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
@@ -171,6 +208,8 @@ Der Nachschub ist beidseits unbegrenzt. Baugebiete, Bauzeiten und die
 Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
 zu bauen. **R** stellt die sechs Züge wieder her und wechselt zurück zur
 Startseite. Über **Esc** und **Zur Auswahl** kommst du ins Hauptmenü.
+
+### Tastenbelegung
 
 **F1** öffnet die Tastenbelegung im Menü und im Spiel. Du kannst auch
 oben rechts auf **Tasten** oder **F1** klicken. Beim Nachschlagen pausiert
@@ -267,7 +306,7 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Stellung freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
-| F3 | Seite wechseln | In der Übung die andere Seite übernehmen. |
+| F3 | Seite wechseln | Beim Üben ohne Computergegner die andere Seite übernehmen. |
 | X | [Bajonett](#bajonett) | Schaltet die manuelle Einstellung für die ausgewählte Infanterie um. |
 | C | Zentrieren | Richtet die Kamera auf die Auswahl und passt bei Bedarf den Zoom an. |
 
@@ -439,7 +478,7 @@ Bei Gefahr für sein HQ oder einem drohenden Rückstand im Rennen um
 die Siegpunkte gibt der Computer anderen Aufgaben Vorrang. Bleibt ein
 Hinterhalt ohne Wirkung, endet der KI-Auftrag spätestens nach 32
 Spielsekunden. Deine Trupps warten weiterhin auf deinen Befehl oder einen
-Auslöser, auch auf Autonomiestufe 4. In der **Übung** kannst du mit **F3**
+Auslöser, auch auf Autonomiestufe 4. In der **freien Übung** kannst du mit **F3**
 die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 
 ### Grabenangriff und Trommelfeuer
@@ -990,6 +1029,8 @@ von Godot als `godot` im Suchpfad.
 
 ```sh
 dotnet run --project Checks -- 1916
+dotnet run -c Release --project Checks -- --uebungsheft
+dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
 dotnet run -c Release --project Checks -- --zuege
 dotnet run -c Release --project Checks -- --wechsel 12
 dotnet run -c Release --project Checks -- --liga 10
@@ -1007,6 +1048,11 @@ Einheitenwerte stehen in `Core/Roster.cs`. Das frühere zeitbegrenzte
 Punktespiel existiert nur noch als Vergleichstest unter `Checks`.
 `dotnet run --project Checks -- 1916 Schwer Gold` variiert dessen Startwert,
 Profil und Seite. Die Tests der beiden spielbaren Karten laufen immer mit.
+`--uebungsheft` prüft die vorbereiteten Aufgaben separat. Mit
+`--uebungslauf` erhältst du je eine JSON-Zeile für beide Startseiten
+derselben Variante. [Szenarioformat und Datenaufteilung](docs/Erweiterungen.md#eine-aufgabe-ins-übungsheft-aufnehmen)
+beschreiben die Verwendung für lokale Vergleiche.
+
 `--wechsel 12` kombiniert in 96 Durchläufen direkte Aufträge, Freigaben
 und Stufenwechsel und prüft nach jedem Schritt den Vorrang der Befehle.
 Der separate Aufruf mit `--liga 10` spielt 240 Vergleichspartien in

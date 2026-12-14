@@ -1,5 +1,11 @@
 namespace Redoubt;
 
+public sealed record BattleRules(bool Computer, bool SwitchSides, bool UnlimitedSupply, bool Score)
+{
+    public static readonly BattleRules Regular = new(true,false,false,true);
+    public static readonly BattleRules FreePractice = new(false,true,true,false);
+}
+
 public sealed partial class Battle
 {
     public const int TicksPerSecond = 4;
@@ -24,7 +30,7 @@ public sealed partial class Battle
 
     public Scenario Map { get; }
     public int Seed { get; }
-    public bool Practice { get; }
+    public BattleRules Rules { get; }
     public int Tick { get; private set; }
     public bool Paused { get; set; }
     public bool Finished { get; private set; }
@@ -38,7 +44,12 @@ public sealed partial class Battle
     }
 
     internal Battle(Scenario map, int seed, bool practice, IEnumerable<Deployment> starts)
+        : this(map,seed,practice ? BattleRules.FreePractice : BattleRules.Regular,starts) { }
+
+    internal Battle(Scenario map, int seed, BattleRules rules, IEnumerable<Deployment> starts)
     {
+        if (rules.Computer && rules.SwitchSides)
+            throw new ArgumentException("Mit Computergegner ist kein Seitenwechsel möglich.");
         // A stable opening for both sides in a replay. Varying the plan
         // must never consume randomness from combat or terrain.
         Seed = seed;
@@ -53,7 +64,7 @@ public sealed partial class Battle
         lineRoll = new Random(seed ^ 0x41F3);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
-        Practice = practice;
+        Rules = rules;
         board = map.Board;
         foreach (var cell in map.Board.Cells())
             if (map.Terrain(cell) == '#')
@@ -113,7 +124,7 @@ public sealed partial class Battle
             Points = Map.TrenchVictory ? [.. points[(int)side]] : [],
             RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
             BunkerHits = new Dictionary<Cell,int>(bunkerHits),
-            Board = board, UnlimitedSupply = Practice,
+            Board = board, UnlimitedSupply = Rules.UnlimitedSupply,
             Incoming = [..incoming],
             Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
             Explosions = explosions.Where(e => Visible(e.At) ||
@@ -236,7 +247,7 @@ public sealed partial class Battle
                 houses.Remove(c);
             }
         }
-        if (!Practice)
+        if (!Rules.UnlimitedSupply)
             supply[(int)side] -= kind.Info().Cost;
         Add(side, kind, cell, Tick + kind.Info().BuildTicks);
         return true;
@@ -252,7 +263,7 @@ public sealed partial class Battle
             pieces.Remove(plane.Id);
         RemoveTraining(piece);
         pieces.Remove(id);
-        if (!Practice && !piece.Ready(Tick))
+        if (!Rules.UnlimitedSupply && !piece.Ready(Tick))
             supply[(int)side] = Math.Min(9999, supply[(int)side] + piece.Stats.Cost / 2);
         return null;
     }
@@ -381,7 +392,7 @@ public sealed partial class Battle
         UpdateControl();
         if (!Finished)
             UpdateAssignments();
-        if (Tick % TicksPerSecond == 0 && !Finished && !Practice)
+        if (Tick % TicksPerSecond == 0 && !Finished && !Rules.UnlimitedSupply)
             foreach (var side in Enum.GetValues<Side>())
                 supply[(int)side] = Math.Min(9999, supply[(int)side] + Income(side));
         if (!Finished)
@@ -763,7 +774,7 @@ public sealed partial class Battle
             if (!pieces.Values.Any(p => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Cell == plane.Flight!.Field))
                 Remove(plane);
         var bases = pieces.Values.Where(p => p.Kind == Kind.HQ).ToArray();
-        Finished = !Practice && bases.Length < 2;
+        Finished = Rules.Score && bases.Length < 2;
         if (Finished)
             winner = bases.SingleOrDefault()?.Side;
 

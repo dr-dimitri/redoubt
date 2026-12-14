@@ -2,6 +2,21 @@ namespace Redoubt;
 
 public sealed partial class Session(Func<Battle> create, Side player, Difficulty difficulty)
 {
+    public Session(Lesson lesson) : this(lesson.Create,lesson.Start.Side,lesson.Start.Opponent ?? Difficulty.Normal)
+    {
+        Attempt = new(lesson);
+    }
+
+    public Attempt? Attempt { get; private set; }
+    public bool Ended => Match.Finished || Attempt?.Ended==true;
+    public LessonResult? Result => Attempt?.Result(Match.Observe(initialSide));
+    public void Abort()
+    {
+        if (Attempt==null) return;
+        Attempt.Stop(AttemptState.Aborted);
+        Match.Paused = true;
+    }
+
     public const double StepSeconds = 1.0 / Battle.TicksPerSecond;
     public Battle Match { get; private set; } = create();
     private readonly Side initialSide = player;
@@ -13,8 +28,9 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public bool SwitchSide()
     {
-        if (!Match.Practice || Match.Paused || Match.Finished)
+        if (!Match.Rules.SwitchSides || Match.Paused || Ended)
             return false;
+        Attempt?.Assist();
         Player = Player.Other();
         Selection.Clear();
         PruneGroups(View);
@@ -26,9 +42,17 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         var previous = Match;
         Match = create();
         Player = initialSide;
-        Match.SetAutonomy(Player,previous.Observe(Player).DefaultAutonomy);
-        if (Match.Practice)
-            Match.SetAutonomy(Computer,previous.Observe(Computer).DefaultAutonomy);
+        if (Attempt is { } old)
+        {
+            old.Stop(AttemptState.Restarted);
+            Attempt = new(old.Lesson);
+        }
+        else
+        {
+            Match.SetAutonomy(Player,previous.Observe(Player).DefaultAutonomy);
+            if (Match.Rules.SwitchSides)
+                Match.SetAutonomy(Computer,previous.Observe(Computer).DefaultAutonomy);
+        }
         Selection.Clear();
         foreach (var group in sideGroups.SelectMany(slots=>slots))
             group.Clear();
@@ -51,8 +75,16 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         }
     }
 
+    public string Order(IEnumerable<int> participants, OrderKind kind, int? zone = null,
+        Cell? point = null, Cell? end = null)
+    {
+        if (!Match.Paused) Attempt?.Input();
+        return Match.Order(Player,participants,kind,zone,point,end);
+    }
+
     public string Command(Cell? target, bool attackBuilding = false)
     {
+        if (!Match.Paused) Attempt?.Input();
         if (target == null)
             return Match.Command(Player,Selection,null) ?? "Angehalten";
         var view = View;
@@ -81,11 +113,17 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public void Step()
     {
-        if (Match.Finished || Match.Paused)
+        if (Ended || Match.Paused)
             return;
+        Attempt?.Prepare(Match);
         BattlePlanner.Play(Match, Computer, Difficulty);
         Match.Advance();
         var view = View;
+        if (Attempt is { } run)
+        {
+            run.Evaluate(Player==initialSide ? view : Match.Observe(initialSide));
+            if (run.Ended) Match.Paused = true;
+        }
         Selection.RemoveWhere(id => !view.Own.Any(p => p.Id == id));
         PruneGroups(view);
     }

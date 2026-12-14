@@ -12,6 +12,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
+| Übungsheft und Auswertung | [Lessons.cs](../Core/Lessons.cs), [Attempt.cs](../Core/Attempt.cs), [LessonMenu.cs](../Game/LessonMenu.cs), [LessonPanel.cs](../Game/LessonPanel.cs) | [Kernprüfung](../Checks/Lessons.cs), [Exportprüfung](../Game/LessonCheck.cs) |
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Hinterhalt und Tarnung | [Ambush.cs](../Core/Ambush.cs), [Battle.cs](../Core/Battle.cs), [Waypoints.cs](../Game/Waypoints.cs) | [Ambush.cs](../Checks/Ambush.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Explosionsvarianten | [effects.py](../art/effects.py), [Explosions.cs](../Game/Explosions.cs), [Burst.gdshader](../Game/Burst.gdshader) | [Kernprüfung](../Checks/Explosions.cs), [Import](../Game/DetailCheck.cs), [Spielansichten](../Game/BlastCheck.cs) |
@@ -34,6 +35,73 @@ plant den Computerzug und ruft `Battle.Advance` auf. Vier Schritte ergeben
 eine Spielsekunde. Verwende `Battle.TicksPerSecond` und `Session.StepSeconds`.
 Kamerabewegung, Bildrate, Partikel und Shaderzeit dürfen die Wertung nicht
 verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
+
+## Eine Aufgabe ins Übungsheft aufnehmen
+
+Trage in `LessonBook.Entries` eine dauerhafte Kennung, die Version und
+eine Funktion ein, die aus `LessonStart` eine `Lesson` erzeugt. Erhöhe die
+Version, wenn sich Aufstellung, Regeln, Zeit oder Auswertung ändern.
+Menü und Prüfläufe laden die Definition über `LessonBook.Open`. Die
+Beispielaufgabe „Zwei Abschnitte“ verwendet die bestehende Grabenkarte
+von Beaumont-Hamel und eine für die Bedienübung gewählte Aufstellung.
+
+| Teil der Definition | Bedeutung |
+| --- | --- |
+| `LessonStart` | Kennung, Version, Startseite, ganzzahliger Startwert, Übungsart, optionales Gegnerprofil, eigene Autonomie, erstes Teilziel ab null und Herkunft des Laufs |
+| `Map` und `Rules` | Die Karte bestimmt Zonen und Siegmodus. `BattleRules` steuert Computergegner, Seitenwechsel, unbegrenzten Nachschub und Siegwertung einzeln. Ein aktiver Gegner schließt den Seitenwechsel aus. |
+| `Units` und `Sections` | Die Reihenfolge der fertigen Einheiten und Gebäude legt ihre IDs ab null fest. Die Grabenkarte kann je Abschnitt Besitz und Punkte beider Seiten vorgeben. Eine leere Liste behält die Ausgangswerte der Karte. |
+| `Events` | Ein `TimedOrder` erteilt vor dem angegebenen Schritt einen regulären Einnahmeauftrag für Seite, Einheiten-ID und Zonenindex. Ein ausgefallener Trupp entfällt. |
+| `Goals` und `Limit` | Jedes `LessonGoal` hat Titel, Hinweis und eine Bedingung für die Sicht der Startseite. `SectionGoal` prüft Besitz, `VictoryGoal` den regulären Sieg. Erreichte Ziele bleiben vermerkt. Nach dem letzten erlaubten Schritt zählt zuerst die Zielerfüllung, dann der Ablauf der Zeit. |
+| `Partition` | Standard ist `Regression`. Nur ausdrücklich zugewiesene Varianten kommen für automatische Serien infrage. |
+
+`new Session(lesson)` prüft unter anderem die Grundflächen, die Wege zu
+den Zielen, Zeitpunkte und Teilnehmer, die Regeln und die Punktestände.
+Die Sitzung führt die normale `Battle`. Nach jedem Schritt bewertet
+`Attempt` die Sicht der Startseite. Ein F3-Wechsel ändert nur die
+Bedienperspektive. `Restart()` erzeugt die Lage erneut, `Abort()` beendet
+einen offenen Versuch. Für eine Teilaufgabe erzeugt die Funktion den
+zugehörigen Startzustand neu. In Version 1 beginnt `Part=1` mit B in
+eigenem Besitz. Die Uhr läuft dann 180 Schritte.
+
+Diese beiden Befehle dienen als Referenz für die Spielansicht.
+
+```csharp
+var start = new LessonStart("beaumont-abschnitte", 1, Side.Blue, 1916,
+    LessonMode.Guided, Source: RunSource.Check);
+var session = new Session(LessonBook.Open(start));
+session.Order([2], OrderKind.Capture, 1);
+for (int i = 0; i < 120; i++) session.Step();
+session.Order([3], OrderKind.Capture, 0);
+while (!session.Ended) session.Step();
+var result = session.Result!;
+```
+
+### Abgrenzung zum KI-Training
+
+- Für #23 und #24 liefert `lesson.Choices(view, busy)` erreichbare
+  Zonen je freiem Trupp in fester Reihenfolge. Übergib nur die
+  `BattleView` der handelnden Seite und bereits gebundene IDs. Auf der
+  Spielerseite gilt Stufe 4. Direkte Aufträge, Zugmitglieder, Offiziere
+  und Sanitäter bleiben ausgenommen. Hinweise, nächste Ereignisse und
+  `LessonResult` gehören weder in die Eingabe noch in die Zielbewertung.
+- `Player` gehört immer zu `Human`. `Check` setzt `Regression` voraus.
+  Diese Läufe bleiben außerhalb von Training und Modellauswahl.
+  `Simulation` setzt eine freigegebene vollständige Herausforderung
+  mit mindestens einem freien Trupp und zwei erreichbaren Zielen voraus.
+  Der Beispielaufruf für #25 und #26 nutzt die klassische Planung auf
+  beiden Seiten. Er trainiert kein Modell.
+- In Version 1 sind 1916 und 10000 bis 10007 für feste Prüfungen
+  reserviert. Ab 10008 wiederholt sich die Aufteilung nach 32 Werten.
+  Die ersten 24 gehören zum Training, die nächsten vier zur Validierung
+  und die letzten vier zum Abschlusstest. Dieselbe Aufstellung bleibt
+  über Seiten, Eröffnungen und Gegnerprofile in derselben Teilmenge.
+  Der Abschlusstest bleibt bis zur Endauswertung zurückgehalten.
+- `--uebungslauf` gibt je Seite eine JSON-Zeile mit Startdaten, Karte,
+  Regelwerk, Eröffnung, Teilmenge, Zielergebnis und Spielstand aus.
+  `State` beschreibt die Übung. `Outcome` bleibt bis zum regulären
+  Partieende leer. Die Zählung dieser Läufe bleibt von den 100.000
+  vollständigen Partien in #30 getrennt. Für #27 bis #29 bleiben
+  Modellwahl, klassischer Gegner und F2 unabhängig.
 
 ## Einen Befehl hinzufügen
 
@@ -266,6 +334,8 @@ die ausführbare Datei der .NET-Ausgabe.
 
 ```sh
 dotnet run -c Release --project Checks -- 1916
+dotnet run -c Release --project Checks -- --uebungsheft
+dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
 dotnet run -c Release --project Checks -- --zuege
 dotnet run -c Release --project Checks -- --kasernen
 dotnet run -c Release --project Checks -- --wechsel 12
@@ -281,7 +351,7 @@ codesign --verify --deep --strict build/Redoubt.app
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --fullscreen -- --abnahme --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --abnahme --macbook --kompakt
-"$app" --fullscreen -- --abnahme
+"$app" --fullscreen -- --abnahme --bestzeit-pruefen
 "$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
 "$app" --fullscreen -- --benchmark --macbook --kompakt --produktion --aufnahme="$PWD/build/ausfahrten"

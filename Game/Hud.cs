@@ -6,7 +6,7 @@ using System.Linq;
 
 public partial class Main
 {
-    private const float Header = 62;
+    private float Header => Exercise==null ? 62 : 118;
     private const float Deck = 124;
     private readonly FontVariation interfaceFont = new() { VariationEmbolden = -.14f };
     private static readonly Color Ink = new("151e20");
@@ -17,7 +17,7 @@ public partial class Main
     private static readonly Color Enemy = new("ff8865");
     private static readonly Color Hairline = new("636656");
     internal Rect2 MiniMap => new(12, Size.Y - Deck + 9, 192, Deck-18);
-    internal Rect2 SideButton => new(Size.X*.5f+67,9,193,44);
+    internal Rect2 SideButton => Exercise==null ? new(Size.X*.5f+67,9,193,44) : new(Size.X-209,66,193,44);
     internal Rect2 KeyButton => new(Size.X-119,12,44,38);
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
     internal Rect2 Card(int index)
@@ -94,7 +94,7 @@ public partial class Main
         Fill(new(0, 0, Size.X, Header), Ink);
         Fill(new(0, Header - 1, Size.X, 1), new("ad8d57"));
         Text(Location.Name, 22, 28, 20, Ivory);
-        Text(Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
+        Text(Exercise!=null ? $"Übungsheft   /   {ModeName}" : Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
             $"{Location.Date}    /    {ModeName}", 22, 49, 13, Muted);
         AutonomyStatus();
         void Health(Piece? hq, float x, Color tint, string title)
@@ -117,14 +117,16 @@ public partial class Main
             DrawScores(middle);
         else
             Health(view.Own.FirstOrDefault(p => p.Kind == Kind.HQ), middle - 273, Mine, "Eigenes HQ");
-        if (Practice)
+        if (session.Attempt is { } run)
+            DrawLessonStrip(run);
+        if (CanSwitch)
         {
             var button = SideButton;
             Fill(button,button.HasPoint(cursor) ? Hover : Slate);
             Frame(button,Brass);
-            Text(Player==Redoubt.Side.Blue ? "Alliierte" : "Deutsches Reich",button.Position.X+11,27,15,Mine);
-            Text("Seite wechseln",button.Position.X+11,44,13,Ivory);
-            Text("F3",button.End.X-22,36,15,Brass,true);
+            Text(Player==Redoubt.Side.Blue ? "Alliierte" : "Deutsches Reich",button.Position.X+11,button.Position.Y+18,15,Mine);
+            Text("Seite wechseln",button.Position.X+11,button.Position.Y+35,13,Ivory);
+            Text("F3",button.End.X-22,button.Position.Y+27,15,Brass,true);
         }
         else if (!Location.TrenchVictory)
             Health(view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ), middle + 71, Enemy, "Gegnerisches HQ");
@@ -132,7 +134,7 @@ public partial class Main
             ZoneMarker(i,ZoneBadge(i),20);
         float stock = Size.X - 267;
         Text("NACHSCHUB", stock, 21, 12, Brass);
-        if (Practice)
+        if (view.UnlimitedSupply)
             Text("Unbegrenzt",stock,47,18,Ivory);
         else
         {
@@ -676,7 +678,7 @@ public partial class Main
     {
         bool enabled = SelectedTroops().Any(p=>p.Kind==Kind.Infantry && !p.ManualBayonet);
         var error = session.Match.SetBayonet(Player,session.Selection,enabled);
-        playtest?.Record(view.Tick,$"Bayonet {enabled}",session.Selection,error ?? "OK");
+        RecordInput(view.Tick,$"Bayonet {enabled}",session.Selection,error ?? "OK");
         view = session.View;
         expanded = null;
         Notify(error ?? (enabled ? "Bajonett manuell aktiviert" : "Bajonett automatisch im Graben, beim Sturm und im Hinterhalt"));
@@ -1015,6 +1017,11 @@ public partial class Main
 
     private void DrawDialog()
     {
+        if (session.Attempt is { } run)
+        {
+            DrawLessonDialog(run);
+            return;
+        }
         var c = Size / 2;
         Fill(new(Vector2.Zero, Size), new("07100f70"));
         var rect = new Rect2(c - new Vector2(363, 165), new(726, 330));
