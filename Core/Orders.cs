@@ -21,9 +21,9 @@ public sealed partial class Battle
         {
             if (point is not Cell aim || !board.Contains(aim))
                 return "Ein Kartenfeld wählen";
-            if (Map.TrenchVictory && aim == Map.Base(side.Other()))
+            if (Map.TrenchVictory && Map.Headquarters(side.Other()).Contains(aim))
                 return ProtectedHeadquarters;
-            if (aim==Map.Base(side.Other()) && group.All(p=>p.Kind==Kind.Heavy))
+            if (Map.Headquarters(side.Other()).Contains(aim) && group.All(p=>p.Kind==Kind.Heavy))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
             var guns = group.Where(p=>CanBombard(p,Map,aim)).ToArray();
             if (guns.Length==0)
@@ -97,24 +97,24 @@ public sealed partial class Battle
 
     public static bool CanBombard(Piece unit,Scenario map,Cell aim) =>
         unit.Kind.Artillery() && map.Board.Contains(aim) && unit.Stats.Reaches(unit.Cell,aim) &&
-        !((map.TrenchVictory || unit.Kind==Kind.Heavy) && aim==map.Base(unit.Side.Other()));
+        !((map.TrenchVictory || unit.Kind==Kind.Heavy) && map.Headquarters(unit.Side.Other()).Contains(aim));
 
     private bool CanAttack(Piece unit, Piece enemy, BattleView view) =>
         // Enemy HQs stay marked on the map even when out of sight.
-        (enemy.Kind != Kind.HQ || !Map.TrenchVictory && unit.Kind!=Kind.Heavy && view.Visible(enemy.Cell)) && enemy.Flight?.OnGround != true &&
+        (enemy.Kind != Kind.HQ || !Map.TrenchVictory && unit.Kind!=Kind.Heavy && view.SeesAnyTile(enemy)) && enemy.Flight?.OnGround != true &&
         ClearSight(unit,enemy) &&
         (!enemy.Kind.Airborne() || unit.Kind.CanEngageAir() &&
             (enemy.Kind == Kind.Balloon || enemy.Ready(view.Tick))) &&
-        (unit.Kind.Mobile() || unit.Stats.Reaches(unit.Cell,enemy.Cell));
+        (unit.Kind.Mobile() || unit.Stats.Reaches(unit.Cell,enemy.AimFrom(unit)));
 
     private bool AttackNearest(Piece unit, BattleView view)
     {
         int DistanceSquared(Cell c) => (c.X-unit.Cell.X)*(c.X-unit.Cell.X) + (c.Y-unit.Cell.Y)*(c.Y-unit.Cell.Y);
         foreach (var enemy in view.Contacts.Where(p => CanAttack(unit,p,view))
                      .OrderByDescending(p => p.Kind==Kind.Flame && unit.Stats.Reaches(unit.Cell,p.Cell))
-                     .ThenBy(p => DistanceSquared(p.Cell)).ThenBy(p => p.Id))
+                     .ThenBy(p => DistanceSquared(p.Nearest(unit.Cell))).ThenBy(p => p.Id))
         {
-            if (Command(unit.Side,[unit.Id],enemy.Cell) != null)
+            if (Command(unit.Side,[unit.Id],enemy.AimFrom(unit)) != null)
                 continue;
             if (!unit.Kind.Artillery())
                 pieces[unit.Id] = pieces[unit.Id] with { Assignment = new(OrderKind.Attack,enemy.Id) };
@@ -147,12 +147,13 @@ public sealed partial class Battle
             {
                 var destinations = new Dictionary<Cell,int>();
                 foreach (var anchor in anchors)
+                foreach (var center in anchor.Area.Cells())
                     for (int x=-radius; x<=radius; x++)
                     for (int y=-radius; y<=radius; y++)
                     {
                         if (Math.Max(Math.Abs(x),Math.Abs(y)) != radius)
                             continue;
-                        var c = new Cell(anchor.Cell.X+x,anchor.Cell.Y+y);
+                        var c = new Cell(center.X+x,center.Y+y);
                         if (board.Open(c) && !blocked.Contains(c) && !reserved.Contains(c))
                             destinations.TryAdd(c,anchor.Id);
                     }
@@ -194,9 +195,9 @@ public sealed partial class Battle
                     var enemy = view.Contacts.FirstOrDefault(p => p.Id == job.ReferenceId);
                     if (enemy != null && CanAttack(unit,enemy,view))
                     {
-                        if (unit.Target == enemy.Cell)
+                        if (unit.Target is Cell mark && enemy.Occupies(mark))
                             continue;
-                        if (Command(side,[unit.Id],enemy.Cell) == null)
+                        if (Command(side,[unit.Id],enemy.AimFrom(unit)) == null)
                         {
                             pieces[unit.Id] = pieces[unit.Id] with { Assignment = job };
                             continue;
@@ -211,7 +212,7 @@ public sealed partial class Battle
                         continue;
                     }
                     if (pieces.ContainsKey(job.ReferenceId) && unit.MoveAt > Tick &&
-                        !view.Own.Concat(view.Contacts).Any(p => p.Cell == goal && p.Kind != Kind.Biplane))
+                        !view.Own.Concat(view.Contacts).Any(p => p.Occupies(goal) && p.Kind != Kind.Biplane))
                         continue;
                     if (Withdraw(unit,view))
                         continue;

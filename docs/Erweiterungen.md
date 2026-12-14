@@ -19,7 +19,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
-| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
+| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
 `Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
@@ -199,6 +199,17 @@ Erfasst werden auch die Anzahl der gleichzeitig sichtbaren Trupps und
 die Bildzeiten beim Fortschalten der Simulation. Mit `--aufnahme` entstehen
 eine Spielansicht und eine Nahaufnahme ohne Bedienleiste.
 
+## Hauptquartier und Kartenraster
+
+`H` bzw. `Q` ist der Anker des Gebäudes. Drei benachbarte `h` bzw. `q`
+vervollständigen ein Quadrat. Für kleine Testkarten bleibt ein einzelner
+Anker gültig. [Footprint](../Core/Footprint.cs) beschreibt die gesamte
+Fläche eines Gebäudes. Verwende `Occupies` für Zellabfragen, `Nearest`
+für Abstände und `OccupiedCells` für gesperrte Wege und freie Bauplätze.
+Entferne ein zerstörtes Gebäude nur einmal. Die Renderer setzen Gebäude
+und Trümmer in die Mitte der Fläche. [HQ-Prüfungen](../Checks/Headquarters.cs)
+und [Grabenabstände](../Checks/Trenches.cs) laufen im Standardtest.
+
 ## Modelle und Texturen aus Blender erneuern
 
 Die fertigen [Grafikdateien](../Game/Workshop) gehören zum Projekt.
@@ -208,6 +219,7 @@ im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
+blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
 ```
 
@@ -215,6 +227,10 @@ In `Models.glb` hat jede Variante genau ein Mesh mit identischer
 Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt
 das Material. Kleidungsstücke sind in Zentimetern modelliert, die
 Kaserne in Spielfeldern und der Sandsack für die Skalierung je Instanz.
+In `Scenery.glb` kodieren die UV-Koordinaten die Oberfläche und die
+Bewegungsgruppe als ganze Zahlen. Am Flaggentuch speichern Rot und
+Grün den Abstand vom Mast und von der Oberkante. `Scenario.AlliedFlag`
+legt die alliierte Flagge fest und bleibt beim Wechsel der Spielart erhalten.
 Die Importdateien halten Godots automatische Detailstufen für diese
 Modelle ausgeschaltet. Die Materialbilder brauchen Mipmaps und lineare
 Farbwerte. Danach wie oben neu importieren und exportieren.
@@ -230,6 +246,15 @@ mkdir -p build/werkstatt
 "$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --macbook --kompakt --schaden --aufnahme="$PWD/build/werkstatt"
 "$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --aufnahme="$PWD/build/werkstatt"
 "$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --pozieres --aufnahme="$PWD/build/werkstatt"
+```
+
+Für den Ausbau kommen 15 Ansichten in Beaumont-Hamel und das
+australische HQ in Pozières hinzu. Der Vergleichsstand vor der Umstellung
+enthält ebenfalls beide Aufrufe.
+
+```sh
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --macbook --kompakt --aufnahme="$PWD/build/werkstatt"
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --pozieres --macbook --kompakt --aufnahme="$PWD/build/werkstatt"
 ```
 
 Die [Werkstatt](../Game/DetailCheck.cs) hält Kamera, Trupps und

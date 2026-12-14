@@ -41,6 +41,7 @@ internal static class Garrison
             DamageStages(side);
             Collapse(side);
         }
+        PatrolDuringCollapse();
         FatalCollapse();
         NearbyCollapse();
         Computer();
@@ -175,6 +176,31 @@ internal static class Garrison
         Require(game.Command(side,[unit.Id],unit.Cell)==null, "Weg aus der Ruine");
         Advance(game,4);
         Require(Soldier(game,side).Cell == unit.Cell, "In Ruine gefangen");
+    }
+
+    private static void PatrolDuringCollapse()
+    {
+        // The squad has just entered the house, and its movement cooldown
+        // is still running when the newly ordered patrol loses its shelter.
+        var game = Course(row:4).Aligned();
+        var site = new Cell(12,4);
+        var squad = Soldier(game,Side.Blue);
+        game.Add(Side.Gold,Kind.Heavy,new(24,4),0);
+        var post = game.Observe(Side.Gold).Own.Single(p=>p.Kind==Kind.Heavy);
+        Require(game.Command(Side.Gold,[post.Id],site)==null,"Haus als Ziel");
+        Advance(game,Battle.WarningTicks-1);
+        Require(game.Command(Side.Blue,[squad.Id],site,occupy:true)==null,"Einzug");
+        game.Advance();
+        Require(Soldier(game,Side.Blue).Garrisoned,"Haus nicht besetzt");
+        var turn = new Cell(10,4);
+        game.Order(Side.Blue,[squad.Id],OrderKind.Patrol,point:squad.Cell,end:turn);
+        game.Advance();
+        var survivor = Soldier(game,Side.Blue);
+        Require(!survivor.Garrisoned && survivor.Assignment is MarchOrder march &&
+            march.First==squad.Cell && march.Second==turn && survivor.Target==squad.Cell,
+            "Einsturz löscht bestätigte Patrouille");
+        Advance(game,2);
+        Require(Soldier(game,Side.Blue).Target==turn,"Patrouille nach Einsturz nicht fortgesetzt");
     }
 
     private static void FatalCollapse()

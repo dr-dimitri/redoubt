@@ -429,8 +429,8 @@ Der äußere Ring zeigt die maximale Reichweite. Beide Grenzen zählen mit.
 
 | Artillerie | Beaumont-Hamel | Pozières | Schadensfläche |
 | --- | ---: | ---: | ---: |
-| Leichte Artillerie | 4 bis 17 Felder | 4 bis 18 Felder | 2 × 2 Felder |
-| Feldartillerie | 4 bis 28 Felder | 4 bis 30 Felder | 3 × 3 Felder |
+| Leichte Artillerie | 4 bis 15 Felder | 4 bis 17 Felder | 2 × 2 Felder |
+| Feldartillerie | 4 bis 25 Felder | 4 bis 27 Felder | 3 × 3 Felder |
 | Schwere Artillerie | 10 bis 84 Felder | 10 bis 84 Felder | 4 × 4 Felder |
 
 Steht die Stellung ein Feld hinter dem vorderen eigenen Graben, reicht
@@ -503,6 +503,13 @@ Bodentrupps. Auf unmittelbar benachbarten Feldern bleiben sie erkennbar.
 
 ### Gebäude und Ruinen
 
+Das **Hauptquartier belegt 2 × 2 Felder**. Auf jedem dieser Felder kannst
+du dasselbe Gebäude auswählen. Es hat einen gemeinsamen Lebensbalken.
+In Beaumont-Hamel weht am alliierten HQ der Union Jack, in Pozières die
+australische Blue Ensign. Beide deutschen HQs zeigen Schwarz-Weiß-Rot.
+Die [Quellen zu den Flaggen](docs/Somme-1916.md#flaggen-der-hauptquartiere)
+erläutern die Auswahl für Juli 1916.
+
 Schäden erkennst du schon am Dach. Mit weiteren Treffern brechen Wände
 ein, Sparren liegen frei und am Ende bleiben Mauerreste und Balken liegen.
 In Pozières sind einige Häuser und Scheunen bereits zu Beginn beschädigt.
@@ -532,7 +539,8 @@ Nahe Artillerieeinschläge können das Haus ebenfalls beschädigen.
 
 **Einsturz.** Die Besatzung verliert einmalig 40 Prozent ihrer maximalen
 Lebenspunkte. Das kann einen angeschlagenen Trupp vollständig ausschalten.
-Überlebende bleiben in den Trümmern. Mit Rechtsklick kannst du auch
+Überlebende stehen zunächst in den Trümmern. Ein bereits bestätigter
+Marsch oder eine Patrouille läuft weiter. Mit Rechtsklick kannst du auch
 andere Bodentruppen in eine freie Ruine schicken. Dort erleiden
 sie rund **20 Prozent weniger Schaden**. Die Trupps können auch durch die
 Trümmer laufen. Du kannst im eigenen Baubereich auf einer freien Ruine
@@ -546,8 +554,8 @@ Du kannst die Kamera bewegen und zoomen. Mit **Esc** oder
 
 ### Baubereiche
 
-Das Hauptquartier hat einen Bauradius von fünf Feldern. Gehaltene Zonen,
-fertige MG-Nester und alle drei fertigen Artilleriestellungen öffnen im
+Der Bauradius von fünf Feldern zählt ab dem nächsten der vier HQ-Felder.
+Gehaltene Zonen, fertige MG-Nester und alle drei fertigen Artilleriestellungen öffnen im
 Umkreis von drei Feldern sämtliche Baukarten. Die freien Felder für die
 gewählte Karte sind türkis markiert. Flugzeuge brauchen zusätzlich einen
 freien, fertiggestellten Flugplatz innerhalb dieses Gebiets.
@@ -566,7 +574,8 @@ eröffnet dort wieder alle Bauoptionen.
 ### Doppeldecker
 
 Drücke **9** für den Flugplatz. **Eingabe** bestätigt den weiß markierten
-Bauplatz beim HQ. Du kannst auch ein freies, farbig markiertes Feld
+Bauplatz beim HQ. Der Vorschlag hält nach Möglichkeit Abstand zum
+Grabenrand. Du kannst auch ein freies, farbig markiertes Feld
 anklicken. Mit **H** kommst du zum Vorschlag zurück. Das HQ selbst
 bleibt belegt. Im Gefecht kostet der Flugplatz 150 Nachschub.
 
@@ -646,9 +655,9 @@ eine halbe Sekunde länger. Gebäude brauchen ebenen Boden.
 
 ### Schützengräben
 
-Beaumont-Hamel hat **83 × 32 Felder**, Pozières **82 × 32 Felder**.
-Zwischen den vordersten Gräben liegen im Mittel rund 53 beziehungsweise
-58 Felder. Ein Rechtsklick in den Graben lässt den Trupp über die Kante
+Beaumont-Hamel hat **78 × 32 Felder**, Pozières **76 × 32 Felder**.
+Zwischen den vordersten Gräben liegen im Mittel rund 48 beziehungsweise
+52 Felder. Ein Rechtsklick in den Graben lässt den Trupp über die Kante
 springen. Im intakten Graben nimmt er ein Viertel weniger
 Schaden. Gib ihm ein Ziel außerhalb, dann führt ihn die Wegfindung automatisch
 über eine Leiter oder eine eingestürzte Stelle. Bei näherem Zoom erkennst du
@@ -749,6 +758,7 @@ Tastenkürzel, Schaltflächenbreite und Bedienhinweis. Klick und Tastatur
 rufen dieselbe Funktion auf. Gruppenzuordnungen und Auswahl bleiben in
 `Core/Groups.cs` und `Core/Session.cs` unabhängig vom Szenenbaum.
 
+[Neue Gebäudemodelle, Infanterie und Flugzeuge im Bildvergleich](docs/Abnahme.md#blender-ausbau--14-dezember-2026) ·
 [Blender-Prototyp im Bildvergleich](docs/Abnahme.md#blender-prototyp--14-dezember-2026) ·
 [Abnahme und Grafikmessungen](docs/Abnahme.md) ·
 [Historische Quellen, gestalterische Freiheiten und Bildrechte](docs/Somme-1916.md) ·

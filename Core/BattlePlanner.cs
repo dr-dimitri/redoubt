@@ -128,7 +128,7 @@ public static class BattlePlanner
         var rival = view.Map.Base(view.Side.Other());
         bool trenches = view.Map.TrenchVictory;
         bool advanced = level == Difficulty.Schwer;
-        bool danger = !trenches && view.Contacts.Any(p => p.Kind.Mobile() && p.Cell.Within(home,8));
+        bool danger = !trenches && view.Contacts.Any(p => p.Kind.Mobile() && view.Map.Headquarters(view.Side).Within(p.Cell,8));
         bool foothold = view.Control.Contains(view.Side);
         bool trailing = trenches && (view.Control.Count(c=>c==view.Side)<2 || view.RivalScore>view.Score ||
             view.Captures.Any(c=>c.Claimant == view.Side.Other()));
@@ -232,7 +232,7 @@ public static class BattlePlanner
                     where view.CanPlace(kind, cell)
                     where kind.Mobile() || !view.Map.Zones.Any(z=>z.Contains(cell))
                     where kind != Kind.Barracks || Board.Cardinal(cell).Count(c => view.Board.Open(c) &&
-                        !view.Own.Any(p=>p.Cell==c && !p.Kind.Mobile())) >= 2
+                        !view.Own.Any(p=>p.Occupies(c) && !p.Kind.Mobile())) >= 2
                     orderby cell.Distance(focus), cell.Distance(home)
                     select cell;
         foreach (var cell in cells)

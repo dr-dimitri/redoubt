@@ -274,12 +274,23 @@ public partial class Lobby
             match.View.Supply != supply - (active.Practice ? 0 : Kind.Airfield.Info().Cost))
             throw new Exception("Flugplatz am HQ mit Eingabe nicht gebaut");
         Press(Key.R);
-        var site = home with { Y = home.Y - 1 };
+        var area = map.Headquarters(match.Player);
+        var site = home with { Y = area.Top - 1 };
         Press(Key.H);
+        var hq = match.View.Own.Single(p=>p.Kind==Kind.HQ);
+        foreach (var tile in area.Cells())
+        {
+            Click(active.Screen(tile));
+            if (!match.Selection.SetEquals([hq.Id]))
+                throw new Exception($"HQ nicht ausgewählt · {tile}");
+        }
         Press(Key.Key9);
-        Click(active.Screen(home));
-        if (match.View.Own.Any(p=>p.Kind==Kind.Airfield))
-            throw new Exception("HQ überbaut");
+        foreach (var tile in area.Cells())
+        {
+            Click(active.Screen(tile));
+            if (match.View.Own.Any(p=>p.Kind==Kind.Airfield))
+                throw new Exception($"HQ überbaut · {tile}");
+        }
         var point = active.Screen(site);
         using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         GetViewport().PushInput(move,true);
@@ -297,7 +308,7 @@ public partial class Lobby
         Press(Key.Key9);
         // Just inside the projected corner at the edge of HQ territory.
         // Both neighbouring centres are closer on screen but out of bounds.
-        var edge = home with { Y = home.Y + Battle.BaseRadius };
+        var edge = new Cell(area.Right,area.Bottom+Battle.BaseRadius);
         var beyond = new Cell(edge.X+1,edge.Y+1);
         Click(active.Screen(beyond));
         if (match.View.Own.Any(p=>p.Kind==Kind.Airfield))
@@ -615,7 +626,8 @@ public partial class Lobby
         ScrollMap(active,home,MouseButton.WheelDown,36);
         if (!match.View.Own.Any(p => p.Kind == Kind.Biplane && p.Cell != site))
             throw new Exception("Flugplatzstart fehlt");
-        for (int second = 0; second < 480 && !match.Match.Finished; second++)
+        // The long exchange on Beaumont-Hamel can last just over nine minutes.
+        for (int second = 0; second < 600 && !match.Match.Finished; second++)
         {
             // Exercise a sustained attack as well as a passive defence.
             if (level != Difficulty.Schwer && second % 6 == 0)
@@ -647,7 +659,8 @@ public partial class Lobby
         if (!end.Finished || end.Outcome == "")
             throw new Exception($"Partie blieb stehen · {map.Name} {player} {level} Schritt {end.Tick}");
         var destroyed = map.Base(end.Outcome == "Sieg" ? player.Other() : player);
-        if (!end.Wrecks.TryGetValue(destroyed, out var remains) || remains.Kind != Kind.HQ)
+        if (!end.Wrecks.TryGetValue(destroyed, out var remains) || remains.Kind != Kind.HQ ||
+            !map.Headquarters(remains.Side).Cells().All(end.Ruin))
             throw new Exception("Hauptquartier ohne Ruine");
         if (level == Difficulty.Leicht)
         {

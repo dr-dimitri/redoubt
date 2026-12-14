@@ -43,14 +43,13 @@ internal sealed partial class FigureMesh
                 if (Fine)
                     Cord(new("895342", Fabric.Skin), .31f, new(side * 8.04f, 161, -1.5f),
                         new(side * 8.56f, 163, -1.7f), new(side * 8.32f, 164.5f, -1.2f));
-                if (british)
-                    Strap(new("493629", Fabric.Hide), 1.23f, .41f, Vector3.Back,
-                        new(side * 8.57f, 168.5f, -5.4f), new(side * 7.3f, 163.4f, -4.25f),
-                        new(side * 6.6f, 159.8f, -5.57f), new(side * 4.93f, 155.7f, -8.44f),
-                        new(side * 2.8f, 153.7f, -9.32f), new(0, 153.48f, -9.34f));
+                Strap(new(british ? "694934" : "433127", Fabric.Hide), 1.23f, .41f, Vector3.Back,
+                    new(side * 8.57f, 168.5f, -5.4f), new(side * 7.3f, 163.4f, -4.25f),
+                    new(side * 6.6f, 159.8f, -5.57f), new(side * 4.93f, 155.7f, -8.44f),
+                    new(side * 2.8f, 153.7f, -9.32f), new(0, 153.48f, -9.34f));
             }
         }
-        Helmet();
+        Garment(british ? "Brim" : "Skirt");
     }
 
     private static Vector3 SculptFace(Vector3 p, float angle)
@@ -63,61 +62,5 @@ internal sealed partial class FigureMesh
         float lips = .4f * G(x / 2.16f) * G((y - 158.3f) / .53f);
         p.Z -= Smooth(.05f, .55f, Mathf.Cos(angle)) * (bridge + nostril + cheek + lips - orbit);
         return p;
-    }
-
-    private void Helmet()
-    {
-        int n = Fine ? 52 : Near ? 24 : 12;
-        var paint = new Dye(british ? "655c45" : "4c504d", Fabric.Enamel);
-        if (british)
-        {
-            Loft(paint, [new(166.2f, 8.6f, 10.74f, -2), new(165.3f, 12.35f, 13.42f, -2),
-                new(164.68f, 15.55f, 16.7f, -2), new(165.14f, 15.73f, 16.89f, -2),
-                new(166.55f, 11.46f, 12.76f, -2), new(167.08f, 10.31f, 11.46f, -2),
-                new(169.78f, 9.86f, 11.18f, -2), new(172.92f, 8.95f, 10.19f, -2),
-                new(175.57f, 7.15f, 8.22f, -2), new(177.22f, 5.33f, 6.24f, -2),
-                new(178.26f, 3.05f, 3.64f, -2), new(178.68f, .015f, .015f, -2)], 1, Brim, n);
-            if (Near)
-            {
-                Loft(Edge, [new(164.68f, 15.61f, 16.79f, -2), new(164.84f, 15.86f, 17.02f, -2),
-                    new(165.22f, 15.78f, 16.91f, -2)], 1, Brim, n);
-                Stud(Edge, new(0, 178.6f, -2), .68f, Vector3.Up);
-            }
-        }
-        else
-        {
-            Loft(paint, [new(159.04f, 9.1f, 11.53f, -2), new(157.66f, 11.61f, 13.64f, -2),
-                new(158.2f, 11.94f, 13.9f, -2), new(160.68f, 11.02f, 13.26f, -2),
-                new(164.32f, 10.35f, 12.49f, -2), new(168.53f, 10.09f, 12.04f, -2),
-                new(172, 9.52f, 11.52f, -2), new(174.86f, 8.35f, 10.22f, -2),
-                new(177.37f, 6.17f, 7.41f, -2), new(178.94f, 3.41f, 4.35f, -2),
-                new(179.4f, .015f, .015f, -2)], .96f, Skirt, n);
-            if (!Near)
-                return;
-            Loft(Edge, [new(157.67f, 11.68f, 13.7f, -2), new(157.93f, 12.04f, 13.95f, -2),
-                new(158.31f, 11.98f, 13.95f, -2)], .96f, Skirt, n);
-            foreach (int side in new[] { -1, 1 })
-            {
-                var outwards = new Vector3(side, 0, -.2f).Normalized();
-                var at = new Vector3(side * 9.19f, 170.36f, -5.59f);
-                Stud(Edge, at, 1.14f, outwards);
-                Stud(paint, at + outwards * .55f, .8f, outwards);
-                Stud(new("292827", Fabric.Metal), at + outwards * 1.02f, .47f, outwards);
-                Stud(Edge, new(side * 8.55f, 168.93f, -8.56f), .59f, outwards);
-            }
-        }
-
-        static Vector3 Brim(Vector3 p, float angle)
-        {
-            p.Y += 2.72f * Mathf.Cos(angle) * (1 - Smooth(165, 176, p.Y));
-            return p;
-        }
-
-        static Vector3 Skirt(Vector3 p, float angle)
-        {
-            float lift = Smooth(.08f, .79f, Mathf.Cos(angle));
-            p.Y += (1.2f + 8.32f * lift) * (1 - Smooth(157.5f, 173, p.Y));
-            return p;
-        }
     }
 }

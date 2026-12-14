@@ -17,13 +17,18 @@ public partial class Main
             var colours = arrays[(int)Mesh.ArrayType.Color].AsColorArray();
             var uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
             var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+            // Godot quantises large UV ranges. Allow less than one thousandth
+            // of a channel, well below the shader's half-unit rounding boundary.
             if (points.Length==0 || normals.Length!=points.Length || colours.Length!=points.Length ||
                 uv.Length!=points.Length || points.Any(p=>!p.IsFinite()) ||
                 colours.Any(c=>!float.IsFinite(c.R+c.G+c.B+c.A)) ||
                 normals.Any(n=>!n.IsFinite() || n.LengthSquared()<.9f) ||
-                uv.Any(p=>!p.IsFinite() || p.X<0 || p.X>=8) || indices.Length%3!=0 ||
+                uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>=25 || p.Y<-.001f || p.Y>8.001f) || indices.Length%3!=0 ||
                 indices.Any(i=>i<0 || i>=points.Length))
                 throw new Exception($"Ungültiger Blender-Import {name}");
+            if (name.StartsWith("Staff") && !name.EndsWith("_4") &&
+                !uv.Any(p=>p.DistanceTo(new Vector2(23,7))<.001f))
+                throw new Exception($"Flagge fehlt bei {name}");
             var bounds = mesh.GetAabb();
             if (name.StartsWith("Cabin") && (bounds.Position.X<-.5f || bounds.End.X>.5f ||
                 bounds.Position.Z<-.5f || bounds.End.Z>.5f))
@@ -31,8 +36,11 @@ public partial class Main
             return indices.Length;
         }
 
-        var assets = Enum.GetValues<Condition>().Select(c=>"Cabin{0}_"+(int)c)
-            .Concat(["Grey{0}","Khaki{0}","Sack{0}"]);
+        var assets = Enum.GetValues<Condition>().SelectMany(c =>
+            new[]{"Cabin","Staff","Hangar","House0L","House1L","House2L","House3L"}
+                .Select(model=>model+"{0}_"+(int)c))
+            .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
+                "Light{0}","Field{0}","Heavy{0}","Nest{0}"]);
         foreach (var asset in assets)
         {
             int previous = 0;

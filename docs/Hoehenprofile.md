@@ -74,9 +74,9 @@ Abfolge. Die nördlicher gelegene obere Reihe bleibt weiter oben. Die
 spätere [Karte vom 14. Oktober, AWM LIB100005789](https://www.awm.gov.au/collection/LIB100005789)
 erlaubt keine genaue Rückdatierung der Feldbefestigungen.
 
-**Maßstab und Lücken.** Rund 950 × 361 m verteilen sich auf 82 × 31
+**Maßstab und Lücken.** Rund 950 × 361 m verteilen sich auf 77 × 31
 Feldabstände. Die Basishöhe in Spieleinheiten ist `(Meter − 115) · 0,105`.
-Die Höhen sind gegenüber der Horizontalen etwa 1,2-fach überhöht.
+Entlang der X-Achse sind die Höhen etwa 1,30-fach überhöht, quer dazu 1,22-fach.
 Ein Messpunkt etwa alle 95 bzw. 90 m löst keine schmalen Einschnitte
 auf. Die Y-Form folgt deshalb zusätzlich dem vorhandenen Spielraster.
 Eine weiche Böschung senkt den Boden dort um bis zu 0,48 Spieleinheiten.
@@ -104,9 +104,10 @@ der Mühle. Dessen Lage im Bild sagt nichts über seinen Besitz am 23. Juli aus.
 | [Mitte](https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?resource=ign_rge_alti_wld&lon=2.715200%7C2.717480%7C2.719760%7C2.722040%7C2.724320%7C2.726600%7C2.728880%7C2.731160%7C2.733440%7C2.735720%7C2.738000&lat=50.037380%7C50.037902%7C50.038424%7C50.038946%7C50.039468%7C50.039990%7C50.040512%7C50.041034%7C50.041556%7C50.042078%7C50.042600&measures=true) | 141,78 | 149,64 | 150,10 | 150,98 | 154,26 | 158,49 |
 | [Unterer Rand](https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?resource=ign_rge_alti_wld&lon=2.716750%7C2.719030%7C2.721310%7C2.723590%7C2.725870%7C2.728150%7C2.730430%7C2.732710%7C2.734990%7C2.737270%7C2.739550&lat=50.034580%7C50.035102%7C50.035624%7C50.036146%7C50.036668%7C50.037190%7C50.037712%7C50.038234%7C50.038756%7C50.039278%7C50.039800&measures=true) | 142,91 | 145,83 | 143,90 | 146,48 | 150,03 | 153,32 |
 
-**Maßstab und Lücken.** Rund 1.733 × 661 m verteilen sich auf 81 × 31
-Feldabstände. Die Basishöhe ist `(Meter − 135) · 0,11`. Die etwa
-2,35-fache Überhöhung macht den Anstieg bei mittlerem Zoom sichtbar.
+**Maßstab und Lücken.** Rund 1.733 × 661 m verteilen sich auf 75 × 31
+Feldabstände. Die Basishöhe ist `(Meter − 135) · 0,11`. Die Überhöhung beträgt
+entlang der X-Achse rund 2,54 und quer dazu 2,35. Dadurch ist der
+Anstieg bei mittlerem Zoom sichtbar.
 Im unteren Profil bleibt die flache Mulde vor dem erneuten Anstieg
 erhalten. Die Stichprobenabstände von etwa 173 bzw. 165 m lassen keine
 Aussagen über einzelne Keller, Böschungen oder Gebäudeschäden zu.
@@ -121,6 +122,8 @@ Die [Geländedarstellung](Gelaende.md) ergänzt Fahrspuren, Mulden und
 Gräben auf dieser Fläche. Dunklere Tiefen und hellere Kuppen helfen bei
 der Orientierung. Diese Farbgebung ist eine gestalterische Entscheidung.
 
-Beide Spielmodi verwenden je Ort dasselbe Raster. Die Abschnitte A, B
-und C, ihre Zugänge und die beiden Startseiten bleiben unverändert.
+Beide Spielmodi verwenden je Ort dasselbe Raster. Die Verkürzung des
+Niemandslands am 14. Dezember lässt die Randkoordinaten und die
+Messpunkte unverändert. Das Profil verteilt sich auf weniger Spalten.
+Die Zielgräben rücken mit dem Mittelteil der Karte nach links.
 Das Relief ändert weder Gehzeiten noch Sicht, Reichweiten oder Wertung.

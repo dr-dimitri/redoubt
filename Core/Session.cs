@@ -56,7 +56,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
                 return Match.Order(Player,Selection,OrderKind.Barrage,point:goal);
             if (members.Any(p => p.Kind.Outpost()) && members.Any(p => p.Kind.Mobile()))
                 participants = members.Where(p => p.Kind.Mobile() || p.Stats.Reaches(p.Cell,goal) &&
-                    (p.Kind.Artillery() ? Battle.CanBombard(p,view.Map,goal) : view.StandingHouse(goal) || view.Contacts.Any(e => e.Cell == goal)))
+                    (p.Kind.Artillery() ? Battle.CanBombard(p,view.Map,goal) : view.StandingHouse(goal) || view.Contacts.Any(e => e.Occupies(goal))))
                     .Select(p => p.Id);
         }
         return Match.Command(Player, participants, target) ?? (target == null ? "Angehalten" : "Auftrag bestätigt");

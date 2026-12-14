@@ -18,6 +18,9 @@ public readonly record struct Explosion(Cell At, Kind Kind, int Born, int Id, Ce
     public bool Contains(Cell cell) => cell.X >= Corner.X && cell.X < Corner.X+Width &&
         cell.Y >= Corner.Y && cell.Y < Corner.Y+Width;
 
+    // Each piece is counted once even when several of its tiles overlap.
+    public bool Intersects(Piece piece) => Contains(piece.Nearest(At));
+
     public float Age(int tick) => (tick-Born)/(float)Battle.TicksPerSecond;
     public float X(float age) => At.X + .225f*age;
     public float Y(float age) => At.Y - .085f*age;
@@ -68,20 +71,22 @@ public sealed partial class Battle
     {
         if (haze.Count==0 || !target.Kind.GroundTroop() && !observer.Kind.GroundTroop())
             return true;
-        int dx = target.Cell.X-observer.Cell.X, dy = target.Cell.Y-observer.Cell.Y;
+        var from = observer.Nearest(target.Cell);
+        var to = target.Nearest(from);
+        int dx = to.X-from.X, dy = to.Y-from.Y;
         int steps = Math.Max(Math.Abs(dx),Math.Abs(dy));
         if (steps<=1)
             return true;
         float density = 0;
         for(int i=0;i<=steps;i++)
         {
-            var at = new Cell(observer.Cell.X+(int)MathF.Round(dx*i/(float)steps),
-                              observer.Cell.Y+(int)MathF.Round(dy*i/(float)steps));
+            var at = new Cell(from.X+(int)MathF.Round(dx*i/(float)steps),
+                              from.Y+(int)MathF.Round(dy*i/(float)steps));
             density += haze.GetValueOrDefault(at);
         }
         return density < Math.Max(.88f,2.4f/steps);
     }
 
     private bool Spots(Piece observer, Piece target) =>
-        !target.Underground(Tick) && observer.Sees(target.Cell,Tick) && ClearSight(observer,target);
+        !target.Underground(Tick) && observer.Sees(target.Nearest(observer.Cell),Tick) && ClearSight(observer,target);
 }

@@ -19,7 +19,8 @@ public partial class Main
             bool blue = side == Redoubt.Side.Blue;
             string name = blue ? "Alliierte" : "Deutsches-Reich";
             var battle = Location.Create();
-            var site = blue ? new Cell(2, 13) : new Cell(44, 11);
+            var site = Battle.AirfieldNearHQ(battle.Observe(side))
+                ?? throw new Exception($"Flugplatz fehlt für {side}");
             void Produce(Kind kind)
             {
                 if (battle.Build(side, kind, site) is string failure)

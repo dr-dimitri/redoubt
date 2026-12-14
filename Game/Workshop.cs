@@ -10,19 +10,22 @@ internal static class Workshop
 
     private static Dictionary<string,Mesh> ReadModels()
     {
-        var scene = GD.Load<PackedScene>("res://Workshop/Models.glb").Instantiate();
         var result = new Dictionary<string,Mesh>();
-        try
+        foreach (var library in new[]{"Models","Scenery"})
         {
-            foreach (MeshInstance3D node in scene.FindChildren("*","MeshInstance3D",true,false))
+            var scene = GD.Load<PackedScene>($"res://Workshop/{library}.glb").Instantiate();
+            try
             {
-                if (node.Mesh?.GetSurfaceCount()!=1 || !node.Transform.IsEqualApprox(Transform3D.Identity))
-                    throw new InvalidOperationException($"Ungültiger Blender-Export {node.Name}");
-                result.Add(node.Name.ToString(),node.Mesh);
+                foreach (MeshInstance3D node in scene.FindChildren("*","MeshInstance3D",true,false))
+                {
+                    if (node.Mesh?.GetSurfaceCount()!=1 || !node.Transform.IsEqualApprox(Transform3D.Identity))
+                        throw new InvalidOperationException($"Ungültiger Blender-Export {node.Name}");
+                    result.Add(node.Name.ToString(),node.Mesh);
+                }
             }
-            return result;
+            finally { scene.Free(); }
         }
-        finally { scene.Free(); }
+        return result;
     }
 
     public static Mesh Get(string name) => Library[name];

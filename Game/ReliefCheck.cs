@@ -68,7 +68,7 @@ public partial class Main
     {
         var saved = (focus,yaw,camera.Size);
         hud.Hide();
-        focus = Location.IsVillage ? new(41,0,13) : new(72,0,15);
+        focus = Location.IsVillage ? new(38,0,13) : new(67,0,15);
         yaw = Location.IsVillage ? .6f : -1.08f;
         foreach (int zoom in new[] { 10,5,2 })
         {

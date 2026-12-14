@@ -1,3 +1,98 @@
+# Blender-Ausbau · 14. Dezember 2026
+
+Im laufenden Gefecht erreicht das Spiel auf dem Apple M2 Pro
+**66,2 FPS in Beaumont-Hamel** und **72,4 FPS in Pozières**.
+Bei den Hauptquartieren sind vor allem die vergrößerte Grundfläche und
+die [Flaggen des Jahres 1916](Somme-1916.md#flaggen-der-hauptquartiere)
+zu sehen. Die Dorfhäuser haben neue Fenster und Dächer. Bei der Infanterie
+sind die Helme von vorn und das Gepäck von hinten am besten zu vergleichen.
+
+Die FPS in der Tabelle öffnen das jeweilige Bild. Die
+[Galerie mit Schieberegler](Blendervergleich.html) lässt sich lokal im
+Browser öffnen. Die [CSV](screenshots/ausbau/werte.csv) enthält alle
+172 Einzelmessungen einschließlich der Bildzeiten.
+
+| Motiv | Zoom | Vorher (FPS) | Nachher (FPS) | Differenz (FPS) |
+| --- | ---: | ---: | ---: | ---: |
+| Gefecht · Beaumont-Hamel | 10 | [66,8](screenshots/ausbau/beaumont-vorher.jpg) | [66,2](screenshots/ausbau/beaumont-nachher.jpg) | −0,6 |
+| Gefecht · Pozières | 10 | [72,5](screenshots/ausbau/pozieres-vorher.jpg) | [72,4](screenshots/ausbau/pozieres-nachher.jpg) | −0,1 |
+| HQ · Beaumont-Hamel | 2,18 | [103,5](screenshots/ausbau/hauptquartier-vorher.jpg) | [103,4](screenshots/ausbau/hauptquartier-nachher.jpg) | −0,1 |
+| HQ · Deutsches Reich | 2,18 | [106,3](screenshots/ausbau/stab-vorher.jpg) | [105,5](screenshots/ausbau/stab-nachher.jpg) | −0,8 |
+| HQ · Pozières | 2,18 | [103,6](screenshots/ausbau/australien-vorher.jpg) | [98,1](screenshots/ausbau/australien-nachher.jpg) | −5,5 |
+| Dorf | 3,22 | [96,9](screenshots/ausbau/dorf-vorher.jpg) | [96,6](screenshots/ausbau/dorf-nachher.jpg) | −0,3 |
+| Wohnhaus | 1,25 | [102,7](screenshots/ausbau/dorfhaus-vorher.jpg) | [100,0](screenshots/ausbau/dorfhaus-nachher.jpg) | −2,7 |
+| Flugplatz | 1,04 | [107,9](screenshots/ausbau/flugplatz-vorher.jpg) | [108,8](screenshots/ausbau/flugplatz-nachher.jpg) | +1,0 |
+| Doppeldecker · Alliiert | 1,68 | [110,3](screenshots/ausbau/doppeldecker-vorher.jpg) | [92,5](screenshots/ausbau/doppeldecker-nachher.jpg) | −17,8 |
+| Doppeldecker · Deutsch | 1,68 | [109,5](screenshots/ausbau/flieger-vorher.jpg) | [90,2](screenshots/ausbau/flieger-nachher.jpg) | −19,4 |
+| Leichte Artillerie | 1,06 | [111,3](screenshots/ausbau/leicht-vorher.jpg) | [92,0](screenshots/ausbau/leicht-nachher.jpg) | −19,4 |
+| Feldartillerie | 1,1 | [109,9](screenshots/ausbau/feld-vorher.jpg) | [91,7](screenshots/ausbau/feld-nachher.jpg) | −18,2 |
+| Schwere Artillerie | 1,22 | [108,9](screenshots/ausbau/schwer-vorher.jpg) | [90,0](screenshots/ausbau/schwer-nachher.jpg) | −18,9 |
+| MG-Nest | 1,09 | [110,6](screenshots/ausbau/nest-vorher.jpg) | [91,1](screenshots/ausbau/nest-nachher.jpg) | −19,6 |
+| Unterstand | 1,37 | [121,1](screenshots/ausbau/unterstand-vorher.jpg) | [98,2](screenshots/ausbau/unterstand-nachher.jpg) | −22,9 |
+| Infanterie · Khaki | 0,75 | [107,2](screenshots/ausbau/infanterie-vorher.jpg) | [88,4](screenshots/ausbau/infanterie-nachher.jpg) | −18,9 |
+| Infanterie · Feldgrau | 0,75 | [110,4](screenshots/ausbau/feldgrau-vorher.jpg) | [91,5](screenshots/ausbau/feldgrau-nachher.jpg) | −18,9 |
+| Gepäck | 0,76 | [110,7](screenshots/ausbau/gepaeck-vorher.jpg) | [94,4](screenshots/ausbau/gepaeck-nachher.jpg) | −16,3 |
+
+## Vergleichsbedingungen
+
+Der [Vergleichsstand](https://github.com/dr-dimitri/redoubt/commit/ba6f769709038177dbc00cd3daa2b65edb758b32768ad589219c770bc0eb9274)
+enthält die Grafik des ersten Prototyps und die erweiterte Messroutine.
+Beide macOS-Exporte verwenden Godot 4.8 .NET, Forward+, Metal 4.0, FXAA
+und volle 3D-Auflösung. Die [Testaufrufe](Erweiterungen.md#modelle-und-texturen-aus-blender-erneuern)
+schalten die Bildbegrenzung aus. Ein reguläres Gefecht im Vordergrund ist
+auf 60 FPS begrenzt. Angegeben ist der Median der gemessenen Durchsätze.
+Die Differenz entsteht vor dem Runden.
+
+* **Gefecht im Vollbild mit 3456 × 2168 Pixeln.** Drei Läufe je Karte und
+  Fassung mit je 46 Bodentrupps zu Beginn, 480 Bildern und 32 Schritten
+  in acht Spielsekunden. Gemessen wird ab dem ersten umkämpften Graben.
+  In Beaumont-Hamel beginnt die Messung an A in Schritt 911 bzw. 905
+  mit bis zu 13 bzw. 15 gleichzeitig sichtbaren Trupps. In Pozières an C
+  in Schritt 902 bzw. 893 sind es jeweils bis zu 12. Das höchste P99 der
+  neuen Fassung liegt bei 15,95 bzw. 14,93 ms. Durch die kürzeren
+  Karten ändern sich Gefechtsverlauf, Geländeausschnitt und Auslastung.
+  Die Differenzen beschreiben den gesamten Umbau.
+* **Nahaufnahmen mit 2880 × 1800 Pixeln.** Je Fassung und Motiv gab es
+  fünf Läufe mit jeweils 60 Bildern Vorlauf und 240 gemessenen Bildern.
+  Für die Modelle sind Kamerawinkel, Zoom und Pose vorgegeben.
+  Bewegungen laufen mit festem Zeitschritt, die Messung verwendet die
+  tatsächlich verstrichene Zeit. Die kontrollierten Aufbauten stehen in
+  Beaumont-Hamel, nur die australische Flagge wird in Pozières gezeigt.
+  Der geänderte Kartenmaßstab verschiebt Geländedetails im Hintergrund.
+* **Streuung.** Die Aufnahmen stammen aus dem ersten vollständigen Lauf
+  für jedes Motiv. Die zusätzlichen zwei Nahmessungen je Fassung liefen
+  mit wechselnder Reihenfolge. Bei wiederholten Starts schwankt die Bildrate auch
+  bei gleicher Kamera. Die einzelnen Werte in der CSV erlauben einen
+  Vergleich der Streuung. Bei der Infanterie in Khaki reicht die neue
+  Fassung von 82,5 bis 108,9 FPS. Im Median sinkt der Durchsatz hier um
+  rund 18 Prozent. Bei Flugzeugen und Artillerie ist der Rückgang in
+  der Nahansicht ähnlich. Die Messung trennt die Kosten einzelner
+  Modelle und die wechselnde Last auf dem Mac nicht voneinander.
+  Der erste Vollbildstart für Pozières im neuen
+  Stand erreichte die Zeitgrenze, bevor eine vollständige Messung vorlag.
+  Der Ersatzlauf bestätigte die Zielauflösung.
+
+## Prüfung des Ausbaus
+
+Godot prüft 141 Blender-Meshes auf gültige Geometrie,
+Farbwerte und Materialkanäle sowie die drei Detailstufen. Für beide HQs
+und alle Dorfgebäude gibt es je ein intaktes Modell, drei Stufen mit
+Schäden und eine Ruine.
+Der Exporttest wählt das HQ auf allen vier Feldern aus und prüft Baugrenzen
+und Trümmer. Die Regeltests decken die gemeinsame Lebensleiste,
+Bauplätze, den HQ-Schutz und die unterschiedlichen Flaggen in beiden
+Spielarten ab. Der Wechseltest deckte in Pozières einen verlorenen
+Patrouillenauftrag beim Hauseinsturz auf. Der [Regressionstest](../Checks/Garrison.cs)
+prüft den Befehl und die Fortsetzung der Patrouille nach dem Einsturz.
+
+Der geprüfte macOS-Export spielte bei 1024 × 640, 2880 × 1800 und
+3456 × 2168 Pixeln je 24 Partien zu Ende. Die 72 automatisierten
+Partien decken beide Karten, Spielarten und Seiten sowie alle drei
+Schwierigkeitsgrade ab. Auch der Flugtest, die Hausbesetzung, die
+Zoomfahrten beider Karten und alle 96 Durchläufe des Wechseltests
+bestanden. Die Prüfung der Kasernenausgänge umfasste 962 Standorte
+mit jeweils fünf und zehn Trupps.
+
 # Blender-Prototyp · 14. Dezember 2026
 
 Die Bildrate im Vollbild erreichte mit dem Prototyp **66,8 FPS
@@ -8,7 +103,7 @@ die Bohlen und Sandsäcke im Graben. Bei den Figuren fallen vor allem die
 zusätzlichen Taschen auf. Das HQ hat sein bisheriges Modell behalten.
 
 Die verlinkten FPS öffnen das zugehörige Bild. Für den direkten Vergleich
-mit Schieberegler die [Galerie](Blendervergleich.html) lokal im Browser öffnen.
+mit Schieberegler die [Galerie](Blendervergleich.html?reihe=prototyp) lokal im Browser öffnen.
 Die [CSV](screenshots/blender/werte.csv) enthält alle 72 Einzelmessungen.
 
 | Szene | Zoom | Vorher (FPS) | Nachher (FPS) | Differenz (FPS) |
@@ -27,7 +122,7 @@ Die [CSV](screenshots/blender/werte.csv) enthält alle 72 Einzelmessungen.
 Beide Fassungen liefen als macOS-Release in Godot 4.8 .NET mit Metal 4.0,
 Forward+, FXAA und voller 3D-Auflösung. Der [Vergleichsstand](https://github.com/dr-dimitri/redoubt/commit/b616968eb18be53c6d557fd523a46a40135977b5590ffd9cb6e8f6b475196818)
 ergänzt die Messung am bisherigen Renderer. Die
-[Startbefehle](Erweiterungen.md#modelle-und-texturen-aus-blender)
+[Startbefehle](Erweiterungen.md#modelle-und-texturen-aus-blender-erneuern)
 schalten die Bildbegrenzung für den Test aus. Ein reguläres laufendes
 Gefecht im Vordergrund ist auf 60 FPS begrenzt.
 

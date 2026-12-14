@@ -159,6 +159,9 @@ void fragment() {
         pigment *= .42 + .48*broad + .36*fine + .28*fiber + .31*twill + 1.2*fold.b;
         pigment = mix(pigment, vec3(.19, .134, .079), wear * (.37 + dirt) + dirt * .35 * fine);
         relief += fold.b*1.1 + .21*twill;
+        // Vary cloth fading between the three portraits. Preserve the
+        // contrast between a lighter webbing strap and a wool tunic.
+        pigment *= (m == 0 ? 1.04 : 1.14) + .088*(portrait-1.);
         rough = m == 0 ? .9 : .79;
         RIM = .12;
         RIM_TINT = .96;
@@ -172,6 +175,7 @@ void fragment() {
             pigment = mix(pigment, skin * vec3(.87,.86,.86), tint.a);
         }
         rough = .64 + .14*fine;
+        EMISSION = .088*pigment*daylight(NODE_POSITION_WORLD.xz,TIME);
         pigment *= .85 + .15*broad + .11*fine;
         relief *= .15;
     } else if (m == 4 || m == 5) {

@@ -31,7 +31,9 @@ public partial class Main
                 if (vertices.Length == 0 || normals.Length != vertices.Length ||
                     vertices.Any(v => !v.IsFinite()) || normals.Any(n => !n.IsFinite() || n.LengthSquared() < .9f) ||
                     indices.Length%3 != 0 || indices.Any(i => i < 0 || i >= vertices.Length) ||
-                    indices.Length <= previous || bounds.Size.X > 1.26f || bounds.Size.Z > 1.23f ||
+                    indices.Length <= previous ||
+                    (hq ? bounds.Position.X< -1 || bounds.Position.Z< -1 || bounds.End.X>1 || bounds.End.Z>1 :
+                        bounds.Size.X>1.26f || bounds.Size.Z>1.23f) ||
                     bounds.End.Y < .15f || state == Condition.Ruin && bounds.End.Y > .49f)
                     throw new Exception($"Gebäude {style} {state} {level} {bounds} {indices.Length} / {previous}");
                 previous = indices.Length;
@@ -90,7 +92,7 @@ public partial class Main
                     float drop = film ? Mathf.SmoothStep(.49f,1,t) : state == Condition.Ruin ? 1 : 0;
                     float yaw = (blue ? 1 : -1) * (.13f+.55f*t);
                     var center = new Vector3(at.X,view.Ground(at)+.446f-.219f*drop,at.Y);
-                    camera.Size = (hq ? 1.46f : 1.43f)-.21f*drop;
+                    camera.Size = (hq ? 2.18f : 1.43f)-.21f*drop;
                     camera.Position = center + new Vector3(Mathf.Sin(yaw)*8,3.98f+drop,Mathf.Cos(yaw)*8);
                     camera.LookAt(center);
                     troops.Update(view,film,film ? 1f/24 : 0,1);

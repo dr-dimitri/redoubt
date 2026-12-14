@@ -22,13 +22,24 @@ internal sealed partial class Models
     private readonly Shape box = new(new BoxMesh());
     private readonly Shape round = new(new SphereMesh { RadialSegments = 12, Rings = 6 });
     private readonly Shape simple = new(new SphereMesh { RadialSegments = 6, Rings = 3 });
-    private readonly Shape cylinder = new(new CylinderMesh { Height = 1, RadialSegments = 12, Rings = 1 });
     private readonly Dictionary<(Kind?, Side, FigureMesh.Quality, int, Condition, bool), Mesh> cache = [];
     private readonly SurfaceTool tool = new();
     private int index;
     private bool detail, fine, british;
-    private readonly ShaderMaterial finish = new() { Shader = GD.Load<Shader>("res://Field.gdshader") };
-    private string cloth = "", steel = "", banner = "";
+    private readonly ShaderMaterial finish = FieldMaterial();
+    private readonly ShaderMaterial gold = FieldMaterial(german:true);
+    private readonly ShaderMaterial garrison = FieldMaterial(open:true);
+    private string cloth = "", steel = "";
+
+    internal static ShaderMaterial FieldMaterial(bool german=false,bool open=false)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Field.gdshader") };
+        material.SetShaderParameter("gold_team",german);
+        material.SetShaderParameter("open_windows",open);
+        material.SetShaderParameter("wood_map",Workshop.Bake("Timber"));
+        material.SetShaderParameter("cloth_map",Workshop.Bake("Linen"));
+        return material;
+    }
 
     // A null kind selects an unowned village house. Variant is the facade
     // style for houses and the bit mask of connected edges for barriers.
@@ -40,12 +51,26 @@ internal sealed partial class Models
             return existing;
         if (type==Kind.Barracks)
             return cache[key] = Barracks(side,quality,damage);
+        // A single surface per LOD. Window glass is folded away by the vertex
+        // shader, keeping the opening aligned with Garrison.Window.
+        int level = (int)quality;
+        string? asset = type switch
+        {
+            null => $"House{variant}L{level}_{(int)damage}",
+            Kind.HQ => $"Staff{level}_{(int)damage}",
+            Kind.Airfield => $"Hangar{level}_{(int)damage}",
+            Kind.Biplane => $"Biplane{side}{level}",
+            Kind.Light or Kind.Field or Kind.Heavy or Kind.Nest when damage!=Condition.Ruin => $"{type}{level}",
+            _ => null
+        };
+        if (asset != null)
+            return cache[key] = Workshop.WithMaterial(asset,occupied ? garrison :
+                type!=null && side==Side.Gold ? gold : finish);
         british = side == Side.Blue;
         detail = quality != FigureMesh.Quality.Distant;
         fine = quality == FigureMesh.Quality.Fine;
         cloth = british ? "916c44" : "697475";
         steel = british ? "736744" : "465356";
-        banner = british ? "518fb1" : "c67a38";
         index = 0;
         tool.Clear();
         tool.Begin(Mesh.PrimitiveType.Triangles);
@@ -55,14 +80,10 @@ internal sealed partial class Models
         Surface(Finish.Wood);
         switch (type)
         {
-            case null: Building(false, variant, damage, occupied); break;
-            case Kind.HQ: Building(true, british ? 0 : 1, damage); break;
             case Kind kind when damage == Condition.Ruin: Remains(kind); break;
             case Kind.Balloon: Balloon(); break;
-            case Kind.Biplane: Biplane(); break;
-            case Kind.Airfield: Aerodrome(damage); break;
             case Kind.Wire or Kind.Sandbags: Barrier(type.Value, variant); break;
-            default: Emplacement(type.Value); break;
+            default: throw new System.ArgumentException($"Unbekanntes Modell {type}");
         }
         return cache[key] = tool.Commit();
     }
@@ -91,8 +112,4 @@ internal sealed partial class Models
     private void Oval(float x, float y, float z, float w, float h, float d, string color,
         float pitch = 0, float yaw = 0, float roll = 0) =>
         Add(detail ? round : simple, new(x, y, z), new(w, h, d), color, new(pitch, yaw, roll));
-
-    private void Drum(float x, float y, float z, float w, float h, float d, string color,
-        float pitch = 0, float roll = 0) =>
-        Add(cylinder, new(x, y, z), new(w, h, d), color, new(pitch, 0, roll));
 }

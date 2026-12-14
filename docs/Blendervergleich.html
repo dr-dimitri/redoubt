@@ -28,6 +28,8 @@
   .rates { flex-wrap:nowrap }
   .rates div { width:50%; padding:10px 0; justify-content:flex-start; gap:clamp(10px,1vw,18px) }
   .rates span { font-size:clamp(11px,1.2vw,20px) }
+  .rates small { font-size:clamp(11px,.98vw,16px) }
+  @media(max-width:950px) { #spread, .rates small { display:none } }
   strong { font-size:clamp(16px,1.65vw,27px); font-weight:600 }
   .rates div:last-child { color:var(--gold); justify-content:flex-end }
   #scene { position:relative; overflow:hidden; isolation:isolate; --split:50%; touch-action:pan-y }
@@ -66,14 +68,15 @@
 </style>
 <header>
   <div><small>Redoubt &nbsp; / &nbsp; Somme 1916</small><h1>Grafikvergleich</h1></div>
-  <p>Apple M2 Pro · Metal · Godot 4.8 .NET</p>
+  <div><p>Apple M2 Pro · Metal · Godot 4.8 .NET</p>
+    <a id="series" href="?reihe=prototyp">Zum ersten Prototyp</a></div>
 </header>
 <nav aria-label="Motiv"></nav>
 <section id="pair" aria-label="Bildvergleich">
   <div id="caption"><h2 id="title"></h2><span id="params"></span></div>
   <div class="rates" aria-live="polite">
-    <div><span>Vorher</span><strong id="old"></strong></div>
-    <div><span>Nachher</span><strong id="current"></strong></div>
+    <div><span>Vorher</span><strong id="old"></strong><small id="oldRange"></small></div>
+    <div><span>Nachher</span><strong id="current"></strong><small id="newRange"></small></div>
   </div>
   <div id="scene">
     <img id="before" alt="">
@@ -88,17 +91,19 @@
   <button id="side" aria-pressed="false">Nebeneinander</button>
 </div>
 <footer>
-  <p>Die FPS zeigen den Median der Durchsätze ohne Bildbegrenzung.
-    Für jedes feste Motiv liefen fünf Tests mit je 240 Bildern, für jedes Gefecht drei Tests mit je 480 Bildern.
+  <p>Die FPS zeigen den Median ohne Bildbegrenzung.<span id="spread"> Daneben steht die Spanne vom niedrigsten bis zum höchsten Wert.</span>
+    Je Nahansicht <span id="runs">fünf</span> Durchläufe zu 240 Bildern, je Gefecht drei zu 480 Bildern.
+    <span id="maps">Die Karte ist nach dem Umbau kürzer. Im Gefecht ändern sich dadurch auch der Bildausschnitt und die Bewegungen.</span>
     Den Regler kannst du mit der Maus oder den Pfeiltasten bewegen.</p>
   <a id="openOld" target="_blank" rel="noopener">Vorher öffnen</a>
   <a id="openNew" target="_blank" rel="noopener">Nachher öffnen</a>
-  <a href="screenshots/blender/werte.csv">Messwerte (CSV)</a>
+  <a id="csv" href="screenshots/ausbau/werte.csv">Messwerte (CSV)</a>
 </footer>
 <noscript>Bitte JavaScript für den lokalen Bildvergleich einschalten.</noscript>
 <script>
   // Dateiname, Motiv, Bildinhalt, Zoom, Durchsatz vorher und nachher, Gefecht
-  const views = [
+  const prototype = new URLSearchParams(location.search).get("reihe") === "prototyp";
+  const views = prototype ? [
     ["kaserne","Kaserne","Dachblech, Fensterrahmen und Holzverkleidung",1.08,110.2,118.5,false],
     ["graben","Schützengraben","Sandsäcke mit Nähten, ungleichmäßige Bohlen und Querleisten",2.45,109.6,110.5,false],
     ["infanterie","Infanterie","Stofffalten und Taschen am Koppel",0.74,109.8,108.6,false],
@@ -107,21 +112,58 @@
     ["spielansicht","Spielansicht","Kaserne am Graben aus der Spielkamera",5,102.6,97.9,false],
     ["beaumont","Beaumont-Hamel","Graben A · 46 Trupps zu Beginn, bis zu 13 im Bild",10,67.8,66.8,true],
     ["pozieres","Pozières","Graben C · 46 Trupps zu Beginn, bis zu 12 im Bild",10,73.6,72.4,true]
+  ] : [
+    ["hauptquartier","HQ · Beaumont-Hamel","Union Jack am Hauptquartier des Newfoundland Regiment. Die vier Felder teilen sich einen Lebensbalken.",2.18,103.5,103.4,false,[102.7,105],[84.6,103.7]],
+    ["stab","HQ · Deutsches Reich","Schwarz, Weiß und Rot in drei Streifen. Dieselbe Flagge weht am deutschen HQ beider Karten.",2.18,106.3,105.5,false,[106.2,107.9],[86.1,105.8]],
+    ["dorf","Dorf","Vier unterschiedliche Fassaden und ein teilweise eingestürztes Dach.",3.22,96.9,96.6,false,[96.3,97.8],[79.3,97.1]],
+    ["dorfhaus","Wohnhaus","Putz über Ziegelmauerwerk, Fensterläden, Dachpfannen und eine überdachte Haustür.",1.25,102.7,100,false,[91.1,103],[82.9,102.1]],
+    ["flugplatz","Flugplatz","Offene Stoffhalle mit Tragwerk und beweglichem Windsack.",1.04,107.9,108.8,false,[89.9,110.5],[86.1,109.9]],
+    ["doppeldecker","Doppeldecker · Alliiert","Gewölbte Tragflächen mit britischen Hoheitszeichen, Pilot und beweglicher Propeller.",1.68,110.3,92.5,false,[89.4,112.9],[87.9,112.3]],
+    ["flieger","Doppeldecker · Deutsch","Holzfarbener Rumpf, graugrüne Bespannung und Tatzenkreuze.",1.68,109.5,90.2,false,[90.3,113.8],[85,112.4]],
+    ["leicht","Leichte Artillerie","Blender-Modell mit Speichenrädern auf einer kleinen hölzernen Plattform.",1.06,111.3,92,false,[91.1,114.3],[89.8,114.2]],
+    ["feld","Feldartillerie","Bemalte Seitenflächen, eingefasste Holzräder und Sandsäcke mit Nähten.",1.1,109.9,91.7,false,[90.7,112.3],[91.3,113.7]],
+    ["schwer","Schwere Artillerie","Die größere Silhouette bleibt auch bei weiter entfernter Kamera erkennbar.",1.22,108.9,90,false,[89.3,111.6],[87.7,111.6]],
+    ["nest","MG-Nest","Drei versetzte Sandsackreihen und eine Plattform aus Brettern.",1.09,110.6,91.1,false,[90.3,113.4],[90.9,113.5]],
+    ["unterstand","Unterstand","Abgestützter Eingang im Graben mit Laterne und Stufen unter dem Sandsackdach.",1.37,121.1,98.2,false,[102,130.3],[97.3,120.5]],
+    ["infanterie","Infanterie · Khaki","Helme mit breiter Krempe, helles Gurtzeug und unterschiedlich ausgeblichene Uniformen.",0.75,107.2,88.4,false,[88.8,109.6],[82.5,108.9]],
+    ["feldgrau","Infanterie · Feldgrau","Tiefer Helmrand, Kinnriemen und feldgraue Mäntel.",0.75,110.4,91.5,false,[92.3,113.1],[86.2,114.7]],
+    ["gepaeck","Gepäck","Gerollte Decken, befestigte Feldflaschen und Riemen im Blick von hinten.",0.76,110.7,94.4,false,[95.5,119.1],[90.9,117.2]],
+    ["australien","HQ · Pozières","Australische Blue Ensign mit siebenzackigem Bundesstern und dem Kreuz des Südens.",2.18,103.6,98.1,false,[101.2,104.3],[80.3,99.4]],
+    ["beaumont","Gefecht · Beaumont-Hamel","Graben A · 46 Trupps zu Beginn. Auf der kürzeren Karte sind bis zu 15 statt 13 gleichzeitig sichtbar.",10,66.8,66.2,true,[66.8,66.9],[66.2,66.3]],
+    ["pozieres","Gefecht · Pozières","Graben C · 46 Trupps zu Beginn. In beiden Fassungen sind bis zu 12 gleichzeitig sichtbar.",10,72.5,72.4,true,[72.3,72.5],[72.2,72.4]]
   ];
   const byId = id => document.getElementById(id);
+  if (prototype) {
+    byId("series").textContent = "Zum Ausbau mit Hauptquartieren";
+    byId("series").href = "?reihe=ausbau";
+    byId("csv").href = "screenshots/blender/werte.csv";
+    byId("runs").textContent = "fünf";
+    byId("maps").hidden = true;
+    byId("spread").hidden = true;
+  }
+  const folder = prototype ? "screenshots/blender/" : "screenshots/ausbau/";
   const number = n => n.toLocaleString("de-DE", {minimumFractionDigits:1, maximumFractionDigits:1});
   const nav = document.querySelector("nav");
   function show(index) {
     const [file, name, description, zoom, old, current, front] = views[index];
-    const sources = ["vorher", "nachher"].map(tag => "screenshots/blender/" + file + "-" + tag + ".jpg");
+    const [rangeOld, rangeNew] = views[index].slice(7);
+    function spread(element, limits) {
+      byId(element).textContent = limits ? limits.map(number).join("–") : "";
+      byId(element).title = "Niedrigster bis höchster Durchsatz der Läufe in FPS";
+    }
+    spread("oldRange", rangeOld);
+    spread("newRange", rangeNew);
+    const sources = ["vorher", "nachher"].map(tag => folder + file + "-" + tag + ".jpg");
     byId("title").textContent = name;
     byId("desc").textContent = description;
-    byId("params").textContent = (front ? "Gefecht · 3456 × 2168" : "Beaumont-Hamel · 2880 × 1800")
+    const map = file === "australien" ? "Pozières" : "Beaumont-Hamel";
+    const view = prototype ? map : "Modellansicht · " + map;
+    byId("params").textContent = (front ? "Gefecht · 3456 × 2168" : view + " · 2880 × 1800")
       + " · Zoom " + zoom.toLocaleString("de-DE");
     byId("old").textContent = number(old) + " FPS";
     byId("current").textContent = number(current) + " FPS";
     byId("before").alt = name + " vor dem Umbau";
-    byId("after").alt = name + " im Blender-Prototyp";
+    byId("after").alt = name + " nach dem Umbau";
     byId("before").src = byId("openOld").href = sources[0];
     byId("after").src = byId("openNew").href = sources[1];
     Array.from(nav.children).forEach((b, i) => b.setAttribute("aria-pressed", i === index));

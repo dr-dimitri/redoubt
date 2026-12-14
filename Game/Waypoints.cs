@@ -55,10 +55,10 @@ public partial class Main
             return Battle.EnemyTrench(Location,Player,point) ? null : "Gegnerischen Graben wählen";
         if (plotting==OrderKind.Barrage)
         {
-            if (Location.TrenchVictory && point==Location.Base(Player.Other()))
+            if (Location.TrenchVictory && Location.Headquarters(Player.Other()).Contains(point))
                 return Battle.ProtectedHeadquarters;
             var guns = view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Kind.Artillery() && p.Ready(view.Tick));
-            if (point==Location.Base(Player.Other()) && guns.All(p=>p.Kind==Kind.Heavy))
+            if (Location.Headquarters(Player.Other()).Contains(point) && guns.All(p=>p.Kind==Kind.Heavy))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
             return view.Board.Contains(point) && guns.Any(p=>Battle.CanBombard(p,Location,point)) ?
                 null : "Keine ausgewählte Artillerie in Reichweite";

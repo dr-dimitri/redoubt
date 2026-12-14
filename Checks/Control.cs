@@ -184,20 +184,24 @@ internal static class ControlChecks
         var game = map.Create();
         var home = map.Base(side);
         var other = side.Other();
-        var nearby = Board.Cardinal(home).First(c=>map.Board.Open(c));
+        var area = map.Headquarters(side);
+        var nearby = Board.Cardinal(home).First(c=>map.Board.Open(c) && !area.Contains(c));
         int unit = Place(game,other,nearby);
         var post = map.Board.Cells().First(c=>c.Distance(home)==6 && map.Board.Open(c) &&
             !map.Starts.Any(s=>s.Cell==c));
         int gun = Place(game,other,post,Kind.Field);
-        Check(game.Command(other,[unit],home)!=null && game.Command(other,[gun],home)!=null,
-            "Geschütztes HQ als Ziel");
         var rivalView = game.Observe(other);
-        Check(Battle.PointError(rivalView,home)!=null && Battle.PatrolPath(rivalView,nearby,home)==null,
-            "Marsch zu einem geschützten Hauptquartier");
+        foreach (var tile in area.Cells())
+        {
+            Check(game.Command(other,[unit],tile)!=null && game.Command(other,[gun],tile)!=null &&
+                game.Order(other,[gun],OrderKind.Barrage,point:tile)!=null, "Geschütztes HQ als Ziel");
+            Check(Battle.PointError(rivalView,tile)!=null && Battle.PatrolPath(rivalView,nearby,tile)==null,
+                "Marsch zu einem geschützten Hauptquartier");
+        }
         game.Order(other,[unit],OrderKind.Advance,point:home);
         Check(game.Observe(other).Own.Single(p=>p.Id==unit).CanRelease,
             "Ungültiger Marsch hat die Stellung aufgehoben");
-        var splash = Board.Cardinal(home).First(c=>c!=nearby);
+        var splash = Board.Cardinal(home).First(c=>c!=nearby && !area.Contains(c));
         Check(game.Command(other,[gun],splash)==null,"Benachbartes Feld");
         Step(game,16);
         Check(game.Observe(side).Own.Single(p=>p.Kind==Kind.HQ).Health==Kind.HQ.Info().Health &&

@@ -4,6 +4,7 @@ render_mode unshaded, depth_draw_never;
 uniform sampler2D terrain : filter_linear, repeat_disable;
 uniform vec2 grid;
 uniform vec2 ring_frame; // world units per UI pixel, simulation time
+instance uniform float footprint = 1.;
 instance uniform vec4 ring_style; // linear colour and selection
 varying vec2 radial;
 varying float crown;
@@ -15,6 +16,10 @@ void vertex() {
     crown = NORMAL.y;
     float radius = .445 + selected * .075 + pulse * .012;
     float tube = max(.007 + .006 * selected, min(.108, ring_frame.x * (.82 + .48 * selected)));
+    if (footprint > 1.) {
+        vec2 distances = pow(abs(radial),vec2(8.));
+        radius *= footprint / pow(distances.x+distances.y,.125);
+    }
     VERTEX.xz = radial * radius + NORMAL.xz * tube;
     // Sample the same height field as the landscape. Keep the centre open
     // and let the normal depth test hide the back arc behind the figures.

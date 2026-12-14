@@ -54,23 +54,7 @@ internal sealed partial class Models
     {
         Surface(Finish.Earth);
         Oval(0,.01f,0,.878f,.105f,.736f,"4e4133");
-        int severity = kind.Barrier() ? 0 : kind == Kind.Airfield ? 4 : 2;
-        Scatter(severity,(int)kind,true);
-        if (kind == Kind.Airfield)
-        {
-            Surface(Finish.Wood);
-            for (int i = 0; i < 6; i++)
-            {
-                float z = -.458f+.082f*i;
-                float y = .17f+.077f*Mathf.Cos(i*1.51f);
-                Box(-.377f,y*.5f,z,.034f,y,.03f,"56402c",roll:.16f);
-                Board(new(-.39f,y,z),new(.179f,.05f,z+.023f),.026f,.024f,"483523");
-            }
-            Surface(Finish.Canvas);
-            Box(-.248f,.184f,-.339f,.295f,.028f,.234f,"726347",roll:-.216f);
-            Surface(Finish.Iron);
-            Drum(.38f,.067f,-.323f,.1f,.112f,.106f,"4e463b",pitch:.36f);
-        }
+        Scatter(kind.Barrier() ? 0 : 2,(int)kind,true);
         if (kind == Kind.Balloon || kind == Kind.Wire)
         {
             Surface(Finish.Wood);

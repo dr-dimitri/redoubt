@@ -59,6 +59,8 @@ public sealed partial class Battle
         pieces.Add(nextId, new Piece(nextId, side, kind, cell, kind.Info().Health, readyAt)
         {
             Stats = Map.Info(kind),
+            Opposite = kind==Kind.HQ && Map.Headquarters(side).Opposite!=cell
+                ? Map.Headquarters(side).Opposite : null,
             Rally = kind == Kind.Barracks ? Map.DefaultRally(side,cell) : null,
             Flight = kind == Kind.Biplane ? Flight.Parked(Map.Board, cell) : null
         });
@@ -127,27 +129,35 @@ public sealed partial class Battle
             return "Für Bauten ebenes Gelände wählen";
         if (view.Map.Zones.Any(z => z.Cell == cell))
             return "Zonenmitte freihalten";
-        if (view.Own.Concat(view.Contacts).Any(p => p.Cell == cell && p.Kind != Kind.Biplane))
+        if (view.Own.Concat(view.Contacts).Any(p => p.Occupies(cell) && p.Kind != Kind.Biplane))
             return OccupiedSite;
         return null;
     }
 
     public static Cell? AirfieldNearHQ(BattleView view)
     {
-        var home = view.Map.Base(view.Side);
+        var area = view.Map.Headquarters(view.Side);
+        var home = area.Anchor;
         // Leave room between the suggestion and the HQ model and label.
         var anchor = home with { X = home.X + 2 * Math.Sign(view.Map.Base(view.Side.Other()).X - home.X) };
         Cell? best = null;
         int distance = int.MaxValue;
-        for (int y = home.Y - BaseRadius; y <= home.Y + BaseRadius; y++)
-        for (int x = home.X - BaseRadius; x <= home.X + BaseRadius; x++)
+        for (int y = area.Top - BaseRadius; y <= area.Bottom + BaseRadius; y++)
+        for (int x = area.Left - BaseRadius; x <= area.Right + BaseRadius; x++)
         {
             var site = new Cell(x,y);
-            if (site.Distance(anchor) >= distance || !site.Within(home, BaseRadius) ||
+            if (!area.Within(site, BaseRadius) || site.Distance(anchor)>=distance ||
                 PlacementError(view, Kind.Airfield, site) != null)
                 continue;
+            // Keep the hangar clear of the raised banks if a second site
+            // is available. This is a preference, not a building restriction.
+            int score = site.Distance(anchor);
+            if (Board.Cardinal(site).Any(view.Board.Trenches.Contains))
+                score += 2;
+            if (score>=distance)
+                continue;
             best = site;
-            distance = site.Distance(anchor);
+            distance = score;
         }
         return best;
     }
@@ -168,7 +178,7 @@ public sealed partial class Battle
         }
         // A squad obscured by smoke is absent from the construction preview.
         // Check the actual site only on placement, before charging supply.
-        if (kind!=Kind.Biplane && pieces.Values.Any(p=>p.Cell==cell && p.Kind!=Kind.Biplane))
+        if (kind!=Kind.Biplane && pieces.Values.Any(p=>p.Occupies(cell) && p.Kind!=Kind.Biplane))
             return OccupiedSite;
         if (PracticeSide!=side)
             supply[(int)side] -= kind.Info().Cost;
@@ -243,9 +253,9 @@ public sealed partial class Battle
                 continue;
             if (!Map.Board.Contains(goal))
                 return "Außerhalb der Karte";
-            if (Map.TrenchVictory && goal == Map.Base(side.Other()))
+            if (Map.TrenchVictory && Map.Headquarters(side.Other()).Contains(goal))
                 return ProtectedHeadquarters;
-            if (piece.Kind==Kind.Heavy && goal==Map.Base(side.Other()))
+            if (piece.Kind==Kind.Heavy && Map.Headquarters(side.Other()).Contains(goal))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
             if (!piece.Kind.Mobile())
             {
@@ -254,7 +264,7 @@ public sealed partial class Battle
                         "Ziel außerhalb der Reichweite";
                 if (houses.GetValueOrDefault(goal)>0 || piece.Kind.Artillery())
                     continue;
-                if (!Observe(side).Contacts.Any(c => c.Cell == goal))
+                if (!Observe(side).Contacts.Any(c => c.Occupies(goal)))
                     return "Sichtbares gegnerisches Ziel wählen";
             }
             else if (piece.Kind.GroundTroop() && board.Route(piece.Cell, goal, breaches: breaches,
@@ -283,7 +293,7 @@ public sealed partial class Battle
                 Assignment = unit.Kind.Artillery() && target is Cell land
                     ? new TrenchOrder(OrderKind.Barrage,[land]) : null,
                 WindowOrder = unit.Garrisoned && target is Cell aim && unit.Cell.Within(aim, unit.Stats.Range) &&
-                    houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Cell == aim && p.Side != side),
+                    houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Occupies(aim) && p.Side != side),
                 Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(recall ? target : null),
                 RepairOrder = repairGroup ? repair!.Id : null, Repairing = null
             };
@@ -321,7 +331,7 @@ public sealed partial class Battle
 
     private void Move()
     {
-        var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).Select(p => p.Cell).ToHashSet();
+        var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
         foreach (int id in pieces.Keys.ToArray())
         {
             var piece = pieces[id];
@@ -342,13 +352,13 @@ public sealed partial class Battle
             // Keep the destination through contact and cooldowns. Ordinary
             // combat picks targets again every tick, including after a loss.
             if (piece.Assignment?.Kind == OrderKind.Advance && pieces.Values.Any(other =>
-                CanEngage(piece,other) && piece.Sees(other.Cell,Tick)))
+                CanEngage(piece,other) && piece.Sees(other.Nearest(piece.Cell),Tick)))
                 continue;
             // An in-range attack from cover must never become a move order
             // when the opponent leaves the cell or is removed.
             if (piece.WindowOrder)
             {
-                if (!pieces.Values.Any(p => p.Side != piece.Side && p.Cell == goal))
+                if (!pieces.Values.Any(p => p.Side != piece.Side && p.Occupies(goal)))
                     pieces[id] = piece with { Target = null, WindowOrder = false };
                 continue;
             }
@@ -383,8 +393,9 @@ public sealed partial class Battle
                     continue;
                 }
             }
+            bool enemyHQ = PracticeSide==null && Map.Headquarters(piece.Side.Other()).Contains(goal);
             bool enemyGoal = piece.Assignment?.Kind == OrderKind.Attack ||
-                occupied.Contains(goal) && pieces.Values.Any(p => p.Side != piece.Side && p.Cell == goal);
+                occupied.Contains(goal) && pieces.Values.Any(p => p.Side != piece.Side && p.Occupies(goal));
             if (goal == piece.Cell || piece.Assignment is not MarchOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
                 occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) &&
                 !pieces.Values.Any(p=>p.Cell==goal && p.Side==piece.Side && p.Automatic!=null && piece.Automatic==null))
@@ -392,11 +403,12 @@ public sealed partial class Battle
                 pieces[piece.Id] = piece with { Target = null };
                 continue;
             }
-            if (!piece.Entering && (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range))
+            if (!piece.Entering && (enemyHQ ? Map.Headquarters(piece.Side.Other()).Within(piece.Cell,piece.Stats.Range) :
+                (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range)))
                 continue;
             // Prefer a free detour. In a blocked passage approach the obstruction
             // so that enemies can be engaged, without ever stacking ground units.
-            int reach = houseGoal && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
+            int reach = (enemyHQ || houseGoal) && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
             var limit = piece.Automatic?.RouteLimit(board,piece.Cell);
             var path = piece.Assignment is TrenchOrder
                 ? AssaultPath(Observe(piece.Side),piece,goal,occupied)
@@ -496,7 +508,7 @@ public sealed partial class Battle
 
     private bool CanEngage(Piece actor, Piece other) =>
         other.Side != actor.Side && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
-        !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.Cell) && ClearSight(actor,other) &&
+        !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.AimFrom(actor)) && ClearSight(actor,other) &&
         other.Flight?.OnGround != true && (!other.Kind.Airborne() || actor.Kind.CanEngageAir() &&
             (other.Kind == Kind.Balloon || other.Ready(Tick)));
 
@@ -530,13 +542,13 @@ public sealed partial class Battle
             {
                 var target = visible.Where(p => CanEngage(actor,p))
                     .MinBy(p => (actor.Assignment is { Kind: OrderKind.Attack } attack
-                            ? p.Id != attack.ReferenceId : p.Cell != actor.Target,
-                        p.Kind != Kind.Flame, p.Stats.Power == 0, actor.Cell.Distance(p.Cell), p.Health, p.Id));
+                            ? p.Id != attack.ReferenceId : actor.Target is not Cell mark || !p.Occupies(mark),
+                        p.Kind != Kind.Flame, p.Stats.Power == 0, actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));
                 if (target == null)
                     continue;
                 if (actor.Kind.Artillery())
                 {
-                    Launch(actor,target.Cell,false);
+                    Launch(actor,target.AimFrom(actor),false);
                     continue;
                 }
                 if (TryGrenade(actor,target,units))
@@ -552,7 +564,7 @@ public sealed partial class Battle
                     smallArms[target.Id] = actor;
                 if (target.Garrisoned)
                     masonry[target.Cell] = masonry.GetValueOrDefault(target.Cell) + Math.Max(1, amount / 3);
-                impacts.Add(new Impact(actor.Cell, target.Cell, actor.Kind, false, target.Kind));
+                impacts.Add(new Impact(actor.Cell, target.AimFrom(actor), actor.Kind, false, target.Kind));
             }
             pieces[actor.Id] = actor with { FireAt = Tick + actor.Stats.Cooldown, LastAttack = Tick };
         }
@@ -568,7 +580,7 @@ public sealed partial class Battle
             bool breach = BreakTrench(at);
             int power = blast.Kind.Info().Power;
             bool house = houses.GetValueOrDefault(at)>0;
-            var target = units.FirstOrDefault(p=>p.Cell==at && !p.Kind.Airborne() && !p.Underground(Tick));
+            var target = units.FirstOrDefault(p=>p.Occupies(at) && !p.Kind.Airborne() && !p.Underground(Tick));
             if (house && (shot.House || target==null))
             {
                 masonry[at] = masonry.GetValueOrDefault(at)+power*(blast.Kind==Kind.Heavy ? 2 : 1);
@@ -639,7 +651,7 @@ public sealed partial class Battle
             explosions.Add(blast);
             int splash = blast.Kind is Kind.Flame or Kind.Infantry ? power : power/2;
             foreach (var other in units)
-                if (other.Id != primary && !other.Kind.Airborne() && blast.Contains(other.Cell))
+                if (other.Id != primary && !other.Kind.Airborne() && blast.Intersects(other))
                     Hit(other,splash);
             foreach (var (cell,hp) in houses)
                 if (hp>0 && blast.Contains(cell) && (!houseTarget || cell!=blast.At))
@@ -664,7 +676,7 @@ public sealed partial class Battle
             }
             if (victim.Kind != Kind.Sandbags && !victim.Kind.Airborne() &&
                 units.Any(p => p.Side == victim.Side && p.Kind == Kind.Sandbags &&
-                    p.Ready(Tick) && p.Cell.Within(victim.Cell, 2)))
+                    p.Ready(Tick) && victim.Area.Within(p.Cell, 2)))
                 amount = (amount * 2 + 2) / 3;
             damage[victim.Id] = damage.GetValueOrDefault(victim.Id) + amount;
         }
