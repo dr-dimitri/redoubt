@@ -1,3 +1,61 @@
+# Gemeinsames Szenariosystem und Übungsheft · 14. Dezember 2026
+
+Die Aufgabe „Zwei Abschnitte“ auf der Grabenkarte von Beaumont-Hamel
+prüft das [Szenarioformat](Erweiterungen.md#eine-aufgabe-ins-übungsheft-aufnehmen).
+Nach dem [macOS-Export](Erweiterungen.md#prüfen-auf-macos) lassen sich
+die Läufe im Projektstamm wiederholen.
+
+```sh
+dotnet run -c Release --project Checks -- --uebungsheft
+dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
+codesign --verify --deep --strict build/Redoubt.app
+app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+"$app" --fullscreen -- --abnahme --klein
+"$app" --fullscreen -- --abnahme --bestzeit-pruefen
+```
+
+Bei Startwert 1916 mit „Unterstützt“ wählt die
+[Exportprüfung](../Game/LessonCheck.cs) in der Spielansicht einen
+Trupp und gibt per Rechtsklick das Ziel B vor. Nach 120 Schritten
+ist B gesichert. Der zweite Trupp erhält dann das Ziel A. Eine
+zweite Sitzung verarbeitet dieselben Aufträge direkt im C#-Kern.
+Nach jedem Abschnitt vergleicht der Test Einheiten, Besitz,
+Punkte und das vollständige Übungsergebnis.
+
+| Startseite im Export | Übungsart | Schritte | Spielzeit | Ziele | Punkte | Eingriffe |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Alliierte | Geführt | 187 | 46,75 s | 2 von 2 | 29 | 2 |
+| Deutsches Reich | Selbstständig | 185 | 46,25 s | 2 von 2 | 29 | 2 |
+
+Die [Kernprüfung](../Checks/Lessons.cs) spielt beide Übungsarten mit
+beiden Startseiten. Sie lädt die 40 Startwerte aus dem Menü jeweils
+als Gesamt- und Teilaufgabe und prüft versperrte Wege, widersprüchliche
+Aufträge, Zeitablauf mit und ohne Teilerfolg, Abbruch, Neustart sowie
+Sieg und Gleichstand bei vorbereiteten 299 Punkten. Ein verdeckter
+gegnerischer Auftrag lässt die eigene Zielauswahl unverändert. Die
+Startwerte 10008 und 10009 ergeben je zwei Trainingsläufe mit
+unterschiedlichen Eröffnungen, 10032 ein Validierungspaar und 10036
+ein Testpaar. `--uebungslauf 1916 Normal` weist die feste Lage mit
+Rückgabewert 2 zurück. Es wurden keine Modellgewichte erzeugt.
+
+Der signierte Export bestand die Abnahme mit Godot 4.8 .NET, Metal 4
+und Forward+ auf dem M2 Pro bei 1024 × 640 und im Vollbild mit
+3456 × 2168 Pixeln. In beiden Läufen stimmten die Ergebnisse im Heft
+und in allen 24 regulären Gefechten überein. Auch die freie Übung
+bestand auf beiden Karten. Die Prüfung umfasst F1, Änderungen über F2, F3,
+Zeitlupe, Pause, Neustart, Teilwiederholung und Rückkehr ins Heft.
+In der Herausforderung prüft sie die Lage ohne Gegner und mit allen
+drei Gegnerprofilen. Der zweite App-Start liest vor dem ersten Versuch
+die gespeicherte Bestzeit von 187 Schritten. Die Abnahme verwendet
+dafür `user://uebungsheft-test.cfg`. Die persönlichen Zeiten bleiben
+in `user://uebungsheft.cfg`. Mit `--nur-heft` endet die Abnahme vor der
+freien Übung und den 24 regulären Gefechten.
+
+Die Standardprüfung `1916` und `--wechsel 12` bestanden. Die Protokolle
+der 96 Wechseltests und 1.680 Partien aus `--liga 10`, `--spiegel 40`,
+`--autonomie 20` und `--eingriffe 10` blieben beim erneuten Lauf nach
+der Anpassung der Zielauswahl bytegleich.
+
 # Produktion, mobile Geschütze und Baulinien · 14. Dezember 2026
 
 Die [Produktionsprüfung](../Checks/Production.cs) prüft auf beiden Karten

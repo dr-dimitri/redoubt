@@ -60,7 +60,7 @@ public partial class Main
 
     private void BeginPlaytest()
     {
-        if (!Location.TrenchVictory || Practice) return;
+        if (!Location.TrenchVictory || Practice || Exercise!=null) return;
         var args = OS.GetCmdlineUserArgs();
         var path = args.FirstOrDefault(a=>a.StartsWith("--spieltest=",StringComparison.Ordinal))?.Split('=',2)[1];
         if (!string.IsNullOrWhiteSpace(path) && !args.Contains("--benchmark"))
@@ -73,12 +73,22 @@ public partial class Main
         playtest = null;
     }
 
-    public override void _ExitTree() => EndPlaytest("Abbruch");
+    public override void _ExitTree()
+    {
+        session.Abort();
+        EndPlaytest("Abbruch");
+    }
+
+    private void RecordInput(int tick,string action,IEnumerable<int> ids,string feedback,Cell? target=null)
+    {
+        session.Attempt?.Input();
+        playtest?.Record(tick,action,ids,feedback,target);
+    }
 
     private string IssueOrder(IEnumerable<int> participants, OrderKind kind, int? zone = null,
         Cell? point = null, Cell? end = null)
     {
-        var result = session.Match.Order(Player,participants,kind,zone,point,end);
+        var result = session.Order(participants,kind,zone,point,end);
         playtest?.Record(view.Tick,zone is int i ? $"{kind} {Letter(i)}" : kind.ToString(),
             participants,result,point,end);
         return result;

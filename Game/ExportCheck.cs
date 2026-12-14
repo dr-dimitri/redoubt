@@ -201,6 +201,12 @@ public partial class Lobby
                 throw new Exception("Lizenztexte fehlen");
             await Frame();
             await Capture("Menü");
+            await CheckLessonBook();
+            if (OS.GetCmdlineUserArgs().Contains("--nur-heft"))
+            {
+                GetTree().Quit();
+                return;
+            }
             await CheckExercise();
             GD.Print($"ABNAHME {GetWindow().Size}, Display {DisplayServer.ScreenGetSize(GetWindow().CurrentScreen)}");
             for (int mapIndex = 0; mapIndex < Somme.Maps.Count; mapIndex++)

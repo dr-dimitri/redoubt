@@ -67,7 +67,7 @@ public sealed partial class Battle
         var post = pieces[building];
         var batch = line.Batches[index];
         bool remove = wholeBatch || batch.Count == 1;
-        if (!Practice && remove && index == 0 && line.ReadyAt != null)
+        if (!Rules.UnlimitedSupply && remove && index == 0 && line.ReadyAt != null)
             supply[(int)side] = Math.Min(9999,supply[(int)side]+batch.Kind.Info().Cost/2);
         int release = remove ? batch.NewSlots : Math.Min(1,batch.NewSlots);
         ReleaseSlots(side,batch,release);
@@ -104,9 +104,9 @@ public sealed partial class Battle
         var line = training[post.Id];
         var stats = line.Current.Info();
         int owner = (int)post.Side;
-        if (line.ReadyAt != null || !Practice && supply[owner] < stats.Cost)
+        if (line.ReadyAt != null || !Rules.UnlimitedSupply && supply[owner] < stats.Cost)
             return;
-        if (!Practice)
+        if (!Rules.UnlimitedSupply)
             supply[owner] -= stats.Cost;
         training[post.Id] = line with { ReadyAt = Tick + stats.BuildTicks };
     }

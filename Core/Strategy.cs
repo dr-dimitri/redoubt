@@ -16,16 +16,28 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     private readonly List<Piece> available = [];
     private readonly int[] assigned = new int[view.Control.Length];
 
-    private bool CanDirect(Piece p) => p.PlatoonNumber==null && p.Kind.GroundTroop() &&
+    private bool CanDirect(Piece p, bool freeOnly) => p.PlatoonNumber==null && p.Kind.GroundTroop() &&
         !p.Kind.SupportRole() && p.Ready(view.Tick) && p.Response==null &&
         p.Repairing==null && p.RepairOrder==null && p.Assignment is not AmbushOrder &&
-        (!delegated || view.Level(p)==Autonomy.Independent && !p.Directed && !p.Garrisoned && !p.CanRelease);
+        (!delegated || view.Level(p)==Autonomy.Independent) &&
+        (!freeOnly || !p.Directed && !p.Garrisoned && !p.CanRelease);
 
-    internal IReadOnlyList<Directive> Plan(IReadOnlySet<int>? busy = null)
+    // Same view, participants and destination checks as the classical planner.
+    // Query a fresh planner before assigning anything. Never advance the battle.
+    internal IEnumerable<(int Unit, int Zone)> Choices(IReadOnlySet<int>? busy)
+    {
+        Collect(busy,freeOnly:true);
+        foreach (var unit in available)
+            for (int i=0;i<view.Map.Zones.Count;i++)
+                if (Destination(unit,view.Map.Zones[i].Sites()) != null)
+                    yield return (unit.Id,i);
+    }
+
+    private void Collect(IReadOnlySet<int>? busy, bool freeOnly)
     {
         foreach (var unit in view.Own.OrderBy(p => p.Id))
         {
-            if (CanDirect(unit) && busy?.Contains(unit.Id) != true)
+            if (CanDirect(unit,freeOnly) && busy?.Contains(unit.Id) != true)
             {
                 available.Add(unit);
                 continue;
@@ -38,7 +50,11 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
                 if (view.Map.Zones[i].Contains(at))
                     assigned[i]++;
         }
+    }
 
+    internal IReadOnlyList<Directive> Plan(IReadOnlySet<int>? busy = null)
+    {
+        Collect(busy,freeOnly:delegated);
         if (available.Count == 0)
             return orders;
         if (!view.Map.TrenchVictory)

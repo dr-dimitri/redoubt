@@ -129,11 +129,14 @@ public partial class Main
         var ids = SelectedTroops().Where(p=>level!=null || p.Override!=null).Select(p=>p.Id).ToArray();
         if (selected && ids.Length == 0) return;
         var error = session.Match.SetAutonomy(Player,level,selected ? ids : null);
+        if (error==null && session.Attempt is { } run &&
+            (selected ? SelectedTroops().Any(p=>p.Override!=level) : view.DefaultAutonomy!=level))
+            run.Assist();
         view = session.View;
         routes.Clear();
         Notify(error ?? (selected ? $"Auswahl   ·   {ids.Length}" : "Vorgabe") +
             "   ·   " + (level?.Title() ?? $"Wie Vorgabe ({view.DefaultAutonomy.Title()})"));
-        playtest?.Record(view.Tick,level==null ? "0" : selected ? "Override" : "Default",
+        RecordInput(view.Tick,level==null ? "0" : selected ? "Override" : "Default",
             selected ? ids : [],message);
         ToggleAutonomy();
     }
@@ -144,7 +147,7 @@ public partial class Main
         view = session.View;
         routes.Clear();
         Notify(count==0 ? "Kein angehaltener Trupp gewählt" : $"Freigegeben   ·   {count}");
-        playtest?.Record(view.Tick,"J",session.Selection,message);
+        RecordInput(view.Tick,"J",session.Selection,message);
         if (AutonomyOpen && count>0)
             ToggleAutonomy();
         hud.QueueRedraw();

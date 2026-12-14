@@ -36,7 +36,7 @@ public partial class Main : Node3D
     private Vector2 cursor = new(-1, -1);
     private Vector2? drag;
     private Cell hover = new(-1, -1);
-    private bool Stopped => session.Match.Paused || session.Match.Finished || AutonomyOpen;
+    private bool Stopped => session.Match.Paused || session.Ended || AutonomyOpen;
     private double cameraActivity;
     internal int FrameLimit => Stopped && !Inspecting ? 12 :
         Practice && cameraActivity <= 0 && drag == null ? 30 : 60;
@@ -50,17 +50,24 @@ public partial class Main : Node3D
     public event Action? Back;
     public event Action? Help;
     public bool Practice { get; init; }
-    private string ModeName => Practice ? "Übungsmodus" : Level.ToString();
+    public Lesson? Exercise { get; init; }
+    private bool CanSwitch => session.Match.Rules.SwitchSides;
+    private string ModeName => session.Attempt?.Lesson.ModeName ?? (Practice ? "Freie Übung" : Level.ToString());
 
     public override void _Ready()
     {
         bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
         bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme");
-        session = new Session(() => new Battle(Location,scripted ? 1916 : System.Random.Shared.Next(),
-            Practice),InitialSide,Level);
-        session.Match.SetAutonomy(Player, InitialAutonomy);
-        if (Practice)
-            session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
+        if (Exercise!=null)
+            session = new Session(Exercise);
+        else
+        {
+            session = new Session(() => new Battle(Location,scripted ? 1916 : System.Random.Shared.Next(),
+                Practice),InitialSide,Level);
+            session.Match.SetAutonomy(Player, InitialAutonomy);
+            if (Practice)
+                session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
+        }
         session.Match.Paused = true;
         view = session.View;
         FoldStartingPlatoons();
@@ -110,10 +117,10 @@ public partial class Main : Node3D
         hud.AddChild(actions);
         actions.Alignment = BoxContainer.AlignmentMode.Center;
         actions.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        actions.OffsetLeft = -342;
-        actions.OffsetRight = 342;
-        actions.OffsetTop = 90;
-        actions.OffsetBottom = 135;
+        actions.OffsetLeft = Exercise!=null ? -456 : -342;
+        actions.OffsetRight = -actions.OffsetLeft;
+        actions.OffsetTop = Exercise!=null ? 129 : 90;
+        actions.OffsetBottom = actions.OffsetTop+45;
         actions.AddThemeConstantOverride("separation", 13);
         ResizeCamera();
         troops.Update(view, false, 0, camera.Size);
@@ -142,14 +149,17 @@ public partial class Main : Node3D
         CancelPlot();
         blueprint = null;
         troops.Preview(view, null, hover);
-        if (!session.Match.Finished)
+        if (!session.Ended)
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
         if (!briefing)
             ActionButton("Neu starten", Restart);
+        if (session.Attempt is { } run && !briefing)
+            LessonActions(run);
         ActionButton("Zur Auswahl", () => Back?.Invoke());
-        if (view.Finished)
+        if (view.Finished && Exercise==null)
             ActionButton("Schlachtfeld", InspectRuins);
-        ActionButton("Beenden", () => GetTree().Quit());
+        if (Exercise==null)
+            ActionButton("Beenden", () => GetTree().Quit());
         actions.GetChild<Button>(0).GrabFocus();
     }
 
@@ -191,6 +201,13 @@ public partial class Main : Node3D
         Inspecting = false;
         EndPlaytest("Neustart");
         session.Restart();
+        ResetAttempt();
+    }
+
+    private void ResetAttempt()
+    {
+        slow = false;
+        recordMessage = "";
         Array.Clear(lastCapture);
         ResetSideView();
         BeginPlaytest();
@@ -335,7 +352,7 @@ public partial class Main : Node3D
         bool updateHud = messageTime > 0 && messageTime <= delta;
         if (!Stopped)
         {
-            elapsed += delta;
+            elapsed += slow ? delta*.5 : delta;
             messageTime -= delta;
             while (elapsed >= Session.StepSeconds)
             {
@@ -361,8 +378,10 @@ public partial class Main : Node3D
                             playtest?.Change(view.Tick,i,previous.Control[i],owner);
                         }
                 landscape.Update(view,previous);
-                if (session.Match.Finished)
+                if (session.Ended)
                 {
+                    if (session.Attempt is { } attempt)
+                        recordMessage = LessonRecords.Finish(attempt,view.Tick);
                     EndPlaytest("Ende");
                     ShowActions();
                     break;
@@ -428,7 +447,7 @@ public partial class Main : Node3D
                 return;
             }
             var issue = session.Match.OrderLine(Player,type,first,site);
-            playtest?.Record(view.Tick,$"OrderLine {type} {first}",[],issue ?? "OK",site);
+            RecordInput(view.Tick,$"OrderLine {type} {first}",[],issue ?? "OK",site);
             if (issue==null)
             {
                 view = session.View;
@@ -439,7 +458,7 @@ public partial class Main : Node3D
             return;
         }
         var error = session.Match.Build(Player, type, site);
-        playtest?.Record(view.Tick,$"Build {type}",[],error ?? "OK",site);
+        RecordInput(view.Tick,$"Build {type}",[],error ?? "OK",site);
         if (error == null)
         {
             view = session.View;
@@ -499,7 +518,7 @@ public partial class Main : Node3D
     {
         Choose(null);
         string? error = session.Match.SetPosture(Player, session.Selection, preference);
-        playtest?.Record(view.Tick,$"Posture {preference}",session.Selection,error ?? "OK");
+        RecordInput(view.Tick,$"Posture {preference}",session.Selection,error ?? "OK");
         view = session.View;
         Notify(error ?? $"Haltung   {preference.Label()}");
     }
@@ -519,7 +538,7 @@ public partial class Main : Node3D
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!session.Match.Paused && !session.Match.Finished && AutonomyInput(input))
+        if (!session.Match.Paused && !session.Ended && AutonomyInput(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
@@ -556,7 +575,7 @@ public partial class Main : Node3D
                 Choose(null);
                 return;
             }
-            if (key.Keycode is Key.Space or Key.Escape && !session.Match.Finished)
+            if (key.Keycode is Key.Space or Key.Escape && !session.Ended)
             {
                 if (session.Match.Paused)
                     Resume();
@@ -582,7 +601,7 @@ public partial class Main : Node3D
             {
                 int id = session.Selection.Single();
                 string? error = session.DismantleSelected();
-                playtest?.Record(view.Tick,"Dismantle",[id],error ?? "OK");
+                RecordInput(view.Tick,"Dismantle",[id],error ?? "OK");
                 if (error == null)
                     view = session.View;
                 Notify(error ?? "Bau entfernt");
@@ -729,7 +748,14 @@ public partial class Main : Node3D
             EnlistAt(leader.Id);
             return;
         }
-        if (!right && Practice && SideButton.HasPoint(cursor))
+        if (!right && Exercise!=null && SlowButton.HasPoint(cursor))
+        {
+            slow = !slow;
+            if (slow) session.Attempt!.Assist();
+            hud.QueueRedraw();
+            return;
+        }
+        if (!right && CanSwitch && SideButton.HasPoint(cursor))
         {
             SwitchSide();
             return;

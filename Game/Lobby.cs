@@ -50,7 +50,8 @@ public partial class Lobby : Control
         places[1] = Choice("Pozières", 383, 437, 146, () => Choose(1));
         modes[0] = Choice("HQ-Gefecht", 46, 673, 154, () => SetMode(0));
         modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
-        modes[2] = Choice("Übungsmodus", 419, 673, 154, () => SetMode(2));
+        modes[2] = Choice("Üben", 419, 673, 154, () => SetMode(2));
+        SetupBook();
         sides[0] = Choice("Alliierte", 682, 416, 249, () => SetSide(Side.Blue));
         sides[1] = Choice("Deutsches Reich", 941, 416, 249, () => SetSide(Side.Gold));
         foreach (var level in Enum.GetValues<Difficulty>())
@@ -60,6 +61,7 @@ public partial class Lobby : Control
             {
                 difficulty = level;
                 practice = false;
+                book = false;
                 Refresh();
             });
         }
@@ -258,7 +260,7 @@ public partial class Lobby : Control
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!Visible || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        if (!Visible || book || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
             return;
         for (int i = 0; i < places.Length; i++)
         {
@@ -319,6 +321,7 @@ public partial class Lobby : Control
     private void SetMode(int mode)
     {
         practice = mode == 2;
+        book = false;
         trenches = mode == 1;
         Refresh();
     }
@@ -330,10 +333,12 @@ public partial class Lobby : Control
         Highlight(levels, practice ? -1 : (int)difficulty);
         Highlight(modes,practice ? 2 : trenches ? 1 : 0);
         Highlight(autonomy,(int)defaultAutonomy);
+        bool trenchRules = book ? SelectedLesson.Map.TrenchVictory : trenches;
         foreach (var level in Enum.GetValues<Autonomy>())
-            autonomy[(int)level].TooltipText = level.Description(trenches,practice);
-        start.Text = practice ? "Übung starten   →" : "Partie starten   →";
-        start.Disabled = Map.Zones.Count != (trenches ? 3 : 2) || Preview == null;
+            autonomy[(int)level].TooltipText = level.Description(trenchRules,practice && !book);
+        RefreshBook();
+        start.Text = book ? "Aufgabe starten   →" : practice ? "Übung starten   →" : "Partie starten   →";
+        start.Disabled = !book && (Map.Zones.Count != (trenches ? 3 : 2) || Preview == null);
         panel.QueueRedraw();
     }
 
@@ -376,7 +381,9 @@ public partial class Lobby : Control
             return;
         panel.Hide();
         Hide();
-        game = new Main { Location = Map, InitialSide = side, Level = difficulty, Practice = practice,
+        var lesson = book ? SelectedLesson : null;
+        game = new Main { Location = lesson?.Map ?? Map, InitialSide = side, Level = lesson?.Start.Opponent ?? difficulty,
+            Practice = practice && !book, Exercise = lesson,
             InitialAutonomy = defaultAutonomy };
         UpdateScale();
         game.Help += ToggleKeys;
@@ -388,7 +395,13 @@ public partial class Lobby : Control
     {
         if (game == null)
             return;
-        defaultAutonomy = game.Current.View.DefaultAutonomy;
+        if (game.Current.Attempt is { } run)
+        {
+            game.Current.Abort();
+            if (run.Lesson.Start.Mode==LessonMode.Challenge)
+                variant = run.Lesson.Start.Seed;
+        }
+        else defaultAutonomy = game.Current.View.DefaultAutonomy;
         game.QueueFree();
         game = null;
         UpdateScale();
@@ -412,18 +425,23 @@ public partial class Lobby : Control
 
     private void Paint()
     {
-        MapArt();
+        if (book) PaintBook();
+        else MapArt();
         Label("REDOUBT", 55, 85, 52, ink, true);
-        Label("Somme 1916", 58, 126, 28, ink);
+        Label(book ? "Übungsheft" : "Somme 1916", 58, 126, 28, ink);
         panel.DrawRect(new Rect2(0,638,610,162),paper);
         panel.DrawLine(new(45,638),new(573,638),new Color("ac976f"),1.5f);
         Label("Spielweise", 46, 662, 19, ink, true);
-        Label(practice ? "Du steuerst beide Seiten mit je drei vollen Zügen." : trenches ?
-            "Besetze die Gräben A, B und C jeweils 10 Sekunden allein." :
-            "Sichere A und B für mehr Nachschub und Baufläche.", 46, 749, 16, ink);
-        Label(practice ? "F3 wechselt die Seite. Zeit und Nachschub sind unbegrenzt." : trenches ?
-            $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
-            "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
+        if (!practice)
+        {
+            Label(trenches ?
+                "Besetze die Gräben A, B und C jeweils 10 Sekunden allein." :
+                "Sichere A und B für mehr Nachschub und Baufläche.", 46, 749, 16, ink);
+            Label(trenches ?
+                $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
+                "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
+        }
+        if (book) return;
         Label("SOMME  /  1916", 682, 52, 15, accent, true);
         Label(Map.Name, 682, 111, 38, light, true);
         Label(Map.Date, 682, 143, 18, paper);
@@ -432,8 +450,8 @@ public partial class Lobby : Control
         Paragraph(Map.Introduction, 682, 329, 16, light);
         Label(practice ? "Start" : "Seite", 682, 403, 18, light, true);
         Label(Map.Unit(side), 774, 403, 16, paper);
-        Label("Gegner", 682, 491, 18, light, true);
-        string hint = practice ? "Keine Gegner-KI. Eine Stufenwahl wechselt zum HQ-Gefecht." : difficulty switch
+        Label(practice ? "Ohne Gegner   ·   Stufenwahl wechselt zum HQ-Gefecht" : "Gegner", 682, 491, 18, light, true);
+        string hint = practice ? "Je drei Züge   ·   F3 wechselt die Seite   ·   Kein Zeitlimit" : difficulty switch
         {
             Difficulty.Leicht => "Plant in größeren Abständen und baut langsamer.",
             Difficulty.Normal => trenches ? "Verstärkt umkämpfte Gräben." : "Sichert Zonen und verteidigt das Hauptquartier.",

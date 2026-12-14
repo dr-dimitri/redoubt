@@ -102,7 +102,7 @@ public partial class Main
             _ => "Unbekannter Auftrag"
         };
         var label = administration.Single(o=>o.Action==action).Caption;
-        playtest?.Record(view.Tick,label,ids,error ?? "OK");
+        RecordInput(view.Tick,label,ids,error ?? "OK");
         view = session.View;
         if (error==null && action==Management.Enlist && FocusedPlatoon() is Platoon formed)
         {

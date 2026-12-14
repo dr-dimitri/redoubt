@@ -35,7 +35,7 @@ public partial class Main
     private void TrainFor(Piece officer, Kind kind, int count)
     {
         var error = session.Match.TrainForOfficer(Player,officer.Id,kind,count);
-        playtest?.Record(view.Tick,$"TrainForOfficer {count} {kind}",[officer.Id],error ?? "OK");
+        RecordInput(view.Tick,$"TrainForOfficer {count} {kind}",[officer.Id],error ?? "OK");
         view = session.View;
         var group = view.Own.Single(p=>p.Id==officer.Id).PlatoonNumber;
         Notify(error ?? $"{group}. Zug   ·   {count} × {kind.Info().Name} bestellt");
@@ -129,7 +129,7 @@ public partial class Main
             return;
         }
         string? error = session.Match.Train(Player,post.Id,kind,count);
-        playtest?.Record(view.Tick,$"Train {count} {kind}",[post.Id],error ?? "OK");
+        RecordInput(view.Tick,$"Train {count} {kind}",[post.Id],error ?? "OK");
         view = session.View;
         if (error != null)
             Notify(error);
@@ -145,7 +145,7 @@ public partial class Main
         if (post.Rally==mode)
             return;
         var error = session.Match.SetRally(Player,post.Id,mode);
-        playtest?.Record(view.Tick,$"Rally {mode}",[post.Id],error ?? "OK");
+        RecordInput(view.Tick,$"Rally {mode}",[post.Id],error ?? "OK");
         view = session.View;
         messageTime = 0;
         if (error!=null)
@@ -176,7 +176,7 @@ public partial class Main
                     bool entire = !right && cursor.X>BatchRect(i).End.X-24;
                     if ((right || entire) && session.Match.CancelTraining(Player,post.Id,firstBatch+i,entire))
                     {
-                        playtest?.Record(view.Tick,$"CancelTraining {firstBatch+i} {entire}",[post.Id],"OK");
+                        RecordInput(view.Tick,$"CancelTraining {firstBatch+i} {entire}",[post.Id],"OK");
                         view = session.View;
                     }
                     return true;

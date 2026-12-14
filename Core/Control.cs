@@ -48,7 +48,7 @@ public sealed partial class Battle
             }
         }
 
-        if (!Map.TrenchVictory || Practice || Tick == 0 || Tick % TicksPerSecond != 0)
+        if (!Map.TrenchVictory || !Rules.Score || Tick == 0 || Tick % TicksPerSecond != 0)
             return;
         // Award both sides on the same tick before deciding the outcome.
         for (int i=0; i<control.Length; i++)

@@ -73,7 +73,7 @@ public sealed partial class Battle
             var cell = line.Cells[line.Next];
             bool valid = PlacementError(view,line.Kind,cell)==null &&
                 !pieces.Values.Any(p=>p.Kind!=Kind.Biplane && p.Occupies(cell));
-            if (valid && !Practice && supply[owner]<line.Kind.Info().Cost)
+            if (valid && !Rules.UnlimitedSupply && supply[owner]<line.Kind.Info().Cost)
                 return;
             if (line.Next+1==line.Cells.Length) queue.RemoveAt(0);
             else queue[0] = line with { Next=line.Next+1 };
