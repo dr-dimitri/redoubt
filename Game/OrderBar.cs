@@ -276,6 +276,7 @@ public partial class Main
             else
             {
                 plotting = order.Kind;
+                session.Attempt?.PreviewStarted();
                 plotList = list;
             }
         }
@@ -360,8 +361,8 @@ public partial class Main
         if (!right && BarrageStop.HasPoint(cursor) && BarrageCount>0)
         {
             Choose(null);
-            var result = session.Match.StopBarrage(Player);
-            RecordInput(view.Tick,"StopBarrage",[],result);
+            var result = session.StopBarrage();
+            playtest?.Record(view.Tick,"StopBarrage",[],result);
             Notify(result);
             view = session.View;
             return true;

@@ -72,7 +72,8 @@ public sealed class Scenario
             previous = centre;
             y++;
         }
-        IsVillage = rows.Any(row => row.Contains('='));
+        HasTracks = rows.Any(row=>row.Contains('p'));
+        IsVillage = rows.Any(row=>row.Contains('=')) || HasTracks && rows.Any(row=>row.Contains('#'));
         Name = name;
         Date = date;
         Introduction = introduction;
@@ -106,7 +107,7 @@ public sealed class Scenario
                 case 'L': ladders.Add(cell); goto case '~';
                 case '~': trenches.Add(cell); break;
                 case 'C' when Landmark == null: Landmark = new(cell); break;
-                case '.' or '=' or 'v' or 'O' or 'r': break;
+                case '.' or 'p' or '=' or 'v' or 'O' or 'r': break;
                 default: throw new ArgumentException($"Unbekanntes Gelände bei {cell}.");
             }
         }
@@ -215,7 +216,7 @@ public sealed class Scenario
     {
         if (Board.Trenches.Contains(from) && !Board.Trenches.Contains(to))
             return 5;
-        int ticks = Terrain(to) switch { '=' => 2, '~' or 'L' or 'v' => 4, _ => 3 };
+        int ticks = Terrain(to) switch { '=' or 'p' => 2, '~' or 'L' or 'v' => 4, _ => 3 };
         if (from.X != to.X && from.Y != to.Y && !Board.Trenches.Contains(from))
             ticks = (int)Math.Round(ticks * Math.Sqrt(2));
         return ticks + (Crater(from) ? CraterExitTicks : 0);
@@ -227,6 +228,17 @@ public sealed class Scenario
         x - Math.Clamp((x-13)*14/19,0,14) - Math.Clamp((x-45)*14/19,0,14);
 
     public bool IsVillage { get; }
+    public bool HasTracks { get; }
+
+    internal Scenario ClosePassage(Cell site)
+    {
+        if (Terrain(site)!='r') throw new ArgumentException("Durchgang fehlt");
+        var copy = rows.ToArray();
+        var row = copy[site.Y].ToCharArray();
+        row[site.X] = '#';
+        copy[site.Y] = new(row);
+        return new(Name,Date,Introduction,AlliedUnit,GermanUnit,copy) { Profile=Profile, AlliedFlag=AlliedFlag };
+    }
 }
 
 public static partial class Somme
@@ -307,8 +319,12 @@ public static partial class Somme
         { Profile = Relief.Pozieres, AlliedFlag = Flag.AustralianBlueEnsign };
 
     public static readonly Scenario LaBoisselle = BuildLaBoisselle();
+    public static readonly Scenario Longueval = BuildLongueval();
+    public static readonly Scenario Serre = BuildSerre();
+    public static readonly Scenario SerreSections = Serre.WithObjectives(
+        (5,[36,36,37,37,36,36,37]),(16,[41,42,42,41,41,40,40]),(29,[45,44,44,45,46,46,45]));
     public static IReadOnlyList<Scenario> Maps { get; } = [Beaumont, Pozieres];
-    public static IReadOnlyList<Scenario> PracticeMaps { get; } = [.. Maps, LaBoisselle];
+    public static IReadOnlyList<Scenario> PracticeMaps { get; } = [.. Maps, LaBoisselle, Longueval, Serre];
     public static IReadOnlyList<Scenario> TrenchMaps { get; } =
     [
         Beaumont.WithObjectives((3, [38,38,37,37,38,39,39]), (13, [36,36,37,37,36,36,37]),

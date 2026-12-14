@@ -12,7 +12,7 @@ internal static class LaBoisselleChecks
         var map = Somme.LaBoisselle;
         var board = map.Board;
         var crater = map.Landmark ?? throw new Exception("Lochnagar fehlt");
-        Check(Somme.PracticeMaps.SequenceEqual([Somme.Beaumont,Somme.Pozieres,map]) &&
+        Check(Somme.PracticeMaps.SequenceEqual([Somme.Beaumont,Somme.Pozieres,map,Somme.Longueval,Somme.Serre]) &&
             Somme.Maps.SequenceEqual([Somme.Beaumont,Somme.Pozieres]) &&
             Somme.TrenchMaps.Select(m=>m.Name).SequenceEqual(Somme.Maps.Select(m=>m.Name)) &&
             Somme.Maps.Concat(Somme.TrenchMaps).All(m=>m.Landmark==null),"Kartenauswahl");

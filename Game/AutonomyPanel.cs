@@ -137,17 +137,17 @@ public partial class Main
         Notify(error ?? (selected ? $"Auswahl   ·   {ids.Length}" : "Vorgabe") +
             "   ·   " + (level?.Title() ?? $"Wie Vorgabe ({view.DefaultAutonomy.Title()})"));
         RecordInput(view.Tick,level==null ? "0" : selected ? "Override" : "Default",
-            selected ? ids : [],message);
+            selected ? ids : [],message,rejected:error!=null);
         ToggleAutonomy();
     }
 
     private void ReleaseSelection()
     {
-        int count = session.Match.Release(Player,session.Selection);
+        int count = session.Release();
         view = session.View;
         routes.Clear();
         Notify(count==0 ? "Kein angehaltener Trupp gewählt" : $"Freigegeben   ·   {count}");
-        RecordInput(view.Tick,"J",session.Selection,message);
+        RecordInput(view.Tick,"J",session.Selection,message,rejected:count==0);
         if (AutonomyOpen && count>0)
             ToggleAutonomy();
         hud.QueueRedraw();

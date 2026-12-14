@@ -3,7 +3,7 @@
 In Beaumont-Hamel und Pozières wählt der Spieler im regulären Gefecht
 die alliierte oder die deutsche Seite. Die jeweils andere Seite übernimmt
 der Computer. In der freien Übung führt ein Spieler beide Seiten.
-Hier steht zusätzlich La Boisselle zur Wahl.
+Hier stehen zusätzlich La Boisselle, Longueval und Serre zur Wahl.
 
 Die [Höhenprofile der beiden Gefechtskarten](Hoehenprofile.md) verknüpfen die
 historischen Befunde mit heutigen Messwerten des IGN. Sie zeigen auch,
@@ -36,6 +36,115 @@ Die Hauptstraße bildet die Achse von Südwest nach Nordost. Kurze Seitenwege, u
 **Personen und Zeitbezug**
 
 Für diesen Tag stehen die australische 1. Division und das deutsche Infanterie-Regiment 157 der 117. Division im Mittelpunkt. Weitere Verbände im Umfeld fasst die Karte zusammen. Der AWM-Kurzüberblick nennt den 23. Juli als Tag der Einnahme. Beans ausführliche Darstellung beschreibt wechselnde Meldungen bis in die Nacht zum 24. Juli. Deshalb bleibt der Ausgang im Spiel offen. [AWM, E84338](https://www.awm.gov.au/collection/E84338) · [C. E. W. Bean, The A.I.F. in France 1916, S. 546–551](https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1069468/document/5518971.PDF#page=21)
+
+## Longueval und Delville Wood · 15. Juli 1916, morgens
+
+Der [Ausschnitt](../Core/PracticeMaps.cs) reicht vom Straßenknoten im
+Osten von Longueval zum westlichen Teil des Delville Wood. Norden ist
+oben. Wir zeigen die Lage zwischen etwa 5 Uhr und Mittag. Auf dem
+Höhenrücken trafen vier Straßen aufeinander. Die rund 130 Häuser von
+1914 beschreiben das ganze Dorf. Von den grasbewachsenen Schneisen
+hob sich dichter Unterwuchs ab. Häuser waren teils unterkellert und
+befestigt. Der [Delville Wood Trust, Abschnitte zur Ortslage und
+zum 15. Juli](https://delvillewoodtrust.org.za/the-battle-of-delville-wood/)
+fasst Gelände und Ablauf zusammen.
+
+Die [Dorfansichten aus *An der Somme*](https://delvillewood.com/bataille2.htm)
+zeigen 1915 Häuser am Waldrand, Kirche und Waterlot Farm. Sie dienen
+als Vergleich für Bauform und Abstand zum Wald. Für die Schäden nach
+dem 14. Juli berücksichtigen wir die Berichte über umkämpfte Häuser
+und Keller. Der [Divisionsgeschichte, S. 120–124](https://electricscotland.com/history/scotreg/9thScottishDivision19141919.pdf#page=158)
+folgen der Hauptweg *Princes Street*, die rechtwinkligen Abzweige
+Richtung Norden und der südliche Parallelweg *Rotten Row*. Die
+[Wiedergabe einer Julikarte](https://www.greatwarforum.org/topic/286924-trench-map-longueval-delville-wood-july-1916/)
+hat einen unsicheren Berichtigungsstand. Das
+[Blatt Longueval 57c SW 3, AWM LIB100000906](https://www.awm.gov.au/collection/LIB100000906)
+ist erst auf den 15. August berichtigt. Seine späteren Stellungen
+lassen wir für den Juli offen.
+
+Zur britischen 9. (schottischen) Division gehörten hier die 26. und
+27. Brigade sowie die südafrikanische Brigade. Deren 1. Regiment war
+im Dorf gebunden, weitere Teile im Wald. Bei der zeitlichen Einordnung
+der Meldungen zur Ausdehnung des besetzten Waldes unterscheiden sich
+Trust und Divisionsgeschichte um mehrere Stunden. Die
+[Ortschronik zum 14. Juli](https://delvillewood.com/bataille2.htm)
+nennt II./bayerisches Infanterie-Regiment 16. Wir bezeichnen die Seite
+allgemein als bayerische Infanterie. Die genaue Zuordnung einzelner
+Häuser am Folgetag bleibt offen.
+
+**Umsetzung auf 76 × 36 Feldern.** Der Ausschnitt verkürzt Dorf und
+Schneisen. Eine relative Höhenfläche aus 5 × 7 Stützpunkten deutet den
+Rücken an. Für den gewählten Morgen sind die Mischung aus Ruinen und
+stehenden Häusern, Trichter und Baumverluste eine Annäherung. Der
+später weitgehend zerstörte Wald wäre für diesen Zeitpunkt irreführend.
+Die Schneisen sind für die Wegvorschau heller und breiter als im
+Bericht. Niedriger Bewuchs hält Markierungen und Hauseingänge lesbar.
+Ein eigenes Gewässer ist im Ausschnitt nicht gesichert. Baumfelder
+behalten die normalen Rasterregeln. Grafik und Belaubung ändern die
+Sichtprüfung nicht.
+
+Im Übungsheft dienen ein gewöhnlicher Trichter (41,17) und ein Haus
+(32,14) dem Statusvergleich. Für den Wegevergleich wird jeweils eines
+der beiden durchlässigen Ruinenfelder (36,13) oder (40,23) zu einem
+stehenden Haus. Die freie Karte behält beide Durchgänge. Auch der
+zeitweilig geschlossene Zugang im Sanitätsdienst ist eine Übungsregel.
+
+## Serre und Railway Hollow · 1. Juli 1916, morgens
+
+Der [Kartenausschnitt](../Core/PracticeMaps.cs) zeigt die Mulde westlich
+von Serre, den Rand der kleinen Gehölze und das nach Osten ansteigende
+Feld um 7.20 bis 7.30 Uhr. Das Dorf liegt weiter östlich außerhalb des
+Spielfelds. Für die Lage von Railway Hollow und die erst 1931 angelegte
+Gedenkstätte siehe [Sheffield City Archives, S. 4–5](https://www.sheffield.gov.uk/sites/default/files/docs/libraries-and-archives/archives-and-local-studies/research/Sources_for_the_study_of_Sheffield_and_Bapaume_%26_Serre%2C_France.pdf#page=5).
+Gedenkpark, Friedhöfe und moderne Besucherwege entfallen.
+
+- Die [Luftaufnahme Nr. 4 vom 29. Juni, IWM Box 205A,
+  Negativ 464](https://www.pals.org.uk/popups/aerial4.htm) zeigt die
+  Linien bei Matthew und Mark Copse. Das [Kriegstagebuch des
+  11. Bataillons East Lancashire Regiment, Eintrag 1. Juli](https://pals.org.uk/pals_diary.htm)
+  nennt beide Gehölze und das benachbarte 12. Bataillon York and
+  Lancaster Regiment. Die Zuordnung zur 94. Brigade der 31. Division
+  und zum deutschen Infanterie-Regiment 169 folgt dem Abgleich mit
+  [Andrew Jacksons Rekonstruktion für 7.20 Uhr](https://pals.org.uk/map0720.htm).
+- [John Masefield, *The Old Front Line*, S. 32–33](https://www.gutenberg.org/cache/epub/20616/pg20616-images.html)
+  beschreibt den Geländerand mit John, Luke, Mark und Matthew Copse,
+  den Anstieg, das Trichterfeld und die Straße im Süden. Ob die
+  Vertiefung dort ein Teich oder eine Grube gewesen war, lässt er
+  offen. Wir modellieren keinen durchgehenden Wasserlauf. Das
+  [Blatt Hébuterne 57D NE 3/4](https://www.pals.org.uk/popups/serre.htm)
+  mit später eingezeichneten Wegen dient nur der Orientierung.
+  Sein Stand vom 16. Oktober liegt nach dem dargestellten Morgen.
+
+**Umsetzung auf 84 × 40 Feldern.** Die vier Gehölze stehen für die
+Abfolge am westlichen Rand. Die Mulde hebt sich zwischen dem westlichen
+Weg und dem Anstieg nach Osten ab. Die relativen Höhen an 5 × 10
+Stützpunkten, Wegbreiten, offenen Plätze und einzelnen Trichter sind
+eine spielerische Verdichtung. Die zwei durchgehenden Grabenlinien auf
+beiden Karten ermöglichen die üblichen Regeln der freien Übung. Für
+die Aufgaben auf Serre kommen drei getrennte, frei entworfene
+Wertungsabschnitte mit sieben Feldern hinzu. Ihre Mittelpunkte A
+(37,8), B (41,19) und C (45,32) sind Spielziele. Ausgangsbesitz,
+Punkte, Offiziersersatz und die Aufstellung der drei Züge liegen
+ausschließlich in den [Aufgabendefinitionen](../Core/Exercises.cs).
+
+### Bekleidung, Ausstattung und Quellenrechte beider Karten
+
+Der [Juni-Bericht der Accrington Pals](https://www.pals.org.uk/trenches.htm)
+und die [Zeitzeugenberichte zu Delville Wood im *Military History
+Journal*](https://www.samilitaryhistory.org/vol072iu.html) erwähnen
+Stahlhelme, letztere auch eine Offiziersmütze. Für den Schnitt von
+Dienstanzug, Gamaschen und Gurtzeug dient der [Vergleich des National
+Army Museum](https://ww1.nam.ac.uk/937/news/uniform-equipment-1914/),
+für die schrittweise deutsche Helmausgabe das
+[DHM, Begleitheft S. 5](https://www.dhm.de/assets/DHM/Download/Publikationen/Begleitheft_Der_Erste_Weltkrieg_1914-1918.pdf#page=5).
+Die vorhandenen Figuren in Khaki und Feldgrau vereinheitlichen
+Kopfbedeckung und Gepäck. Regimentsabzeichen und genaue Anteile lassen
+sich für die Ausschnitte nicht zuverlässig festlegen. Der gemeinsame
+Einheitenkatalog, Fahrzeuge, Ausrüstung, Hauptquartiere und Kasernen
+sind Spieloptionen. Ein vollständiger örtlicher Bestand ist damit
+nicht belegt. Für beide Karten sind Gelände, [Gehölz und Vorschaubilder](Gelaende.md)
+eigene Arbeiten. Die verlinkten Fotografien und Karten bleiben bei
+ihren Archiven.
 
 ## La Boisselle · 1. Juli 1916, Vormittag
 

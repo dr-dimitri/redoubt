@@ -52,7 +52,7 @@ public partial class Main
                 "Duckboard{0}","Revetment{0}","Ladder{0}","Breach{0}","BalloonBlue{0}","BalloonGold{0}",
                 "BalloonRuin{0}","WireRuin{0}","SandbagsRuin{0}","OutpostRuin{0}"])
             .Concat(Enumerable.Range(0,16).SelectMany(i=>new[]{"Wire"+i+"L{0}","Sandbags"+i+"L{0}"}))
-            .Concat(Enumerable.Range(0,4).Select(i=>"Tree"+i+"L{0}"))
+            .Concat(Enumerable.Range(0,5).Select(i=>"Tree"+i+"L{0}"))
             .Concat(Enumerable.Range(0,3).Select(i=>"Rim"+i+"L{0}"))
             .Append("LochnagarL{0}");
         foreach (var asset in assets)

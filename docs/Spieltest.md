@@ -90,6 +90,21 @@ bleiben die vorhandenen Auswahlgruppen und Sammelbefehle erlaubt.
    Offizier als Zugbefehle erfassen. Gruppenbefehle, Ausbildung, Verwaltung,
    Fehlversuche und gesamte Eingriffszahl jeweils getrennt ausweisen.
 
+Für einen ergänzenden Vergleich im Übungsheft **Infanteriemassenangriff**
+auf Serre wählen. Beide Aufstellungen sind schon fertig. Im Heft
+legt die Schaltfläche beim Auftrag die Reihenfolge fest. Nach der
+Auswertung sofort **Ohne Züge** beziehungsweise **Mit Zügen** wählen.
+So bleiben Startwert, Gegnerprofil, Seite und F2-Vorgabe gleich. Auch
+die Aufstellung der Offiziere bleibt erhalten. Der zweite Zielbereich
+ist C. Erst ein neuer Eintritt nach dem Halten von B zählt.
+
+Beide Ergebnisse einschließlich Führungsverlusten, Zeit, Autonomiestufe
+und Zahl der Eingriffe ins Versuchsprotokoll übernehmen. Die Anzeige im
+Heft vergleicht ein Paar. Die Gesamtauswertung verwendet die Summen
+aller vergleichbaren Paare. Der Spieltest auf den beiden Gefechtskarten
+mit eigener Ausbildung bleibt gesondert. Die Messung im Heft schreibt
+keine regulären Gefechtsprotokolle.
+
 Bei vergleichbarer Aufgabenerfüllung gilt als Prüfziel eine Verringerung
 der Einzelbefehle um mindestens 40 Prozent. Dazu die Differenz der Summen
 durch die Summe ohne Zugführung teilen. Bei null Einzelbefehlen in der

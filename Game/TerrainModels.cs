@@ -91,9 +91,11 @@ internal sealed partial class Landscape
         foreach (var cell in map.Board.Cells().Where(c=>map.Terrain(c)=='T'))
         {
             var random = new Random(cell.X*761+cell.Y*373);
-            int style = random.Next(village ? 4 : 3);
+            int style = map.HasTracks && random.Next(4)!=0 ? 4 : random.Next(village ? 4 : 3);
             float width = .81f+random.NextSingle()*.29f;
             float height = .79f+random.NextSingle()*.34f;
+            // The canopy stays inside one tile and below the unit badges.
+            if (map.HasTracks && style!=4) { height *= .49f; width *= .55f; }
             var basis = new Basis(Vector3.Up,random.NextSingle()*Mathf.Tau)
                 .ScaledLocal(new(width,height,width));
             var origin = new Vector3(cell.X,map.Elevation(cell),cell.Y);

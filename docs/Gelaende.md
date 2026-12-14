@@ -13,6 +13,20 @@ verwenden keine externen Modelle oder Bildvorlagen. Die Skripte, ihre
 und des [Ausbaus](screenshots/ausbau)
 stehen unter der [MIT-Lizenz](../LICENSE).
 
+* [copse.py](../art/copse.py) erzeugt für
+  [Copse.glb](../Game/Workshop/Copse.glb) das niedrige Laubgehölz der
+  neuen Übungskarten. Die zehn Triebe behalten ihre Ansatzpunkte über
+  alle drei Detailstufen. Es verwendet das vorhandene Rindenmaterial.
+  Die [Vorschau von Longueval](../Game/Longueval.png) und die
+  [Vorschau von Serre](../Game/Serre.png) stammen aus dem eigenen
+  Echtzeitbild ohne Bedienleiste. Modell und Bilder sind eigene
+  Arbeiten für Redoubt unter der [MIT-Lizenz](../LICENSE).
+
+  ```sh
+  blender -b --factory-startup --python-exit-code 1 --python art/copse.py
+  blender -b --factory-startup --python-exit-code 1 --python art/render.py -- Copse
+  ```
+
 * [lochnagar.py](../art/lochnagar.py) erzeugt für
   [Lochnagar.glb](../Game/Workshop/Lochnagar.glb) die Kreidebrocken
   und Erdschollen des Großkraters in drei Detailstufen. Alle Stufen
@@ -135,9 +149,14 @@ Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00
 
 Die [Vergleichsbilder zum Vollbild](screenshots/vollbild) sind verkleinerte Aufnahmen der eigenen macOS-App vom 14. Dezember 2026. Sie zeigen in beiden Ständen das Gelände aus den [Höhenprofilen](Hoehenprofile.md). Die Bilder unterliegen der MIT-Lizenz dieses Projekts. Die Quellenangabe für die abgeleiteten Geländedaten gilt auch hier.
 
+Der [Wegvergleich im Übungsheft](Wegvergleich.png) ist eine eigene,
+unveränderte Aufnahme der macOS-App vom 15. Dezember 2026 bei
+1024 × 640 Pixeln. `--spiele --klein --aufnahme=…` erzeugt sie als
+`umweg-Blue-Start.png`. Für die Aufnahme gilt die MIT-Lizenz dieses Projekts.
+
 Das [Spielbild in der Anleitung](Grabenherrschaft.png) ist eine unveränderte Aufnahme der macOS-App vom 14. Dezember 2026 bei 1024 × 640 Pixeln. `--abnahme --klein --aufnahme=…` erzeugt sie unter dem Namen `Pozières-Einnahme.png`. Für die Aufnahme gilt wie für die Vorschauen die MIT-Lizenz dieses Projekts.
 
-Godot rendert die Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. Die [Kartenprüfung](../Game/LaBoisselleCheck.cs) erzeugt mit `--la-boisselle --aufnahme=…` im Vollbild `LaBoisselle.png`. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf bis zu 1524 × 450 Pixel zu. Alle fünf Dateien liegen unter `Game`.
+Godot rendert die Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. Die [Kartenprüfung](../Game/LaBoisselleCheck.cs) erzeugt mit `--la-boisselle --aufnahme=…` im Vollbild `LaBoisselle.png`. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf bis zu 1524 × 450 Pixel zu. `--uebungskarten --aufnahme=…` erzeugt entsprechend `Longueval.png` und `Serre.png`. Alle sieben Dateien liegen unter `Game`.
 
 ## Prompt für Meadow.png
 

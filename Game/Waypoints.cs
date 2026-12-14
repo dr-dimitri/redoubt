@@ -31,6 +31,15 @@ public partial class Main
             _ => p.Kind.GroundTroop()
         }));
 
+    private bool miniStart;
+    private void DiscardPlot()
+    {
+        if (plotting==OrderKind.FireLine && plotStart!=null ||
+            plotting!=null && session.Attempt?.Lesson.Start.Id==LessonBook.Release && session.Selection.Contains(4))
+            session.Attempt?.PreviewCancelled();
+        Choose(null);
+    }
+
     private void CancelPlot()
     {
         plotting = null;
@@ -135,6 +144,8 @@ public partial class Main
         }
         if (PlotError(point) is string error)
         {
+            if (session.Attempt?.Lesson.Start.Id==LessonBook.Release && session.Selection.Contains(4))
+                session.Attempt.PreviewCancelled();
             Notify(error);
             return;
         }
@@ -142,13 +153,14 @@ public partial class Main
         if (kind is OrderKind.Patrol or OrderKind.FireLine && plotStart == null)
         {
             plotStart = point;
+            miniStart=MiniMap.HasPoint(cursor);
             if (kind==OrderKind.FireLine)
                 lineDrag=cursor;
             messageTime = 0;
             return;
         }
         string result = IssueOrder(Participants(plotList),kind,
-            point:plotStart ?? point,end:plotStart == null ? null : point);
+            point:plotStart ?? point,end:plotStart == null ? null : point,mini:miniStart && MiniMap.HasPoint(cursor));
         CancelPlot();
         view = session.View;
         routes.Clear();

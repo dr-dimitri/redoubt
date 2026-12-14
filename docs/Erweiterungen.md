@@ -52,6 +52,7 @@ von Beaumont-Hamel und eine für die Bedienübung gewählte Aufstellung.
 | `Units` und `Sections` | Die Reihenfolge der fertigen Einheiten und Gebäude legt ihre IDs ab null fest. Die Grabenkarte kann je Abschnitt Besitz und Punkte beider Seiten vorgeben. Eine leere Liste behält die Ausgangswerte der Karte. |
 | `Events` | Ein `TimedOrder` erteilt vor dem angegebenen Schritt einen regulären Einnahmeauftrag für Seite, Einheiten-ID und Zonenindex. Ein ausgefallener Trupp entfällt. |
 | `Goals` und `Limit` | Jedes `LessonGoal` hat Titel, Hinweis und eine Bedingung für die Sicht der Startseite. `SectionGoal` prüft Besitz, `VictoryGoal` den regulären Sieg. Erreichte Ziele bleiben vermerkt. Nach dem letzten erlaubten Schritt zählt zuerst die Zielerfüllung, dann der Ablauf der Zeit. |
+| `Plan` | Optionales Lernziel mit Bezugspunkten. Die neun Aufgaben aus [Exercises.cs](../Core/Exercises.cs) verbinden die Ansicht der Startseite mit tatsächlich bestätigten Eingaben. `Milestone` kann wieder offen werden, etwa bei Verlust von B. |
 | `Partition` | Standard ist `Regression`. Nur ausdrücklich zugewiesene Varianten kommen für automatische Serien infrage. |
 
 `new Session(lesson)` prüft unter anderem die Grundflächen, die Wege zu
@@ -76,6 +77,34 @@ while (!session.Ended) session.Step();
 var result = session.Result!;
 ```
 
+### Übungen mit mehreren Schritten
+
+[ExerciseSetup.cs](../Core/ExerciseSetup.cs) baut die Startzustände
+über die üblichen Zug- und Auftragsregeln auf. Die Aufstellung beginnt
+mit den beiden Hauptquartieren und der ersten beteiligten Einheit.
+Die festen IDs beziehen sich nur auf diese Version der Aufstellung.
+Die gemeinsame Karte bleibt unverändert. `Unbound` schaltet beim
+Infanteriemassenangriff die anfängliche Zugbildung aus und erhält einen
+eigenen Bestzeitschlüssel. Im selbstständigen Sanitätsdienst dienen
+die Startstufen 1 und 3 als Vergleich.
+
+[ExerciseProgress.cs](../Core/ExerciseProgress.cs) prüft den Zustand
+unmittelbar vor und nach einem Befehl sowie nach jedem Spielschritt.
+Abbruch der Vorschau, angenommener Modus und tatsächlich übernommene
+Felder bleiben getrennt. Für Führungswechsel erfasst `ObserveQueue`
+Bestellung und Storno auch zwischen zwei Schritten. Der Vergleich in
+`InputCounts` folgt dem [Spieltest](Spieltest.md#vergleich-mit-und-ohne-zugführung-für-41).
+Ein automatischer Durchlauf misst keine menschliche Entlastung.
+
+[Predictions.cs](../Core/Predictions.cs) hält die Uhr bis zur einmaligen
+Antwort an. Die Prognose der Punkte folgt dem ursprünglichen Besitz
+einschließlich der gleichzeitigen letzten Wertung. Die tatsächliche
+Wertung verbleibt in `Battle.UpdateControl`. Beim Wegevergleich gibt
+der Spieler das Mittelfeld vor. Zwei frische Partien prüfen es mit
+demselben Trupp ab demselben Start. Die reguläre Zielwahl der KI darf
+jedes Feld der Zone belegen. Beim Seitenwechsel bleibt das Heft an
+die Startseite gebunden.
+
 ### Abgrenzung zum KI-Training
 
 - Für #23 und #24 liefert `lesson.Choices(view, busy)` erreichbare
@@ -90,12 +119,29 @@ var result = session.Result!;
   mit mindestens einem freien Trupp und zwei erreichbaren Zielen voraus.
   Der Beispielaufruf für #25 und #26 nutzt die klassische Planung auf
   beiden Seiten. Er trainiert kein Modell.
-- In Version 1 sind 1916 und 10000 bis 10007 für feste Prüfungen
+- Bei „Zwei Abschnitte“ in Version 1 sind 1916 und 10000 bis 10007 für feste Prüfungen
   reserviert. Ab 10008 wiederholt sich die Aufteilung nach 32 Werten.
   Die ersten 24 gehören zum Training, die nächsten vier zur Validierung
   und die letzten vier zum Abschlusstest. Dieselbe Aufstellung bleibt
   über Seiten, Eröffnungen und Gegnerprofile in derselben Teilmenge.
   Der Abschlusstest bleibt bis zur Endauswertung zurückgehalten.
+- [`--spielserie 10008`](../Checks/ExerciseDecisions.cs) liefert sechs
+  JSON-Zeilen für die freien Varianten des Infanteriemassenangriffs,
+  den Wettlauf und den Wegevergleich, jeweils mit beiden Seiten.
+  Startwerte 10000–10007 und 1916 bleiben feste Gegenproben, 10008–10031
+  dienen dem Training, 10032–10035 der Validierung und 10036–10039 dem
+  Abschlusstest. Die Prüfung kontrolliert, dass sich Ausgangslagen
+  nicht über die Grenzen hinweg wiederholen. Die Ausgabe enthält
+  zulässige Zielpaare beim Start, Wechsel, Schritte ohne Zuweisung,
+  beibehaltene Ziele und die erste Ankunft je Trupp. Der klassische
+  Planer liefert die Referenz. `ModelDecisions` bleibt bis zur
+  Anbindung eines Modells null. Der Prüflauf ist von der Liga getrennt.
+- Die übrigen sechs Aufgaben sind Regeltests. Für den Sichtvergleich
+  erhält der Planer dieselbe Beobachtung mit und ohne verborgenen
+  Trupp. Für die beiden Linienaufgaben ergänzt nur die Gegenprobe
+  freie Trupps und ein terminiertes Ereignis. Ein alter Vorschlag
+  braucht beim Einlösen erneut die aktuelle Sitzung und die zulässigen
+  Alternativen. Die Modellintegration und Abschaltung bleiben #27 und #28.
 - `--uebungslauf` gibt je Seite eine JSON-Zeile mit Startdaten, Karte,
   Regelwerk, Eröffnung, Teilmenge, Zielergebnis und Spielstand aus.
   `State` beschreibt die Übung. `Outcome` bleibt bis zum regulären
@@ -303,7 +349,12 @@ Für eine reine Übungskarte wie [La Boisselle](../Core/LaBoisselle.cs)
 ergänze `Somme.PracticeMaps`, die Ortswahl und die Vorschau in
 [Lobby.cs](../Game/Lobby.cs). `Somme.Maps` und `Somme.TrenchMaps`
 bestimmen die regulären Gefechte und die Vergleichsreihen aus #30.
-Das Übungsheft schlägt seine Vorschau über dieselbe Karteninstanz nach.
+Das Heft verwendet für Übungsvarianten desselben Orts die Vorschau
+der Grundkarte. [Longueval und Serre](../Core/PracticeMaps.cs)
+verwenden `p` für einen Weg mit den normalen Straßenzeiten. Die
+Mittellinien entstehen aus den benachbarten Wegfeldern. Bei Longueval
+beschreibt `ClosePassage` für den Zeitvergleich eine neue Instanz,
+bei Serre ergänzt `WithObjectives` die drei Grabenabschnitte.
 Aufstellung, Schäden durch Übungsereignisse, Hinweise und Auswertung
 gehören zur jeweiligen Aufgabe. Die freie Übung verwendet weiterhin
 die gemeinsame Aufstellung aus [Practice.cs](../Core/Practice.cs).
@@ -353,6 +404,8 @@ die ausführbare Datei der .NET-Ausgabe.
 ```sh
 dotnet run -c Release --project Checks -- 1916
 dotnet run -c Release --project Checks -- --uebungsheft
+dotnet run -c Release --project Checks -- --spiele
+dotnet run -c Release --project Checks -- --spielserie 10008
 dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
 dotnet run -c Release --project Checks -- --zuege
 dotnet run -c Release --project Checks -- --kasernen
@@ -471,8 +524,9 @@ blender --background --factory-startup --python-exit-code 1 --python art/scenery
 blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/lochnagar.py
+blender --background --factory-startup --python-exit-code 1 --python art/copse.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
-blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Lochnagar Service Effects
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Lochnagar Copse Service Effects
 ```
 
 [render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert

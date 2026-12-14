@@ -65,6 +65,22 @@ public partial class Lobby
         await WaitFor(Window.ModeEnum.Windowed,size);
     }
 
+    // Run input/renderer checks independently of macOS Spaces transitions.
+    // The normal display test still requires an actual full-screen surface.
+    private async Task CheckStartSize()
+    {
+        if (!OS.GetCmdlineUserArgs().Contains("--fensterstart"))
+        {
+            await InitialFullscreen();
+            return;
+        }
+        // The configured full-screen mode can still win the first frame
+        // over --windowed. Let the native animation finish before resizing.
+        await ToSignal(GetTree().CreateTimer(1.5),SceneTreeTimer.SignalName.Timeout);
+        GetWindow().Mode=Window.ModeEnum.Windowed;
+        await WaitFor(Window.ModeEnum.Windowed);
+    }
+
     private async Task InitialFullscreen()
     {
         try
@@ -191,7 +207,7 @@ public partial class Lobby
         try
         {
             bool macbook = OS.GetCmdlineUserArgs().Contains("--macbook");
-            await InitialFullscreen();
+            await CheckStartSize();
             if (macbook || OS.GetCmdlineUserArgs().Contains("--klein"))
                 await TestWindow(macbook);
             var licenses = LicenseText();

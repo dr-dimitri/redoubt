@@ -45,11 +45,15 @@ public partial class Lobby : Control
         previews[0] = GD.Load<Texture2D>("res://Beaumont.png");
         previews[1] = GD.Load<Texture2D>("res://Pozieres.png");
         previews[2] = GD.Load<Texture2D>("res://LaBoisselle.png");
+        previews[3] = GD.Load<Texture2D>("res://Longueval.png");
+        previews[4] = GD.Load<Texture2D>("res://Serre.png");
         trenchPreviews[0] = GD.Load<Texture2D>("res://Beaumont-Graeben.png");
         trenchPreviews[1] = GD.Load<Texture2D>("res://Pozieres-Graeben.png");
         places[0] = Choice("Beaumont-Hamel", 138, 269, 213, () => Choose(0));
         places[1] = Choice("Pozières", 383, 437, 146, () => Choose(1));
         places[2] = Choice("La Boisselle", 277, 493, 164, () => Choose(2));
+        places[3] = Choice("Longueval", 437, 543, 146, () => Choose(3));
+        places[4] = Choice("Serre", 124, 183, 125, () => Choose(4));
         modes[0] = Choice("HQ-Gefecht", 46, 673, 154, () => SetMode(0));
         modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
         modes[2] = Choice("Üben", 419, 673, 154, () => SetMode(2));
@@ -94,10 +98,11 @@ public partial class Lobby : Control
         var args = OS.GetCmdlineUserArgs();
         // Keep the existing throughput benchmark uncapped. The practice
         // measurement, in contrast, must run with normal player settings.
-        limitFrames = !args.Contains("--la-boisselle") && (!args.Contains("--benchmark") || args.Contains("--uebung"));
+        limitFrames = !args.Contains("--spiele") && !args.Contains("--la-boisselle") && !args.Contains("--uebungskarten") && (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--la-boisselle"))
-            _ = CheckLaBoisselle();
+        if (args.Contains("--spiele")) _ = CheckExercises();
+        else if (args.Contains("--la-boisselle") || args.Contains("--uebungskarten"))
+            _ = CheckPracticeMaps();
         else if (args.Contains("--benchmark"))
         {
             practice = args.Contains("--uebung");
@@ -338,7 +343,7 @@ public partial class Lobby : Control
         Highlight(sides, (int)side);
         Highlight(levels, practice ? -1 : (int)difficulty);
         Highlight(modes,practice ? 2 : trenches ? 1 : 0);
-        Highlight(autonomy,(int)defaultAutonomy);
+        Highlight(autonomy,(int)(book ? SelectedLesson.Start.Level : defaultAutonomy));
         bool trenchRules = book ? SelectedLesson.Map.TrenchVictory : trenches;
         foreach (var level in Enum.GetValues<Autonomy>())
             autonomy[(int)level].TooltipText = level.Description(trenchRules,practice && !book);
@@ -392,6 +397,7 @@ public partial class Lobby : Control
             Practice = practice && !book, Exercise = lesson,
             InitialAutonomy = defaultAutonomy };
         UpdateScale();
+        game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
         game.Help += ToggleKeys;
         game.Back += Return;
         GetParent().AddChild(game);
@@ -404,6 +410,7 @@ public partial class Lobby : Control
         if (game.Current.Attempt is { } run)
         {
             game.Current.Abort();
+            if (run.Lesson.Start.Id==LessonBook.Mass) unbound=run.Lesson.Start.Unbound;
             if (run.Lesson.Start.Mode==LessonMode.Challenge)
                 variant = run.Lesson.Start.Seed;
         }
