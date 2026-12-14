@@ -15,7 +15,7 @@ public static class BattlePlanner
         // A race to the trenches starts with the same clock as the player's
         // delegation. Preserve the existing cadence in the headquarters game.
         int decision = game.Map.TrenchVictory ? game.Tick : game.Tick+1;
-        if (game.PracticeSide!=null || game.Paused || game.Finished || decision%interval != 0)
+        if (game.Practice || game.Paused || game.Finished || decision%interval != 0)
             return;
         var view = game.Observe(side);
         if (view.Own.Any(p=>p.Kind==Kind.Officer) || view.Platoons.Length!=0)

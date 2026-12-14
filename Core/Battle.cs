@@ -24,13 +24,20 @@ public sealed partial class Battle
 
     public Scenario Map { get; }
     public int Seed { get; }
-    public Side? PracticeSide { get; }
+    public bool Practice { get; }
     public int Tick { get; private set; }
     public bool Paused { get; set; }
     public bool Finished { get; private set; }
     private Side? winner;
 
-    public Battle(Scenario map, int seed = 1916, Side? practiceSide = null)
+    public Battle(Scenario map, int seed = 1916, bool practice = false)
+        : this(map,seed,practice,map.Starts.Where(s=>!practice || s.Kind==Kind.HQ))
+    {
+        if (practice)
+            DeployPlatoons();
+    }
+
+    internal Battle(Scenario map, int seed, bool practice, IEnumerable<Deployment> starts)
     {
         // A stable opening for both sides in a replay. Varying the plan
         // must never consume randomness from combat or terrain.
@@ -39,10 +46,11 @@ public sealed partial class Battle
         incidents = new Random(seed);
         medicalRoll = new Random(seed ^ 0x741d);
         coverRoll = new Random(seed ^ 0xC0DE);
+        bayonetRoll = new Random(seed ^ 0x4B19);
         grenadeRoll = new Random(seed ^ 0x37A1);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
-        PracticeSide = practiceSide;
+        Practice = practice;
         board = map.Board;
         foreach (var cell in map.Board.Cells())
             if (map.Terrain(cell) == '#')
@@ -50,9 +58,8 @@ public sealed partial class Battle
         control = new Side?[map.Zones.Count];
         captures = new CaptureState[map.Zones.Count];
         points = [new int[map.Zones.Count],new int[map.Zones.Count]];
-        foreach (var start in map.Starts)
-            if (practiceSide==null || start.Side==practiceSide)
-                Add(start.Side, start.Kind, start.Cell, 0);
+        foreach (var start in starts)
+            Add(start.Side, start.Kind, start.Cell, 0);
         UpdateControl();
     }
 
@@ -78,7 +85,7 @@ public sealed partial class Battle
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
             .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
-                PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
+                ManualBayonet = false, PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
                 PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
@@ -98,7 +105,7 @@ public sealed partial class Battle
             Points = Map.TrenchVictory ? [.. points[(int)side]] : [],
             RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
             BunkerHits = new Dictionary<Cell,int>(bunkerHits),
-            Board = board, UnlimitedSupply = PracticeSide == side,
+            Board = board, UnlimitedSupply = Practice,
             Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
             Explosions = explosions.Where(e => Visible(e.At) ||
                 own.Any(p=>p.Cell.Within(e.At,e.Width))).ToArray(),
@@ -172,8 +179,6 @@ public sealed partial class Battle
     {
         if (Paused)
             return "Partie pausiert";
-        if (PracticeSide!=null && PracticeSide!=side)
-            return "Diese Seite nimmt nicht an der Übung teil";
         var error = PlacementError(Observe(side), kind, cell);
         if (error != null)
             return error;
@@ -186,7 +191,7 @@ public sealed partial class Battle
         // Check the actual site only on placement, before charging supply.
         if (kind!=Kind.Biplane && pieces.Values.Any(p=>p.Occupies(cell) && p.Kind!=Kind.Biplane))
             return OccupiedSite;
-        if (PracticeSide!=side)
+        if (!Practice)
             supply[(int)side] -= kind.Info().Cost;
         if (!kind.Mobile())
         {
@@ -207,7 +212,7 @@ public sealed partial class Battle
             return "Zuerst den Doppeldecker starten oder den Bau abbrechen";
         RemoveTraining(piece);
         pieces.Remove(id);
-        if (PracticeSide!=side && !piece.Ready(Tick))
+        if (!Practice && !piece.Ready(Tick))
             supply[(int)side] = Math.Min(9999, supply[(int)side] + piece.Stats.Cost / 2);
         return null;
     }
@@ -333,7 +338,7 @@ public sealed partial class Battle
         UpdateControl();
         if (!Finished)
             UpdateAssignments();
-        if (Tick % TicksPerSecond == 0 && !Finished && PracticeSide==null)
+        if (Tick % TicksPerSecond == 0 && !Finished && !Practice)
             foreach (var side in Enum.GetValues<Side>())
                 supply[(int)side] = Math.Min(9999, supply[(int)side] + Income(side));
         if (!Finished)
@@ -419,9 +424,11 @@ public sealed partial class Battle
                     continue;
                 }
             }
-            bool enemyHQ = PracticeSide==null && Map.Headquarters(piece.Side.Other()).Contains(goal);
-            bool enemyGoal = piece.Assignment?.Kind == OrderKind.Attack ||
-                occupied.Contains(goal) && pieces.Values.Any(p => p.Side != piece.Side && p.Occupies(goal));
+            var opponent = occupied.Contains(goal) ?
+                pieces.Values.FirstOrDefault(p=>p.Side!=piece.Side && p.Occupies(goal)) : null;
+            bool enemyHQ = opponent?.Kind==Kind.HQ;
+            bool enemyGoal = piece.Assignment?.Kind==OrderKind.Attack || opponent!=null;
+            bool close = opponent!=null && ApproachForMelee(piece,opponent);
             if (goal == piece.Cell || piece.Assignment is not MarchOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
                 occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) &&
                 !pieces.Values.Any(p=>p.Cell==goal && p.Side==piece.Side && p.Automatic!=null && piece.Automatic==null))
@@ -429,7 +436,8 @@ public sealed partial class Battle
                 pieces[piece.Id] = piece with { Target = null };
                 continue;
             }
-            if (!piece.Entering && (enemyHQ ? Map.Headquarters(piece.Side.Other()).Within(piece.Cell,piece.Stats.Range) :
+            if (!piece.Entering && (close ? board.Adjacent(piece.Cell,goal) :
+                enemyHQ ? Map.Headquarters(piece.Side.Other()).Within(piece.Cell,piece.Stats.Range) :
                 (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range)))
                 continue;
             // Prefer a free detour. In a blocked passage approach the obstruction
@@ -564,7 +572,8 @@ public sealed partial class Battle
             {
                 var cell = actor.Target!.Value;
                 int strength = actor.Stats.Power * (actor.Kind==Kind.Flame ? 2 : 1);
-                masonry[cell] = masonry.GetValueOrDefault(cell) + strength;
+                if (!MissesShot(actor))
+                    masonry[cell] = masonry.GetValueOrDefault(cell) + strength;
                 impacts.Add(new Impact(actor.Cell,cell,actor.Kind,false));
             }
             else
@@ -572,12 +581,21 @@ public sealed partial class Battle
                 var target = visible.Where(p => CanEngage(actor,p))
                     .MinBy(p => (actor.Assignment is { Kind: OrderKind.Attack } attack
                             ? p.Id != attack.ReferenceId : actor.Target is not Cell mark || !p.Occupies(mark),
-                        p.Kind != Kind.Flame, p.Stats.Power == 0, actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));
+                        !Melee(actor,p), p.Kind != Kind.Flame, p.Stats.Power == 0,
+                        actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));
                 if (target == null)
                     continue;
                 if (actor.Kind.Artillery())
                 {
                     Launch(actor,target.AimFrom(actor),false);
+                    continue;
+                }
+                if (Melee(actor,target))
+                {
+                    // Resolve losses together, including the usual consequences of a lost unit.
+                    damage[target.Id] = target.Health;
+                    impacts.Add(new Impact(actor.Cell,target.Cell,actor.Kind,false,target.Kind) { Melee=true });
+                    pieces[actor.Id] = actor with { FireAt=Tick+actor.Stats.Cooldown };
                     continue;
                 }
                 if (TryGrenade(actor,target,units))
@@ -586,6 +604,7 @@ public sealed partial class Battle
                     continue;
                 }
                 bool miss = ProtectedFrom(target,actor.Cell,units) && coverRoll.Next(5)==0;
+                miss |= MissesShot(actor);
                 if (!miss)
                 {
                     int amount = actor.Stats.Power;
@@ -675,7 +694,7 @@ public sealed partial class Battle
             if (!pieces.Values.Any(p => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Cell == plane.Cell))
                 Remove(plane);
         var bases = pieces.Values.Where(p => p.Kind == Kind.HQ).ToArray();
-        Finished = PracticeSide==null && bases.Length < 2;
+        Finished = !Practice && bases.Length < 2;
         if (Finished)
             winner = bases.SingleOrDefault()?.Side;
 

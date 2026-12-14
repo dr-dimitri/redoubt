@@ -58,7 +58,7 @@ direkt im Finder starten.
 | --- | --- | --- |
 | HQ-Gefecht | Das gegnerische Hauptquartier zerstören und das eigene schützen. | A und B gehören der Seite, die dort allein steht. Leere und umkämpfte Zonen sind neutral. |
 | Grabenherrschaft | Mit drei Gräben um 300 Punkte spielen. Beide HQs bleiben unzerstörbar. | Zehn Sekunden ohne Gegner im Abschnitt sichern den Besitz bis zur Rückeroberung. |
-| Übungsmodus | Ohne Gegner mit unbegrenztem Nachschub üben. | Für A und B gelten die Regeln des HQ-Gefechts. |
+| Übungsmodus | Beide Seiten mit je drei Zügen führen. F3 wechselt die Seite. | Für A und B gelten die Regeln des HQ-Gefechts. |
 
 Es gibt kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
 selben Schritt, endet die Partie unentschieden.
@@ -151,12 +151,26 @@ gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.
 
 ## Übungsmodus und Tastenbelegung
 
-Wähle im Hauptmenü **Übungsmodus** und dann **Übung starten**. Auf beiden
-Karten kannst du mit jeder Seite ohne Gegner, Zeitlimit oder Siegbedingung
-üben. Der Nachschub ist unbegrenzt. Baugebiete, Bauzeiten und die Dauer
-der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn zu bauen.
-Mit **R** startest du dieselbe Übung neu. Über **Esc** und **Zur Auswahl**
-kommst du zurück ins Hauptmenü.
+Wähle **Übungsmodus**, deine Startseite und **Übung starten**. In
+Beaumont-Hamel und Pozières führst du beide Seiten. Jede hat ein HQ und
+**drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
+Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
+und ein Sanitäter.
+
+Klicke links auf eine Zugzeile, um alle elf Einheiten auszuwählen. Ein
+Doppelklick zentriert die Kamera, der Pfeil zeigt die einzelnen Trupps.
+Mit **F3** oder **Seite wechseln** oben im Bild übernimmst du die andere
+Seite. Die Kamera bleibt am Ort. **H** bringt dich zum aktiven HQ.
+Du siehst die Karte aus Sicht der aktiven Seite. Beim Wechsel wird die
+Auswahl aufgehoben. Beide Seiten behalten ihre Befehle, ihre sechs
+Auswahlgruppen und ihre eigenen F2-Einstellungen.
+
+Es gibt keine Gegner-KI, kein Zeitlimit und keine Siegbedingung. Die
+Trupps reagieren weiter entsprechend ihren Aufträgen und ihrer Autonomie.
+Der Nachschub ist beidseits unbegrenzt. Baugebiete, Bauzeiten und die
+Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
+zu bauen. **R** stellt die sechs Züge wieder her und wechselt zurück zur
+Startseite. Über **Esc** und **Zur Auswahl** kommst du ins Hauptmenü.
 
 **F1** öffnet die Tastenbelegung im Menü und im Spiel. Du kannst auch
 oben rechts auf **Tasten** oder **F1** klicken. Beim Nachschlagen pausiert
@@ -249,6 +263,8 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Stellung freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
+| F3 | Seite wechseln | In der Übung die andere Seite übernehmen. |
+| X | [Bajonett](#bajonett) | Schaltet die manuelle Einstellung für die ausgewählte Infanterie um. |
 | C | Zentrieren | Richtet die Kamera auf die Auswahl und passt bei Bedarf den Zoom an. |
 
 ### Einen Zug führen lassen
@@ -345,6 +361,32 @@ Ab dem ursprünglichen gegnerischen Frontgraben gilt die normale Zielwahl.
 Flächenschaden trifft ihn überall wie andere Fußtrupps. Das sind
 [Spielregeln für beide Schauplätze](docs/Somme-1916.md#offiziere-und-sanitätsdienst).
 
+### Bajonett
+
+Wähle Infanterie und drücke **X** oder klicke über den Baukarten auf
+**Bajonett**. Das funktioniert in allen drei Spielweisen. In gemischten
+Gruppen betrifft die Einstellung nur die Infanterie. Aufträge bleiben
+erhalten. Die Schaltfläche zeigt den Zustand an.
+
+- **An** bleibt aktiv, bis du die manuelle Einstellung mit X aufhebst.
+- **Auto** gilt im intakten Graben und während des Befehls **Graben stürmen**.
+  Sobald beides entfällt, endet die automatische Aktivierung.
+- **Aus** bedeutet, dass der Trupp ohne Bajonett kämpft. Bei gemischtem
+  Zustand zeigt der Knopf die Zahl der aktiven Trupps an.
+
+Im Nahkampf zählt ein direkt verbundenes Nachbarfeld, auch an einer
+diagonalen Grabenbiegung. Ein Bajonetttreffer schaltet den gegnerischen
+Fußtrupp **zu 100 %** aus. Dabei hat der Nahkampf Vorrang vor der
+Handgranate. Durch Hauswände, gegen Bauten oder gegen Flugzeuge gibt
+es keinen Bajonetttreffer. Bei einem direkten Angriff auf einen sichtbaren
+Fußtrupp kann die Infanterie mit aktivem Bajonett bis zum Nachbarfeld
+vorrücken.
+
+Solange das Bajonett aktiv ist, verfehlen **10 % der Gewehrschüsse**
+ihr Ziel unabhängig von der Deckung. Kommt die [Deckungsregel](#schutz-bei-direktem-beschuss)
+von 20 % hinzu, beträgt die gesamte Fehlschusschance 28 %. Die Regeln
+für Handgranaten bleiben unverändert.
+
 ### Grabenangriff und Trommelfeuer
 
 Wähle Infanterie, Flammenwerfer und Artillerie einzeln oder als Gruppe.
@@ -426,8 +468,9 @@ ersetzt den jeweiligen Auftrag.
 
 ## Einheiten und Bauten
 
-Beide Seiten beginnen mit je einem Trupp Infanterie, Scharfschützen und
-Flammenwerfern. Die Bauleiste zeigt Kosten und Bauzeit. Beim Überfahren
+Im HQ-Gefecht und in der Grabenherrschaft beginnen beide Seiten mit je
+einem Trupp Infanterie, Scharfschützen und Flammenwerfern.
+Die Bauleiste zeigt Kosten und Bauzeit. Beim Überfahren
 einer Karte erscheint die Aufgabe der Einheit.
 
 | Taste | Baukarte | Funktion im Spiel |
@@ -588,8 +631,9 @@ weitere Ziele die Hälfte des Grundschadens. Deckung gilt weiterhin.
 Bei gerader Kantenlänge liegt das zusätzliche Feld in Einschlagsrichtung,
 bei gleicher Koordinate in Richtung der höheren Feldnummer.
 
-Infanterie setzt gegen gegnerische Bodentrupps in bis zu zwei Feldern
-Entfernung automatisch **Handgranaten** ein. Vor dem Wurf prüft sie
+Wenn kein Bajonetttreffer möglich ist, setzt Infanterie gegen gegnerische
+Bodentrupps in bis zu zwei Feldern Entfernung automatisch **Handgranaten** ein.
+Vor dem Wurf prüft sie
 das Zielfeld und mögliche Fehlwürfe auf eigene Einheiten. Ohne sichere
 Möglichkeit bleibt es beim normalen Angriff. Die Handgranate ersetzt einen
 Angriff und hat **8 Sekunden Abklingzeit**. Bei Auswahl eines Trupps siehst

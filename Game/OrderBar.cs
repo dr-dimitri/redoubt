@@ -272,6 +272,16 @@ public partial class Main
         }
         if (key.MetaPressed || key.CtrlPressed || key.AltPressed)
             return false;
+        if (key.Keycode==Key.F3 && Practice)
+        {
+            SwitchSide();
+            return true;
+        }
+        if (key.Keycode==Key.X)
+        {
+            ToggleBayonet();
+            return true;
+        }
         if (key.Keycode==Key.G && TrainingPost is Piece post)
         {
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
@@ -343,6 +353,10 @@ public partial class Main
 
     private string? PanelHint()
     {
+        if (Practice && SideButton.HasPoint(cursor))
+            return "F3   Seite wechseln   ·   H zum eigenen HQ";
+        if (ShowBayonet && BayonetButton.HasPoint(cursor))
+            return "Im Graben und beim Sturm automatisch   ·   10 % Fehlschüsse";
         if (AutonomyButton.HasPoint(cursor))
             return "F2   Autonomie für die Auswahl oder als Vorgabe ändern   ·   J   Halt oder Stellung freigeben";
         if (ZoneAt(cursor) is int index)
@@ -395,10 +409,12 @@ public partial class Main
                 if (p.Kind==Kind.Officer && session.Selection.Contains(p.Id))
                     return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}   ·   Doppelklick zentriert";
                 var groups = Memberships(p.Id);
+                string bayonet = !view.BayonetActive(p) ? "" :
+                    p.ManualBayonet ? "   ·   Bajonett an" : "   ·   Bajonett automatisch";
                 string assigned = groups.Length==0 ? "" : $"   ·   Gruppen {string.Join(", ",groups)}";
                 string autonomy = p.Kind.GroundTroop()
                     ? $"   ·   {(p.Override==null ? "Vorgabe" : "Eigene Stufe")}   {view.Level(p).Title()}" : "";
-                return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}{assigned}{autonomy}   ·   Umschalt für Mehrfachauswahl   ·   Doppelklick zentriert";
+                return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}{bayonet}{assigned}{autonomy}   ·   Umschalt für Mehrfachauswahl   ·   Doppelklick zentriert";
             }
         return null;
     }

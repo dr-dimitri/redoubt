@@ -36,7 +36,7 @@ internal static class AutonomyChecks
 
     private static void Commands(Scenario map,Side side)
     {
-        var match = new Session(() => new Battle(map,practiceSide:side),side,Difficulty.Leicht);
+        var match = new Session(() => map.Drill(side),side,Difficulty.Leicht);
         var game = match.Match;
         BattleView View() => game.Observe(side);
         var group = View().Own.Where(p=>p.Kind.GroundTroop()).Select(p=>p.Id).ToArray();
@@ -110,7 +110,7 @@ internal static class AutonomyChecks
 
     private static void Automatic(Scenario map,Side side)
     {
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         game.SetAutonomy(side,Autonomy.Independent);
         Step(game,300);
         var result = game.Observe(side);
@@ -120,7 +120,7 @@ internal static class AutonomyChecks
         foreach (var level in Enum.GetValues<Autonomy>())
         foreach (var mode in Enum.GetValues<RallyMode>())
         {
-            var training = new Battle(map,practiceSide:side);
+            var training = map.Drill(side);
             var view = training.Observe(side);
             var spot = map.Board.Cells().First(c=>Battle.PlacementError(view,Kind.Barracks,c)==null);
             int school = Place(training,side,spot,Kind.Barracks);
@@ -133,7 +133,7 @@ internal static class AutonomyChecks
                 (recruit.Automatic?.DefendAt!=null)==(level>=Autonomy.Support && mode==RallyMode.Defend),
                 $"Verteilung ab Unterstützung {level} {mode}");
         }
-        var secured = new Battle(map,practiceSide:side);
+        var secured = map.Drill(side);
         int leader = Place(secured,side,map.Zones[0].Cell,Kind.Pioneer);
         secured.Order(side,[leader],OrderKind.Capture,0);
         Step(secured,Battle.CaptureTicks+1);

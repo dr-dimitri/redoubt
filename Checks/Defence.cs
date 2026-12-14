@@ -61,7 +61,7 @@ internal static partial class PlatoonChecks
         var centre = new Cell(37,29);
         void AtEdge(params Cell[] starts)
         {
-            var game = new Battle(Somme.Beaumont,practiceSide:Blue);
+            var game = Somme.Beaumont.Drill(Blue);
             var units = starts.Select((c,i)=>Add(game,i switch
                 { 0=>Kind.Sniper, 1=>Kind.Flame, _=>Kind.Infantry },c)).ToList();
             units.Add(Add(game,Kind.Officer,centre));
@@ -173,7 +173,7 @@ internal static partial class PlatoonChecks
 
         var map = Somme.Beaumont;
         var zone = map.Zones[0].Cell;
-        var game = new Battle(map,practiceSide:Blue);
+        var game = map.Drill(Blue);
         int leader = Add(game,Kind.Officer,zone);
         var open = map.Board.Cells().Where(c=>c.Within(zone,4) && c!=zone && map.Terrain(c)=='.')
             .OrderBy(c=>c.Distance(zone)).Take(10);

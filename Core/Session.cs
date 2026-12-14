@@ -4,19 +4,33 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 {
     public const double StepSeconds = 1.0 / Battle.TicksPerSecond;
     public Battle Match { get; private set; } = create();
-    public Side Player { get; } = player;
+    private readonly Side initialSide = player;
+    public Side Player { get; private set; } = player;
     public Side Computer => Player.Other();
     public Difficulty Difficulty { get; } = difficulty;
     public HashSet<int> Selection { get; } = [];
     public BattleView View => Match.Observe(Player);
 
+    public bool SwitchSide()
+    {
+        if (!Match.Practice || Match.Paused || Match.Finished)
+            return false;
+        Player = Player.Other();
+        Selection.Clear();
+        PruneGroups(View);
+        return true;
+    }
+
     public void Restart()
     {
-        var level = View.DefaultAutonomy;
+        var previous = Match;
         Match = create();
-        Match.SetAutonomy(Player, level);
+        Player = initialSide;
+        Match.SetAutonomy(Player,previous.Observe(Player).DefaultAutonomy);
+        if (Match.Practice)
+            Match.SetAutonomy(Computer,previous.Observe(Computer).DefaultAutonomy);
         Selection.Clear();
-        foreach (var group in groups)
+        foreach (var group in sideGroups.SelectMany(slots=>slots))
             group.Clear();
     }
 

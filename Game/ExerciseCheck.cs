@@ -16,9 +16,10 @@ public partial class Lobby
                 throw new Exception($"Schwere Artillerie · {error}");
         }
         active._Process(Kind.Heavy.Info().Seconds);
-        var members = match.View.Own.Where(p=>Battle.CanAssault(p.Kind)).ToArray();
+        var members = match.View.Own.Where(p=>p.Kind==Kind.Heavy).Concat(
+            match.View.Members(1).Where(p=>Battle.CanAssault(p.Kind)).DistinctBy(p=>p.Kind)).ToArray();
         foreach (var unit in members)
-            Click(active.Screen(unit.Cell),shift:true);
+            Click(active.Marker(unit),shift:true);
         if (!match.Selection.SetEquals(members.Select(p=>p.Id)))
             throw new Exception("Gemischte Auswahl für Grabenangriff");
         Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
@@ -46,7 +47,7 @@ public partial class Lobby
             throw new Exception("Feuer einstellen betrifft falsche Einheiten");
         Press(Key.S);
         foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
-            Click(active.Screen(unit.Cell),shift:true);
+            Click(active.Marker(unit),shift:true);
         Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.Barrage).GetCenter());
         active._Process(1);
@@ -55,7 +56,7 @@ public partial class Lobby
             throw new Exception("Artillerie ohne Infanterie verliert die Zielwahl");
         Press(Key.S);
         foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
-            Click(active.Screen(unit.Cell),shift:true);
+            Click(active.Marker(unit),shift:true);
         active._Process(30);
         var point = active.Screen(match.View.Board.Trenches.Single(c =>
             c.Y == 11 && Battle.EnemyTrench(active.Location, side, c)));
@@ -69,10 +70,13 @@ public partial class Lobby
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2 ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
             throw new Exception("Grabenangriff oder Trommelfeuer fehlt");
+        var attacker = match.View.Own.Single(p=>p.Kind==Kind.Infantry && p.Assignment?.Kind==OrderKind.Assault);
+        if (!match.View.BayonetActive(attacker) || attacker.ManualBayonet)
+            throw new Exception("Automatisches Bajonett beim Grabenangriff fehlt");
         active._Process(5);
         await Frame();
         await Capture("Trommelfeuer");
-        Click(active.Screen(match.View.Own.Single(p=>p.Kind==Kind.Sniper).Cell));
+        Click(active.Marker(match.View.Own.First(p=>p.Kind==Kind.Sniper)));
         Click(active.BarrageStop.GetCenter());
         if (match.View.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage) ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2)
@@ -87,7 +91,8 @@ public partial class Lobby
         var post = new Cell(2,8);
         var door = match.View.Map.Bunkers.Where(c=>active.Location.Info(Kind.Field).Reaches(post,c))
             .MinBy(c=>c.Distance(post));
-        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        var soldier = match.View.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(door))!;
+        match.Match.Detach(side,soldier.PlatoonNumber!.Value,[soldier.Id]);
         match.Match.Command(side,[soldier.Id],door);
         if (match.Match.Build(side,Kind.Field,post)!=null)
             throw new Exception("Bau für Bunkerprüfung");
@@ -107,6 +112,59 @@ public partial class Lobby
         await Frame();
         await Capture("Bunker");
         GD.Print("BUNKER OK");
+    }
+
+    private async Task CheckSideSwitch(Main active)
+    {
+        var match = active.Current;
+        var initial = match.Player;
+        for (int i=0;i<2;i++)
+        {
+            var side = match.Player;
+            if (match.View.Platoons.Length!=3 || !match.View.UnlimitedSupply || match.Selection.Count!=0)
+                throw new Exception($"Übungsaufstellung {side}");
+            Click(active.UnitRow(i).GetCenter(),twice:true);
+            active._Process(.25);
+            if (match.Selection.Count!=11)
+                throw new Exception($"Zugauswahl {side}");
+            Click(active.BayonetButton.GetCenter());
+            var selected = match.View.Members(i+1).Where(p=>p.ManualBayonet).ToArray();
+            if (selected.Length!=4 || selected.Any(p=>p.Kind!=Kind.Infantry))
+                throw new Exception($"Bajonett per Klick {side}");
+            await Frame();
+            await Capture($"Übung-{active.Location.Name}-{side}");
+            Press(Key.X);
+            Press(Key.Z);
+            if (match.View.Own.Any(p=>p.ManualBayonet) || match.View.Platoons[i].Order?.Task!=Mission.Capture)
+                throw new Exception($"Bajonett per X oder Zugbefehl {side}");
+            if (i==0) Press(Key.F3);
+            else Click(active.SideButton.GetCenter());
+            if (match.Player==side || active.Player!=match.Player || match.Selection.Count!=0)
+                throw new Exception($"Seitenwechsel {side}");
+        }
+        if (match.Player!=initial || match.View.Platoons[0].Order?.Task!=Mission.Capture)
+            throw new Exception("Seitenwechsel hat einen Auftrag gelöscht");
+        Press(Key.F3);
+        Press(Key.R);
+        if (match.Player!=initial || match.View.Platoons.Any(g=>g.Order!=null))
+            throw new Exception("Startseite nach Neustart");
+        GD.Print($"SEITENWECHSEL UND BAJONETT OK {active.Location.Name}");
+    }
+
+    private void CheckInfantrySwitch(Main active)
+    {
+        var match = active.Current;
+        var side = match.Player;
+        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        Click(active.Screen(soldier.Cell));
+        Press(Key.F3);
+        Press(Key.X);
+        if (match.Player!=side || !match.View.Own.Single(p=>p.Id==soldier.Id).ManualBayonet)
+            throw new Exception("Bajonett oder Spielerseite im Gefecht");
+        Click(active.BayonetButton.GetCenter());
+        if (match.View.Own.Any(p=>p.ManualBayonet))
+            throw new Exception("Bajonett im Gefecht abnehmen");
+        Press(Key.R);
     }
 
     private async Task CheckExercise()
@@ -130,6 +188,7 @@ public partial class Lobby
         if (reference.Visible || !match.Match.Paused)
             throw new Exception("Tastenübersicht hat die Einweisung beendet");
         Press(Key.Enter);
+        await CheckSideSwitch(active);
         await CheckAirfieldKey(active,false);
         Press(Key.H);
         Press(Key.N);
@@ -144,16 +203,18 @@ public partial class Lobby
         active._Process(5);
         Press(Key.Key2);
         active._Process(6);
-        if (!active.Practice || match.View.Own.Count(p=>p.Kind==Kind.Sniper)!=2 ||
-            !match.View.UnlimitedSupply || match.View.Finished || match.View.Contacts.Length!=0)
+        if (!active.Practice || match.View.Own.Count(p=>p.Kind==Kind.Sniper)!=7 ||
+            !match.View.UnlimitedSupply || match.View.Finished || match.View.Contacts is not [{ Kind:Kind.HQ }])
             throw new Exception("Übung oder Scharfschützen fehlen");
         Press(Key.Escape);
         active._Process(1);
         await Capture("Übung");
-        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
         var post = new Cell(2,8);
         var target = new Cell(6,8);
-        Click(active.Screen(soldier.Cell));
+        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Sniper && p.PlatoonNumber==null);
+        Click(active.Marker(soldier));
+        if (!match.Selection.SetEquals([soldier.Id]))
+            throw new Exception($"Neue Einheit für die Vorwarnung fehlt · {soldier.Cell}");
         Click(active.Screen(new(5,8)),MouseButton.Right);
         Press(Key.Key7);
         Click(active.Screen(post));
@@ -163,7 +224,7 @@ public partial class Lobby
         active._Process(.25);
         if (!match.View.Own.Any(p=>p.Id==soldier.Id && p.Response is {Shell:true}) ||
             !active.WarningPlaying || match.View.Breaches.Contains(target))
-            throw new Exception("Artilleriewarnung vor dem Einschlag fehlt");
+            throw new Exception($"Artilleriewarnung vor dem Einschlag fehlt · {match.View.Own.Single(p=>p.Id==soldier.Id).Cell}");
         await Capture("Vorwarnung");
         active._Process(Battle.WarningTicks*Session.StepSeconds);
         if (!match.View.Breaches.Contains(target))
@@ -221,8 +282,25 @@ public partial class Lobby
         Press(Key.R);
         await CheckAssault(active);
         Press(Key.R);
-        if (!match.View.UnlimitedSupply || match.View.Own.Length!=4)
+        if (!match.View.UnlimitedSupply || match.View.Own.Length!=34)
             throw new Exception("Übungsneustart");
+        await LeaveExercise();
+
+        Click(places[1].GetGlobalRect().GetCenter());
+        Click(sides[1].GetGlobalRect().GetCenter());
+        Click(start.GetGlobalRect().GetCenter());
+        await Frame();
+        active = game ?? throw new Exception("Übung in Pozières fehlt");
+        active.SetProcess(false);
+        Press(Key.Enter);
+        await CheckSideSwitch(active);
+        await LeaveExercise();
+        Click(levels[(int)Difficulty.Normal].GetGlobalRect().GetCenter());
+        GD.Print("ÜBUNG UND TASTEN OK");
+    }
+
+    private async Task LeaveExercise()
+    {
         Press(Key.Escape);
         await Frame();
         Press(Key.Tab);
@@ -231,7 +309,5 @@ public partial class Lobby
         await Frame();
         if (game!=null || !practice)
             throw new Exception("Übung nicht verlassen");
-        Click(levels[(int)Difficulty.Normal].GetGlobalRect().GetCenter());
-        GD.Print("ÜBUNG UND TASTEN OK");
     }
 }

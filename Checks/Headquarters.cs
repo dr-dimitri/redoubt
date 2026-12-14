@@ -25,7 +25,7 @@ internal static class HeadquartersChecks
 
             // Block every barracks exit except a non-anchor HQ tile. The
             // finished squad must wait until a real exit becomes available.
-            var test = new Battle(map,practiceSide:side);
+            var test = map.Drill(side);
             var site = Board.Cardinal(area.Opposite).First(c=>
                 Battle.PlacementError(test.Observe(side),Kind.Barracks,c)==null);
             test.Add(side,Kind.Barracks,site,0);

@@ -41,7 +41,8 @@ public partial class Main : Node3D
     private float Pixels => Size.Y / camera.Size;
     private float Inclination => overhead ? 1 : Mathf.Lerp(.48f, .70f, Mathf.SmoothStep(1.5f, 30, camera.Size));
     public Scenario Location { get; init; } = Somme.Beaumont;
-    public Side Player { get; init; }
+    public Side InitialSide { get; init; }
+    public Side Player => session.Player;
     public Difficulty Level { get; init; }
     public event Action? Back;
     public event Action? Help;
@@ -53,10 +54,13 @@ public partial class Main : Node3D
         bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
         bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme");
         session = new Session(() => new Battle(Location,scripted ? 1916 : System.Random.Shared.Next(),
-            Practice ? Player : null),Player,Level);
+            Practice),InitialSide,Level);
         session.Match.SetAutonomy(Player, InitialAutonomy);
+        if (Practice)
+            session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
         session.Match.Paused = true;
         view = session.View;
+        FoldStartingPlatoons();
         BeginPlaytest();
         lastCapture = new int[Location.Zones.Count];
         GetWindow().MouseExited += StopEdge;
@@ -184,28 +188,52 @@ public partial class Main : Node3D
         EndPlaytest("Neustart");
         session.Restart();
         Array.Clear(lastCapture);
+        ResetSideView();
+        BeginPlaytest();
+        elapsed = messageTime = 0;
+        yaw = InitialYaw;
+        overhead = false;
+        overview = 0;
+        ResizeCamera();
+        Resume();
+    }
+
+    private void FoldStartingPlatoons()
+    {
+        collapsedPlatoons.Clear();
+        if (Practice)
+            collapsedPlatoons.UnionWith(view.Platoons.Where(g=>g.Number<=3).Select(g=>g.Number));
+    }
+
+    private void SwitchSide()
+    {
+        if (!session.SwitchSide()) return;
+        StopCamera();
+        ResetSideView();
+        Notify($"Du steuerst jetzt {Location.Unit(Player)}   ·   H zum Hauptquartier");
+    }
+
+    private void ResetSideView()
+    {
         expanded = null;
         warning.Stop();
         heardUntil = -1;
         CancelPlot();
-        firstRow = 0;
+        firstRow = firstBatch = 0;
+        scrollDelta = 0;
         constructionOfficer = null;
-        collapsedPlatoons.Clear();
         routes.Clear();
         view = session.View;
-        BeginPlaytest();
-        elapsed = messageTime = 0;
+        FoldStartingPlatoons();
         drag = null;
         blueprint = null;
-        yaw = InitialYaw;
-        overhead = false;
-        overview = 0;
+        airfieldSite = null;
+        previewTrench = [];
         landscape.Update(view);
-        ResizeCamera();
         fogTick = -1;
         troops.Reset();
         troops.Update(view, false, 0, camera.Size);
-        Resume();
+        UpdateCursor();
     }
 
     // Both map and selection bounds are projections of rectangles. Include
@@ -656,6 +684,16 @@ public partial class Main : Node3D
         if (right && button.ShiftPressed && AtCursor(view.Own) is { Kind:Kind.Officer } leader)
         {
             EnlistAt(leader.Id);
+            return;
+        }
+        if (!right && Practice && SideButton.HasPoint(cursor))
+        {
+            SwitchSide();
+            return;
+        }
+        if (!right && ShowBayonet && BayonetButton.HasPoint(cursor))
+        {
+            ToggleBayonet();
             return;
         }
         if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right) || OfficerClick(right))

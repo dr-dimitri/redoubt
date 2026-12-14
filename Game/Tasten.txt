@@ -14,6 +14,7 @@ Haltung und Auswahl
 A|Automatische Haltung
 K|Knien
 L|Liegen
+X|Bajonett an / aus (Infanterie)
 Q|Alle mobilen Einheiten
 Klick / Rahmen|Einheiten auswählen
 Umschalt + Klick|Auswahl ändern
@@ -60,6 +61,7 @@ Alt + Rechtsklick|Dorfgebäude angreifen
 Spiel und Ansicht
 F1|Tastenübersicht
 F2|Autonomie ändern (1 bis 4, 0 erbt)
+F3|Übung – Seite wechseln
 F11|Vollbild umschalten
 Leertaste|Pause oder fortsetzen
 Esc|Abbrechen, schließen oder Pause

@@ -11,6 +11,8 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Aufgabe | Einstieg | Gegenprobe |
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
+| Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
+| Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs) | [Initiative.cs](../Checks/Initiative.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
@@ -79,6 +81,11 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
   eigene Zufallsstrom lässt Flächeneffekte und Sanitätskontakte unabhängig.
   Auf der Karte zählt der Abstand zwischen den Zellmitten. Zwei Felder
   im Graben reichen für den zusätzlichen Schutz noch nicht aus.
+- Nur die manuelle Bajonettwahl wird am Trupp gespeichert. Die Automatik
+  ergibt sich aus dem aktuellen Grabenfeld oder Sturmauftrag. Verwende
+  im HUD `BattleView.BayonetActive`. Für Schüsse gibt es einen getrennten
+  Zufallsstrom. Nahkampfverluste gehen vor der Granatenprüfung in dieselbe
+  Schadensliste wie alle anderen Verluste des Schritts.
 - `SelectedPlatoon` erkennt die Auswahl des Offiziers oder genau des
   ganzen Zuges. Einzelauftrag vor Zugauftrag vor örtlicher Unterstützung
   vor freier Zielwahl. Der Zug besitzt einen Auftrag, jedes Mitglied ein
@@ -155,8 +162,10 @@ Zugänge der beiden Seiten und die Konturen aus jeder Kamerarichtung.
   entscheiden. Beim HQ-Schutz sowohl Zielprüfung als auch Schaden testen.
 - Ermittle die Anzahl der Anzeigen über `Zones.Count`. Bei einem neuen
   Modus gehören Lobby, Einweisung, Zielknöpfe, Minikarte, Ergebnis,
-  Rückkehr und Neustart zusammen. Die freie Übung hat keinen Gegner
-  und keine laufende Siegwertung.
+  Rückkehr und Neustart zusammen. In der freien Übung führt ein Spieler
+  beide Seiten ohne Gegner-KI und Siegwertung. Die Startseite gehört zur
+  Sitzung. Die Simulation stellt auf jeder Seite drei Züge auf. Beim
+  Wechsel bleiben Sicht, Auswahlgruppen und Vorgaben seitengebunden.
 - Die Spielkarten sind verdichtet. Ergänze neue Orts- und Zeitangaben
   samt Fundstelle und Unsicherheiten im Schlachtdossier. Dokumentiere
   Herkunft und Weitergaberechte neuer Assets. Vorschauen lassen sich
@@ -198,7 +207,8 @@ python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
 
-`--kasernen` setzt im Übungsmodus fertige Kasernen jeweils ein oder zwei Felder
+`--kasernen` setzt im isolierten Aufbau `Drill` mit drei freien Starttrupps
+und unbegrenztem Nachschub fertige Kasernen jeweils ein oder zwei Felder
 vor die eigene Linie sowie in die Baubereiche der Kartenziele. Der Test
 spielt für jeden Standort eine Fünfer- und eine Zehnerbestellung durch.
 Er prüft die Wege in jedem Schritt sowie freie Ausgänge und getrennte

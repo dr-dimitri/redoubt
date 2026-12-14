@@ -50,6 +50,7 @@ internal static class InitiativeChecks
             Priority(map,side);
             Assault(map,side);
             Paths(map,side);
+            Bayonets(map,side);
             Grenades(map,side);
             Computer(map,side);
             foreach (var location in Somme.Maps)
@@ -163,6 +164,95 @@ internal static class InitiativeChecks
         Check(Get(post).Assignment==null,"Einzelstopp");
     }
 
+    private static void Bayonets(Scenario map,Side side)
+    {
+        var rival = side.Other();
+        var game = map.Create();
+        var field = new Cell(15,10);
+        var trench = new Cell(24,9);
+        int id = Place(game,side,Kind.Infantry,field);
+        int sniper = Place(game,side,Kind.Sniper,new(15,11));
+        int foreign = Place(game,rival,Kind.Pioneer,new(19,10));
+        Piece Soldier() => Unit(game,side,id);
+        bool Active() => game.Observe(side).BayonetActive(Soldier());
+        game.Order(side,[id],OrderKind.Hold);
+        Check(!Active() && game.SetBayonet(side,[id,foreign],true)!=null && !Active() &&
+            game.SetBayonet(side,[sniper],true)!=null,"Ungültige Bajonettauswahl");
+        game.Paused = true;
+        Check(game.SetBayonet(side,[id],true)!=null && !Active(),"Bajonett während der Pause");
+        game.Paused = false;
+        var before = game.Observe(side);
+        Check(game.SetBayonet(side,[id,sniper],true)==null && Active() && Soldier().ManualBayonet &&
+            Soldier().Assignment?.Kind==OrderKind.Hold && !Unit(game,side,sniper).ManualBayonet &&
+            !before.BayonetActive(before.Own.Single(p=>p.Id==id)) &&
+            !game.Observe(rival).Contacts.Single(p=>p.Id==id).ManualBayonet,"Bajonett, Auftrag und Sicht");
+        game.SetBayonet(side,[id],false);
+        game.Order(side,[id],OrderKind.Assault,point:trench);
+        Check(Active() && !Soldier().ManualBayonet,"Bajonett beim Grabenangriff");
+        game.Order(side,[id],OrderKind.Stop);
+        Check(!Active(),"Abgebrochener Grabenangriff");
+
+        foreach (bool manual in new[] {false,true})
+        {
+            game = map.Create();
+            game.SetAutonomy(side,Autonomy.Manual);
+            var outside = new Cell(24,8);
+            id = Place(game,side,Kind.Infantry,outside);
+            game.SetBayonet(side,[id],manual);
+            game.Command(side,[id],trench);
+            game.Advance();
+            Check(Soldier().Cell==trench && Active() && Soldier().ManualBayonet==manual,"Grabeneintritt");
+            game.Command(side,[id],outside);
+            Step(game,5);
+            Check(Soldier().Cell==outside && Active()==manual,"Automatik nach Grabenausstieg");
+
+            game = map.Create();
+            id = Place(game,side,Kind.Infantry,field);
+            int enemy = Place(game,rival,Kind.Infantry,new(16,10));
+            Place(game,rival,Kind.Sandbags,new(16,11));
+            game.SetBayonet(side,[id],manual);
+            game.Advance();
+            var view = game.Observe(side);
+            Check(view.Impacts.Any(i=>i.Melee)==manual &&
+                game.Observe(rival).Own.All(p=>p.Id!=enemy)==manual &&
+                (!manual || view.Throws.All(t=>t.From!=field) && Soldier().FireAt>view.Tick),
+                "Nahkampf mit und ohne Bajonett");
+        }
+
+        game = map.Create();
+        id = Place(game,side,Kind.Infantry,new(24,10));
+        int defender = Place(game,rival,Kind.Infantry,new(25,11));
+        Place(game,side,Kind.Balloon,new(22,8)); // Keep both impacts in view after losses.
+        game.Advance();
+        Check(game.Observe(side).Impacts.Count(i=>i.Melee)==2 &&
+            game.Observe(side).Own.All(p=>p.Id!=id) && game.Observe(rival).Own.All(p=>p.Id!=defender),
+            "Gleichzeitiger Nahkampf an der Grabenbiegung");
+
+        game = map.Create();
+        id = Place(game,side,Kind.Infantry,new(22,9));
+        defender = Place(game,rival,Kind.Pioneer,trench);
+        game.Order(side,[id],OrderKind.Assault,point:trench);
+        game.Advance();
+        Check(Soldier().Cell==new Cell(23,9) && game.Observe(rival).Own.All(p=>p.Id!=defender),
+            "Angriff auf besetztes Grabenfeld bleibt auf Schussdistanz");
+
+        int misses = 0;
+        for (int seed=0;seed<500;seed++)
+        {
+            game = new Battle(map,seed);
+            id = Place(game,side,Kind.Infantry,field);
+            int target = Place(game,rival,Kind.Pioneer,new(18,10));
+            game.SetBayonet(side,[id],true);
+            game.Advance();
+            var hit = game.Observe(side).Impacts.Single(i=>i.From==field);
+            int loss = Kind.Pioneer.Info().Health-Unit(game,rival,target).Health;
+            Check(!hit.Melee && loss==(hit.Victim==null ? 0 : Soldier().Stats.Power),"Distanzschaden");
+            if (loss==0) misses++;
+        }
+        Check(misses is >=40 and <=60,$"Bajonett · Fehlschüsse {misses}/500");
+        Console.WriteLine($"Bajonett {side} · Nahkampf und Automatik bestanden · {misses}/500 Fehlschüsse");
+    }
+
     private static void Grenades(Scenario map,Side side)
     {
         var source = new Cell(15,10);
@@ -217,7 +307,7 @@ internal static class InitiativeChecks
 
     private static void Column(Scenario map,Side side)
     {
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         var home = map.Base(side);
         var initial = game.Observe(side).Own.Select(p=>p.Cell).ToHashSet();
         var group = new List<int>();

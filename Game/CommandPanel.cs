@@ -17,6 +17,7 @@ public partial class Main
     internal Rect2 GroupButton(int i) => new(12+i%2*99, Header+47+i/2*GroupStep, 93,GroupStep-6);
     internal Rect2 ClearButton(int i) => new(GroupButton(i).End.X-21,GroupButton(i).Position.Y,21,22);
     private float ListTop => Header+47+((Session.GroupCount+1)/2)*GroupStep+68;
+    internal Rect2 RosterSlot(int index) => UnitRow(index-firstRow);
     internal Rect2 UnitRow(int row) => new(12,ListTop+RowStep*row,Rail-25,RowStep-4);
     private int RowCount => Math.Max(1,(int)((BottomEdge-ListTop-6)/RowStep));
     private Rect2 AllButton => new(Rail-79,ListTop-34,66,26);
@@ -205,6 +206,11 @@ public partial class Main
                     Text(i==2 && slots.Length>3 ? "+" : slots[i].ToString(),x,y+17,12,Brass,true);
                 }
                 PanelIcon(unit.Kind,new(34,y+22),.7f,tone);
+                if (view.BayonetActive(unit))
+                {
+                    hud.DrawCircle(new(42,y+10),9,Ink);
+                    Text("X",42,y+14,12,unit.ManualBayonet ? Mine : Brass,true);
+                }
                 if (unit.Override is Autonomy level)
                 {
                     // A round badge on the emblem distinguishes an override

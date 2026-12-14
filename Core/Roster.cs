@@ -68,7 +68,7 @@ public static class Roster
     public static Side Other(this Side side) => side == Side.Blue ? Side.Gold : Side.Blue;
 }
 
-public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
+public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
     int ReadyAt = 0, Cell? Target = null, int MoveAt = 0, int FireAt = 0, Posture Preference = Posture.Auto,
     int LastAttack = -100, int AlertUntil = 0)
 {
@@ -135,6 +135,7 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
 
 public record Impact(Cell From, Cell At, Kind Kind, bool Destroyed, Kind? Victim = null, Side? Loss = null)
 {
+    public bool Melee { get; init; }
     public bool Airborne => Victim?.Airborne() == true;
 }
 public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Income, Piece[] Own,

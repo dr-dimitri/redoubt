@@ -61,7 +61,8 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
 
     private void DefendHome()
     {
-        var hq = view.Own.Single(p => p.Kind == Kind.HQ);
+        if (view.Own.SingleOrDefault(p => p.Kind == Kind.HQ) is not Piece hq)
+            return; // Practice continues after the loss of a headquarters.
         var threats = view.Contacts.Where(p => p.Kind.Captures() &&
             hq.Area.Within(p.Cell, difficulty == Difficulty.Schwer ? 9 : 6)).ToArray();
         // Damage without a visible attacker justifies a guard, but tells us

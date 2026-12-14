@@ -134,7 +134,7 @@ internal static partial class PlatoonChecks
         foreach (var side in new[]{Blue,Gold})
         foreach (var level in Enum.GetValues<Autonomy>())
         {
-            var game = new Battle(map,practiceSide:side);
+            var game = map.Drill(side);
             game.SetAutonomy(side,level);
             BattleView View()=>game.Observe(side);
             var start = View();

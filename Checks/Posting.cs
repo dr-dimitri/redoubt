@@ -59,7 +59,7 @@ internal static class PostingChecks
                     RallyMode.Trench : RallyMode.Defend),$"Linienverlauf {map.Name} {side} {front}");
         }
 
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         BattleView View()=>game.Observe(side);
         var site = new Cell(30,15);
         Place(game,side,Kind.Pioneer,site with { X=28 });
@@ -116,7 +116,7 @@ internal static class PostingChecks
 
     private static void NarrowExit(Scenario map,Side side,Cell site,int count = 10)
     {
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         var line = map.Lines[(int)side];
         int id = Place(game,side,Kind.Barracks,site);
         string location = $"{map.Name} Grabenherrschaft={map.TrenchVictory} {side} {site} ×{count}";
@@ -186,7 +186,7 @@ internal static class PostingChecks
 
     private static void Spread(Scenario map,Side side)
     {
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         BattleView View()=>game.Observe(side);
         var home = map.Base(side);
         var start = View();
@@ -238,14 +238,14 @@ internal static class PostingChecks
             foreach (var row in grid)
                 for (int x=0;x<row.Length;x++)
                     row[x]=row[x] switch {'A'=>'D','D'=>'A','H'=>'Q','Q'=>'H',_=>row[x]};
-        return new Battle(new Scenario("Verteilung","1916","Übung","Blau","Gold",
-            grid.Select(row=>new string(row)).ToArray()),practiceSide:side);
+        return new Scenario("Verteilung","1916","Übung","Blau","Gold",
+            grid.Select(row=>new string(row)).ToArray()).Drill(side);
     }
 
     private static void LongQueue(Side side)
     {
         var map = Somme.Beaumont;
-        var game = new Battle(map,practiceSide:side);
+        var game = map.Drill(side);
         var home = map.Base(side);
         var barracks = Place(game,side,Kind.Barracks,home with {Y=home.Y+2});
         game.Train(side,barracks,Kind.Infantry,38);

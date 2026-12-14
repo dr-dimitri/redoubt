@@ -42,7 +42,7 @@ internal static class BunkerChecks
         {
             foreach (var map in Somme.Maps)
             {
-                var view = new Battle(map,practiceSide:side).Observe(side);
+                var view = map.Drill(side).Observe(side);
                 var bases = map.Board.Cells().Where(c=>c.Within(map.Base(side),Battle.BaseRadius) &&
                     Battle.PlacementError(view,Kind.Heavy,c)==null).ToArray();
                 var trenches = map.Board.Trenches.Where(c=>Battle.EnemyTrench(map,side,c)).ToArray();
