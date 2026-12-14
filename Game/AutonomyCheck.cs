@@ -32,6 +32,7 @@ public partial class Lobby
         bool recruit = level == Difficulty.Leicht;
         if (recruit)
         {
+            CheckInfantrySwitch(active);
             await CheckAutonomy(active,capture);
             var args = OS.GetCmdlineUserArgs();
             if (capture && map.IsVillage && args.Contains("--grabenfilm") &&

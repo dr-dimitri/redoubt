@@ -43,6 +43,7 @@ public sealed class Board
         new(Width, Height, blocked.Except(cells), Trenches, Ladders);
 
     private int Index(Cell cell) => cell.Y * Width + cell.X;
+    internal bool Adjacent(Cell from, Cell to) => neighbors[Index(from)].Contains(to);
     public IEnumerable<Cell> TrenchLinks(Cell cell) => neighbors[Index(cell)].Where(Trenches.Contains);
     public bool Exit(Cell cell, IReadOnlySet<Cell>? breaches) =>
         Ladders.Contains(cell) || breaches?.Contains(cell) == true;

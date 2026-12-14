@@ -3,8 +3,9 @@ namespace Redoubt;
 public sealed partial class Session
 {
     public const int GroupCount = 6;
-    private readonly HashSet<int>[] groups = Enumerable.Range(0, GroupCount)
-        .Select(_ => new HashSet<int>()).ToArray();
+    private readonly HashSet<int>[][] sideGroups = Enum.GetValues<Side>().Select(_ =>
+        Enumerable.Range(0,GroupCount).Select(_ => new HashSet<int>()).ToArray()).ToArray();
+    private HashSet<int>[] groups => sideGroups[(int)Player];
 
     public IReadOnlySet<int> Group(int slot) => groups[slot];
 

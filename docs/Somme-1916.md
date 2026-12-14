@@ -142,7 +142,7 @@ Draht und Sandsäcke verbinden sich auf Wunsch des Auftraggebers über gemeinsam
 
 Die vier Bodentruppentypen suchen ab der Stufe „Schutz“ bei Gefahr erreichbare Deckung, soweit kein direkter Befehl läuft. Für befehligte Trupps gilt seit dem 14. Dezember der unten beschriebene Vorrang. Am Spielfeldrand schwenkt die Kamera weich, über Listen und Schaltflächen hält sie an.
 
-**Übungsmodus.** Für beide Karten und beide Seiten hat der Auftraggeber eine zeitlich unbegrenzte Übung ohne Gegner mit unbegrenztem Nachschub gewählt. Die üblichen Baugebiete, Bauzeiten und Ausbildungszeiten bleiben erhalten. So lassen sich die Abläufe des Gefechts mit denselben Bedienelementen einüben.
+**Ursprünglicher Übungsmodus (ersetzt am 14. Dezember).** Für beide Karten und beide Seiten hat der Auftraggeber eine zeitlich unbegrenzte Übung ohne Gegner mit unbegrenztem Nachschub gewählt. Die üblichen Baugebiete, Bauzeiten und Ausbildungszeiten bleiben erhalten. So lassen sich die Abläufe des Gefechts mit denselben Bedienelementen einüben.
 
 ## Automatische Verteilung nach der Ausbildung · 13. Dezember 2026
 
@@ -314,3 +314,20 @@ zählt die tatsächliche Deckung. Die bisherige Schadensminderung und der
 Flächenschaden bleiben erhalten. Die Werte sind Spielregeln für beide
 Schauplätze. Die [Bedienung](../README.md#einen-zug-führen-lassen) und
 [Prüfungen](Erweiterungen.md#züge-und-sanitätsdienst) beschreiben die Details.
+
+## Beidseitige Übung und Bajonett · 14. Dezember 2026
+
+Auf Wunsch des Auftraggebers führt der Spieler in der Übung auch die
+Gegenseite. Die drei Züge je Seite sind für beide Schauplätze gleich
+zusammengestellt. Jeder Offizier führt vier Infanterietrupps, zwei
+Flammenwerfer, zwei Scharfschützen, einen Pionier und einen Sanitäter.
+Diese symmetrische Aufstellung hinter den Linien dient dem Üben der
+Zugführung. Sie ist keine historische Gefechtsaufstellung.
+
+Die [Bajonettregel](../README.md#bajonett) gilt auf ausdrückliche
+Bestätigung für alle Spielweisen. Die Automatik endet, sobald weder ein
+intaktes Grabenfeld noch ein Grabenangriff vorliegt. Eine manuelle Wahl
+bleibt erhalten. Benachbarte, direkt verbundene Felder bilden den
+Nahkampf ab. Die zusätzliche Fehlschusschance von zehn Prozent und
+der vollständige Verlust eines getroffenen Trupps sind vorgegebene
+Spielwerte. Die Simulation verwaltet Gesundheit und Verluste pro Trupp.

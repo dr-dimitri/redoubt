@@ -347,6 +347,7 @@ public partial class Lobby
         var units = match.View.Own.Where(p => p.Kind.GroundTroop()).ToArray();
         if (level == Difficulty.Leicht)
         {
+            CheckInfantrySwitch(active);
             await CheckAirfieldKey(active,capture);
             await CheckMarch(active,units[0],capture);
             await CheckPositionOrders(active,capture);

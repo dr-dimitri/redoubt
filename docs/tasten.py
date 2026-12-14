@@ -49,9 +49,10 @@ for column, groups in enumerate(((0, 1, 4), (2, 3, 5))):
         title, *rows = sections[index].splitlines()
         label(x, y, title, 13.5, green, True)
         line(x, y+7, x+255, y+7, green, 1)
+        y += 3
         for row in rows:
             key, action = row.split("|")
-            y += 18.5
+            y += 17.8
             w = max(24, stringWidth(key, "Helvetica-Bold", 9.2)+12)
             dx = 99 if index in (1, 3, 4) else 88
             assert w < dx-3, key
@@ -59,8 +60,8 @@ for column, groups in enumerate(((0, 1, 4), (2, 3, 5))):
             pdf.roundRect(x, height-y-5, w, 16, 3, stroke=0, fill=1)
             label(x+(w-stringWidth(key, "Helvetica-Bold", 9.2))/2, y, key, 9.2, ink, True)
             label(x+dx, y, action, 9.6, ink, limit=255-dx)
-        y += 38
-    assert y-38 < 752
+        y += 35
+    assert y-35 < 752
 
 line(28, 769, width-28, 769, rule, 1)
 label(28, 788, "Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick", 9.2, grey, True)

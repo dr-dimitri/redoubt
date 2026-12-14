@@ -376,7 +376,7 @@ public partial class Lobby : Control
             return;
         panel.Hide();
         Hide();
-        game = new Main { Location = Map, Player = side, Level = difficulty, Practice = practice,
+        game = new Main { Location = Map, InitialSide = side, Level = difficulty, Practice = practice,
             InitialAutonomy = defaultAutonomy };
         UpdateScale();
         game.Help += ToggleKeys;
@@ -418,10 +418,10 @@ public partial class Lobby : Control
         panel.DrawRect(new Rect2(0,638,610,162),paper);
         panel.DrawLine(new(45,638),new(573,638),new Color("ac976f"),1.5f);
         Label("Spielweise", 46, 662, 19, ink, true);
-        Label(practice ? "Keine Gegner und unbegrenzter Nachschub." : trenches ?
+        Label(practice ? "Du steuerst beide Seiten mit je drei vollen Zügen." : trenches ?
             "Besetze die Gräben A, B und C jeweils 10 Sekunden allein." :
             "Sichere A und B für mehr Nachschub und Baufläche.", 46, 749, 16, ink);
-        Label(practice ? "Baue und übe so lange du möchtest." : trenches ?
+        Label(practice ? "F3 wechselt die Seite. Zeit und Nachschub sind unbegrenzt." : trenches ?
             $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
             "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
         Label("SOMME  /  1916", 682, 52, 15, accent, true);
@@ -430,10 +430,10 @@ public partial class Lobby : Control
         if (Preview is Texture2D preview)
             panel.DrawTextureRect(preview, new Rect2(682, 155, 508, 150), false);
         Paragraph(Map.Introduction, 682, 329, 16, light);
-        Label("Seite", 682, 403, 18, light, true);
+        Label(practice ? "Start" : "Seite", 682, 403, 18, light, true);
         Label(Map.Unit(side), 774, 403, 16, paper);
         Label("Gegner", 682, 491, 18, light, true);
-        string hint = practice ? "Ohne Gegner. Baugebiete und Bauzeiten bleiben erhalten." : difficulty switch
+        string hint = practice ? "Keine Gegner-KI. Eine Stufenwahl wechselt zum HQ-Gefecht." : difficulty switch
         {
             Difficulty.Leicht => "Plant in größeren Abständen und baut langsamer.",
             Difficulty.Normal => trenches ? "Verstärkt umkämpfte Gräben." : "Sichert Zonen und verteidigt das Hauptquartier.",

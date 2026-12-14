@@ -74,31 +74,32 @@ public partial class Lobby
         Press(Key.Escape);
         active._Process(22);
         Press(Key.Q);
+        for (int i=0;i<3;i++)
+            Click(active.UnitRow(i).GetCenter(),shift:true);
         void Menu() => Click(active.ListButton(Main.UnitList.Platoon).GetCenter());
         Menu();
         Click(active.Entry(0).GetCenter());
-        if (match.View.Platoons.Length!=1 || match.View.Members(1).Count()!=6)
+        if (match.View.Platoons.Length!=4 || match.View.Members(4).Count()!=3)
             throw new Exception("Zugbildung per Menü");
-        Click(active.UnitRow(0).GetCenter());
         Press(Key.Z);
         active._Process(3);
-        if (match.View.Platoons[0].Order?.Task!=Mission.Capture)
+        if (match.View.Platoons[3].Order?.Task!=Mission.Capture)
             throw new Exception("Zugauftrag per Z");
         Menu();
         await Frame();
         await Capture("Zug");
         Click(active.Entry(6).GetCenter());
-        if (match.View.Platoons.Length!=0 || match.View.Own.Any(p=>p.PlatoonNumber!=null))
+        if (match.View.Platoons.Length!=3 || match.View.Own.Count(p=>p.Kind.GroundTroop() && p.PlatoonNumber==null)!=3)
             throw new Exception("Zug auflösen");
         // Pick the free officer, order directly, then add an existing squad
         // through the platoon header and another through the map.
-        var roster = match.View.Own.Where(p=>p.Commandable(match.View.Tick)).OrderBy(p=>p.Id).ToArray();
-        int row = Array.FindIndex(roster,p=>p.Kind==Kind.Officer);
-        int leader = roster[row].Id;
-        Click(active.UnitRow(row).GetCenter());
+        int leader = match.View.Own.Single(p=>p.Kind==Kind.Officer && p.PlatoonNumber==null).Id;
+        Rect2 Row(int index) => active.RosterSlot(3+index);
+        await Frame();
+        Click(Row(0).GetCenter());
         Press(Key.Key1);
         Click(active.RecruitButton(3,1).GetCenter());
-        var group = match.View.Platoons.Single();
+        var group = match.View.Platoons.Last();
         if (!match.Selection.SetEquals([leader]) || group.Leader!=leader ||
             match.View.Pending(group.Number,Kind.Infantry)!=1 || match.View.Pending(group.Number,Kind.Pioneer)!=5)
             throw new Exception("Ausbildung beim Offizier");
@@ -106,12 +107,13 @@ public partial class Lobby
         await Capture("Offiziersauftrag");
         Click(active.SwitchDeck.GetCenter());
         Click(active.SwitchDeck.GetCenter());
-        Click(active.UnitRow(2).GetCenter());
-        Click(active.UnitRow(0).GetCenter(),MouseButton.Right,shift:true);
+        Click(active.UnitRow(0).GetCenter(),MouseButton.WheelDown);
+        Click(Row(2).GetCenter());
+        Click(Row(0).GetCenter(),MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=2)
             throw new Exception("Zuweisung über Zugzeile");
-        Click(active.UnitRow(1).GetCenter(),twice:true);
-        Click(active.UnitRow(3).GetCenter());
+        Click(Row(1).GetCenter(),twice:true);
+        Click(Row(3).GetCenter());
         var officer = match.View.Own.Single(p=>p.Id==leader);
         Click(active.Screen(officer.Cell),MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=3)
@@ -119,10 +121,10 @@ public partial class Lobby
         Menu();
         Click(active.Entry(2).GetCenter());
         active._Process(32);
-        if (match.View.Platoons.Single().Order?.Task!=Mission.Defend ||
+        if (match.View.Platoons.Last().Order?.Task!=Mission.Defend ||
             match.View.Members(group.Number).Count()!=9 || !match.Selection.SetEquals(match.View.Members(group.Number).Select(p=>p.Id)))
             throw new Exception("Zugverteidigung mit Nachschub");
-        Click(active.UnitRow(1).GetCenter(),twice:true);
+        Click(Row(1).GetCenter(),twice:true);
         await Frame();
         await Capture("Verteidigung");
 
@@ -137,11 +139,11 @@ public partial class Lobby
         var defenders = match.View.Members(group.Number).ToArray();
         int craters = defenders.Count(p=>active.Location.Crater(p.Cell));
         if (defenders.Length!=11 || defenders.Select(p=>p.Cell).Distinct().Count()!=11 ||
-            match.View.Platoons.Single().Order is not { Task:Mission.Defend } defence || defence.Goal!=zone ||
+            match.View.Platoons.Last().Order is not { Task:Mission.Defend } defence || defence.Goal!=zone ||
             match.View.Control[0]!=match.Player || craters<7)
             throw new Exception($"Gebiet A · {craters} Trichter · "+string.Join(" ",defenders.Select(p=>$"{p.Kind}{p.Cell}>{p.Station}")));
-        Click(active.UnitRow(0).GetCenter(),twice:true);
-        Click(active.UnitRow(1).GetCenter());
+        Click(Row(0).GetCenter(),twice:true);
+        Click(Row(1).GetCenter());
         await Frame();
         await Capture("Verteidigung-A");
         var edge = new Cell(37,29);
@@ -151,7 +153,7 @@ public partial class Lobby
         Click(active.Entry(2).GetCenter());
         active._Process(30);
         var posts = match.View.Members(group.Number).ToDictionary(p=>p.Id,p=>p.Cell);
-        if (match.View.Platoons.Single().Order is not { Task:Mission.Defend } order || order.Goal!=edge ||
+        if (match.View.Platoons.Last().Order is not { Task:Mission.Defend } order || order.Goal!=edge ||
             posts.Count!=11 || posts.Values.Count(active.Location.Crater)!=4)
             throw new Exception("Stellungen am südlichen Kartenrand");
         for (int tick=0;tick<20*Battle.TicksPerSecond;tick++)
@@ -160,8 +162,8 @@ public partial class Lobby
             if (match.View.Members(group.Number).Any(p=>p.Cell!=posts[p.Id] || p.Station!=p.Cell))
                 throw new Exception($"Wechsel der Verteidigungsstellung nach {tick} Schritten");
         }
-        Click(active.UnitRow(0).GetCenter(),twice:true);
-        Click(active.UnitRow(1).GetCenter());
+        Click(Row(0).GetCenter(),twice:true);
+        Click(Row(1).GetCenter());
         await Frame();
         await Capture("Verteidigung-Kartenrand");
         GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter · Kartenrand 20 s stabil");
@@ -170,7 +172,8 @@ public partial class Lobby
     private async Task CheckForwardBarracks(Main active)
     {
         var match = active.Current;
-        var unit = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        var unit = match.View.Members(1).First(p=>p.Kind==Kind.Infantry);
+        match.Match.Detach(match.Player,1,[unit.Id]);
         match.Match.Order(match.Player,[unit.Id],OrderKind.Capture,0);
         active._Process(55);
         var zone = active.Location.Zones[0].Cell;

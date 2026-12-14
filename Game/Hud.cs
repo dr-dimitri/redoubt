@@ -17,6 +17,7 @@ public partial class Main
     private static readonly Color Enemy = new("ff8865");
     private static readonly Color Hairline = new("636656");
     internal Rect2 MiniMap => new(12, Size.Y - Deck + 9, 192, Deck-18);
+    internal Rect2 SideButton => new(Size.X*.5f+67,9,193,44);
     internal Rect2 KeyButton => new(Size.X-119,12,44,38);
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
     internal Rect2 Card(int index)
@@ -99,12 +100,18 @@ public partial class Main
         void Health(Piece? hq, float x, Color tint, string title)
         {
             float percent = hq == null ? 0 : (float)hq.Health / hq.Stats.Health;
+            float width = 202;
+            if (x<AutonomyButton.End.X+12)
+            {
+                width -= AutonomyButton.End.X+12-x;
+                x = AutonomyButton.End.X+12;
+            }
             Text(title, x, 25, 14, tint);
-            Text($"{Mathf.CeilToInt(percent * 100)} %", x + 157, 25, 14, Ivory);
-            Fill(new(x, 35, 202, 7), new("364342"));
-            Fill(new(x, 35, 202 * percent, 7), tint);
+            Text($"{Mathf.CeilToInt(percent * 100)} %", x + width-45, 25, 14, Ivory);
+            Fill(new(x, 35, width, 7), new("364342"));
+            Fill(new(x, 35, width * percent, 7), tint);
             for (int i = 1; i < 10; i++)
-                Fill(new(x + 20.2f * i, 35, 1, 7), Ink);
+                Fill(new(x + width * i/10, 35, 1, 7), Ink);
         }
         if (Location.TrenchVictory)
             DrawScores(middle);
@@ -112,8 +119,12 @@ public partial class Main
             Health(view.Own.FirstOrDefault(p => p.Kind == Kind.HQ), middle - 273, Mine, "Eigenes HQ");
         if (Practice)
         {
-            Text("ÜBUNG",middle+72,26,15,Brass);
-            Text("Ohne Gegner",middle+72,47,15,Muted);
+            var button = SideButton;
+            Fill(button,button.HasPoint(cursor) ? Hover : Slate);
+            Frame(button,Brass);
+            Text(Player==Redoubt.Side.Blue ? "Alliierte" : "Deutsches Reich",button.Position.X+11,27,15,Mine);
+            Text("Seite wechseln",button.Position.X+11,44,13,Ivory);
+            Text("F3",button.End.X-22,36,15,Brass,true);
         }
         else if (!Location.TrenchVictory)
             Health(view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ), middle + 71, Enemy, "Gegnerisches HQ");
@@ -347,6 +358,11 @@ public partial class Main
                 var at = impact.Victim is Kind target && target.Airborne()
                     ? camera.UnprojectPosition(troops.AirPosition(view, impact.At, target))
                     : Screen(impact.At) - Vector2.Down * Pixels * .19f;
+                if (impact.Melee)
+                {
+                    Text("Nahkampf",at.X,at.Y-25,14,Brass,true);
+                    continue;
+                }
                 var from = impact.Kind == Kind.Biplane
                     ? camera.UnprojectPosition(troops.AirPosition(view, impact.From, Kind.Biplane))
                     : impact.From != impact.At && impact.Kind.GroundTroop() && view.StandingHouse(impact.From)
@@ -628,8 +644,34 @@ public partial class Main
     private Piece? SelectedOccupant => session.Selection.Count == 1 && blueprint == null ?
         view.Own.FirstOrDefault(p=>p.Garrisoned && session.Selection.Contains(p.Id)) : null;
 
+    internal Rect2 BayonetButton => new((TrainingOfficer()==null ? StanceButton(0) : SwitchDeck).Position.X-166,
+        Size.Y-Deck+6,157,26);
+    private bool ShowBayonet => blueprint==null && view.Own.Any(p=>p.Kind==Kind.Infantry &&
+        session.Selection.Contains(p.Id) && p.Ready(view.Tick));
+
+    private void ToggleBayonet()
+    {
+        bool enabled = SelectedTroops().Any(p=>p.Kind==Kind.Infantry && !p.ManualBayonet);
+        var error = session.Match.SetBayonet(Player,session.Selection,enabled);
+        playtest?.Record(view.Tick,$"Bayonet {enabled}",session.Selection,error ?? "OK");
+        view = session.View;
+        expanded = null;
+        Notify(error ?? (enabled ? "Bajonett manuell aktiviert" : "Bajonett nur im Graben und beim Grabenangriff"));
+    }
+
     private void DrawStances()
     {
+        if (ShowBayonet)
+        {
+            var infantry = SelectedTroops().Where(p=>p.Kind==Kind.Infantry).ToArray();
+            int active = infantry.Count(view.BayonetActive);
+            string state = active==0 ? "Aus" : infantry.All(p=>p.ManualBayonet) ? "An" :
+                active==infantry.Length && infantry.All(p=>!p.ManualBayonet) ? "Auto" : $"{active}/{infantry.Length}";
+            var button = BayonetButton;
+            Fill(button,button.HasPoint(cursor) ? Hover : active>0 ? Active : Slate);
+            Frame(button,active>0 ? Mine : Hairline);
+            Text($"X   Bajonett · {state}",button.GetCenter().X,button.Position.Y+18,14,active>0 ? Mine : Ivory,true);
+        }
         if (SelectedOccupant != null)
         {
             var button = ExitHouseButton;
@@ -816,7 +858,9 @@ public partial class Main
                 if (messageTime>0) info = message;
             }
         }
-        Text(info,218,y+25,15,color,maxWidth:Size.X-(officer!=null ? 680 : SelectedOccupant!=null ? 445 : ShowStances ? 535 : 382));
+        float right = ShowBayonet ? BayonetButton.Position.X : officer!=null ? SwitchDeck.Position.X :
+            SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
+        Text(info,218,y+25,15,color,maxWidth:right-227);
         if (ShowStances)
             DrawStances();
         else
@@ -936,7 +980,7 @@ public partial class Main
         Frame(rect, Brass, 1.5f);
         Frame(rect.Grow(-7), Hairline);
         Text($"{Location.Name}     /     {Location.Date}     /     {ModeName}", c.X, c.Y - 122, 15, Brass, true);
-        string title = briefing ? Practice ? "Freies Üben ohne Gegner" :
+        string title = briefing ? Practice ? "Du steuerst beide Seiten" :
             Location.TrenchVictory ? $"Grabenherrschaft   ·   {Battle.VictoryScore} Punkte" :
             "Zerstöre das gegnerische Hauptquartier" : view.Finished ? view.Outcome : "Pause";
         Text(title, c.X, c.Y - 75, 26, Ivory, true);
@@ -970,9 +1014,11 @@ public partial class Main
         }
         else
         {
-            Text("Wähle Trupps per Klick oder Rahmen. Links speichert + eine Gruppe.", c.X, c.Y - 19, 17, Ivory, true);
-            Text(Practice ? "Unbegrenzter Nachschub. Baugebiete und Bauzeiten gelten wie im Gefecht." : "Halte A oder B mit Bodentruppen für Nachschub und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
-            Text("Rechtsklick gibt ein Ziel vor. Unten findest du Befehle und Baukarten.", c.X, c.Y + 39, 17, Ivory, true);
+            Text(Practice ? "Wähle links einen der drei Züge. Ein Doppelklick zeigt ihn auf der Karte." :
+                "Wähle Trupps per Klick oder Rahmen. Links speichert + eine Gruppe.", c.X, c.Y - 19, 17, Ivory, true);
+            Text(Practice ? "F3 wechselt die Seite. Aufträge laufen weiter. Der Nachschub ist unbegrenzt." : "Halte A oder B mit Bodentruppen für Nachschub und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
+            Text(Practice ? "Rechtsklick gibt ein Ziel vor. X schaltet das Bajonett der Infanterie um." :
+                "Rechtsklick gibt ein Ziel vor. Unten findest du Befehle und Baukarten.", c.X, c.Y + 39, 17, Ivory, true);
             Text($"F1   Tasten      F2   Autonomie   ·   {view.DefaultAutonomy.Title()}      Leertaste   Pause      H   HQ",
                 c.X, c.Y + 69, 14, Muted, true);
         }

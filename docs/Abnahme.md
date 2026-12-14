@@ -1,3 +1,34 @@
+# Beidseitige Übung und Bajonett · 14. Dezember 2026
+
+Der signierte macOS-Export bestand die Prüfung mit Metal und Forward+
+bei 1024 × 640. Die Übung startete in Beaumont-Hamel auf alliierter und
+in Pozières auf deutscher Seite. Geprüft wurden beide Richtungen des
+Seitenwechsels per F3 und Schaltfläche, Aufträge beider Seiten, Neustart,
+die vier Infanterietrupps im ausgewählten Zug und die Automatik beim
+Grabenangriff. Auch alle 24 Partien im HQ-Gefecht und in der
+Grabenherrschaft liefen bis zum Ende. Auf „Leicht“ prüft die App in
+beiden Spielweisen zusätzlich X und die Schaltfläche sowie die Sperre
+des Seitenwechsels.
+
+Auf dem M2 Pro erreichte die Übung bei 2880 × 1800 mit ruhender Kamera
+auf beiden Karten 30,1 Bilder pro Sekunde in der Übersicht und bei
+Zoom 10 am HQ. Das Spiel begrenzt diese Ansichten auf 30 Bilder pro
+Sekunde. Gemessen wurde mit `--benchmark --uebung --macbook --kompakt`,
+für Pozières zusätzlich mit `--pozieres`.
+
+Die Kernprüfung in `Checks/Initiative.cs` ermittelte bei jeweils 500
+Startwerten pro Seite 49 Fehlschüsse ohne Deckung. Sie prüft auch
+Eintritt und Austritt am Graben, manuelle Wahl, Auftragsabbruch,
+gegnerische Sicht, den Angriff auf ein besetztes Grabenfeld und
+gleichzeitige Verluste an einer diagonalen Grabenverbindung.
+
+Die Vergleichsreihen umfassten 1.680 Partien mit `--liga 10`,
+`--spiegel 40`, `--autonomie 20` und `--eingriffe 10`. Die bekannten
+Seitenunterschiede in der Grabenherrschaft bleiben deutlich. Bei gleichen
+KI-Stufen gewannen die Alliierten in Beaumont-Hamel auf Leicht, Normal
+und Schwer jeweils 17, 0 und 0 von 40 Partien. In Pozières waren es
+32, 37 und 20 von 40.
+
 # Gebietsverteidigung und Ausbildung beim Offizier · 14. Dezember 2026
 
 **Gebiet A in Beaumont-Hamel.** Der Test in der macOS-App bildet einen
@@ -7,7 +38,7 @@ Zugzeile und auf den Offizier auf der Karte. Nach dem Marsch nach A und
 dem Befehl **Gebiet verteidigen** belegt der Zug sieben der neun Trichter
 im Radius von sechs Feldern. Die beiden übrigen liegen unmittelbar neben
 besetzten Trichtern. Alle elf Einheiten stehen getrennt und A bleibt
-unter eigener Kontrolle. Der Test läuft im Übungsmodus ohne Gegner.
+unter eigener Kontrolle. Die gegnerischen Übungszüge bleiben an ihrer Linie.
 Die Aufnahmen heißen `Offiziersauftrag`, `Verteidigung` und `Verteidigung-A`.
 
 **Stellungen am südlichen Kartenrand.** Nach dem Marsch von A zum Feld
@@ -1260,12 +1291,14 @@ build/Redoubt.app/Contents/MacOS/Redoubt --resolution 3456x2168 --fullscreen -- 
 
 ## Übungsmodus und Tastenbelegung
 
-`Checks/Reaction.cs` prüft auf beiden Karten mit beiden Seiten eine Übung
-ohne gegnerisches Hauptquartier und ohne gegnerische Trupps. Die Kaserne
+`Checks/Practice.cs` prüft auf beiden Karten mit beiden Startseiten
+sechs vollständige Züge, freie Startplätze, getrennte Gruppen und
+Autonomievorgaben sowie Aufträge auf beiden Seiten. `Checks/Reaction.cs`
+prüft Bau, Ausbildung und Nachschub im Übungsmodus. Die Kaserne
 lässt sich nur im eigenen Gebiet bauen. Vor dem letzten Bauschritt lässt
 sich kein Trupp ausbilden. Nach acht zusätzlichen Scharfschützentrupps und
 600 Simulationsschritten ist der Nachschub unverändert. Die Übung läuft
-weiter. Nach dem Neustart sind die drei Starttrupps und das eigene HQ da.
+weiter. Beim Neustart erhält jede Seite erneut ihr HQ und drei Züge.
 
 `Game/ExerciseCheck.cs` startet die Übung im Export über das Menü.
 F1 öffnet die Hilfe vor der Partie und in der Einweisung. Im Spiel öffnet
