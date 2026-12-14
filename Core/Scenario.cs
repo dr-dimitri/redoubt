@@ -35,6 +35,7 @@ public sealed class Scenario
             ? RallyMode.Defend : RallyMode.Trench;
     public IReadOnlyList<Zone> Zones { get; }
     public bool TrenchVictory { get; }
+    public LargeCrater? Landmark { get; }
     internal Relief? Profile { get; init; }
     public bool ObjectiveTrench(Cell cell) => TrenchVictory && Zones.Any(z => z.Contains(cell));
     public IReadOnlyList<Deployment> Starts { get; }
@@ -104,10 +105,20 @@ public sealed class Scenario
                 case '#' or 'T': walls.Add(cell); break;
                 case 'L': ladders.Add(cell); goto case '~';
                 case '~': trenches.Add(cell); break;
-                case '.' or '=' or 'v' or 'O': break;
+                case 'C' when Landmark == null: Landmark = new(cell); break;
+                case '.' or '=' or 'v' or 'O' or 'r': break;
                 default: throw new ArgumentException($"Unbekanntes Gelände bei {cell}.");
             }
         }
+        var rough = new HashSet<Cell>();
+        if (Landmark is { } crater)
+            foreach (var c in crater.Footprint())
+            {
+                if (c.X<0 || c.X>=rows[0].Length || c.Y<0 || c.Y>=rows.Length || Terrain(c) is not ('.' or 'C'))
+                    throw new ArgumentException($"Großkrater überlagert Gelände oder Kartenrand bei {c}.");
+                if (crater.Basin(c)) walls.Add(c);
+                rough.Add(c);
+            }
         Board = new Board(rows[0].Length, rows.Length, walls, trenches, ladders);
         if (zones.Count != (TrenchVictory ? 3 : 2) || Enum.GetValues<Side>().Any(side =>
             starts.Count(s => s.Side == side) != 4 ||
@@ -118,7 +129,8 @@ public sealed class Scenario
             starts.Single(s => s.Side==side && s.Kind==Kind.HQ).Cell,wings[(int)side])).ToArray();
         Starts = starts.AsReadOnly();
         Zones = zones.AsReadOnly();
-        RoughGround = Board.Cells().Where(c=>Terrain(c) is '~' or 'L' or 'O' or 'v').ToHashSet();
+        rough.UnionWith(Board.Cells().Where(c=>Terrain(c) is '~' or 'L' or 'O' or 'v'));
+        RoughGround = rough;
         Lines = [new(this,Side.Blue),new(this,Side.Gold)];
         // Measure the open cells between the two front lines in matching
         // lanes. Use one fixed radius per map, including the step from the
@@ -173,7 +185,7 @@ public sealed class Scenario
     public const float TrenchDepth = .35f;
     public const float ValleyDepth = .48f;
     public float Grade(float x, float y) =>
-        Profile?.Height(x/(Board.Width-1), y/(Board.Height-1)) ?? 0;
+        (Profile?.Height(x/(Board.Width-1), y/(Board.Height-1)) ?? 0) + (Landmark?.Height(x,y) ?? 0);
 
     public float ValleyWeight(float x, float y)
     {
@@ -217,7 +229,7 @@ public sealed class Scenario
     public bool IsVillage { get; }
 }
 
-public static class Somme
+public static partial class Somme
 {
     // A/D starts, H/Q headquarters with h/q extensions, * zone, ~ trench, L ladder, v depression, = road, # village building, T tree, O crater.
     public static readonly Scenario Beaumont = new("Beaumont-Hamel", "1. Juli 1916",
@@ -294,7 +306,9 @@ public static class Somme
         "..............~......O.......OO..............=......O............~..........")
         { Profile = Relief.Pozieres, AlliedFlag = Flag.AustralianBlueEnsign };
 
+    public static readonly Scenario LaBoisselle = BuildLaBoisselle();
     public static IReadOnlyList<Scenario> Maps { get; } = [Beaumont, Pozieres];
+    public static IReadOnlyList<Scenario> PracticeMaps { get; } = [.. Maps, LaBoisselle];
     public static IReadOnlyList<Scenario> TrenchMaps { get; } =
     [
         Beaumont.WithObjectives((3, [38,38,37,37,38,39,39]), (13, [36,36,37,37,36,36,37]),

@@ -60,7 +60,8 @@ public partial class Lobby
     private void RefreshBook()
     {
         foreach (var b in practiceModes) b.Visible = practice;
-        foreach (var b in places.Concat(levels)) b.Visible = !book;
+        for (int i=0;i<places.Length;i++) places[i].Visible = !book && (practice || i<Somme.Maps.Count);
+        foreach (var b in levels) b.Visible = !book;
         foreach (var b in lessonModes) b.Visible = book;
         foreach (var b in opponents) b.Visible = book && Challenge;
         nextVariant.Visible = book && Challenge;
@@ -79,7 +80,7 @@ public partial class Lobby
         panel.DrawRect(new Rect2(0,0,610,638),paper);
         Label($"AUFGABE  {chapter+1:00}  /  {LessonBook.Entries.Length:00}",48,180,15,ink,true);
         Label(lesson.Title,46,221,31,ink,true);
-        var maps = map.TrenchVictory ? Somme.TrenchMaps : Somme.Maps;
+        var maps = map.TrenchVictory ? Somme.TrenchMaps : Somme.PracticeMaps;
         for (int i=0;i<maps.Count;i++)
             if (maps[i]==map)
                 panel.DrawTextureRect((map.TrenchVictory ? trenchPreviews : previews)[i],new(46,244,526,155),false);

@@ -1,7 +1,8 @@
 # Redoubt
 
-Echtzeittaktik an der Somme 1916 für macOS. Wähle Beaumont-Hamel oder
-Pozières, die alliierte oder die deutsche Seite und eine Spielweise.
+Echtzeittaktik an der Somme 1916 für macOS. Spiele in Beaumont-Hamel
+oder Pozières auf der alliierten oder deutschen Seite. In der freien
+Übung steht dir auch La Boisselle zur Verfügung.
 Du kannst deine Bodentrupps selbst führen oder ihnen mit **F2**
 zunehmend Aufgaben überlassen. **Deine Befehle haben Vorrang.**
 
@@ -188,8 +189,8 @@ Bestzeit aus. Menschliche Versuche fließen nicht ins KI-Training ein.
 
 ### Freie Übung
 
-Wähle **Üben → Freie Übung**, deine Startseite und **Übung starten**. In
-Beaumont-Hamel und Pozières führst du beide Seiten. Jede hat ein HQ und
+Wähle **Üben → Freie Übung**, eine Karte, deine Startseite und **Übung
+starten**. Auf allen drei Karten führst du beide Seiten. Jede hat ein HQ und
 **drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
 Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
 und ein Sanitäter.
@@ -208,6 +209,18 @@ Der Nachschub ist beidseits unbegrenzt. Baugebiete, Bauzeiten und die
 Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
 zu bauen. **R** stellt die sechs Züge wieder her und wechselt zurück zur
 Startseite. Über **Esc** und **Zur Auswahl** kommst du ins Hauptmenü.
+
+#### La Boisselle am 1. Juli 1916
+
+![Lochnagar mit hellem Kreiderand, kleinen Trichtern und Graben](Game/LaBoisselle.png)
+
+Südlich der Dorfruinen liegt der **Lochnagar-Krater**. Auf der
+Minikarte erkennst du ihn am hellen Ring um die dunkle Mulde. Wähle
+ein Ziel auf der anderen Seite und verfolge den gestrichelten Weg.
+Bodentrupps können über den Rand laufen, die Mulde bleibt gesperrt.
+Am Rand gibt es weder Bauplätze noch den Deckungsbonus der kleinen
+Trichter. Die [Rekonstruktion](docs/Somme-1916.md#la-boisselle--1-juli-1916-vormittag)
+erklärt, welche Geländemerkmale für den Vormittag belegt sind.
 
 ### Tastenbelegung
 

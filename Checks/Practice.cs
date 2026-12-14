@@ -13,7 +13,7 @@ internal static class PracticeChecks
 
     public static void Run()
     {
-        foreach (var map in Somme.Maps)
+        foreach (var map in Somme.PracticeMaps)
         foreach (var initial in Enum.GetValues<Side>())
         {
             var regular = new Session(map.Create,initial,Difficulty.Schwer);
@@ -65,6 +65,6 @@ internal static class PracticeChecks
                 session.SwitchSide() && session.View.DefaultAutonomy==Autonomy.Protection &&
                 !session.RecallGroup(0),"Neustart und Seitenvorgaben");
         }
-        Console.WriteLine("Übungszüge, Befehle und Seitenwechsel auf beiden Karten bestanden.");
+        Console.WriteLine("Übungszüge, Befehle und Seitenwechsel auf allen Übungskarten bestanden.");
     }
 }

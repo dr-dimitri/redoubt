@@ -76,9 +76,14 @@ internal sealed partial class Landscape
         BindHeights(clay);
         clay.SetShaderParameter("loam",Workshop.Bake("Loam"));
         clay.SetShaderParameter("soil_scan",GD.Load<Texture2D>("res://Soil.png"));
-        clay.SetShaderParameter("chalk",village ? 1f : .57f);
+        clay.SetShaderParameter("chalk",village || map.Landmark!=null ? 1f : .57f);
         foreach (var group in craters.Values.GroupBy(c=>c.Style))
             Place(root,$"Rim{group.Key}L",clay,group.Select(c=>(c.Rim,Colors.White)).ToList(),.52f);
+        if (map.Landmark is { Center: var center })
+        {
+            var origin = new Vector3(center.X,map.Elevation(center),center.Y);
+            Place(root,"LochnagarL",clay,[(new Transform3D(Basis.Identity,origin),Colors.White)],2.5f);
+        }
 
         var bark = new ShaderMaterial { Shader = GD.Load<Shader>("res://Bark.gdshader") };
         bark.SetShaderParameter("bark",Workshop.Bake("Bark"));

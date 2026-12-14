@@ -6,6 +6,20 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    private async Task SavePreview(string output, string file)
+    {
+        for (int i = 0; i < 3; i++)
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        using var frame = GetViewport().GetTexture().GetImage();
+        var size = frame.GetSize();
+        int height = size.X * 150 / 508;
+        using var strip = frame.GetRegion(new Rect2I(0, (size.Y - height) / 2, size.X, height));
+        if (strip.GetWidth() > 1524)
+            strip.Resize(1524, 450, Image.Interpolation.Lanczos);
+        if (strip.SavePng($"{output}/{file}.png") != Error.Ok)
+            throw new Exception("Vorschaubild konnte nicht gespeichert werden");
+    }
+
     internal async Task SaveFilmFrame(string file)
     {
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
@@ -555,18 +569,9 @@ public partial class Main
                     camera.Size = 7.5f;
                 }
                 Aim();
-                for (int i = 0; i < 3; i++)
-                    await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                using var frame = GetViewport().GetTexture().GetImage();
-                var size = frame.GetSize();
-                int height = size.X * 150 / 508;
-                using var strip = frame.GetRegion(new Rect2I(0, (size.Y - height) / 2, size.X, height));
-                if (strip.GetWidth() > 1524)
-                    strip.Resize(1524, 450, Image.Interpolation.Lanczos);
                 var file = Location.IsVillage ? "Pozieres" : "Beaumont";
                 if (Location.TrenchVictory) file += "-Graeben";
-                if (strip.SavePng($"{output}/{file}.png") != Error.Ok)
-                    throw new Exception("Vorschaubild konnte nicht gespeichert werden");
+                await SavePreview(output,file);
             }
             hud.Show();
             yaw = InitialYaw;

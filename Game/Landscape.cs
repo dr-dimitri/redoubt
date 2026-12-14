@@ -194,7 +194,7 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("meadow_scan", GD.Load<Texture2D>("res://Meadow.png"));
         soil.SetShaderParameter("loam",Workshop.Bake("Loam"));
         soil.SetShaderParameter("sward",Workshop.Bake("Sward"));
-        soil.SetShaderParameter("chalk", village ? .94f : .45f);
+        soil.SetShaderParameter("chalk", village || map.Landmark!=null ? .94f : .45f);
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
         BuildGround(Ground,soil);
@@ -203,11 +203,12 @@ internal sealed partial class Landscape(Scenario map)
         for (int x = 0; x < map.Board.Width; x++)
         {
             var cell = new Cell(x, y);
+            if (map.Landmark?.Contains(cell)==true) continue;
             var position = new Vector3(x, map.Elevation(cell), y);
             switch (map.Terrain(cell))
             {
                 case 'T' or 'O' or '~' or 'L': break;
-                case '=': Rubble(position, 3); break;
+                case '=' or 'r': Rubble(position, 3); break;
                 default:
                     Rubble(position, 5);
                     Grass(position, cell);
@@ -249,6 +250,14 @@ internal sealed partial class Landscape(Scenario map)
         float mud = map.ValleyWeight(x, z), pool = 0;
         float spoil = 0;
         height -= Scenario.ValleyDepth * mud;
+        if (map.Landmark is { } crater)
+        {
+            float radius = crater.Radius(x,z)+.09f*roughness+.16f*(growth-.5f);
+            float bare = 1-Mathf.SmoothStep(5.05f,5.88f,radius);
+            growth *= 1-bare;
+            mud = Math.Max(mud,bare);
+            spoil = 1.24f*(1-Mathf.SmoothStep(.49f,1.52f,Math.Abs(radius-4.32f)));
+        }
         for (int j = cell.Y - 1; j <= cell.Y + 1; j++)
         for (int i = cell.X - 1; i <= cell.X + 1; i++)
         {
@@ -256,9 +265,9 @@ internal sealed partial class Landscape(Scenario map)
             if (!map.Board.Contains(c))
                 continue;
             char t = map.Terrain(c);
-            if (t is not ('O' or '#')) continue;
+            if (t is not ('O' or '#' or 'r')) continue;
             float dx = x - i, dz = z - j;
-            if (t=='#')
+            if (t is '#' or 'r')
             {
                 float r = Mathf.Sqrt(dx*dx+dz*dz) + .057f*roughness;
                 mud = Math.Max(mud,1-Mathf.SmoothStep(.31f,.86f,r));

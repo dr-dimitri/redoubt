@@ -299,6 +299,24 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
 
 ## Ein Ziel oder eine Karte ergänzen
 
+Für eine reine Übungskarte wie [La Boisselle](../Core/LaBoisselle.cs)
+ergänze `Somme.PracticeMaps`, die Ortswahl und die Vorschau in
+[Lobby.cs](../Game/Lobby.cs). `Somme.Maps` und `Somme.TrenchMaps`
+bestimmen die regulären Gefechte und die Vergleichsreihen aus #30.
+Das Übungsheft schlägt seine Vorschau über dieselbe Karteninstanz nach.
+Aufstellung, Schäden durch Übungsereignisse, Hinweise und Auswertung
+gehören zur jeweiligen Aufgabe. Die freie Übung verwendet weiterhin
+die gemeinsame Aufstellung aus [Practice.cs](../Core/Practice.cs).
+
+In La Boisselle steht `C` für die Mitte des Großkraters. Halte den
+gesamten Umriss in der Karte frei. Der Konstruktor weist Überschneidungen
+mit anderen Geländezeichen, Zonenmitten oder Startplätzen zurück.
+`r` legt eine begehbare neutrale Hausruine an, `#` ein stehendes Haus.
+Die [Kernprüfung](../Checks/LaBoisselle.cs) zeigt, wie #55 einen
+Grabenabschnitt, #56 eine Rasterlinie mit teilweise ausgelassenen
+Feldern und #62 drei freie Trupps über das Szenariosystem aus #51
+prüfen können. Die Testaufstellung ist kein Eintrag in `LessonBook`.
+
 Das normale Szenario bleibt erhalten. `Scenario.WithObjectives` ersetzt
 für die Grabenherrschaft nur die alten Zonen und legt auf freien Feldern
 drei zusammenhängende Abschnitte an. Die Spaltenfolge folgt jeweils
@@ -452,8 +470,9 @@ blender --background --factory-startup --python-exit-code 1 --python art/effects
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
 blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
+blender --background --factory-startup --python-exit-code 1 --python art/lochnagar.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
-blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Service Effects
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Lochnagar Service Effects
 ```
 
 [render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert

@@ -57,7 +57,8 @@ public partial class Main : Node3D
     public override void _Ready()
     {
         bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
-        bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme");
+        bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme") ||
+            OS.GetCmdlineUserArgs().Contains("--la-boisselle");
         if (Exercise!=null)
             session = new Session(Exercise);
         else

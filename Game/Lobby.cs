@@ -8,12 +8,12 @@ using Side = Redoubt.Side;
 
 public partial class Lobby : Control
 {
-    private readonly Button[] places = new Button[2];
+    private readonly Button[] places = new Button[Somme.PracticeMaps.Count];
     private readonly Button[] sides = new Button[2];
     private readonly Button[] levels = new Button[3];
     private readonly Button[] modes = new Button[3];
     private readonly Button[] autonomy = new Button[4];
-    private readonly Texture2D[] previews = new Texture2D[2];
+    private readonly Texture2D[] previews = new Texture2D[Somme.PracticeMaps.Count];
     private readonly Texture2D[] trenchPreviews = new Texture2D[2];
     private Texture2D Preview => (trenches ? trenchPreviews : previews)[location];
     private readonly Control panel = new() { Size = new Vector2(1280, 800) };
@@ -32,7 +32,7 @@ public partial class Lobby : Control
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
     private bool highResolution;
-    private Scenario Map => (trenches ? Somme.TrenchMaps : Somme.Maps)[location];
+    private Scenario Map => (practice ? Somme.PracticeMaps : trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
     public override void _Ready()
     {
@@ -44,10 +44,12 @@ public partial class Lobby : Control
         LayoutPanel();
         previews[0] = GD.Load<Texture2D>("res://Beaumont.png");
         previews[1] = GD.Load<Texture2D>("res://Pozieres.png");
+        previews[2] = GD.Load<Texture2D>("res://LaBoisselle.png");
         trenchPreviews[0] = GD.Load<Texture2D>("res://Beaumont-Graeben.png");
         trenchPreviews[1] = GD.Load<Texture2D>("res://Pozieres-Graeben.png");
         places[0] = Choice("Beaumont-Hamel", 138, 269, 213, () => Choose(0));
         places[1] = Choice("Pozières", 383, 437, 146, () => Choose(1));
+        places[2] = Choice("La Boisselle", 277, 493, 164, () => Choose(2));
         modes[0] = Choice("HQ-Gefecht", 46, 673, 154, () => SetMode(0));
         modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
         modes[2] = Choice("Üben", 419, 673, 154, () => SetMode(2));
@@ -92,9 +94,11 @@ public partial class Lobby : Control
         var args = OS.GetCmdlineUserArgs();
         // Keep the existing throughput benchmark uncapped. The practice
         // measurement, in contrast, must run with normal player settings.
-        limitFrames = !args.Contains("--benchmark") || args.Contains("--uebung");
+        limitFrames = !args.Contains("--la-boisselle") && (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--benchmark"))
+        if (args.Contains("--la-boisselle"))
+            _ = CheckLaBoisselle();
+        else if (args.Contains("--benchmark"))
         {
             practice = args.Contains("--uebung");
             bool front = args.Contains("--front");
@@ -264,6 +268,7 @@ public partial class Lobby : Control
             return;
         for (int i = 0; i < places.Length; i++)
         {
+            if (!places[i].Visible) continue;
             var dot = panel.Position + places[i].Position + new Vector2(-19, 22);
             if (click.Position.DistanceTo(dot) <= 18)
             {
@@ -328,6 +333,7 @@ public partial class Lobby : Control
 
     private void Refresh()
     {
+        if (!practice && location>=Somme.Maps.Count) location = 0;
         Highlight(places, location);
         Highlight(sides, (int)side);
         Highlight(levels, practice ? -1 : (int)difficulty);
@@ -505,6 +511,7 @@ public partial class Lobby : Control
         panel.DrawColoredPolygon([new(546, 83), new(555, 121), new(546, 114), new(537, 121)], ink);
         for (int i = 0; i < places.Length; i++)
         {
+            if (!places[i].Visible) continue;
             var at = places[i].Position + new Vector2(-19, 22);
             panel.DrawCircle(at, 13, paper);
             panel.DrawCircle(at, 9, i == location ? new Color("993f29") : ink);

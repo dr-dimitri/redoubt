@@ -1,8 +1,11 @@
 # Somme 1916
 
-An beiden Orten wählt der Spieler die alliierte oder die deutsche Seite. Die jeweils andere Seite übernimmt der Computer. Diese Entscheidung gilt auch für die Abnahme mit drei Schwierigkeitsstufen, insgesamt zwölf Partien.
+In Beaumont-Hamel und Pozières wählt der Spieler im regulären Gefecht
+die alliierte oder die deutsche Seite. Die jeweils andere Seite übernimmt
+der Computer. In der freien Übung führt ein Spieler beide Seiten.
+Hier steht zusätzlich La Boisselle zur Wahl.
 
-Die [Höhenprofile beider Ausschnitte](Hoehenprofile.md) verknüpfen die
+Die [Höhenprofile der beiden Gefechtskarten](Hoehenprofile.md) verknüpfen die
 historischen Befunde mit heutigen Messwerten des IGN. Sie zeigen auch,
 wo die Darstellung der Schlucht und des Rückens auf Annahmen beruht.
 
@@ -33,6 +36,133 @@ Die Hauptstraße bildet die Achse von Südwest nach Nordost. Kurze Seitenwege, u
 **Personen und Zeitbezug**
 
 Für diesen Tag stehen die australische 1. Division und das deutsche Infanterie-Regiment 157 der 117. Division im Mittelpunkt. Weitere Verbände im Umfeld fasst die Karte zusammen. Der AWM-Kurzüberblick nennt den 23. Juli als Tag der Einnahme. Beans ausführliche Darstellung beschreibt wechselnde Meldungen bis in die Nacht zum 24. Juli. Deshalb bleibt der Ausgang im Spiel offen. [AWM, E84338](https://www.awm.gov.au/collection/E84338) · [C. E. W. Bean, The A.I.F. in France 1916, S. 546–551](https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1069468/document/5518971.PDF#page=21)
+
+## La Boisselle · 1. Juli 1916, Vormittag
+
+**Ausschnitt und Zeitpunkt.** Die [Übungskarte](../Core/LaBoisselle.cs)
+zeigt den südlichen Ortsrand und den Sporn bis zum Hang des Sausage
+Valley nach 7.30 Uhr Ortszeit. Oben liegen die Ruinen, unten der
+Talansatz. Die Spalten laufen ungefähr nach Ostnordost, die Zeilen
+nach Südsüdost. Links beginnt die britische Seite. Die große Straße
+Albert–Bapaume am Nordwestrand des Orts, Mash Valley und der nördliche
+Krater bei Y Sap liegen außerhalb des Ausschnitts.
+
+### Was zu welcher Zeit belegt ist
+
+- **Vor dem 1. Juli.** Am Südwestrand lagen Friedhof und die als
+  Granathof oder Ilôt bezeichneten Hofgebäude. Das Luftbild vom August
+  1915 zeigt dort bereits das Trichterfeld „Glory Hole“. Charles Douie
+  schildert für März 1916 helle Kreide, Ziegel und zersplitterte Stämme
+  (*The Weary Road*, 1929, Auszug unter „The Glory Hole in March 1916“).
+  Die [La Boisselle Study Group](https://www.laboisselleproject.com/history/)
+  beschreibt auch die befestigten Keller der zerstörten Häuser. Die
+  Obstgärten der Nachkriegszeit und das Wetter in Douies Erinnerung
+  sind kein Beleg für den Juli. Der [Grabungsbericht](https://www.laboisselleproject.com/archaeological-dig-reports/)
+  zu Quémart Street reproduziert einen Planausschnitt der 179th Tunnelling
+  Company, The National Archives WO 153/904, mit verschiedenen Bauphasen.
+- **Grabenverlauf und Geländehöhen.** Die [Lochnagar Crater Foundation](https://www.lochnagarcrater.org/history/first-day-of-somme/)
+  zeigt unter „The Day“ die *La Boisselle Trench Map*. Sie verortet
+  die beiden Täler, Höhenpunkte und eng benachbarte Linien beim Dorf.
+  Wir verwenden sie für den Verlauf vor Entstehung des Großkraters.
+  Ein genauer Berichtigungsstand fehlt bei der Wiedergabe. Michael
+  Stedman trennt im [Kartenverzeichnis von *Somme – La Boisselle*](https://api.pageplace.de/preview/DT0400.9781783839100_A24174581/preview-9781783839100_A24174581.pdf#page=15)
+  (Leseprobe, S. 14–16, Nr. 2–3 und 7–9) die britischen Kartenstände
+  vom Februar und April 1916 von den Lagekarten zum 1. Juli. Für den
+  südlichen Anschluss vergleichen wir den [Kartenausschnitt der amtlichen
+  Geschichte, Karte 8](https://www.lochnagarcrater.org/history/lochnagar-labyrinth/panels-1-5/)
+  unter „The Attack by 34th Division“ und die [Skizze der Royal Scots](https://www.theroyalscots.co.uk/wp-content/uploads/2019/09/The-Royal-Scots-A4-Booklet2.pdf#page=67)
+  zum 15. und 16. Bataillon. Die Legende unterscheidet
+  den Stand um 7.30 Uhr von der Abendlinie.
+- **Am Morgen.** Lochnagar entstand um 7.28 Uhr südlich des Orts.
+  Die [Foundation, „The Explosion“](https://www.lochnagarcrater.org/history/first-day-of-somme/)
+  nennt eine Öffnung von rund 67 m ohne Rand und etwa 137 m mit Auswurf.
+  Teile der Stellung an der Schwabenhöhe gingen verloren. Die heutigen
+  rund 91 m zwischen den höchsten Randpunkten und 21 m Tiefe beziehen
+  sich auf eine andere Messstrecke und einen späteren Zustand
+  ([„Mining at Lochnagar“](https://www.lochnagarcrater.org/history/mining-at-lochnagar/),
+  Absätze zur Schwabenhöhe und zu den verbliebenen Abmessungen).
+  Der Spielquerschnitt hat einen flachen Grund und einen breiten Rand.
+  Die Maße dienen als Größenvergleich, das Raster hat keinen festen
+  Metermaßstab.
+- **Bildquellen.** Das [National Army Museum](https://www.nam.ac.uk/explore/battle-somme)
+  datiert das Bild der 103. Brigade auf dem Weg nach La Boisselle auf
+  den 1. Juli. Unmittelbar darunter nennt „The first day“ 7.30 Uhr
+  als Beginn des Infanterieangriffs. Die Ballonaufnahme von Bécourt
+  mit Blick nach Nordosten und das Bild des Cheshire Regiment bei
+  der [Foundation, „The Day“](https://www.lochnagarcrater.org/history/first-day-of-somme/)
+  sind nur auf Juli datiert. Das Luftbild zeigt offene Flächen und die
+  schwach erkennbare deutsche Linie. Die Wälder rechts im Luftbild liegen
+  weiter entfernt. Das Titelbild am Kraterrand (IWM Q 1479) stammt
+  erst vom 23. Oktober.
+
+### Verbände und Darstellung
+
+Im Abschnitt des III. Korps stand die **34. britische
+Division**. Die [Gedenktafeln der Foundation](https://www.lochnagarcrater.org/history/lochnagar-labyrinth/panels-1-5/)
+nennen die Tyneside Scottish bei Lochnagar sowie die Tyneside Irish
+aus dem rückwärtigen Raum. Zur benachbarten 101. Brigade gehörten
+unter anderem die 10th Lincolns, 11th Suffolks und 15th und 16th Royal
+Scots. Die [Schilderung des ersten Tages](https://www.lochnagarcrater.org/history/first-day-of-somme/)
+führt bei der 102. Brigade das 23. Bataillon zweimal an. „The Aftermath“
+nennt bei Lochnagar später das 21. und 22. Bataillon. Das reicht für
+keine eindeutige Zuordnung eines einzelnen Bataillons zur Spielfläche.
+
+Die Straße markiert in William Balcks Darstellung
+den Übergang von der 26. zur 28. Reserve-Division. Für den Ausschnitt
+südlich des Orts verwenden wir die **28. Reserve-Division**.
+Die Regimentsangaben sind uneinheitlich. Ernst Eggeling u. a.,
+[*Die badischen Pioniere im Weltkriege*](https://digital.blb-karlsruhe.de/download/pdf/7731895.pdf#page=196),
+1927, S. 175–176, nennen das Reserve-Infanterie-Regiment 110 im
+Abschnitt La Boisselle im April und eine Gruppe La Boisselle zu
+Schlachtbeginn. Balck nennt dagegen in
+[„Die Schlacht an der Somme“](https://www.wintersonnenwende.com/scriptorium/deutsch/archiv/weltkampf/wer0231.html)
+(in Max Schwarte, Hg., *Der Weltkampf um Ehre und Recht*, Bd. 2,
+S. 551, Anm. 28) die 109 bei Boisselle und die 110 bei Mametz. Beide
+Rückblicke betreffen unterschiedliche Zeitpunkte und räumliche
+Abschnitte. Sie erlauben keine verlässliche Besetzung jedes Grabens.
+
+Als Vergleich zur datierten Aufnahme
+der 103. Brigade dienen die Angaben des [National Army Museum zu
+Dienstanzug, Wickelgamaschen und Koppelzeug](https://ww1.nam.ac.uk/937/news/uniform-equipment-1914/)
+(Muster 1902 und 1908). Redoubt verwendet dafür die vorhandenen
+Khakifiguren mit Stoffgurten und Taschen. Die deutsche Seite trägt
+Feldgrau. Die Ausgabe des deutschen Stahlhelms verlief ab Anfang
+1916 schrittweise ([Deutsches Historisches Museum, Begleitheft, S. 5](https://www.dhm.de/assets/DHM/Download/Publikationen/Begleitheft_Der_Erste_Weltkrieg_1914-1918.pdf#page=5)).
+Die einheitlichen Silhouetten erleichtern die Seitenwahl. Genaue
+Helmanteile, Abzeichen und Ausrüstung einzelner Trupps sind für diesen
+Ausschnitt offen. Die symmetrische Spielausstattung und die verfügbaren
+Bauten folgen der freien Übung. Für einen Fahrzeugbestand oder einen
+Flugplatz am Kraterrand gibt es hier keinen Beleg. Die beim
+[National Army Museum](https://www.nam.ac.uk/explore/battle-somme)
+gezeigten Panzer bei Flers gehören in den September.
+
+### Rekonstruktion und Spielregeln
+
+- Das Raster mit 76 × 36 Feldern verdichtet die Entfernungen.
+  45 selbst gesetzte relative Höhenwerte verbinden den Sporn mit
+  der Senke. Die beiden älteren Karten behalten ihre IGN-Profile.
+  Die verdichteten kleinen Trichter am Ortsrand erinnern an das
+  ältere Feld. Hausgrundrisse, Lücken, einzelne Baumreste und
+  Grasflächen sind angenähert. Der Wechsel zwischen Schutt und
+  offenem Boden deutet Wege an. Für den gewählten Ausschnitt ist
+  auf der Grabenkarte kein durchgehender Wasserlauf erkennbar.
+- Die durchgehenden Gräben bündeln die verzweigten Linien. Der
+  östliche Bogen steht für verbliebene Abschnitte hinter dem
+  unterbrochenen Bereich. Diese Vereinfachung macht in der schrägen
+  Ansicht den Zusammenhang erkennbar. Ausstiege, Unterstände,
+  Hauptquartiere und Kontrollzonen sind Spielpositionen. Die Ruinen
+  sind neutral, begehbar und ohne Flaggen.
+- Die dunkle Mulde von Lochnagar sperrt Bodenwege. Der helle Ring
+  ist für Bodentrupps begehbar. Auf der gesamten Kraterfläche
+  sind Bauten ausgeschlossen. Der Rand verleiht weder die Deckung
+  noch die Ausstiegsverzögerung kleiner Trichter. Die Sperre macht
+  Umwege und die Wegvorschau lesbar. Historisch gelangten Menschen
+  in den Krater, wie die [Foundation unter „The Aftermath“](https://www.lochnagarcrater.org/history/first-day-of-somme/)
+  berichtet.
+- Alle Archivbilder und -karten dienen der Recherche. Raster,
+  Modell und Vorschaubild sind [eigene Arbeiten](Gelaende.md).
+  Die drei Folgeübungen legen ihre Aufstellungen und die Bewertung
+  jeweils selbst fest.
 
 ## Gemeinsame Gestaltung
 
