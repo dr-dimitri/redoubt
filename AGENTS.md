@@ -31,6 +31,9 @@ Der [Leitfaden für Erweiterungen](docs/Erweiterungen.md) beschreibt den Spielke
 
 ## Git und Review
 
-1. Lege für jede Änderung vor Arbeitsbeginn einen eigenen Branch mit dem Präfix `codex/` an. Führe die Änderung auf diesem Branch durch.
+1. Wechsle vor jeder Umsetzung auf `main` und aktualisiere ihn mit `git pull --ff-only origin main`. Lege vom aktualisierten `main` einen eigenen Branch mit dem Präfix `codex/` an und führe die Änderung dort durch.
 2. Prüfe nach jeder Änderung den vollständigen Diff auf Fehler, unbeabsichtigte Änderungen und die Einhaltung dieser Vorgaben. Führe die für die Änderung relevanten Tests aus. Prüfe bei Änderungen an Rendering oder Export auch den macOS-Build.
-3. Behebe festgestellte Fehler auf demselben Branch. Wiederhole die betroffenen Prüfungen und schließe das Review vor dem Merge ab.
+3. Behebe alle im Review festgestellten Fehler auf demselben Branch. Wiederhole die betroffenen Prüfungen und schließe das Review vor dem Push ab.
+4. Pushe den geprüften Branch und erstelle einen Pull Request für `main`. Füge für jedes vollständig umgesetzte Issue eine eigene Zeile mit `Closes #<Nummer>` in die Beschreibung ein, damit GitHub das Issue beim Merge automatisch schließt.
+5. Merge den Pull Request in `main`. Prüfe auf GitHub, ob der Merge erfolgreich war und alle vollständig umgesetzten Issues geschlossen sind.
+6. Wechsle zurück auf `main`, aktualisiere ihn mit `git pull --ff-only origin main` und lösche anschließend den lokalen Arbeitsbranch.
