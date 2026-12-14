@@ -60,7 +60,8 @@ public partial class Main
         SetProcess(false);
         SetProcessUnhandledInput(false);
         hud.Hide();
-        if (Location.IsVillage || Location.TrenchVictory)
+        bool extension = OS.GetCmdlineUserArgs().Contains("--ausbau");
+        if ((!extension && Location.IsVillage) || Location.TrenchVictory)
             throw new InvalidOperationException("Die Werkstatt verwendet Beaumont-Hamel im HQ-Modus.");
 
         var start = session.View;
@@ -73,6 +74,53 @@ public partial class Main
         camera.Near = 1;
         camera.Far = 23;
         Vector3 Focus(float x,float z,float y) => new(x,Location.Grade(x,z)+y,z);
+        if (extension)
+        {
+            // Same patch of ground, pose and camera for each release. The
+            // inspection models use the regular animation and level of detail.
+            Cell at = new(18,12);
+            async Task Model(string label, Kind kind, float zoom, float height, Vector3 offset, bool gold=false)
+            {
+                var side = gold ? Player.Other() : Player;
+                var piece = new Piece(37,side,kind,at,kind.Info().Health);
+                if (kind==Kind.Biplane)
+                    piece = piece with { Flight = new Flight(FlightPhase.Outbound,new(at.X,at.Y),0,
+                        Height:2.35f, Pitch:.045f, Bank:-.17f, Throttle:.91f) };
+                view = session.Match.Observe(side) with { Own=[piece], Contacts=[] };
+                troops.Reset();
+                troops.Update(view,false,0,zoom);
+                var center = troops.Position(piece,view) + Vector3.Up*height;
+                await Shot(label,center,offset,zoom);
+            }
+            Vector3 facade = new(4.5f,4.2f,8), sideView = new(3.9f,3.8f,6.45f);
+            if (Location.IsVillage)
+            {
+                await Model("Australien",Kind.HQ,2.18f,.42f,facade);
+                return;
+            }
+            await Model("Hauptquartier",Kind.HQ,2.18f,.42f,facade);
+            await Model("Stab",Kind.HQ,2.18f,.42f,new(-4.3f,4.8f,8),true);
+            troops.Reset();
+            view = start with { Own=[], Contacts=[], Houses = new System.Collections.Generic.Dictionary<Cell,int>
+                { [new(16,12)]=150, [new(17,12)]=150, [at]=150, [new(19,12)]=85 } };
+            await Shot("Dorf",Focus(17.5f,12,.34f),new(2.4f,4.7f,8),3.22f);
+            await Shot("Dorfhaus",Focus(17,12,.4f),new(2.15f,3.1f,8),1.25f);
+            await Model("Flugplatz",Kind.Airfield,1.04f,.21f,new(3,5,8));
+            await Model("Doppeldecker",Kind.Biplane,1.68f,0,new(5.1f,4.75f,6.45f));
+            await Model("Flieger",Kind.Biplane,1.68f,0,new(5.1f,4.75f,6.45f),true);
+            await Model("Leicht",Kind.Light,1.06f,.19f,sideView);
+            await Model("Feld",Kind.Field,1.1f,.21f,sideView);
+            await Model("Schwer",Kind.Heavy,1.22f,.26f,sideView);
+            await Model("Nest",Kind.Nest,1.09f,.21f,sideView);
+            troops.Reset();
+            view = start with { Own=[], Contacts=[] };
+            var door = Location.Bunkers.OrderBy(c=>c.Distance(new(13,12))).ThenBy(c=>c.Y).ThenBy(c=>c.X).First();
+            await Shot("Unterstand",Focus(door.X-.21f,door.Y,-.11f),new(7,4.2f,1.8f),1.37f);
+            await Model("Infanterie",Kind.Infantry,.75f,.245f,new(7,2.1f,3.24f));
+            await Model("Feldgrau",Kind.Infantry,.75f,.245f,new(-7,2.1f,3.24f),true);
+            await Model("Gepaeck",Kind.Infantry,.76f,.27f,new(-7,3.5f,3.7f));
+            return;
+        }
         await Shot("Kaserne",Focus(13,11,.24f),new(4.5f,4.2f,8),1.08f);
         await Shot("Graben",Focus(15,11,-.06f),new(-4.3f,7,5),2.45f);
         await Shot("Infanterie",Focus(18,12,.26f),new(7,2.25f,3.24f),.74f);
