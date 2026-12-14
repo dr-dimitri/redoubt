@@ -141,7 +141,7 @@ internal sealed partial class FigureMesh
 
     // One static, non-functional game prop. The colours and silhouette stay readable
     // across LODs. Both hands and the curved sling follow the same local frame.
-    private void CarriedProp(Kind type)
+    private void CarriedProp(Kind type, bool bayonet)
     {
         var wood = new Dye("70412a", Fabric.Grain);
         var dark = new Dye("353838", Fabric.Metal);
@@ -153,6 +153,8 @@ internal sealed partial class FigureMesh
         var up = outwards.Cross(axis);
         Vector3 At(float x, float y = 0, float z = 0) => origin + x * axis + y * up + z * outwards;
         float tip = type == Kind.Sniper ? 72 : 63;
+        if (bayonet)
+            Garment("Bayonet",new Transform3D(new Basis(axis,up,outwards),At(tip,1.62f)));
         int n = Fine ? 14 : Near ? 10 : 6;
         Sweep(wood, up, [new(At(-52, -4.68f), 5.66f, 1.73f), new(At(-50, -4.52f), 5.65f, 1.83f),
             new(At(-37, -2.93f), 5.03f, 1.85f), new(At(-32, -2.13f), 4.47f, 1.84f),

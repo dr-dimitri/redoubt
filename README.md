@@ -366,7 +366,9 @@ Flächenschaden trifft ihn überall wie andere Fußtrupps. Das sind
 Wähle Infanterie und drücke **X** oder klicke über den Baukarten auf
 **Bajonett**. Das funktioniert in allen drei Spielweisen. In gemischten
 Gruppen betrifft die Einstellung nur die Infanterie. Aufträge bleiben
-erhalten. Die Schaltfläche zeigt den Zustand an.
+erhalten. Ist das Bajonett aktiv, siehst du es in der Nahansicht an
+den Gewehren aller drei Figuren des Trupps. Die Schaltfläche zeigt
+den Zustand an.
 
 - **An** bleibt aktiv, bis du die manuelle Einstellung mit X aufhebst.
 - **Auto** gilt im intakten Graben und während des Befehls **Graben stürmen**.
@@ -650,6 +652,12 @@ mehr Schaden als Infanterie. Geht ein solcher Trupp verloren, explodiert er mit
 auf **2 × 2 Feldern** einschließlich des Verlustfelds. Der Schaden beträgt
 vor Abzug der Deckung 40 Punkte.
 Eine Explosion kann weitere auslösen.
+
+Für Handgranaten, die drei Artillerieklassen und Flammenwerfer gibt es
+je vier zufällig ausgewählte Explosionsformen. Die Handgranate erzeugt
+den kleinsten Effekt. Bei der Artillerie wächst die Explosion mit der
+Größe der betroffenen Fläche. Die Variante hat keinen Einfluss auf
+Schaden oder Sicht.
 
 Erde fliegt hoch und Rauch zieht über das Gelände. Die Wolken werden
 breiter und lösen sich innerhalb von elf Spielsekunden auf. Überlagerungen

@@ -1,3 +1,33 @@
+# Sichtbares Bajonett und Explosionen aus Blender · 14. Dezember 2026
+
+Blender 5.3.1 und Cycles haben alle 43 Modelle aus `Effects.glb`
+gerendert. Der macOS-Export prüfte in Beaumont-Hamel und Pozières
+bei 2880 × 1800 die Infanterie beider Seiten. Bei Kameragröße 0,92,
+6 und 12 wechselte die Figur ohne Simulationsschritt zwischen beiden
+Zuständen. Im Graben erschien automatisch dasselbe Modell wie bei
+manueller Aktivierung. Die Tests im Spielkern prüfen zusätzlich den
+sichtbaren Zustand für die Gegenseite beim Grabenangriff und nach dem Abbruch.
+
+Für Handgranaten, leichte Artillerie, Feldartillerie, schwere Artillerie
+und Flammenwerfer prüft `--benchmark --effekte` je vier Formen bei
+Kameragröße 4,2 und 13,5. Alle haben fünf Bewegungsschichten. Die
+Modellradien in Feldern betragen in dieser Reihenfolge 0,52, 1, 1,5,
+2 und 0,88. Im Spielkern erschienen über 32 Startwerte alle vier
+Varianten. Bei gleichem Startwert und bei beiden Seiten stimmten sie
+überein. Für die [Einzelaufnahme](#kaserne-flächenschaden-und-rauch)
+wählt der Test einen freien Bauplatz außerhalb der HQ-Fläche.
+
+Die Messung mit Metal und Forward+ auf dem M2 Pro lief bei 2880 × 1800
+mit `--benchmark --macbook --kompakt --front --vergleich --zuege`
+und für Pozières zusätzlich mit `--pozieres`. Bei Zoom 10 waren von
+46 Trupps einschließlich zweier voller Züge bis zu fünf gleichzeitig
+im Bild. Gemessen wurden je 480 Bilder ohne Begrenzung der Bildrate.
+
+| Karte | Bilder pro Sekunde | Median | P95 | P99 |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 103,4 | 9,60 ms | 10,10 ms | 10,51 ms |
+| Pozières | 103,6 | 9,52 ms | 10,23 ms | 11,21 ms |
+
 # Beidseitige Übung und Bajonett · 14. Dezember 2026
 
 Der signierte macOS-Export bestand die Prüfung mit Metal und Forward+

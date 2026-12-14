@@ -20,6 +20,14 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   in [Models.glb](../Game/Workshop/Models.glb). Bei einer Kameragröße
   unter 3,8 nutzt Godot die feinen Modelle, ab 10 die einfachsten.
   Die Kleidung folgt den bisherigen Bewegungen der Figuren.
+* [effects.py](../art/effects.py) erzeugt für [Effects.glb](../Game/Workshop/Effects.glb)
+  drei Detailstufen der Bajonett-Requisite und je vier Explosionsformen
+  für Handgranaten, leichte Artillerie, Feldartillerie, schwere Artillerie
+  und Flammenwerfer. Jede Form hat zwei Detailstufen mit identischer
+  Anordnung der Wolken. Godot wechselt bei Kameragröße 10 zur gröberen
+  Form. [Burst.gdshader](../Game/Burst.gdshader) bewegt den Staubring,
+  die aufsteigenden Wolken, Erdauswurf, Lichtkern und Funken. Die
+  länger sichtbare Rauchwolke folgt weiterhin der Sichtberechnung.
 * [scenery.py](../art/scenery.py) erzeugt 111 Varianten in
   [Scenery.glb](../Game/Workshop/Scenery.glb). Dazu gehören das HQ,
   vier Haustypen, die Flugzeughalle, der Grabenunterstand, die drei

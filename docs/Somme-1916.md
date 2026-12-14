@@ -331,3 +331,11 @@ bleibt erhalten. Benachbarte, direkt verbundene Felder bilden den
 Nahkampf ab. Die zusätzliche Fehlschusschance von zehn Prozent und
 der vollständige Verlust eines getroffenen Trupps sind vorgegebene
 Spielwerte. Die Simulation verwaltet Gesundheit und Verluste pro Trupp.
+
+Die sichtbare Bajonett-Requisite und die vier Explosionsformen je
+Artillerieklasse, für Handgranaten und für Flammenwerfer stammen aus
+[eigenen Blender-Modellen](../art/effects.py). Die Silhouetten und
+Größen sind für die Spielkamera gestaltet. Der Durchmesser der
+Artillerieeffekte orientiert sich an der Seitenlänge des betroffenen
+Quadrats. Die Animation verändert weder die Trefferfläche noch die
+Rauchdauer. Es wurden keine fremden Bilder oder Modelle übernommen.

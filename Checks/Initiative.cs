@@ -186,11 +186,20 @@ internal static class InitiativeChecks
             Soldier().Assignment?.Kind==OrderKind.Hold && !Unit(game,side,sniper).ManualBayonet &&
             !before.BayonetActive(before.Own.Single(p=>p.Id==id)) &&
             !game.Observe(rival).Contacts.Single(p=>p.Id==id).ManualBayonet,"Bajonett, Auftrag und Sicht");
+        bool VisibleProp()
+        {
+            var observer = game.Observe(rival);
+            var contact = observer.Contacts.Single(p=>p.Id==id);
+            Check(contact.Assignment==null && !contact.ManualBayonet,"Bajonett verrät Auftrag");
+            return observer.BayonetActive(contact);
+        }
+        Check(VisibleProp(),"Manuelles Bajonett am sichtbaren Kontakt");
         game.SetBayonet(side,[id],false);
+        Check(!VisibleProp(),"Bajonett am Kontakt bleibt sichtbar");
         game.Order(side,[id],OrderKind.Assault,point:trench);
-        Check(Active() && !Soldier().ManualBayonet,"Bajonett beim Grabenangriff");
+        Check(Active() && VisibleProp() && !Soldier().ManualBayonet,"Bajonett beim Grabenangriff");
         game.Order(side,[id],OrderKind.Stop);
-        Check(!Active(),"Abgebrochener Grabenangriff");
+        Check(!Active() && !VisibleProp(),"Abgebrochener Grabenangriff");
 
         foreach (bool manual in new[] {false,true})
         {

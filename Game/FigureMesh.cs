@@ -19,7 +19,7 @@ internal sealed partial class FigureMesh
     private readonly record struct Dye(string Tint, Fabric Type = Fabric.Wool);
     private readonly record struct Ring(float Y, float Width, float Depth, float Z = 0, float X = 0);
     private readonly record struct Section(Vector3 At, float Width, float Depth);
-    private readonly Dictionary<(Kind, Side, Quality, Part, int), Mesh> cache = [];
+    private readonly Dictionary<(Kind, Side, Quality, Part, int, bool), Mesh> cache = [];
     private readonly ShaderMaterial finish = new() { Shader = GD.Load<Shader>("res://Uniform.gdshader") };
     private readonly SurfaceTool tool = new();
     private enum Region { Legs, Upper, Coat, Head, LeftArm, RightArm, Prop }
@@ -37,11 +37,12 @@ internal sealed partial class FigureMesh
         finish.SetShaderParameter("cloth",Workshop.Bake("Linen"));
     }
 
-    public Mesh Get(Kind type, Side side, Quality level, Part part = Part.Torso, int grade = 0)
+    public Mesh Get(Kind type, Side side, Quality level, Part part = Part.Torso, int grade = 0, bool bayonet = false)
     {
+        bayonet &= type==Kind.Infantry && part==Part.Torso;
         if (part != Part.Torso)
             type = Kind.Infantry;
-        var key = (type, side, level, part, type==Kind.Officer ? grade : 0);
+        var key = (type, side, level, part, type==Kind.Officer ? grade : 0, bayonet);
         if (cache.TryGetValue(key, out var existing))
             return existing;
         quality = level;
@@ -69,7 +70,7 @@ internal sealed partial class FigureMesh
                 if (type==Kind.Officer)
                     Garment("Sidearm");
                 else if (type!=Kind.Medic)
-                    CarriedProp(type);
+                    CarriedProp(type,bayonet);
                 break;
             case Part.Thigh: Trousers(); break;
             case Part.Shin: Boots(); break;
@@ -79,7 +80,7 @@ internal sealed partial class FigureMesh
 
     // Imported clothing and helmets share the figure's current animation
     // region and use centimetres, like the rest of the articulated torso.
-    private void Garment(string style)
+    private void Garment(string style, Transform3D? placement = null)
     {
         string name = style+(int)quality;
         using var arrays = Workshop.Get(name).SurfaceGetArrays(0);
@@ -90,6 +91,11 @@ internal sealed partial class FigureMesh
         var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
         for (int i=0;i<points.Length;i++)
         {
+            if (placement is Transform3D pose)
+            {
+                points[i] = pose * points[i];
+                normals[i] = pose.Basis * normals[i];
+            }
             tool.SetUV2(region==Region.LeftArm ? new Vector2(ArmWeight(points[i]),0) : Vector2.Zero);
             tool.SetNormal(normals[i]);
             tool.SetUV(new(Mathf.Floor(finishes[i].X),(float)region));

@@ -47,7 +47,7 @@ public partial class Main
             new[]{"Cabin","Staff","Hangar","House0L","House1L","House2L","House3L"}
                 .Select(model=>model+"{0}_"+(int)c))
             .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
-                "Light{0}","Field{0}","Heavy{0}","Nest{0}",
+                "Light{0}","Field{0}","Heavy{0}","Nest{0}","Bayonet{0}",
                 "CanvasSmall{0}","CanvasLarge{0}","LeatherSmall{0}","LeatherLarge{0}","RollLow{0}","RollHigh{0}",
                 "Duckboard{0}","Revetment{0}","Ladder{0}","Breach{0}","BalloonBlue{0}","BalloonGold{0}",
                 "BalloonRuin{0}","WireRuin{0}","SandbagsRuin{0}","OutpostRuin{0}"])
@@ -66,6 +66,23 @@ public partial class Main
         }
         foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2","Clod","Splinter","BrickChip"})
             Check(name);
+        foreach (var kind in Troops.BurstKinds)
+        for (int i=0;i<Explosion.Variants;i++)
+        {
+            string name = $"Burst{kind}{i}L";
+            if (Check(name+0)>=Check(name+1))
+                throw new Exception($"Detailstufe fehlt für {name}");
+            for (int level=0;level<2;level++)
+            {
+                using var arrays = Workshop.Get(name+level).SurfaceGetArrays(0);
+                var radius = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array()
+                    .Max(p=>new Vector2(p.X,p.Z).Length());
+                var layers = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array()
+                    .Select(v=>Mathf.RoundToInt(v.X)).ToHashSet();
+                if (Math.Abs(radius-1)>.005f || !layers.SetEquals([0,1,2,3,4]))
+                    throw new Exception($"Ungültiger Radius oder fehlende Schicht {name}{level}");
+            }
+        }
         foreach (string name in new[]{"Loam","Timber","Linen","Sward","Bark","Planks"})
         {
             using var image = Workshop.Bake(name).GetImage();

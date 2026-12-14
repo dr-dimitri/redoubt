@@ -1,11 +1,19 @@
 using Godot;
 using Redoubt;
 using System;
+using System.Collections.Generic;
 
 internal sealed partial class Troops
 {
-    // All visible impacts share two GPU batches. Positions are sampled from
-    // the simulation clock, including after a pause or a change of zoom.
+    // Only the first moments need a mesh. Reuse its node across impacts,
+    // while airborne fragments and lingering haze share two GPU batches.
+    private readonly List<MeshInstance3D> bursts = [];
+    internal static readonly Kind[] BurstKinds = [Kind.Infantry,Kind.Light,Kind.Field,Kind.Heavy,Kind.Flame];
+    internal IReadOnlyList<MeshInstance3D> BurstModels => bursts;
+    private readonly Dictionary<Kind,Mesh[,]> sculptures = [];
+    private static readonly StringName BurstAge = "age";
+    private ShaderMaterial burstSurface = null!;
+    private int shownBursts;
     private readonly MultiMesh clods = new()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors=true,
@@ -24,11 +32,43 @@ internal sealed partial class Troops
 
     private void PrepareBlasts()
     {
+        burstSurface = landscape.GrainMaterial("res://Burst.gdshader");
+        foreach (var kind in BurstKinds)
+        {
+            var shapes = sculptures[kind] = new Mesh[Explosion.Variants,2];
+            for (int i=0;i<Explosion.Variants;i++)
+            for (int level=0;level<2;level++)
+                shapes[i,level] = Workshop.Get($"Burst{kind}{i}L{level}");
+        }
         plumes.Mesh = new QuadMesh { Size=Vector2.One, Material=landscape.GrainMaterial("res://Blast.gdshader") };
         holder.AddChild(new MultiMeshInstance3D { Multimesh=clods });
         holder.AddChild(new MultiMeshInstance3D { Multimesh=plumes, ExtraCullMargin=4,
             CastShadow=GeometryInstance3D.ShadowCastingSetting.Off });
         holder.AddChild(burstLight);
+    }
+
+    private static float BurstSize(Explosion blast) => blast.Kind switch
+    {
+        Kind.Infantry => .52f,
+        Kind.Flame => .88f,
+        _ => blast.Width*.5f
+    };
+
+    private void ShowBurst(int slot, Explosion blast, Vector3 at, float size, float angle, float age, float zoom)
+    {
+        if (slot==bursts.Count)
+        {
+            var node = new MeshInstance3D { MaterialOverride=burstSurface, ExtraCullMargin=2,
+                CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
+            bursts.Add(node);
+            holder.AddChild(node);
+        }
+        var burst = bursts[slot];
+        var mesh = sculptures[blast.Kind][blast.Variant,zoom<10 ? 1 : 0];
+        if (burst.Mesh!=mesh) burst.Mesh=mesh;
+        burst.Transform = new Transform3D(new Basis(Vector3.Up,angle).Scaled(Vector3.One*size),at);
+        burst.SetInstanceShaderParameter(BurstAge,age);
+        burst.Visible = true;
     }
 
     private void UpdateBlasts(BattleView view, bool running, bool changed, float delta, float zoom)
@@ -37,7 +77,7 @@ internal sealed partial class Troops
             betweenTicks=0;
         else if (running)
             betweenTicks=Math.Min(.25f,betweenTicks+delta);
-        int clouds=0, stones=0;
+        int clouds=0, stones=0, countBursts=0;
         float brightness=0;
         foreach (var toss in view.Throws)
         {
@@ -54,54 +94,43 @@ internal sealed partial class Troops
         {
             var blast = view.Explosions[n];
             float t=blast.Age(view.Tick)+betweenTicks;
-            float size=blast.Kind==Kind.Infantry ? .60f : .57f+.19f*blast.Width;
+            float size=BurstSize(blast);
+            float age=t/MathF.Sqrt(size);
             var at=Point(view,blast.At);
             float strength=blast.Opacity(t);
             float radius=blast.Radius(t);
             var drift=new Vector3(blast.X(t)-blast.At.X,0,blast.Y(t)-blast.At.Y);
             float phase=blast.Id*1.728f;
 
-            // Ground surge, turbulent column and a short-lived luminous core.
-            if (t<1.6f)
+            if (age<1.6f)
             {
-                float flash = Math.Max(0,1-t/.29f);
+                ShowBurst(countBursts++,blast,at,size,phase,age,zoom);
+                float flash = Math.Max(0,1-age/.29f);
                 if (flash>brightness)
                 {
                     brightness=flash;
-                    burstLight.Position=at+Vector3.Up*.48f;
-                    burstLight.OmniRange=3.4f*size;
-                }
-                for(int i=0;i<9;i++)
-                {
-                    var dir=Vector3.Right.Rotated(Vector3.Up,phase+i*2.4f);
-                    float v=.56f+.43f*MathF.Sin(i*97.74f+phase);
-                    float surge=1-MathF.Exp(-5*t);
-                    var p=at+dir*size*surge*(.22f+v*.49f);
-                    p.Y+=size*(.15f+surge*(.25f+v*.87f)+t*.19f);
-                    float w=size*(.32f+surge*(.51f+v*.22f)+t*.28f);
-                    Puff(p,w,w*(1.16f+.53f*v),.96f*(1-t/1.6f),flash*(1.28f-v*.5f),i);
-                    Puff(at+dir*size*surge*.81f+Vector3.Up*.12f,w*1.48f,w*.54f,
-                        .55f*(1-t/1.6f),.27f*flash,i+31);
+                    burstLight.Position=at+Vector3.Up*(.42f*size);
+                    burstLight.OmniRange=2.7f*size;
                 }
                 if (flash>0)
-                    Puff(at+Vector3.Up*.31f,size*1.74f,size*1.42f,flash,1,77);
+                    Puff(at+Vector3.Up*(size*.31f),size*1.74f,size*1.42f,flash*.68f,1,77);
 
                 // Ballistic paths share a launch point. The floor is sampled
                 // at the landing cell, so fragments can fall into trenches.
                 float small = 1-Mathf.SmoothStep(14,22,zoom);
-                int count=t<.035f ? 0 : small==0 ? 18 : (int)(48*size);
-                for (int i=0;i<count && stones<1024;i++)
+                int count=age<.035f ? 0 : small==0 ? 18 : (int)(38*size);
+                for (int i=0;i<count && stones<clods.InstanceCount;i++)
                 {
                     float seed=phase+31.115f*i;
                     float lift=2.2f+1.6f*(1+MathF.Sin(seed));
                     float speed=.92f+.81f*MathF.Cos(seed*2.42f);
                     var dir=Vector3.Right.Rotated(Vector3.Up,phase+i*2.4f+.32f*MathF.Cos(seed));
-                    var p=at+dir*(t*speed*size);
-                    p.Y+=.084f+t*(lift-4.18f*t);
+                    var p=at+dir*(age*speed*size);
+                    p.Y+=size*(.084f+age*(lift-4.18f*age));
                     var cell=new Cell(Mathf.RoundToInt(p.X),Mathf.RoundToInt(p.Z));
                     if (!view.Board.Contains(cell) || p.Y<view.Ground(cell))
                         continue;
-                    float s=(.052f+.028f*MathF.Sin(seed*1.7f))*size;
+                    float s=(.031f+.019f*MathF.Sin(seed*1.7f))*size;
                     if (i>=18) s*=small;
                     var basis=Basis.FromEuler(new Vector3(t*7,seed,t*11)).ScaledLocal(new Vector3(s,s*1.64f,s*.78f));
                     clods.SetInstanceTransform(stones,new Transform3D(basis,p));
@@ -137,6 +166,9 @@ internal sealed partial class Troops
                 plumes.SetInstanceCustomData(clouds++,new Color(seed,opacity,heat,t));
             }
         }
+        for (int i=countBursts;i<shownBursts;i++)
+            bursts[i].Hide();
+        shownBursts=countBursts;
         burstLight.Visible=brightness>0;
         burstLight.LightEnergy=brightness*5;
         plumes.VisibleInstanceCount=clouds;
