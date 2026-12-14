@@ -885,10 +885,14 @@ public partial class Main
         }
         else if (Location.TrenchVictory)
         {
-            Text("Besetze einen markierten Graben 10 Sekunden lang ohne Gegner.",c.X,c.Y-19,17,Ivory,true);
-            Text("Bis zur Rückeroberung bringt er 1 Punkt pro Sekunde und Nachschub.",c.X,c.Y+10,17,Ivory,true);
-            Text("Trupps wählen, dann Rechtsklick auf A, B oder C oben. Beide HQs sind sicher.",c.X,c.Y+39,16,Ivory,true);
-            Text($"F2   Autonomie   ·   {view.DefaultAutonomy.Title()}       J   Freigeben       F1   Tasten",c.X,c.Y+69,14,Muted,true);
+            Text("Halte einen Graben 10 Sekunden allein. Beide HQs bleiben geschützt.",c.X,c.Y-27,17,Ivory,true);
+            Text("Bis zur Rückeroberung bringt er 1 Punkt pro Sekunde und Nachschub.",c.X,c.Y-3,17,Ivory,true);
+            Text("Trupps wählen, dann Rechtsklick auf A, B oder C oben.",c.X,c.Y+21,16,Ivory,true);
+            Text(view.DefaultAutonomy==Autonomy.Independent
+                ? "Neue Trupps wählen selbst Ziele. Bau und Ausbildung bleiben bei dir."
+                : "Gib auch neuen Trupps ein Ziel. Erst Stufe 4 wählt Gräben selbst.",
+                c.X,c.Y+44,16,Brass,true);
+            Text($"F2   Vorgabe   ·   {view.DefaultAutonomy.Title()}       J   Freigeben       F1   Tasten",c.X,c.Y+69,14,Muted,true);
         }
         else
         {

@@ -1,13 +1,52 @@
 # Spieltests zur Grabenherrschaft · 14. Dezember 2026
 
-## Beobachtungen mit Menschen
+Auf Wunsch des Auftraggebers entfällt am 14. Dezember 2026 für
+[#12](https://github.com/dr-dimitri/redoubt/issues/12) die Anforderung,
+Testpersonen einzubeziehen. Alle Ergebnisse stammen aus der Simulation
+und dem Eingabetest am Mac. Zur Orientierung unter Zeitdruck gibt es
+keine menschlichen Beobachtungen. Die [lokale Aufzeichnung](Spieltest.md)
+ist optional und trennt interaktive von automatisierten Partien.
 
-Für [#12](https://github.com/dr-dimitri/redoubt/issues/12) liegen noch
-keine Partien mit Testpersonen vor. Der [Ablauf mit Protokoll und Auswertung](Spieltest.md)
-deckt beide Orte und Seiten, die drei Gegner und alle vier Vorgaben ab.
-Ob die Spieler die Meldungen wahrnehmen, die Ausnahmen finden und unter
-Zeitdruck einen Graben zurückholen, bleibt offen. Deshalb bleiben
-Zielwahl, Nachschub, Sicht, Kosten und Einheitenwerte unverändert.
+## Wie oft brauchen neue Trupps einen Auftrag?
+
+`--eingriffe 10` spielt 960 Partien mit Startwerten von 1916 bis 1925.
+Pro Zeile und Spalte zählen die **Siege der Spielerseite** in 40 Partien
+auf beiden Karten und Startseiten. Stets werden eine Kaserne und 16 Trupps
+bestellt. Die Starttrupps bekommen A, B und C in der Reihenfolge ihrer
+Nummern. Danach erhält im ersten Durchlauf alle 20 Sekunden bis Sekunde 140
+der jüngste noch nicht beauftragte Neuzugang ein Ziel. Im zweiten Durchlauf
+bekommt jeder Neuzugang sofort einen Auftrag. Beide Folgen wiederholen
+A, B, C ohne Rücksicht auf den Besitz.
+
+| Vorgabe | Leicht, alle 20 s / jeder | Normal, alle 20 s / jeder | Schwer, alle 20 s / jeder |
+| --- | ---: | ---: | ---: |
+| Manuell | 0 / 40 | 0 / 10 | 0 / 3 |
+| Schutz | 0 / 40 | 0 / 10 | 0 / 3 |
+| Unterstützt | 0 / 40 | 0 / 10 | 0 / 3 |
+| Eigenständig | 40 / 40 | 11 / 13 | 0 / 7 |
+
+Auf den Stufen 1 bis 3 bleibt ein Teil der Verstärkung ohne Grabenauftrag,
+wenn nur alle 20 Sekunden ein Trupp ein Ziel erhält. Die Einweisung und
+Pause erklären daher abhängig von der Vorgabe, wer die Ziele neuer Trupps
+wählt. Auf Stufe 4 bleiben Bau und Ausbildung in der Hand des Spielers.
+Die drei Gegnerstufen unterscheiden sich in beiden Versuchen mit Stufe 4.
+Zielbewertung, Nachschubplanung, Sicht, Kosten und Einheitenwerte blieben
+unverändert. Gleich viele Siege belegen kein identisches Verhalten. Gegen
+Leicht bei sofortigen Aufträgen gab es auf Stufe 1 zwölf Übernahmen,
+auf Stufe 2 und 3 je dreißig.
+
+Die Simulation bestätigte 13.884 von 13.895 direkten Aufträgen. Elfmal
+war kein Platz frei und der bisherige Auftrag blieb erhalten. Kein gültiger
+Einnahmeauftrag eines überlebenden Trupps ging vor der Kontrolle des Ziels
+verloren. Die folgenden Einzelpartien verwenden Startwert 1916, Normal,
+Stufe 3 und 19 direkte Aufträge. Punkte jeweils eigene zu gegnerischen.
+
+| Ort und Seite | Erste Einnahme / erste eigene, s | Übernahmen | A | B | C |
+| --- | ---: | ---: | --- | --- | --- |
+| Beaumont-Hamel, Alliierte | 65,75 / 65,75 | 0 | 107 zu 0 | 97 zu 0 | 98 zu 0 |
+| Beaumont-Hamel, Deutsches Reich | 74 / 74,75 | 3 | 34 zu 82 | 0 zu 136 | 52 zu 83 |
+| Pozières, Alliierte | 27,25 / 27,25 | 4 | 60 zu 73 | 37 zu 92 | 47 zu 135 |
+| Pozières, Deutsches Reich | 27,25 / 57,25 | 2 | 76 zu 83 | 120 zu 29 | 0 zu 189 |
 
 ## Automatisierte Gegenprobe
 
@@ -111,8 +150,8 @@ eine Kaserne, bestellt 16 Trupps und überlässt die Bewegung Stufe 4.
 Weitere Eingriffe entfallen. Gegen diese Eröffnung gewann Leicht 0,
 Normal 95 und Schwer 199 von je 200 Partien in der Grabenherrschaft.
 Der Abstand zeigt, wie stark die Schwierigkeit bei dieser Eröffnung
-anspringt. Ob sich die Stufen für Menschen passend anfühlen, bleibt
-Gegenstand von [Issue #12](https://github.com/dr-dimitri/redoubt/issues/12).
+anspringt. Die [ergänzende Prüfung](#wie-oft-brauchen-neue-trupps-einen-auftrag)
+untersucht die Wirkung direkter Befehle auf allen vier Stufen.
 
 ## Bedienung im macOS-Export
 

@@ -112,6 +112,9 @@ Eine kleine runde Zahl am Truppsymbol links zeigt eine eigene Stufe an.
 | 3 · Unterstützt | Zusätzlich verteilen sich neue Trupps, achten auf Abstand und Pioniere reparieren in der Nähe. Dies ist die Startvorgabe. |
 | 4 · Eigenständig | Freie Bodentrupps wählen erreichbare Ziele, verstärken umkämpfte Abschnitte und verteidigen im HQ-Gefecht bei Bedarf die Basis. |
 
+Auf den Stufen 1 bis 3 brauchen auch neu ausgebildete Trupps deinen
+Auftrag für einen Graben. Wähle sie aus und klicke mit rechts auf A, B oder C.
+
 **Bau und Ausbildung bleiben bei dir.** Auch bei Stufe 4 gibst du den
 Angriff auf das gegnerische HQ selbst in Auftrag. Links stehen automatische
 Ziele als „Auto · A“ oder „Auto · HQ“. Die Haltung unter A, K und L ist

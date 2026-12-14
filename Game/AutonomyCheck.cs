@@ -168,6 +168,12 @@ public partial class Lobby
         if (active.AutonomyOpen || match.View.DefaultAutonomy!=Autonomy.Protection ||
             Squad().Override!=Autonomy.Manual)
             throw new Exception("Vorgabe überschreibt Einzelauswahl");
+        if (capture)
+        {
+            Press(Key.Space);
+            await Capture($"{active.Location.Name}-HinweisVerstärkung");
+            Press(Key.Space);
+        }
         Press(Key.Q);
         Press(Key.F2);
         if (capture) await Capture($"{active.Location.Name}-Ausnahmen");
