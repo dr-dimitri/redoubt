@@ -8,6 +8,9 @@ config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
+window/size/mode=3
+window/size/resizable=true
+window/dpi/allow_hidpi=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
@@ -17,3 +20,5 @@ project/assembly_name="Redoubt"
 [rendering]
 renderer/rendering_method="forward_plus"
 rendering_device/driver.macos="metal"
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096

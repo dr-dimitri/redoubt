@@ -1,0 +1,233 @@
+namespace Redoubt;
+
+// Immutable decisions are calculated entirely from a side's observation.
+// The same allocation is available to the player, with a smaller set of
+// eligible squads and without orders to assault the opposing headquarters.
+internal readonly record struct Directive(int Id, Cell Goal, Duty Duty);
+
+internal sealed class Strategy(BattleView view, Difficulty difficulty, bool delegated)
+{
+    private readonly Cell home = view.Map.Base(view.Side);
+    private readonly Cell rival = view.Map.Base(view.Side.Other());
+    private readonly HashSet<Cell> fixedSites = view.Own.Concat(view.Contacts)
+        .Where(p => !p.Kind.Mobile()).Select(p => p.Cell).ToHashSet();
+    private readonly HashSet<Cell> reserved = [];
+    private readonly List<Directive> orders = [];
+    private readonly List<Piece> available = [];
+    private readonly int[] assigned = new int[view.Control.Length];
+
+    private bool CanDirect(Piece p) => p.Kind.GroundTroop() && p.Ready(view.Tick) && p.Response == null &&
+        (!delegated || view.Level(p) == Autonomy.Independent && !p.Directed && !p.Garrisoned &&
+            !p.CanRelease && p.Repairing == null);
+
+    internal IReadOnlyList<Directive> Plan(IReadOnlySet<int>? busy = null)
+    {
+        foreach (var unit in view.Own.OrderBy(p => p.Id))
+        {
+            if (CanDirect(unit) && busy?.Contains(unit.Id) != true)
+            {
+                available.Add(unit);
+                continue;
+            }
+            if (!unit.Kind.GroundTroop() || !unit.Ready(view.Tick))
+                continue;
+            var at = unit.Target ?? unit.Cell;
+            reserved.Add(at);
+            for (int i = 0; i < assigned.Length; i++)
+                if (view.Map.Zones[i].Contains(at))
+                    assigned[i]++;
+        }
+
+        if (available.Count == 0)
+            return orders;
+        if (!view.Map.TrenchVictory)
+            DefendHome();
+        if (!delegated && !view.Map.TrenchVictory)
+            PlanHeadquarters();
+        else
+            AllocateZones(available.Count);
+
+        return orders;
+    }
+
+    private void Issue(Piece unit, Cell goal, Duty duty)
+    {
+        available.Remove(unit);
+        reserved.Add(goal);
+        if (unit.Duty != duty || (unit.Target ?? unit.Cell) != goal || unit.Automatic != null)
+            orders.Add(new(unit.Id,goal,duty));
+    }
+
+    private void DefendHome()
+    {
+        var hq = view.Own.Single(p => p.Kind == Kind.HQ);
+        var threats = view.Contacts.Where(p => p.Kind.GroundTroop() &&
+            p.Cell.Within(home, difficulty == Difficulty.Schwer ? 9 : 6)).ToArray();
+        // Damage without a visible attacker justifies a guard, but tells us
+        // nothing about the unseen attacker's location.
+        if (threats.Length == 0 && (hq.AlertUntil <= view.Tick ||
+            view.Contacts.Any(p => p.Kind == Kind.Biplane && p.Cell.Within(home,8))))
+            return;
+        int guards = difficulty == Difficulty.Leicht ? 1 :
+            Math.Min(4, Math.Max(1,threats.Length) + (hq.Health * 2 < hq.Stats.Health ? 1 : 0));
+        if (difficulty == Difficulty.Schwer && threats.Length > 0 &&
+            threats.Any(p => p.Stats.Reaches(p.Cell,home)))
+            guards++;
+        int onSite = view.Own.Count(p => p.Kind.GroundTroop() && !available.Contains(p) &&
+            p.Ready(view.Tick) && !p.Underground(view.Tick) && p.Cell.Within(home,4));
+        var approach = threats.MinBy(p => (p.Cell.Distance(home),p.Id))?.Cell ?? rival;
+        var posts = Board.Cardinal(home).SelectMany(c => Board.Cardinal(c).Append(c)).Distinct()
+            .Where(c => view.Board.Open(c) && !fixedSites.Contains(c)).ToArray();
+        foreach (var guard in available.OrderBy(p => p.Cell.Distance(home) -
+            (p.Duty?.Kind == DutyKind.Defence ? 4 : 0)).ThenByDescending(p => p.Health).ToArray())
+        {
+            if (onSite >= guards)
+                break;
+            // Do not recall the only squad already completing a winning push.
+            if (!delegated && guard.Cell.Within(rival,guard.Stats.Range) &&
+                view.Contacts.Any(p => p.Kind == Kind.HQ && p.Health * 4 < p.Stats.Health))
+                continue;
+            var candidates = posts.OrderBy(c => c.Distance(approach) + c.Distance(guard.Cell) / 3 -
+                (guard.Duty?.Kind == DutyKind.Defence && (guard.Target ?? guard.Cell) == c ? 6 : 0));
+            if (Destination(guard,candidates) is not Cell spot)
+                continue;
+            Issue(guard,spot,new(DutyKind.Defence));
+            onSite++;
+        }
+    }
+
+    private void PlanHeadquarters()
+    {
+        var target = view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ);
+        bool close = target != null && target.Health * 3 <= target.Stats.Health;
+        bool opening = view.Tick < Battle.TicksPerSecond * (difficulty switch
+        {
+            Difficulty.Leicht => 40, Difficulty.Normal => 28, _ => 20
+        });
+        // Keep anyone already close to the winning objective on task.
+        foreach (var unit in available.Where(p => p.Cell.Within(rival,8) ||
+            p.Duty?.Kind == DutyKind.Headquarters && p.Cell.Distance(rival) < p.Cell.Distance(home)).ToArray())
+            if (CanReachHeadquarters(unit))
+                Issue(unit,rival,new(DutyKind.Headquarters));
+
+        bool pushing = orders.Any(o => o.Duty.Kind == DutyKind.Headquarters) ||
+            view.Own.Any(p => p.Duty?.Kind == DutyKind.Headquarters && p.Cell.Distance(rival)<p.Cell.Distance(home));
+        bool regroup = difficulty == Difficulty.Schwer && view.Tick < 300*Battle.TicksPerSecond &&
+            view.Control.Any(owner => owner != view.Side);
+        int reserve = opening || pushing || regroup ? available.Count : Math.Max(0, available.Count - 1);
+        if (!opening && close && difficulty != Difficulty.Leicht)
+            reserve = 0;
+        else if (!opening)
+        {
+            int budget = difficulty == Difficulty.Leicht ? 1 : 2;
+            reserve = Math.Min(reserve,budget);
+        }
+        AllocateZones(reserve);
+        foreach (var unit in available.ToArray())
+        {
+            if (CanReachHeadquarters(unit))
+                Issue(unit,rival,new(DutyKind.Headquarters));
+        }
+        AllocateZones(available.Count);
+    }
+
+    private bool CanReachHeadquarters(Piece unit) =>
+        view.Board.Route(unit.Cell,rival,fixedSites,view.Breaches,leaveHouse:unit.Garrisoned) != null;
+
+    private int Priority(int i)
+    {
+        var section = view.Map.Zones[i];
+        var owner = view.Control[i];
+        var progress = view.Captures[i];
+        int rivals = view.Contacts.Count(p => p.Kind.GroundTroop() && p.Cell.Within(section.Cell,5));
+        bool losing = progress.Claimant == view.Side.Other();
+        int value = owner == view.Side ? 42 : 62;
+        if (difficulty != Difficulty.Leicht)
+        {
+            if (owner == view.Side.Other()) value += 13;
+            if (progress.Contested || losing) value += 23;
+            value += Math.Min(2,rivals) * 7;
+        }
+        if (difficulty == Difficulty.Schwer && view.Map.TrenchVictory)
+        {
+            // If current possession would lose the race to 300, converting an
+            // enemy trench both slows their clock and speeds up ours.
+            int mine = view.Control.Count(c => c == view.Side);
+            int theirs = view.Control.Count(c => c == view.Side.Other());
+            bool behind = (Battle.VictoryScore - view.Score) * theirs >=
+                (Battle.VictoryScore - view.RivalScore) * mine;
+            if (owner == view.Side.Other() && behind) value += 19;
+            if (owner == view.Side && losing) value += 30 + progress.Ticks / 2;
+            if (progress.Claimant == view.Side) value += 10;
+        }
+        // Diminishing returns spread the first squads across the front.
+        return value - assigned[i] * 26 - (assigned[i] > 0 ? 20 : 0);
+    }
+
+    private void AllocateZones(int slots)
+    {
+        if (slots == 0 || available.Count == 0)
+            return;
+        var priorities = Enumerable.Range(0,assigned.Length).Select(Priority).ToArray();
+        var blocked = new HashSet<(int Id,int Zone)>();
+        var full = new bool[assigned.Length];
+        while (slots > 0 && available.Count > 0)
+        {
+            Piece? best = null;
+            int zone = -1, highest = int.MinValue;
+            foreach (var unit in available)
+            for (int i = 0; i < assigned.Length; i++)
+            {
+                if (full[i] || blocked.Contains((unit.Id,i))) continue;
+                var area = view.Map.Zones[i];
+                int distance = unit.Cell.Distance(area.Cell);
+                bool staying = unit.Duty?.Zone == i;
+                int value = priorities[i] - distance + (staying ? 16 : 0);
+                if (area.Contains(unit.Cell)) value += 23;
+                if (!view.Map.TrenchVictory && unit.Kind == Kind.Pioneer) value += 25;
+                if (value <= highest) continue;
+                best = unit;
+                highest = value;
+                zone = i;
+            }
+            if (best == null)
+                break;
+            var objective = view.Map.Zones[zone];
+            // A long section may be contested with the occupants too far
+            // apart to interact. Close the gap within the scoring area.
+            var contact = view.Contacts.Where(p => p.Kind.GroundTroop() && objective.Contains(p.Cell))
+                .MinBy(p => p.Cell.Distance(best.Cell));
+            var sites = objective.Sites().OrderBy(c => contact != null && !best.Stats.Reaches(c,contact.Cell))
+                .ThenBy(c => c != best.Cell)
+                .ThenBy(c => c != best.Target).ThenBy(c => c.Distance(best.Cell));
+            if (Destination(best,sites) is not Cell goal)
+            {
+                // Once all sites are reserved, the remaining squads would
+                // each try the same full section in this planning pass.
+                if (objective.Sites().All(c => reserved.Contains(c) || fixedSites.Contains(c) || !view.Board.Open(c)))
+                    full[zone] = true;
+                else
+                    blocked.Add((best.Id,zone));
+                continue;
+            }
+            Issue(best,goal,new(DutyKind.Zone,zone));
+            priorities[zone] -= assigned[zone] == 0 ? 46 : 26;
+            assigned[zone]++;
+            slots--;
+        }
+    }
+
+    private Cell? Destination(Piece unit, IEnumerable<Cell> candidates)
+    {
+        foreach (var cell in candidates)
+        {
+            if (reserved.Contains(cell) || fixedSites.Contains(cell) || !view.Board.Open(cell) ||
+                view.Own.Any(p => p.Id != unit.Id && !p.Kind.Airborne() && p.Cell == cell))
+                continue;
+            if (unit.Cell == cell || view.Board.Route(unit.Cell,cell,fixedSites,view.Breaches,
+                leaveHouse:unit.Garrisoned) != null)
+                return cell;
+        }
+        return null;
+    }
+}

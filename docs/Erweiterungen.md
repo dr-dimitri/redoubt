@@ -1,0 +1,174 @@
+# Redoubt erweitern
+
+Dieser Leitfaden richtet sich an Entwickler und LLMs. Lies zuerst
+[AGENTS.md](../AGENTS.md), die [Spielregeln](../README.md) und die zum
+Auftrag gehörenden Issues. Das [Schlachtdossier](Somme-1916.md) enthält
+die historischen Belege und die Entscheidungen des Auftraggebers.
+Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026.
+
+## Wo Änderungen hingehören
+
+| Aufgabe | Einstieg | Gegenprobe |
+| --- | --- | --- |
+| Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
+| Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
+| Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
+| Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs) |
+| Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
+| Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
+| F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
+| Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
+
+Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
+`Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
+plant den Computerzug und ruft `Battle.Advance` auf. Vier Schritte ergeben
+eine Spielsekunde. Verwende `Battle.TicksPerSecond` und `Session.StepSeconds`.
+Kamerabewegung, Bildrate, Partikel und Shaderzeit dürfen die Wertung nicht
+verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
+
+## Einen Befehl hinzufügen
+
+1. Beschreibe Start, erlaubte Teilnehmer, Ziel, Fehlschlag, Abschluss und
+   Abbruch. Prüfe vor dem Ersetzen eines bestehenden Auftrags die Gültigkeit
+   des neuen. Eine abgebrochene Vorschau darf keinen Auftrag löschen.
+2. Ergänze `OrderKind` und `Battle.Order`. Für mehrstufige Aufträge lässt
+   sich `Assignment` erweitern. Eine einfache Zielvorgabe kann allein durch
+   `Piece.Target` gebunden sein. Prüfe `Piece.Directed`, wenn du neue
+   Zustände einführst. Auch Einzug und gezielte Reparatur zählen.
+3. Ein erfolgreicher direkter Befehl beendet die bisherige Reaktion
+   (`Response`), Verteilung (`Automatic`) und selbst gewählte Aufgabe
+   (`Duty`). Ein Warnsignal darf bestehen bleiben. Der öffentliche Aufruf
+   `Battle.Command(..., null)` setzt Halt. Interne Übergänge verwenden
+   `ApplyCommand`, wenn sie ein Ziel löschen, ohne Halt zu befehlen.
+4. **S und V gelten bis J oder bis zu einem gültigen Folgebefehl.**
+   `Release` darf bei gemischten Gruppen keine Märsche oder Patrouillen
+   abbrechen. Ein erreichtes Deckungs- oder Einnahmeziel ist von einem
+   expliziten V zu unterscheiden. Dafür gibt es `SecuredPosition`.
+   `Posting.AfterRetreat` erhält die Sonderregel für T, auch wenn später
+   eine Kaserne als Warteort gewählt wird.
+5. Verbinde Tastenkürzel, Schaltfläche, Vorschau, Zeigertext und Status
+   der Einheitenliste. Aktualisiere [Tasten.txt](../Game/Tasten.txt)
+   sowie die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
+   Prüfe Mindestgröße, F1, F2, Neustart und einen ungültigen Gegenbefehl.
+
+## Autonomie und Gegner trennen
+
+- Die Stufen sind aufsteigend geordnet. Die Seitenvorgabe gilt auch für
+  Neuzugänge. `SetAutonomy` ohne Auswahl ändert die Vorgabe. Bei einer
+  Auswahl entfernt die Stufe `null` nur deren Ausnahmen. `Session.Restart`
+  übernimmt die Vorgabe und löst die Bindung an alte Trupp-IDs.
+- Nur freie eigene Bodentrupps der höchsten Stufe dürfen delegierte Ziele
+  erhalten. Prüfe `Strategy.CanDirect`. Hausbesatzungen, Rückzugsposten,
+  Reparaturen und direkte Aufträge bleiben geschützt. Eine Herabstufung
+  beendet entfallene automatische Aufgaben. Die Haltungswahl ist unabhängig.
+- `Strategy` erhält ausschließlich eine `BattleView`. Mit `delegated=true`
+  sind Zonen und Schutz des eigenen HQ erlaubt. **Bauen und Ausbilden
+  bleiben beim Menschen.** Nur die Gegenseite nutzt `BattlePlanner.Play`
+  für Wirtschaft, weitere Einheitenarten und den Angriff auf das HQ.
+- Neue private Felder in `Piece` in `Battle.Observe` bei Kontakten entfernen.
+  Bereits ausgegebene Ansichten dürfen sich nach einem Schritt nicht
+  verändern. Kontrollstatus, Punkte und HQs sind öffentlich. Ein versteckter
+  Trupp darf allein durch seine Anwesenheit keine Kaufentscheidung ändern.
+  Vergleiche dafür zwei äußerlich gleiche Situationen mit unterschiedlichem
+  verborgenem Zustand. Sichere Gleichstände durch eine feste Reihenfolge.
+- Für reproduzierbare Vergleiche wählt das niedrigste Bit des Startwerts
+  die Eröffnung für beide Seiten (`EarlySpecialists`). Diese Wahl verbraucht
+  keine Zufallszahlen aus der Simulation. Prüfe beide Varianten, bevor du
+  aus einem Einzelergebnis Rückschlüsse auf die Schwierigkeit ziehst.
+
+## Ein Ziel oder eine Karte ergänzen
+
+Das normale Szenario bleibt erhalten. `Scenario.WithObjectives` ersetzt
+für die Grabenherrschaft nur die alten Zonen und legt auf freien Feldern
+drei zusammenhängende Abschnitte an. Die Spaltenfolge folgt jeweils
+aufeinanderfolgenden Zeilen. Auch `Contest` in `PositionOrders.cs`
+verwendet diese Reihenfolge. Prüfe bei anderen Formen alle Wege, die
+Zugänge der beiden Seiten und die Konturen aus jeder Kamerarichtung.
+
+- `Zone.Contains` und `Sites` definieren die Wertungsfläche. Ein Warteplatz
+  daneben zählt nicht. Kontrollgräben bleiben von Heimatlinien, deren
+  Reichweitenberechnung, Bunkern und automatischer Verteilung getrennt.
+- `UpdateControl` wertet nach der Bewegung und den Verlusten aus.
+  Zehn Sekunden exklusive Präsenz entsprechen 40 Schritten. Leerstand
+  oder Gegnerkontakt löschen den Fortschritt. Der Eigentümer bleibt bis
+  zur Übernahme bestehen. Erst beide Seiten werten, dann über den Sieg
+  entscheiden. Beim HQ-Schutz sowohl Zielprüfung als auch Schaden testen.
+- Ermittle die Anzahl der Anzeigen über `Zones.Count`. Bei einem neuen
+  Modus gehören Lobby, Einweisung, Zielknöpfe, Minikarte, Ergebnis,
+  Rückkehr und Neustart zusammen. Die freie Übung hat keinen Gegner
+  und keine laufende Siegwertung.
+- Die Spielkarten sind verdichtet. Ergänze neue Orts- und Zeitangaben
+  samt Fundstelle und Unsicherheiten im Schlachtdossier. Dokumentiere
+  Herkunft und Weitergaberechte neuer Assets. Vorschauen lassen sich
+  direkt mit dem Spiel erzeugen.
+
+## Prüfen auf macOS
+
+Die [Abnahme](Abnahme.md) hält Messwerte, Auflösungen und Grenzen fest.
+Aus dem Projektstamm mit Godot 4.8 .NET, passenden Exportvorlagen und SDK 10
+lassen sich die folgenden Prüfungen reproduzieren. `godot` steht dabei für
+die ausführbare Datei der .NET-Ausgabe.
+
+```sh
+dotnet run -c Release --project Checks -- 1916
+dotnet run -c Release --project Checks -- --wechsel 12
+dotnet run -c Release --project Checks -- --liga 10
+dotnet run -c Release --project Checks -- --spiegel 40
+dotnet run -c Release --project Checks -- --autonomie 20
+dotnet build Game/Redoubt.csproj
+mkdir -p build/abnahme build/bilder
+godot --headless --path Game --import
+godot --headless --path Game --export-release macOS ../build/Redoubt.app
+codesign --verify --deep --strict build/Redoubt.app
+app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+"$app" --fullscreen -- --abnahme --klein --aufnahme="$PWD/build/abnahme"
+"$app" --fullscreen -- --abnahme --macbook --kompakt
+"$app" --fullscreen -- --abnahme
+"$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
+"$app" --fullscreen -- --benchmark --macbook --kompakt --front
+```
+
+`--wechsel 12` löst in 96 Durchläufen gemischte Befehle und Stufenwechsel
+aus. Die Startwerte beginnen bei 810. Jeder Lauf endet nach höchstens
+300 Spielsekunden. Prüfe bei einem Fehler die protokollierte Seite, den
+Startwert, Schritt und die letzte Eingabe. Übernimm gefundene Grenzfälle
+als kleine, gezielte Tests in die Standardprüfung.
+
+`--liga` stellt verschiedene Gegnerprofile auf beiden Seiten gegenüber.
+`--spiegel` vergleicht identische Profile auf den Grabenvarianten aus Sicht
+der Alliierten. `--autonomie` spielt jedes Gegnerprofil gegen eine
+fest vorgegebene Spielereröffnung auf beiden Seiten. Die Bilanz bezieht
+sich dabei auf den Computergegner. Der Spielertest bestellt in einer
+Kaserne 16 Trupps und überlässt die Bewegung Stufe 4. Die Zahl gibt
+jeweils die Anzahl der Startwerte ab 1916 an.
+Die Grenze von 15 Minuten gehört ausschließlich zur Diagnose. Der
+ältere kleine Test in `Checks/Planner.cs` bildet die neuen Spielmodi
+nicht ab. Vergleiche geänderte KI daher mit der echten `Battle`.
+
+Bei Grafikänderungen beide Orte mit und ohne `--graeben` messen.
+`--pozieres` wählt den zweiten Ort. Nutze getrennte Bildverzeichnisse.
+Kontrolliere die Nahaufnahme, die übliche Spielhöhe 10, die Übersicht und
+eine bewegte Szene. Die Kamera zoomt orthografisch. Detailstufen folgen
+der Kameragröße. Behalte beim Ändern der Bodenkacheln die Diagonale von
+`FloorAt` bei und prüfe an den Rändern die Beleuchtung beider Nachbarn.
+Erzeuge Bodenspuren immer aus zwei aufeinanderfolgenden Ansichten derselben
+Seite. Prüfe in `CheckTrails` in [Benchmark.cs](../Game/Benchmark.cs)
+auch den Verlust des Sichtkontakts.
+
+Für eine Messung mit laufenden Entscheidungen und Wegfindung trainiert
+[`--front`](../Game/FrontCheck.cs) in der Grabenherrschaft beidseits
+Verstärkung bis zu insgesamt 46 Bodentrupps. Der Test folgt dem ersten
+umkämpften Abschnitt und protokolliert die Bildzeiten für 480 Bilder.
+Erfasst werden auch die Anzahl der gleichzeitig sichtbaren Trupps und
+die Bildzeiten beim Fortschalten der Simulation. Mit `--aufnahme` entstehen
+eine Spielansicht und eine Nahaufnahme ohne Bedienleiste.
+Lasse für die Messung im nativen Vollbild `--macbook --kompakt` weg.
+Prüfe für jeden Lauf die tatsächlich gemeldete Größe in der Zeile
+`FRONT`. Beim Start unter macOS kann sie vorübergehend von der erwarteten
+Größe abweichen. Vergleiche nur Läufe mit derselben Auflösung.
+
+## Nächste Schritte
+
+- [#12 · Spieltests mit Menschen](https://github.com/dr-dimitri/redoubt/issues/12) ergänzt die automatischen Vergleiche um Bedienbarkeit und Schwierigkeit.
+- [#13 · Historische Höhenprofile](https://github.com/dr-dimitri/redoubt/issues/13) beschreibt die weitere Arbeit am Gelände und die Anforderungen an die Quellen.
+- [#14 · Vollbildleistung](https://github.com/dr-dimitri/redoubt/issues/14) enthält die Bildzeiten größerer Gefechte und die noch offenen Fragen zum Start der Messung unter macOS.

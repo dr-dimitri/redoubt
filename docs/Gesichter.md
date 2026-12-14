@@ -1,0 +1,11 @@
+# Gesichtstextur für Redoubt
+
+[Game/Faces.png](../Game/Faces.png) wurde am 13. Dezember 2026 für Redoubt mit dem integrierten ImageGen-Werkzeug erzeugt. Die drei fiktiven erwachsenen Personen dienen beiden Seiten als Gesichtsvarianten. Es wurden keine fotografischen Vorlagen Dritter in den Texturatlas übernommen. Die Datei wird mit dem Projekt unter dessen [MIT-Lizenz](../LICENSE) weitergegeben.
+
+Die Textur enthält drei Frontalansichten. Die 3D-Köpfe entstehen im Spiel aus einem geformten Netz. Der Shader legt die Augenlinien der drei Ansichten übereinander und blendet die Textur an den Schläfen in die Hautfarbe ein. Mipmaps reduzieren Flimmern in der Entfernung.
+
+## Verwendeter Prompt
+
+```text
+Create a single photorealistic facial albedo reference atlas to be projected on three original 3D game character heads. Landscape image. Precisely THREE equally sized very close cropped photographic head portraits in one horizontal row, equal width thirds with head centres at 1/6, 1/2, 5/6 of canvas width. Plain pale warm taupe background. No text, no lines, no borders. Only three faces with their visible ears, tops of the heads, chins and just a little of the neck. Each face occupies nearly the entire width of its third, heads identical scale, brows eyes nose mouths and chin lined up exactly across the image. Perfectly frontal straight-on orthographic lens, at exact eye level, ears equally visible either side, all three looking straight at the camera, lips together, neutral serious expressions. Completely even flat diffuse shadowless daylight, cross-polarized skin scan look, no hotspots, clearly defined noses and eyes. Three different unrelated fictional European adult men as in a colorized civilian portrait archive circa 1916. Left a lean angular 28 year old man with short dark brown hair, defined jawline, light stubble and a restrained narrow dark moustache. Centre a 24 year old clean shaven man with short chestnut hair and freckles. Right a weathered 36 year old man with a classic neatly trimmed brown moustache and light stubble. Slight windburn, visible pores, natural skin tone, realistic imperfections, no makeup. No hats, no uniforms, no equipment, no backgrounds or props. High resolution unretouched realism.
+```

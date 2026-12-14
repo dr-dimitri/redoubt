@@ -1,0 +1,41 @@
+# Boden und Vegetation in Redoubt
+
+[Game/Soil.png](../Game/Soil.png) wurde am 13. Dezember 2026 mit dem integrierten ImageGen-Werkzeug für Redoubt erzeugt. Die Datei enthält eine generierte Bodenoberfläche mit 1254 × 1254 Pixeln. Es wurden keine fremden Bilder oder Texturen als Eingabe verwendet. Die Datei wird mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
+
+Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026 mit ImageGen aus dem unten dokumentierten Text ohne Bildvorlage. Die Datei enthält 1254 × 1254 Pixel. Beide Texturen, die in C# erzeugten Pflanzen und die Vorschaubilder aus dem Spiel werden mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
+
+## Vom Höhenfeld zum Spielbild
+
+[Landscape.cs](../Game/Landscape.cs) erzeugt das Gelände mit acht Unterteilungen pro Achse und Spielfeld. Das Höhenfeld stützt auch Trupps und Markierungen. Eine gemeinsame Verteilung bestimmt, wo Wiesentextur, Halme und Fruchtstände erscheinen. Der Shader [Ground.gdshader](../Game/Ground.gdshader) mischt je zwei unterschiedlich gedrehte und skalierte Ausschnitte. Mipmaps und anisotrope Filterung reduzieren das Flimmern in der schrägen Ansicht. Fahrspuren, Auswurf, feuchte und trockene Trichter setzen sich von den Flächen dazwischen ab.
+
+Das Gelände besteht aus Kacheln mit höchstens 12 × 12 Spielfeldern. So kann Godot beim Heranzoomen ganze Abschnitte außerhalb des Bildes auslassen. Benachbarte Kacheln lesen Höhe und Oberflächennormale am gemeinsamen Rand aus demselben Höhenfeld. Die Dreiecke verlaufen entlang derselben Diagonale, die auch `FloorAt` für die Position der Figuren verwendet.
+
+Die Farbkanäle der Geländepunkte halten in der Reihenfolge RGBA Weg, aufgewühlten Boden, Wasser und Bewuchs fest. Die UV-Koordinaten speichern den vorzeichenbehafteten Abstand zur Hauptstraße und die Stärke des Aushubs.
+
+[Scars.cs](../Game/Scars.cs) schreibt Spuren in eine Textur mit acht Bildpunkten pro Feld und Achse. Rot steht für beobachtete Einschläge. Im grünen Kanal summieren sich die Schritte der Trupps. Wiederholte Märsche treten das Gras nieder und legen den Boden frei. Ein Wegstück erscheint nur, wenn der Spieler denselben Trupp in zwei unmittelbar aufeinanderfolgenden Schritten sehen konnte. Dadurch hinterlässt ein im Nebel verschwundener Trupp keinen verräterischen Weg bis zu seinem nächsten Auftauchen. Beim Neustart verschwinden alle Spuren. Sie verleihen keine Deckung.
+
+[Meadow.gdshader](../Game/Meadow.gdshader) bewegt die Grashalme von der Wurzel zur Spitze stärker. Die Höhe der orthografischen Ansicht bestimmt, wie die Geometrie in der Ferne ausblendet. Ab 13 Feldern entfallen die Fruchtstände, ab 29 die Halme. Dann bleibt das Flächenmuster sichtbar. Kleinere Gruppen von Pflanzen brauchen außerhalb des Bildes keine Geometrie zu zeichnen. Nahaufnahmen zeigen auch Astgabeln und vereinzeltes Laub in Pozières.
+
+Die zwei Beleuchtungen, vorbeiziehende Wolkenschatten, Wind und Bodennässe sind gestalterische Entscheidungen. [Weather.gdshaderinc](../Game/Weather.gdshaderinc) berechnet die Wolkenschatten aus den Weltkoordinaten. Boden, Bäume, Gräben, Gebäude und Trupps werden unter derselben Wolke gemeinsam dunkler. Die Borke und die Bruchflächen in [Bark.gdshader](../Game/Bark.gdshader) entstehen aus der Geometrie der Äste.
+
+In der Kartenübersicht blendet [`DrawFog`](../Game/Hud.cs) das Gelände jenseits der bespielbaren Fläche in den Hintergrund aus. Bei Änderungen an Kontrast, Sättigung oder Hintergrundfarbe in [Main.cs](../Game/Main.cs) die Randfarbe der Sichtmaske erneut mit dem gerenderten Hintergrund abgleichen. Die Sichtprüfung auf den Spielfeldern bleibt davon unabhängig.
+
+Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00275, Australian War Memorial](https://www.awm.gov.au/collection/C1756) ausschlaggebend. Das Foto diente ausschließlich als Quelle für die Interpretation. Die Datenlage und die Abweichungen sind im [Schlachtdossier](Somme-1916.md) festgehalten. Der nächste Schritt für das großräumige Relief ist in [Issue #13](https://github.com/dr-dimitri/redoubt/issues/13) beschrieben.
+
+## Eigene Vorschaubilder
+
+Das [Spielbild in der Anleitung](Grabenherrschaft.png) ist eine unveränderte Aufnahme der macOS-App vom 14. Dezember 2026 bei 1024 × 640 Pixeln. `--abnahme --klein --aufnahme=…` erzeugt sie unter dem Namen `Pozières-Einnahme.png`. Für die Aufnahme gilt wie für die Vorschauen die MIT-Lizenz dieses Projekts.
+
+Godot rendert die vier Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf 1524 × 450 Pixel zu. Zu den Dateien gehören `Beaumont.png`, `Pozieres.png`, `Beaumont-Graeben.png` und `Pozieres-Graeben.png` im Verzeichnis `Game`.
+
+## Prompt für Meadow.png
+
+```text
+Square, seamless tileable, high-resolution PBR diffuse albedo texture for a historical 3D game. True orthographic top-down photographic scan of approximately three by three metres of a worn northern French summer meadow, full bleed. Dense small patches of tangled slender field grass, flattened hay, short bent stems, small clover and narrow weeds in muted olive, sage, and dry flax, interwoven with 20 percent exposed dark brown loamy earth and occasional tiny pale chalk chips. Mixed natural blades of living and dry grass, irregular weathered tufts, intricate realistic microdetail across the entire frame. Flat cross-polarized overcast illumination, even average lightness at all edges, no cast shadows. Seamless borders. No large focal objects, no patterns, no large rocks, no people, no equipment, no flowers, no trees, no horizon, no lettering or graphics.
+```
+
+## Prompt für Soil.png
+
+```text
+Square seamless tileable PBR terrain texture, high resolution, realistic muddy European field churned up by days of wet weather and foot traffic. This is a material scan for a historical 3D game. Perfect orthographic overhead view of an approximately four-metre patch of ground. Flat diffuse cross-polarized overcast illumination without directional light or cast shadows. Surface albedo only. Dark warm umber and cool desaturated grey loam with moist compacted clay, small clumps of chalk, ochre gritty soil, scattered broken stems, shallow impressions in the dirt, fine splintered twigs, patches of flattened dull olive and straw-coloured grass at most 18 percent of surface. Very rich intricate detail on several scales with gentle irregular variations, no isolated focal point, no strong contrast changes at the edges. Fills the whole frame edge to edge, tileable on both axes with continuous borders. No recognizable objects, no people, no equipment, no buildings, no horizon, no path or regular pattern, no large craters, no water pools, no lettering. Photographic natural tones.
+```

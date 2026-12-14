@@ -1,0 +1,215 @@
+namespace Redoubt;
+
+public enum Side { Blue, Gold }
+public enum Difficulty { Leicht, Normal, Schwer }
+public enum Posture { Auto, Stand, Kneel, Prone }
+public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy, Airfield, Biplane, Wire, Pioneer, Balloon, HQ, Barracks }
+
+// All values are game balance parameters. Times use the fixed simulation clock.
+public record Stats(string Name, string Description, int Cost, int Seconds, int Health,
+    int Range, int Power, int Cooldown, int Sight = 5, int MinimumRange = 0)
+{
+    public string Hint => MinimumRange == 0 ? Description : $"{MinimumRange}–{Range} Felder   ·   {Description}";
+    public int BuildTicks => Seconds * Battle.TicksPerSecond;
+    public bool Reaches(Cell from, Cell to)
+    {
+        int dx = from.X-to.X, dy = from.Y-to.Y;
+        int squared = dx*dx+dy*dy;
+        return squared >= MinimumRange*MinimumRange && squared <= Range*Range;
+    }
+}
+
+public static class Roster
+{
+    public static IReadOnlyList<Kind> Menu { get; } =
+        [Kind.Infantry, Kind.Sniper, Kind.Flame, Kind.Sandbags, Kind.Nest,
+         Kind.Light, Kind.Field, Kind.Heavy, Kind.Airfield, Kind.Biplane, Kind.Wire, Kind.Pioneer, Kind.Balloon, Kind.Barracks];
+
+    private static readonly Dictionary<Kind, Stats> types = new()
+    {
+        [Kind.Infantry] = new("Infanterie", "Robuster Trupp für die Einnahme von Zonen", 55, 4, 140, 3, 12, 4),
+        [Kind.Sniper] = new("Scharfschütze", "Großes Sichtfeld und hohe Reichweite", 80, 6, 80, 5, 24, 9, 7),
+        [Kind.Flame] = new("Flammenwerfer", "Beim Verlust zu 80 % Explosion auf 2 × 2 Feldern", 90, 6, 120, 2, 19, 5),
+        [Kind.Pioneer] = new("Pionier", "Baut und repariert Stellungen und Ballone im Umkreis", 75, 5, 110, 2, 7, 5),
+        [Kind.Wire] = new("Stacheldraht", "Verbindet sich mit Draht und sperrt das Feld", 20, 2, 95, 0, 0, 0, 2),
+        [Kind.Sandbags] = new("Sandsäcke", "Bilden eine durchgehende Linie und geben Deckung", 35, 3, 200, 0, 0, 0),
+        [Kind.Nest] = new("MG-Nest", "Verteidigt die Stellung auch gegen Flugzeuge", 110, 7, 240, 4, 9, 2),
+        [Kind.Light] = new("Leichte Art.", "Wirkung auf 2 × 2 Feldern", 120, 7, 150, 6, 18, 5, MinimumRange:4),
+        [Kind.Field] = new("Feldartillerie", "Wirkung auf 3 × 3 Feldern", 155, 9, 170, 8, 29, 10, MinimumRange:4),
+        [Kind.Heavy] = new("Schwere Art.", "Alle 30 s, Streuung 5 × 5, Wirkung 4 × 4", 630, 12, 180, 84, 55, 30*Battle.TicksPerSecond, MinimumRange:10),
+        [Kind.Airfield] = new("Flugplatz", "Ermöglicht den Bau von Doppeldeckern", 150, 9, 300, 0, 0, 0),
+        [Kind.Biplane] = new("Doppeldecker", "Kehrt nach dem Auftrag zum Flugplatz zurück", 95, 6, 100, 3, 11, 4, 8),
+        [Kind.Balloon] = new("Beobachtungsballon", "Fester Standort mit Sicht auf 12 Felder im Umkreis",
+            100, 8, 90, 0, 0, 0, 12),
+        [Kind.Barracks] = new("Kaserne", "Bildet alle vier Bodentruppentypen aus", 120, 8, 320, 0, 0, 0),
+        [Kind.HQ] = new("Hauptquartier", "Bei Verlust endet das Gefecht", 0, 0, 1600, 0, 0, 0, 6)
+    };
+
+    public static string Label(this Posture posture) => posture switch
+    {
+        Posture.Auto => "Automatisch", Posture.Stand => "Stehen",
+        Posture.Kneel => "Knien", Posture.Prone => "Liegen",
+        _ => throw new ArgumentOutOfRangeException(nameof(posture))
+    };
+    public static bool Barrier(this Kind kind) => kind is Kind.Wire or Kind.Sandbags;
+    public static bool Repairable(this Kind kind) => kind.Outpost() || kind == Kind.Balloon;
+    public static bool Outpost(this Kind kind) => kind == Kind.Nest || kind.Artillery();
+    public static Stats Info(this Kind kind) => types[kind];
+    public static bool Artillery(this Kind kind) => kind is Kind.Light or Kind.Field or Kind.Heavy;
+    public static bool Trained(this Kind kind) => kind.GroundTroop();
+    public static bool GroundTroop(this Kind kind) => kind is Kind.Infantry or Kind.Sniper or Kind.Flame or Kind.Pioneer;
+    public static bool Airborne(this Kind kind) => kind is Kind.Biplane or Kind.Balloon;
+    public static bool CanEngageAir(this Kind kind) => kind is Kind.Infantry or Kind.Nest or Kind.Biplane;
+    public static bool Mobile(this Kind kind) => kind.GroundTroop() || kind == Kind.Biplane;
+    public static Side Other(this Side side) => side == Side.Blue ? Side.Gold : Side.Blue;
+}
+
+public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
+    int ReadyAt = 0, Cell? Target = null, int MoveAt = 0, int FireAt = 0, Posture Preference = Posture.Auto,
+    int LastAttack = -100, int AlertUntil = 0)
+{
+    public CoverResponse? Response { get; init; }
+    public int WarningUntil { get; init; }
+    public Autonomy? Override { get; init; }
+    public Duty? Duty { get; init; }
+    public bool Halted { get; init; }
+    public bool CanRelease => Halted || Assignment?.Kind == OrderKind.Hold || Automatic is { AfterRetreat:true };
+    public bool Directed => Halted || Entering || RepairOrder != null ||
+        Assignment is not SecuredPosition &&
+        (Assignment != null || Target != null && Automatic == null && Duty == null);
+    public Posting? Automatic { get; init; }
+    public int GrenadeAt { get; init; }
+    public Cell? LastAim { get; init; }
+    public Flight? Flight { get; init; }
+    public Assignment? Assignment { get; init; }
+    public bool Entering { get; init; }
+    public bool WindowOrder { get; init; }
+    public bool Garrisoned { get; init; }
+    public int? RepairOrder { get; init; }
+    public int? Repairing { get; init; }
+    public bool Damaged(int tick) => Kind.Repairable() && Ready(tick) && Health < Stats.Health;
+    public Stats Stats { get; init; } = Kind.Info();
+    public bool Ready(int tick) => tick >= ReadyAt;
+    public bool Commandable(int tick) => Ready(tick) && (Kind.Mobile() || Kind.Outpost());
+    public bool Firing(int tick) => Ready(tick) && tick - LastAttack < Battle.TicksPerSecond;
+    public bool PioneerActive(int tick) => Kind == Kind.Pioneer && !Underground(tick) && Ready(tick) && MoveAt <= tick;
+    public bool Underground(int tick) => Response?.Visit is { } visit && tick>=visit.InsideAt;
+    public bool Sees(Cell cell, int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true && Cell.Within(cell, Stats.Sight);
+}
+
+public record Impact(Cell From, Cell At, Kind Kind, bool Destroyed, Kind? Victim = null, Side? Loss = null)
+{
+    public bool Airborne => Victim?.Airborne() == true;
+}
+public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Income, Piece[] Own,
+    Piece[] Contacts, Side?[] Control, Impact[] Impacts, IReadOnlySet<Cell> Breaches, bool Finished, string Outcome)
+{
+    public required Board Board { get; init; }
+    public Autonomy DefaultAutonomy { get; init; } = Autonomy.Support;
+    internal bool EarlySpecialists { get; init; }
+    public Autonomy Level(Piece unit) => unit.Override ?? DefaultAutonomy;
+    public CaptureState[] Captures { get; init; } = [];
+    public int[] Points { get; init; } = [];
+    public int[] RivalPoints { get; init; } = [];
+    public int Score => Points.Sum();
+    public int RivalScore => RivalPoints.Sum();
+    public IReadOnlyDictionary<Cell,int> BunkerHits { get; init; } = new Dictionary<Cell,int>();
+    public bool UnlimitedSupply { get; init; }
+    public IReadOnlyList<Toss> Throws { get; init; } = [];
+    public IReadOnlyList<Explosion> Explosions { get; init; } = [];
+    public IReadOnlyDictionary<int,TrainingLine> Training { get; init; } = new Dictionary<int,TrainingLine>();
+    public required IReadOnlyDictionary<Cell, int> Houses { get; init; }
+    public required IReadOnlyDictionary<Cell, Wreck> Wrecks { get; init; }
+
+    // Only the first idle plane uses the apron. Others wait inside the hangar
+    // and remain selectable as part of a group.
+    public bool InHangar(Piece plane)
+    {
+        if (plane.Flight?.Phase != FlightPhase.Parked || !plane.Ready(Tick))
+            return false;
+        foreach (var other in plane.Side == Side ? Own : Contacts)
+            if (other.Id != plane.Id && other.Cell == plane.Cell && other.Ready(Tick) &&
+                other.Flight is { OnGround: true } f && (f.Phase != FlightPhase.Parked || other.Id < plane.Id))
+                return true;
+        return false;
+    }
+
+    // Four cardinal edges in clockwise order, starting at +X. Hidden sections
+    // must not change the outline of an enemy position in the fog.
+    public int Links(Side side, Kind kind, Cell cell)
+    {
+        int mask = 0;
+        foreach (var piece in side == Side ? Own : Contacts)
+        {
+            if (piece.Kind != kind || !piece.Ready(Tick))
+                continue;
+            mask |= (piece.Cell.X - cell.X, piece.Cell.Y - cell.Y) switch
+            {
+                (1, 0) => 1, (0, 1) => 2, (-1, 0) => 4, (0, -1) => 8, _ => 0
+            };
+        }
+        return mask;
+    }
+
+    public bool Ruin(Cell cell) => Houses.GetValueOrDefault(cell, -1) == 0 || Wrecks.ContainsKey(cell);
+    public bool StandingHouse(Cell cell) => Houses.GetValueOrDefault(cell) > 0;
+    public Piece? Occupant(Cell cell) => Own.FirstOrDefault(p => p.Garrisoned && p.Cell == cell)
+        ?? Contacts.FirstOrDefault(p => p.Garrisoned && p.Cell == cell);
+    public bool Cover(Cell cell) => StandingHouse(cell) || Map.Crater(cell) || Ruin(cell) ||
+        Map.Board.Trenches.Contains(cell) && !Breaches.Contains(cell);
+
+    // Posture is a presentation of activity. Protection comes from the ground itself.
+    public Posture Stance(Piece piece)
+    {
+        if (!piece.Kind.GroundTroop() || !piece.Ready(Tick))
+            return Posture.Stand;
+        if (piece.Garrisoned)
+            return piece.Firing(Tick) ? Posture.Stand : Posture.Kneel;
+        if (piece.Preference != Posture.Auto)
+            return piece.Preference;
+        if (piece.Response is {Shell:true} && !Cover(piece.Cell))
+            return Posture.Prone;
+        if (piece.Repairing != null)
+            return Posture.Kneel;
+        if (Cover(piece.Cell))
+            return Map.Board.Trenches.Contains(piece.Cell) && piece.Firing(Tick) ?
+                Posture.Stand : Posture.Kneel;
+        if (piece.Assignment?.Kind == OrderKind.Hold && !piece.Firing(Tick))
+            return Posture.Kneel;
+        if (piece.AlertUntil > Tick || Tick - piece.LastAttack < 9)
+            return piece.Kind == Kind.Sniper || piece.AlertUntil > Tick && piece.Kind == Kind.Infantry
+                ? Posture.Prone : Posture.Kneel;
+        return Posture.Stand;
+    }
+
+    public bool InTerritory(Cell cell)
+    {
+        if (cell.Within(Map.Base(Side), Battle.BaseRadius))
+            return true;
+        for (int i = 0; i < Control.Length; i++)
+            if (Control[i] == Side && cell.Within(Map.Zones[i].Cell, Battle.ZoneRadius))
+                return true;
+        foreach (var post in Own)
+            if (post.Kind.Outpost() && post.Ready(Tick) && cell.Within(post.Cell, Battle.OutpostRadius))
+                return true;
+        return false;
+    }
+
+    public bool CanPlace(Kind type, Cell cell)
+    {
+        if (type.Trained())
+            return Own.Any(p => p.Kind == Kind.Barracks && p.Ready(Tick) && p.Cell == cell);
+        if (InTerritory(cell))
+            return true;
+        if (type.Mobile())
+            return false;
+        foreach (var pioneer in Own)
+            if (pioneer.PioneerActive(Tick) && cell.Within(pioneer.Cell, Battle.PioneerRadius))
+                return true;
+        return false;
+    }
+
+    public float Ground(Cell cell) => Breaches.Contains(cell) ? Map.Grade(cell.X, cell.Y) - .07f : Map.Elevation(cell);
+
+    public bool Visible(Cell cell) => Own.Any(s => s.Sees(cell, Tick));
+}

@@ -1,0 +1,175 @@
+namespace Redoubt;
+
+// At lower levels a completed D/Z keeps the position but allows shelter.
+// Only an explicit V or S should prevent later independent assignments.
+internal sealed record SecuredPosition() : Assignment(OrderKind.Hold);
+
+public sealed partial class Battle
+{
+    private bool Hold(Piece unit, bool completed = false)
+    {
+        if (unit.Flight != null || ApplyCommand(unit.Side,[unit.Id],null) != null)
+            return false;
+        if (!completed || Level(unit)!=Autonomy.Independent)
+            pieces[unit.Id] = pieces[unit.Id] with
+            {
+                Assignment = completed ? new SecuredPosition() : new Assignment(OrderKind.Hold)
+            };
+        return true;
+    }
+
+    private static HashSet<Cell> Blocked(Piece unit, BattleView view) =>
+        view.Own.Concat(view.Contacts).Where(p => p.Id != unit.Id && p.Kind != Kind.Biplane)
+            .Select(p => p.Cell).ToHashSet();
+
+    // Include orders already issued to earlier members of this selection.
+    // Reservations affect destination choice only. Troops can pass through.
+    private HashSet<Cell> Reserved(Piece unit) => pieces.Values
+        .Where(p => p.Side == unit.Side && p.Id != unit.Id && p.Kind.GroundTroop() && p.Target != null &&
+            (p.Entering || p.Assignment?.Kind is OrderKind.Retreat or OrderKind.Capture or OrderKind.Cover))
+        .Select(p => p.Target!.Value).ToHashSet();
+
+    private bool Shelter(Cell cell) => houses.GetValueOrDefault(cell)>0 || Map.Crater(cell) ||
+        board.Trenches.Contains(cell) && !breaches.Contains(cell);
+
+    private bool SeekCover(Piece unit, BattleView view)
+    {
+        if (!unit.Kind.GroundTroop())
+            return false;
+        if (Shelter(unit.Cell))
+            return Hold(unit,completed:true);
+        var blocked = Blocked(unit,view);
+        var goals = board.Cells().Where(Shelter).ToHashSet();
+        goals.ExceptWith(blocked);
+        goals.ExceptWith(Reserved(unit));
+        var path = board.NearestRoute(unit.Cell,goals,blocked,breaches,unit.Garrisoned,includeHouses:true);
+        if (path is not { Length: >0 })
+            return false;
+        var goal = path[^1];
+        if (Command(unit.Side,[unit.Id],goal,occupy:view.StandingHouse(goal)) != null)
+            return false;
+        pieces[unit.Id] = pieces[unit.Id] with { Assignment = new(OrderKind.Cover) };
+        return true;
+    }
+
+    // Aim at an actual scoring cell. The next ring is a waiting area
+    // when other squads occupy all approaches, never a scoring area.
+    private Cell[]? ZoneRoute(Piece unit, BattleView view, int zone)
+    {
+        var objective = Map.Zones[zone];
+        if (objective.Contains(unit.Cell))
+            return [];
+        var blocked = Blocked(unit,view);
+        var reserved = Reserved(unit);
+        AllowPassage(unit,view,blocked,reserved);
+        var entries = objective.Sites().Where(board.Open).ToHashSet();
+        Cell[]? Route(IEnumerable<Cell> cells)
+        {
+            var goals = cells.Where(c => board.Open(c) && !blocked.Contains(c) && !reserved.Contains(c)).ToHashSet();
+            return board.NearestRoute(unit.Cell,goals,blocked,breaches,unit.Garrisoned);
+        }
+        var path = Route(entries);
+        if (path != null)
+            return path;
+        var fixedSites = view.Own.Concat(view.Contacts).Where(p=>!p.Kind.Mobile())
+            .Select(p=>p.Cell).ToHashSet();
+        if (board.Closest(unit.Cell,entries,fixedSites,breaches,unit.Garrisoned)==null)
+            return null;
+        return Route(entries.SelectMany(Board.Cardinal));
+    }
+
+    private int? NearestZone(Piece[] group, BattleView view)
+    {
+        // Keep a group together. Prefer the zone reachable by the most
+        // members, then the shortest combined walk. Break ties in map order.
+        int? best = null;
+        int most = 0, shortest = int.MaxValue;
+        for (int i=0; i<Map.Zones.Count; i++)
+        {
+            if (view.Control[i] == view.Side)
+                continue;
+            int count = 0, length = 0;
+            foreach (var unit in group)
+                if (unit.Kind.GroundTroop() && ZoneRoute(unit,view,i) is Cell[] path)
+                {
+                    count++;
+                    length += path.Length;
+                }
+            if (count > 0 && (count > most || count == most && length < shortest))
+            {
+                best = i;
+                most = count;
+                shortest = length;
+            }
+        }
+        return best;
+    }
+
+    private bool TakeZone(Piece unit, BattleView view, int zone)
+    {
+        if (!unit.Kind.GroundTroop() || ZoneRoute(unit,view,zone) is not Cell[] path)
+            return false;
+        Cell? goal = path.Length == 0 ? null : path[^1];
+        if (ApplyCommand(unit.Side,[unit.Id],goal) != null)
+            return false;
+        pieces[unit.Id] = pieces[unit.Id] with { Assignment = new(OrderKind.Capture,zone) };
+        return true;
+    }
+
+    private void Contest(Piece unit, BattleView view, int index)
+    {
+        // Distant ends of a long trench can contest each other without
+        // either occupant ever closing the gap. Stay within the objective.
+        var area = Map.Zones[index];
+        var rival = view.Contacts.Where(p=>p.Kind.GroundTroop() && area.Contains(p.Cell))
+            .MinBy(p=>p.Cell.Distance(unit.Cell));
+        Cell? next = null;
+        if (rival==null || !unit.Stats.Reaches(unit.Cell,rival.Cell))
+        {
+            var focus = rival?.Cell ?? area.Cell;
+            var reserved = Reserved(unit);
+            next = board.TrenchLinks(unit.Cell).Where(c=>area.Contains(c) && !reserved.Contains(c) &&
+                Math.Abs(c.Y-focus.Y)<Math.Abs(unit.Cell.Y-focus.Y) &&
+                !view.Own.Concat(view.Contacts).Any(p=>p.Cell==c && p.Kind!=Kind.Biplane))
+                .Cast<Cell?>().FirstOrDefault();
+        }
+        if (next!=unit.Target)
+            pieces[unit.Id] = unit with { Target = next };
+    }
+
+    private void UpdatePositionOrder(Piece unit, BattleView view, Assignment order)
+    {
+        if (order.Kind == OrderKind.Cover && Shelter(unit.Cell))
+        {
+            Hold(unit,completed:true);
+            return;
+        }
+        if (order.Kind == OrderKind.Capture && Map.Zones[order.ReferenceId].Contains(unit.Cell))
+        {
+            if (view.Captures[order.ReferenceId].Contested)
+                Contest(unit,view,order.ReferenceId);
+            else if (view.Control[order.ReferenceId] == unit.Side)
+                Hold(unit,completed:true);
+            else if (unit.Target != null)
+                pieces[unit.Id] = unit with { Target = null };
+            return;
+        }
+        if (unit.Target is Cell goal && unit.Cell != goal && unit.MoveAt>Tick &&
+            (order.Kind != OrderKind.Cover || Shelter(goal)) &&
+            !view.Own.Concat(view.Contacts).Any(p => p.Cell == goal && p.Kind != Kind.Biplane))
+            return;
+        if (order.Kind == OrderKind.Capture && (unit.Target == null || unit.Target == unit.Cell) &&
+            view.Control[order.ReferenceId] == unit.Side)
+        {
+            Hold(unit,completed:true);
+            return;
+        }
+        // A collapsed house, a lost race or a newly blocked path requires
+        // another search. Never convert a cover order to a building attack.
+        bool found = order.Kind == OrderKind.Cover ? SeekCover(unit,view) : TakeZone(unit,view,order.ReferenceId);
+        if (!found && order.Kind == OrderKind.Capture)
+            pieces[unit.Id] = unit with { Target = null };
+        else if (!found)
+            Hold(unit,completed:true);
+    }
+}

@@ -1,0 +1,902 @@
+using Godot;
+using Redoubt;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public partial class Main
+{
+    private const float Header = 62;
+    private const float Deck = 124;
+    private readonly FontVariation interfaceFont = new() { VariationEmbolden = -.14f };
+    private static readonly Color Ink = new("151e20");
+    private static readonly Color Brass = new("e8bd78");
+    private static readonly Color Ivory = new("f4eddc");
+    private static readonly Color Muted = new("b2bbb0");
+    private static readonly Color Mine = new("71dded");
+    private static readonly Color Enemy = new("ff8865");
+    private static readonly Color Hairline = new("636656");
+    internal Rect2 MiniMap => new(12, Size.Y - Deck + 9, 192, Deck-18);
+    internal Rect2 KeyButton => new(Size.X-119,12,44,38);
+    private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
+    internal Rect2 Card(int index)
+    {
+        float step = (Size.X - 226) / Roster.Menu.Count;
+        return new Rect2(216 + index * step, Size.Y - 90, step - 5, 83);
+    }
+
+    private Kind? CardAt(Vector2 point)
+    {
+        for (int i = 0; i < Roster.Menu.Count; i++)
+            if (Card(i).HasPoint(point))
+                return Roster.Menu[i];
+        return null;
+    }
+
+    private void Text(string text, float x, float y, int size, Color color, bool center = false, float maxWidth = -1)
+    {
+        var font = interfaceFont;
+        if (center)
+            x -= font.GetStringSize(text, fontSize: size).X / 2;
+        hud.DrawString(font, new(Mathf.Round(x), Mathf.Round(y)), text, HorizontalAlignment.Left, maxWidth, size, color);
+    }
+
+    private void Fill(Rect2 rect, Color color) => hud.DrawRect(rect, color);
+    private void Frame(Rect2 rect, Color color, float width = 1) => hud.DrawRect(rect, color, false, width*.73f,true);
+    private void Line(Vector2 a, Vector2 b, Color color, float width = 1) => hud.DrawLine(a, b, color, width, true);
+
+    internal Rect2 ResultsButton => new(Size.X*.5f-112, Size.Y-71, 224, 44);
+
+    private void DrawHud()
+    {
+        if (Inspecting)
+        {
+            DrawFog();
+            Fill(ResultsButton, ResultsButton.HasPoint(cursor) ? new("46544f") : Ink);
+            Frame(ResultsButton, Brass);
+            Text("Zur Auswertung    Esc", Size.X*.5f, Size.Y-43, 16, Ivory, true);
+            return;
+        }
+        DrawMap();
+        DrawTop();
+        if (Location.TrenchVictory && !Stopped)
+            DrawCaptureNotice();
+        DrawGroups();
+        if (TrainingPost is Piece school)
+            DrawTraining(school);
+        else
+        {
+            DrawOrders();
+            DrawDeck();
+        }
+        if (actions.Visible)
+            DrawDialog();
+        if (AutonomyOpen)
+            DrawAutonomy();
+    }
+
+    private void DrawTop()
+    {
+        float middle = Size.X / 2;
+        Fill(new(0, 0, Size.X, Header), Ink);
+        Fill(new(0, Header - 1, Size.X, 1), new("ad8d57"));
+        Text(Location.Name, 22, 28, 20, Ivory);
+        Text(Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
+            $"{Location.Date}    /    {ModeName}", 22, 49, 13, Muted);
+        AutonomyStatus();
+        void Health(Piece? hq, float x, Color tint, string title)
+        {
+            float percent = hq == null ? 0 : (float)hq.Health / hq.Stats.Health;
+            Text(title, x, 25, 14, tint);
+            Text($"{Mathf.CeilToInt(percent * 100)} %", x + 157, 25, 14, Ivory);
+            Fill(new(x, 35, 202, 7), new("364342"));
+            Fill(new(x, 35, 202 * percent, 7), tint);
+            for (int i = 1; i < 10; i++)
+                Fill(new(x + 20.2f * i, 35, 1, 7), Ink);
+        }
+        if (Location.TrenchVictory)
+            DrawScores(middle);
+        else
+            Health(view.Own.FirstOrDefault(p => p.Kind == Kind.HQ), middle - 273, Mine, "Eigenes HQ");
+        if (Practice)
+        {
+            Text("ÜBUNG",middle+72,26,15,Brass);
+            Text("Ohne Gegner",middle+72,47,15,Muted);
+        }
+        else if (!Location.TrenchVictory)
+            Health(view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ), middle + 71, Enemy, "Gegnerisches HQ");
+        for (int i = 0; i < view.Control.Length; i++)
+            ZoneMarker(i,ZoneBadge(i),20);
+        float stock = Size.X - 267;
+        Text("NACHSCHUB", stock, 21, 12, Brass);
+        if (Practice)
+            Text("Unbegrenzt",stock,47,18,Ivory);
+        else
+        {
+            Text(view.Supply.ToString(), stock, 48, 24, Ivory);
+            Text($"+{view.Income} / s", stock + 72, 47, 17, Brass);
+        }
+        Fill(KeyButton,KeyButton.HasPoint(cursor) ? Hover : Slate);
+        Frame(KeyButton,Hairline);
+        Text("F1",KeyButton.GetCenter().X,37,16,Brass,true);
+        Fill(PauseButton, PauseButton.HasPoint(cursor) ? new("46544f") : new("293636"));
+        Frame(PauseButton, Hairline);
+        for (int i = 0; i < 2; i++)
+            Fill(new(Size.X - 49 + 10 * i, 23, 5, 16), Ivory);
+    }
+
+    private void Diamond(Vector2 p, float r, Color c)
+    {
+        Vector2[] path = [p + new Vector2(0, -r), p + new Vector2(r, 0), p + new Vector2(0, r),
+            p + new Vector2(-r, 0), p + new Vector2(0, -r)];
+        hud.DrawColoredPolygon(path[..4], Ink);
+        hud.DrawPolyline(path, c, 1.65f, true);
+    }
+
+    private Color ZoneColor(int i) => view.Control[i] == null ? Brass : view.Control[i] == Player ? Mine : Enemy;
+
+    // A soft low-resolution mask follows the same per-cell visibility as the simulation.
+    private int fogTick = -1;
+    private ImageTexture? fog;
+
+    private void DrawFog()
+    {
+        var board = Location.Board;
+        const int border = 9;
+        int w = board.Width + 2 * border, h = board.Height + 2 * border;
+        if (fogTick != view.Tick)
+        {
+            using var mask = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
+            // Fade only the outside apron into the colour of the adjusted
+            // environment. The playable cells keep the original visibility.
+            Color distant = new("181e1c"), hidden = new("11202773");
+            mask.Fill(distant);
+            for (int ring = 4; ring >= 0; ring--)
+            {
+                var area = new Rect2I(border-ring, border-ring, board.Width+2*ring, board.Height+2*ring);
+                mask.FillRect(area,hidden.Lerp(distant,Mathf.SmoothStep(0,5,ring)));
+            }
+            foreach (var cell in board.Cells())
+                if (view.Visible(cell))
+                    mask.SetPixel(cell.X + border, cell.Y + border, new Color("11202700"));
+            if (fog == null)
+                fog = ImageTexture.CreateFromImage(mask);
+            else
+                fog.Update(mask);
+            fogTick = view.Tick;
+        }
+        var origin = new Vector3(-border - .5f, 0, -border - .5f);
+        origin.Y = Location.Grade(origin.X, origin.Z);
+        hud.DrawSetTransformMatrix(GridTransform(origin));
+        hud.DrawTextureRect(fog, new Rect2(0, 0, w, h), false);
+        hud.DrawSetTransform(Vector2.Zero);
+    }
+
+    private Transform2D GridTransform(Vector3 origin)
+    {
+        Vector2 Project(float x, float z) => camera.UnprojectPosition(new(x, Location.Grade(x, z), z));
+        var at = camera.UnprojectPosition(origin);
+        return new(Project(origin.X + 1, origin.Z) - at, Project(origin.X, origin.Z + 1) - at, at);
+    }
+
+    private void Tile(Cell cell, Color tint, bool hover)
+    {
+        var grid = GridTransform(new(cell.X, Location.Grade(cell.X, cell.Y), cell.Y));
+        grid.Origin = Screen(cell);
+        Vector2[] corners = [grid * new Vector2(-.47f, -.47f), grid * new Vector2(.47f, -.47f),
+            grid * new Vector2(.47f, .47f), grid * new Vector2(-.47f, .47f)];
+        if (!hover)
+            hud.DrawColoredPolygon(corners, new Color(tint, .17f));
+        hud.DrawPolyline([..corners, corners[0]], tint, hover ? 3 : 1, true);
+    }
+
+    private void DrawExits()
+    {
+        if (Pixels < 35)
+            return;
+        foreach (var cell in Location.Board.Ladders.Concat(view.Breaches).Distinct())
+        {
+            var p = Screen(cell) - new Vector2(0, .35f * Pixels + 7);
+            if (!OnMap(p))
+                continue;
+            bool breached = view.Breaches.Contains(cell);
+            var tint = breached ? Mine : Brass;
+            hud.DrawCircle(p, 9, Ink);
+            if (breached)
+            {
+                Line(p + new Vector2(-5, 2), p + new Vector2(0, -3), tint, 2);
+                Line(p + new Vector2(0, -3), p + new Vector2(5, 2), tint, 2);
+                continue;
+            }
+            foreach (int side in new[] { -3, 3 })
+                Line(p + new Vector2(side, -5), p + new Vector2(side, 5), tint, 1.6f);
+            for (int i = -3; i <= 3; i += 3)
+                Line(p + new Vector2(-3, i), p + new Vector2(3, i), tint, 1.5f);
+        }
+    }
+
+    private void DrawBunkers()
+    {
+        foreach (var door in Location.Bunkers)
+        {
+            if (view.Breaches.Contains(door))
+                continue;
+            int count = view.Own.Count(p=>p.Response?.Visit?.Door==door);
+            if (Pixels<26 && count==0 && hover!=door)
+                continue;
+            var at = Screen(door)-Vector2.Down*(Pixels*.47f+9);
+            if (!OnMap(at))
+                continue;
+            int hits = view.BunkerHits.GetValueOrDefault(door);
+            var tint = count>0 ? Mine : hits>=Battle.BunkerProtection ? Enemy : Brass;
+            float w = count>0 ? 43 : 24;
+            var tag = new Rect2(at-new Vector2(w*.5f,11),new(w,22));
+            Fill(tag,Ink);
+            Frame(tag,tint);
+            var roof = tag.Position+new Vector2(12,9);
+            Line(roof+new Vector2(-7,1),roof+new Vector2(-4,-4),tint,2);
+            Line(roof+new Vector2(-4,-4),roof+new Vector2(4,-4),tint,2);
+            Line(roof+new Vector2(4,-4),roof+new Vector2(7,1),tint,2);
+            Fill(new(roof+new Vector2(-6,1),new(12,4)),tint);
+            Fill(new(roof+new Vector2(-2,1),new(4,4)),Ink);
+            for (int i=0;i<Battle.BunkerProtection;i++)
+                Fill(new(tag.Position+new Vector2(3+i*3.8f,17),new(3,2)),i+hits<Battle.BunkerProtection ? tint : Trim);
+            if (count>0)
+                Text(count.ToString(),at.X+10,at.Y+5,14,Mine,true);
+        }
+    }
+
+    private void DrawMap()
+    {
+        DrawFog();
+        DrawExits();
+        DrawBunkers();
+        if (TrenchHover)
+        {
+            foreach (var loop in landscape.Outline(Location,Player,hover))
+            {
+                var line = loop.Select(p=>camera.UnprojectPosition(new Vector3(p.X,Location.Grade(p.X,p.Y)+.04f,p.Y))).ToArray();
+                hud.DrawPolyline(line,new Color("380b0acc"),5,true);
+                hud.DrawPolyline(line,new Color("ff4338"),2.6f,true);
+            }
+        }
+        if (plotting == null && blueprint == null && CanAttackHouses && HouseAtCursor() is Cell house)
+            Tile(house, view.Occupant(house)?.Side == Player.Other() ? Enemy :
+                view.Houses[house] == 0 || ShowStances ? Mine : Brass, true);
+        if (blueprint is Kind type)
+        {
+            for (int y = 0; y < Location.Board.Height; y++)
+            for (int x = 0; x < Location.Board.Width; x++)
+            {
+                var cell = new Cell(x, y);
+                if (Battle.PlacementError(view, type, cell) != null)
+                    continue;
+                Tile(cell, view.InTerritory(cell) ? new Color("92ffdc5d") : new Color("eabd747a"), false);
+            }
+            if (Location.Board.Contains(hover))
+            {
+                var color = Battle.PlacementError(view, type, hover) == null ? new Color("90ffc9") : Enemy;
+                Tile(hover, color, true);
+                Range(hover, type, color);
+            }
+            if (VisibleAirfieldSite is Cell site)
+            {
+                Tile(site, Ivory, true);
+                var at = Screen(site);
+                Fill(new Rect2(at - new Vector2(32,11),new Vector2(64,22)),Ink);
+                Text("Eingabe",at.X,at.Y+5,14,Ivory,true);
+            }
+        }
+        DrawObjectives();
+        foreach (var p in view.Contacts)
+            Token(p, false);
+        foreach (var p in view.Own)
+            Token(p, true);
+        if (!Stopped)
+        {
+            float strength = 1f - (float)(elapsed / Session.StepSeconds);
+            foreach (var impact in view.Impacts)
+            {
+                if (impact.Kind.Artillery() || impact.Kind == Kind.Flame && impact.Destroyed) continue;
+                var at = impact.Victim is Kind target && target.Airborne()
+                    ? camera.UnprojectPosition(troops.AirPosition(view, impact.At, target))
+                    : Screen(impact.At) - Vector2.Down * Pixels * .19f;
+                var from = impact.Kind == Kind.Biplane
+                    ? camera.UnprojectPosition(troops.AirPosition(view, impact.From, Kind.Biplane))
+                    : impact.From != impact.At && impact.Kind.GroundTroop() && view.StandingHouse(impact.From)
+                        ? camera.UnprojectPosition(Troops.WindowPoint(view,impact.From,impact.At))
+                        : Screen(impact.From) - Vector2.Down * Pixels * .21f;
+                var fire = impact.Kind == Kind.Flame ? new Color("ff9640") : new Color("ffdf92");
+                if (!impact.Destroyed && impact.From != impact.At)
+                    Line(from.Lerp(at, 1 - strength), at, new Color(fire, strength * .91f),
+                        impact.Kind == Kind.Flame ? 5 : 1.7f);
+                float r = Pixels * (impact.Destroyed ? .59f : .26f) * (1.1f - strength);
+                hud.DrawCircle(at, r, new Color(fire, strength * .42f));
+                hud.DrawCircle(at, r * .49f, new Color(Ivory, strength * .9f));
+            }
+        }
+        foreach (var unit in view.Own)
+            if (unit.WarningUntil > view.Tick && !unit.Underground(view.Tick))
+            {
+                var point = Marker(unit);
+                if (!OnMap(point)) continue;
+                var badge = point+new Vector2(17,-22);
+                hud.DrawCircle(badge,11,Ink);
+                Text("!",badge.X,badge.Y+6,17,Enemy,true);
+            }
+        DrawWaypoints();
+        if (drag is Vector2 start && start.DistanceTo(cursor) > 6)
+        {
+            var box = new Rect2(start, cursor - start).Abs();
+            Fill(box, new Color(Mine, .11f));
+            Frame(box, Mine, 1.5f);
+        }
+    }
+
+    private void Ellipse(Vector2 at, float radius, Color color, float width)
+    {
+        var points = new Vector2[65];
+        for (int i = 0; i <= 64; i++)
+        {
+            float angle = i * Mathf.Tau / 64;
+            points[i] = at + new Vector2(Mathf.Cos(angle), Inclination * Mathf.Sin(angle)) * radius;
+        }
+        hud.DrawPolyline(points, color, width, true);
+    }
+
+    private void Range(Cell cell, Kind kind, Color color)
+    {
+        var stats = Location.Info(kind);
+        int radius = kind switch
+        {
+            Kind.Balloon => stats.Sight,
+            Kind.Sandbags => 2,
+            _ => stats.Range
+        };
+        if (radius > 0)
+            Ellipse(Screen(cell), Pixels * radius, new Color(color, .48f), 1.5f);
+        if (stats.MinimumRange > 0)
+            Ellipse(Screen(cell), Pixels * stats.MinimumRange, new Color(Enemy, .86f), 2);
+    }
+
+    private int routesTick = -1;
+    private readonly System.Collections.Generic.Dictionary<(Cell, Cell, int), Cell[]> routes = [];
+
+    private void Token(Piece p, bool own)
+    {
+        if (p.Underground(view.Tick) || view.InHangar(p))
+            return;
+        var at = Marker(p);
+        bool balloon = p.Kind == Kind.Balloon;
+        if (balloon)
+        {
+            if (own && session.Selection.Contains(p.Id))
+                Range(p.Cell, p.Kind, Mine);
+            if (!OnMap(at))
+                at = Screen(p.Cell);
+        }
+        if (p.Garrisoned && at.Y < Header-Pixels*.2f)
+            return;
+        if (at.X < -Pixels || at.X > Size.X + Pixels || at.Y < Header - Pixels || at.Y > Size.Y - Deck + Pixels)
+            return;
+        bool selected = own && session.Selection.Contains(p.Id);
+        var tint = own ? Mine : Enemy;
+        if (selected)
+        {
+            if (p.Garrisoned)
+                Tile(p.Cell,Ivory,true);
+            if (session.Selection.Count == 1)
+            {
+                if (!balloon && p.Flight?.OnGround != true)
+                    Range(p.Cell, p.Kind, tint);
+                if (p.Ready(view.Tick) && p.Kind.Outpost() || p.PioneerActive(view.Tick))
+                    Ellipse(at, Pixels * (p.Kind.Outpost() ? Battle.OutpostRadius : Battle.PioneerRadius), Brass, 1.8f);
+            }
+            if ((p.Response?.Destination ?? p.Target) is Cell target && target != p.Cell)
+            {
+                var shade = p.Assignment?.Kind switch
+                {
+                    OrderKind.Advance => AdvanceTint, OrderKind.Patrol => PatrolTint,
+                    OrderKind.Retreat => Mine, OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage => Enemy,
+                    OrderKind.Cover => ShelterTint, OrderKind.Capture => Brass,
+                    _ => p.Automatic!=null || p.Duty!=null ? ShelterTint : Ivory
+                };
+                if (p.Kind.GroundTroop() && !p.WindowOrder && p.Assignment?.Kind != OrderKind.Attack)
+                {
+                    if (routesTick != view.Tick)
+                    {
+                        routes.Clear();
+                        routesTick = view.Tick;
+                    }
+                    int reach = view.StandingHouse(target) && !p.Entering && p.Response==null ? p.Stats.Range :
+                        p.RepairOrder != null ? Battle.PioneerRadius : 0;
+                    var key = (p.Cell, target, reach);
+                    if (!routes.TryGetValue(key, out var path))
+                    {
+                        var occupied = view.Own.Concat(view.Contacts).Where(x => x.Kind != Kind.Biplane)
+                            .Select(x => x.Cell).ToHashSet();
+                        path = (p.Assignment is TrenchOrder && p.Response==null
+                            ? Battle.AssaultPath(view,p,target,occupied)
+                            : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
+                                p.Entering || p.Response!=null && view.StandingHouse(target))) ?? [];
+                        routes[key] = path;
+                    }
+                    var from = at;
+                    foreach (var next in path)
+                    {
+                        var to = Screen(next);
+                        hud.DrawDashedLine(from, to, new Color(shade, .8f), 1.5f, 7);
+                        from = to;
+                    }
+                }
+                else
+                    hud.DrawDashedLine(at, Screen(target), shade, 1.5f, 7);
+                Ellipse(Screen(target), 10, shade, 2);
+            }
+        }
+
+        if (p.Garrisoned)
+        {
+            DrawOccupant(p,selected,tint);
+            return;
+        }
+        bool ready = p.Ready(view.Tick);
+        bool hq = p.Kind == Kind.HQ;
+        bool airBuild = !ready && p.Kind == Kind.Biplane;
+        if (ready && !selected && !hq && p.Kind != Kind.Barracks && !balloon && p.Health == p.Stats.Health && !p.Kind.Mobile())
+        {
+            hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 4, Ink);
+            hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 2.5f, tint);
+            return;
+        }
+        bool compact = ready && !hq && !selected && camera.Size >= 10;
+        float offset = airBuild || hq ? -1.02f : -.61f;
+        var origin = at + new Vector2(0, balloon ? -Pixels * .49f - 9 :
+            compact ? Pixels * .28f : Pixels * offset - 9);
+        if (hq && Location.TrenchVictory)
+        {
+            // A lock replaces the health bar for invulnerable headquarters.
+            var plate = new Rect2(origin.X-24,origin.Y-21,48,21);
+            Fill(plate,Ink);
+            Frame(plate,tint);
+            var key = origin + new Vector2(-12,-10);
+            hud.DrawArc(key,3.8f,Mathf.Pi,Mathf.Tau,12,tint,1.7f,true);
+            Fill(new(key.X-5,key.Y,10,6),tint);
+            Text("HQ",origin.X+8,origin.Y-6,13,tint,true);
+            return;
+        }
+        float width = hq ? 52 : compact ? 21 : 34;
+        if (compact && (p.Kind.Mobile() || balloon))
+        {
+            origin.X += 7;
+            var badge = origin + new Vector2(-width * .5f - 8, 1);
+            hud.DrawCircle(badge, 8, Ink);
+            hud.DrawSetTransform(badge, 0, Vector2.One * .32f);
+            Emblem(p.Kind, Vector2.Zero, tint);
+            hud.DrawSetTransform(Vector2.Zero);
+        }
+        float progress = ready ? (float)p.Health / p.Stats.Health :
+            1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
+        Fill(new(origin.X - width / 2 - 2, origin.Y - 2, width + 4, 8), Ink);
+        Fill(new(origin.X - width / 2, origin.Y, progress * width, 4), ready ? tint : Brass);
+        if (own && ready && p.Kind==Kind.Barracks && !(selected && session.Selection.Count==1))
+        {
+            var badge = origin - new Vector2(0,14);
+            Fill(new(badge.X-17,badge.Y-10,34,20),Ink);
+            if (view.Training.TryGetValue(p.Id,out var recruits))
+                Text(recruits.Count.ToString(),badge.X,badge.Y+5,14,recruits.ReadyAt==null ? Enemy : Brass,true);
+            else
+                PanelIcon(Kind.Barracks,badge,.48f,Mine);
+        }
+        if (own && p.Kind.Repairable() && view.Own.Any(unit => unit.Repairing == p.Id))
+        {
+            var cross = origin + new Vector2(width * .5f + 10,2);
+            hud.DrawCircle(cross,8,Ink);
+            Line(cross - Vector2.Right * 5, cross + Vector2.Right * 5, new Color("84e79a"),3);
+            Line(cross - Vector2.Up * 5, cross + Vector2.Up * 5, new Color("84e79a"),3);
+        }
+        if (!own)
+            hud.DrawColoredPolygon([origin + new Vector2(-5, -8), origin + new Vector2(5, -8),
+                origin + new Vector2(0, -3)], Enemy);
+        if (hq || !ready || selected && session.Selection.Count == 1)
+        {
+            string label = !ready ? $"{(p.ReadyAt - view.Tick + 3) / 4} s" : hq ? "HQ" : p.Stats.Name;
+            float w = ThemeDB.FallbackFont.GetStringSize(label, fontSize: 13).X + 14;
+            Fill(new(origin.X - w / 2, origin.Y - 22, w, 20), Ink);
+            Text(label, origin.X, origin.Y - 7, 13, ready ? tint : Brass, true);
+        }
+    }
+
+    private string HouseHint(Cell cell, int health)
+    {
+        string info = $"Haus   {health}/{Buildings.HouseHealth}   ·   {Buildings.Protection(health)} % Schutz";
+        if (view.Occupant(cell) is Piece p)
+        {
+            if (p.Side != Player)
+                return $"{info}   ·   Gegner im Haus   ·   Rechtsklick zum Angreifen";
+            return $"{info}   ·   {p.Stats.Name} {p.Health}/{p.Stats.Health}   ·   " +
+                (session.Selection.Contains(p.Id) ? "Ziel im Freien zum Verlassen" : "Klick zum Auswählen");
+        }
+        if (view.Own.Any(p => p.Entering && p.Target == cell))
+            return $"{info}   ·   Trupp unterwegs";
+        if (view.Own.Any(p => session.Selection.Contains(p.Id) && p.Kind.Outpost() &&
+            !p.Stats.Reaches(p.Cell,cell)))
+            return $"{info}   ·   Außer Reichweite";
+        if (ShowStances)
+            return Size.X < 1200
+                ? $"{health}/{Buildings.HouseHealth} · {Buildings.Protection(health)} % · Rechtsklick besetzt · Alt + Rechtsklick greift an"
+                : $"{info}   ·   Rechtsklick besetzt   ·   Alt + Rechtsklick greift an";
+        return info + (CanAttackHouses ? "   ·   Rechtsklick zum Angreifen" : "   ·   Ein Trupp kann einziehen");
+    }
+
+    private Rect2 OccupantBadge(Piece p, bool selected)
+    {
+        float offset = view.Houses[p.Cell]*3 <= Buildings.HouseHealth ? .61f : .91f;
+        var pos = Screen(p.Cell) - new Vector2(0,Pixels*offset+11);
+        pos.Y = Mathf.Max(Header+(selected ? 38 : 14),pos.Y);
+        float w = selected || camera.Size < 9 ? 82 : 48;
+        return new(pos.X-w/2,pos.Y-11,w,23);
+    }
+
+    private void DrawOccupant(Piece p, bool selected, Color tint)
+    {
+        int hp = view.Houses[p.Cell];
+        var rect = OccupantBadge(p,selected);
+        var pos = rect.GetCenter();
+        float w = rect.Size.X;
+        Fill(rect,Ink);
+        Frame(rect,selected ? Ivory : tint);
+        var icon = pos+new Vector2(12-w/2,0);
+        Line(icon+new Vector2(-7,0),icon+new Vector2(0,-6),tint,2);
+        Line(icon+new Vector2(0,-6),icon+new Vector2(7,0),tint,2);
+        Frame(new(icon.X-4,icon.Y,8,6),tint,1.6f);
+        float length = w-27;
+        float x = icon.X+10;
+        Fill(new(x,pos.Y-5,length,4),Hairline);
+        Fill(new(x,pos.Y+2,length,4),Hairline);
+        Fill(new(x,pos.Y-5,length*p.Health/p.Stats.Health,4),tint);
+        Fill(new(x,pos.Y+2,length*hp/Buildings.HouseHealth,4),hp<=50 ? Enemy : Brass);
+        if (selected)
+        {
+            Fill(new(pos.X-89,pos.Y-33,178,22),Ink);
+            Text($"{p.Stats.Name} im Haus",pos.X,pos.Y-17,13,tint,true);
+        }
+    }
+
+    private static readonly (Posture Mode, string Caption)[] Stances =
+        [(Posture.Auto, "A  Auto"), (Posture.Kneel, "K  Knien"), (Posture.Prone, "L  Liegen")];
+
+    internal Rect2 StanceButton(int i) => new(Size.X - 308 + 98 * i, Size.Y - Deck + 6, 93, 26);
+
+    private bool ShowStances => blueprint == null && view.Own.Any(p =>
+        session.Selection.Contains(p.Id) && p.Kind.GroundTroop() && p.Ready(view.Tick));
+
+    internal Rect2 ExitHouseButton => new(Size.X-214,Size.Y-Deck+6,194,26);
+    private Piece? SelectedOccupant => session.Selection.Count == 1 && blueprint == null ?
+        view.Own.FirstOrDefault(p=>p.Garrisoned && session.Selection.Contains(p.Id)) : null;
+
+    private void DrawStances()
+    {
+        if (SelectedOccupant != null)
+        {
+            var button = ExitHouseButton;
+            Fill(button,button.HasPoint(cursor) ? new("46544f") : new("293636"));
+            Frame(button,Brass);
+            Text("E    Gebäude verlassen",button.GetCenter().X,button.Position.Y+18,14,Ivory,true);
+            return;
+        }
+        for (int i = 0; i < Stances.Length; i++)
+        {
+            var (stance, title) = Stances[i];
+            var rect = StanceButton(i);
+            bool active = view.Own.Where(p => session.Selection.Contains(p.Id) && p.Kind.GroundTroop())
+                .All(p => p.Preference == stance);
+            Fill(rect, active ? Brass : rect.HasPoint(cursor) ? new("46544f") : new("293636"));
+            Frame(rect, active ? Brass : Hairline);
+            Text(title, rect.GetCenter().X, rect.Position.Y + 18, 14, active ? Ink : Ivory, true);
+        }
+    }
+
+    private void DrawDeck()
+    {
+        float y = Size.Y - Deck;
+        Fill(new(0, y, Size.X, Deck), Ink);
+        Fill(new(0, y, Size.X, 1), new("ad8d57"));
+        DrawMiniMap();
+        var hovering = CardAt(cursor);
+        string info;
+        var color = Ivory;
+        if (plotting != null)
+        {
+            info = messageTime > 0 ? message : PlotHint();
+            color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint : AdvanceTint;
+        }
+        else if (messageTime>0 && (OrderBar.HasPoint(cursor) || InSidebar(cursor)))
+            info = message;
+        else if (PanelHint() is string hintText)
+            info = hintText;
+        else if (hovering is Kind k)
+        {
+            var data = Location.Info(k);
+            string hint = k.Trained() ? view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick)) ?
+                "In der Kaserne einreihen" : "Kaserne benötigt   ·   Hier klicken zum Bauen" :
+                k.Artillery() ? data.Hint :
+                k.Outpost() ? $"Erweitert den Baubereich um {Battle.OutpostRadius} Felder" : data.Hint;
+            string cost = view.UnlimitedSupply ? "Kostenlos" : $"{data.Cost} Nachschub";
+            info = $"{data.Name}   ·   {cost}   ·   {data.Seconds} s     {hint}";
+            color = (view.UnlimitedSupply || view.Supply >= data.Cost) ? Ivory : Enemy;
+        }
+        else if (blueprint is Kind type)
+        {
+            var error = Battle.PlacementError(view, type, hover);
+            string hint = view.Ruin(hover) && !type.Mobile() ? "Linksklick räumt die Ruine und startet den Bau" :
+                type == Kind.Balloon ? $"Sichtweite {type.Info().Sight} Felder   ·   Linksklick zum Platzieren" :
+                "Linksklick zum Platzieren";
+            info = $"{type.Info().Name}     {error ?? hint}    ·    Esc zum Abbrechen";
+            color = error == null ? Mine : Enemy;
+            if (type == Kind.Airfield && airfieldSite != null)
+            {
+                string shortcut = VisibleAirfieldSite != null ? "Eingabe baut am markierten Platz" : "H zeigt den Platz am HQ";
+                string action = Location.Board.Contains(hover) && error != null ? error : "Freies Feld anklicken";
+                info = $"Flugplatz    ·    {shortcut}    ·    {action}    ·    Esc bricht ab";
+                color = Ivory;
+            }
+        }
+        else if (view.Own.Any(p => p.Kind == Kind.Pioneer && session.Selection.Contains(p.Id)) &&
+            AtCursor(view.Own.Where(p => p.Damaged(view.Tick))) is Piece repair)
+        {
+            string action = view.Own.Any(p => p.Repairing == repair.Id) ? "Reparatur läuft" :
+                view.Own.Any(p => p.RepairOrder == repair.Id) ? "Pionier unterwegs" : "Rechtsklick zum Reparieren";
+            info = $"{action}   ·   {repair.Stats.Name}   ·   {repair.Health} / {repair.Stats.Health}";
+            color = new Color("84e79a");
+        }
+        else if (session.Selection.Count == 1 && view.Own.FirstOrDefault(p =>
+            session.Selection.Contains(p.Id) && p.Flight != null && p.Ready(view.Tick)) is Piece plane)
+        {
+            var flight = plane.Flight!;
+            string hint = flight.Phase == FlightPhase.Holding ?
+                view.Own.Any(p => p.Kind == Kind.Airfield && p.Ready(view.Tick)) ? "Wartet auf eine freie Bahn" : "Eigenen Flugplatz bauen" :
+                flight.OnGround ? "Rechtsklick auf neues Ziel" : "S   Rückkehr   ·   Rechtsklick   Neues Ziel";
+            int parked = view.Own.Count(p => p.Flight?.Phase == FlightPhase.Parked &&
+                p.Cell == plane.Cell && p.Ready(view.Tick));
+            string count = parked > 1 ? $" ({parked})" : "";
+            info = $"Doppeldecker{count}   ·   {flight.Label}   ·   {hint}";
+        }
+        else if (CanOrderAssault && AtCursor(view.Own)==null)
+        {
+            var participants = view.Own.Where(SelectedAttacker).Where(InTrenchRange).ToArray();
+            int posts = participants.Count(p=>p.Kind.Artillery());
+            info = messageTime>0 ? message : participants.Length==0 ? "Graben außerhalb der Reichweite" :
+                $"Linksklick auf die Grabenlinie   ·   {participants.Length-posts} Trupps   ·   {posts} im Trommelfeuer";
+            color = Enemy;
+        }
+        else if (HouseAtCursor() is Cell house)
+        {
+            int hp = view.Houses[house];
+            info = hp == 0 ? "Hausruine   ·   20 % Deckung   ·   Neubau räumt die Trümmer" :
+                HouseHint(house,hp);
+        }
+        else if (view.Wrecks.TryGetValue(hover,out var wreck))
+            info = $"Trümmer   ·   {wreck.Kind.Info().Name}   ·   20 % Deckung   ·   Neubau räumt die Trümmer";
+        else if (Location.Crater(hover))
+            info = "Granattrichter   ·   20 % Deckung   ·   Ausstieg dauert 0,5 s länger";
+        else if (Location.Bunkers.Contains(hover) && !view.Breaches.Contains(hover))
+        {
+            int hits = view.BunkerHits.GetValueOrDefault(hover);
+            string damage = hits==Battle.BunkerProtection ? "Nächster direkter Treffer zerstört den Bunker" :
+                $"{hits} von {Battle.BunkerProtection} Treffern abgefangen";
+            info = $"Bunker   ·   {damage}";
+            if (!Battle.EnemyTrench(Location,Player,hover))
+                info += $"   ·   {view.Own.Count(p=>p.Response?.Visit?.Door==hover)}/{Battle.BunkerCapacity} belegt";
+        }
+        else if (Location.ObjectiveTrench(hover))
+        {
+            int zone = Enumerable.Range(0,Location.Zones.Count).First(i=>Location.Zones[i].Contains(hover));
+            info = $"Graben {Letter(zone)}   ·   {ZoneStatus(zone)}   ·   Rechtsklick auf die Raute zum Einnehmen";
+        }
+        else if (Location.Board.Trenches.Contains(hover))
+        {
+            info = view.Breaches.Contains(hover) ? "Verschütteter Abschnitt   ·   Hier können Trupps herausklettern" :
+                Location.Board.Ladders.Contains(hover) ? "Leiter   ·   Ausstieg aus dem Graben" :
+                "Schützengraben   ·   Einstieg überall, Ausstieg an Leitern und Einbruchstellen";
+            if (session.Selection.Any(id => view.Own.Any(p => p.Id == id && p.Kind.Artillery())) && !view.Breaches.Contains(hover))
+                info = "Rechtsklick auf diesen Abschnitt   ·   Artillerietreffer öffnet einen Ausstieg";
+        }
+        else if (messageTime > 0)
+            info = message;
+        else if (session.Selection.Count == 1 &&
+            view.Own.FirstOrDefault(p => session.Selection.Contains(p.Id)) is Piece selected &&
+            selected.Kind != Kind.HQ && (!selected.Kind.Mobile() || !selected.Ready(view.Tick)))
+            info = $"{selected.Stats.Name}    {selected.Health} / {selected.Stats.Health}    ·    {selected.Stats.Hint}    ·    Löschtaste   Rückbau";
+        else if (session.Selection.Count == 1 && ShowStances)
+        {
+            var unit = view.Own.Single(p => session.Selection.Contains(p.Id));
+            var state = unit.Response?.Visit!=null ? Activity(unit,view.Tick) :
+                unit.Response is {Shell:true} ? "Artillerie! Deckung suchen" :
+                unit.Halted || unit.Assignment != null || unit.Duty != null ? Activity(unit,view.Tick) :
+                unit.Entering ? "Besetzt Gebäude" : unit.Garrisoned ?
+                $"Im Haus   ·   {Buildings.Protection(view.Houses[unit.Cell])} % Schutz" :
+                unit.Automatic != null ? $"Automatisch   ·   {Activity(unit,view.Tick)}" :
+                unit.MoveAt > view.Tick ? "Unterwegs" : view.Stance(unit).Label();
+            string extra = unit.PioneerActive(view.Tick) ? "   ·   Bau und Reparatur aktiv" : "";
+            if (view.Own.FirstOrDefault(b => b.Id == (unit.Repairing ?? unit.RepairOrder)) is Piece site)
+            {
+                state = unit.Repairing != null ? "Repariert" : "Auf dem Weg zu";
+                extra = $" {site.Stats.Name}   ·   {site.Health} / {site.Stats.Health}";
+            }
+            if (unit.Kind==Kind.Infantry)
+            {
+                int seconds = Mathf.CeilToInt((unit.GrenadeAt-view.Tick)/(float)Battle.TicksPerSecond);
+                extra = seconds>0 ? $"   ·   Handgranate in {seconds} s" : "   ·   Handgranate bereit";
+            }
+            if (unit.Garrisoned)
+                extra = "   ·   Rechtsklick ins Freie zum Verlassen";
+            else if (view.Cover(unit.Cell))
+                extra += "   ·   In Deckung";
+            info = $"{unit.Stats.Name}   ·   {unit.Health} / {unit.Stats.Health}   ·   {state}{extra}" +
+                (unit.CanRelease ? "   ·   J   Freigeben" : "");
+        }
+        else if (AtCursor(view.Own.Concat(view.Contacts)) is Piece p)
+            info = p.Kind==Kind.HQ && Location.TrenchVictory ? $"{p.Stats.Name}   ·   {p.Stats.Hint}" :
+                $"{p.Stats.Name}    {p.Health} / {p.Stats.Health}    ·    {p.Stats.Hint}";
+        else if (session.Selection.Count > 0)
+            info = $"{session.Selection.Count} ausgewählt     Rechtsklick   Auftrag      S   Halt      Q   Alle Trupps";
+        else
+            info = "Klick oder Rahmen   Auswahl      Rechtsklick   Ziel      Q   Alle Trupps      H   Hauptquartier";
+        Text(info, 218, y + 25, 15, color, maxWidth: Size.X - (SelectedOccupant != null ? 445 : ShowStances ? 535 : 382));
+        if (ShowStances)
+            DrawStances();
+        else
+            Text("BAU & TRUPPEN", Size.X - 149, y + 25, 13, Brass);
+        for (int i = 0; i < Roster.Menu.Count; i++)
+        {
+            var kind = Roster.Menu[i];
+            var rect = Card(i);
+            var data = kind.Info();
+            bool affordable = (view.UnlimitedSupply || view.Supply >= data.Cost);
+            bool available = kind.Trained() ? view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick)) :
+                affordable && (kind != Kind.Biplane ||
+                view.Own.Any(p => p.Kind == Kind.Airfield && Battle.PlacementError(view, kind, p.Cell) == null));
+            bool active = blueprint == kind;
+            var tone = active ? Ink : available ? Brass : new Color("859187");
+            var txt = active ? Ink : available ? Ivory : Muted;
+            Fill(rect, active ? Brass : kind == hovering ? new("415553") : new("263434"));
+            Frame(rect, active || kind == hovering ? Brass : new("48534c"));
+            var center = rect.GetCenter();
+            string hotkey = kind switch
+            {
+                Kind.Wire => "W", Kind.Pioneer => "P", Kind.Balloon => "B", Kind.Barracks => "N",
+                _ => ((i + 1) % 10).ToString()
+            };
+            Text(hotkey, rect.Position.X + 7, rect.Position.Y + 16, 12, active ? Ink : Muted);
+            PanelIcon(kind,center+new Vector2(0,-16),.83f,tone);
+            string caption = kind == Kind.Balloon ? "Ballon" : data.Name;
+            int fontSize = 12;
+            while (fontSize > 9 && ThemeDB.FallbackFont.GetStringSize(caption, fontSize: fontSize).X > rect.Size.X - 4)
+                fontSize--;
+            Text(caption, center.X, center.Y + 10, fontSize, txt, true);
+            Line(new(rect.Position.X + 10, center.Y + 16), new(rect.End.X - 10, center.Y + 16), Hairline);
+            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s", center.X, center.Y + 32, rect.Size.X < 80 ? 12 : 13,
+                !affordable && !active ? Enemy : tone, true);
+        }
+    }
+
+    private void DrawMiniMap()
+    {
+        var board = Location.Board;
+        var rect = MiniMap;
+        var tile = rect.Size / new Vector2(board.Width, board.Height);
+        Vector2 At(Cell c) => rect.Position + new Vector2(c.X + .5f, c.Y + .5f) * tile;
+        Fill(rect, new("4b5143"));
+        for (int y = 0; y < board.Height; y++)
+        for (int x = 0; x < board.Width; x++)
+        {
+            var c = new Cell(x, y);
+            var terrain = Location.Terrain(c);
+            if (view.Ruin(c))
+                Fill(new(At(c) - tile / 2, tile), new("876a55"));
+            else if (terrain is '~' or 'L' or 'v' or '=' or 'O' || !view.Board.Open(c))
+                Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain == '=' ? new("938163") : new("313830"));
+        }
+        Cell? observation = blueprint == Kind.Balloon && board.Contains(hover) ? hover :
+            view.Own.FirstOrDefault(p => p.Kind == Kind.Balloon && session.Selection.Contains(p.Id))?.Cell;
+        if (observation is Cell center)
+        {
+            var circle = new Vector2[72];
+            for (int i = 0; i < circle.Length; i++)
+                circle[i] = At(center) + Vector2.FromAngle(i * Mathf.Tau / circle.Length) * tile * Kind.Balloon.Info().Sight;
+            var bounds = new[] { rect.Position, rect.Position + Vector2.Right * rect.Size.X, rect.End,
+                rect.Position + Vector2.Down * rect.Size.Y };
+            foreach (var polygon in Geometry2D.IntersectPolygons(circle, bounds))
+            {
+                hud.DrawColoredPolygon(polygon, new Color(Mine, .16f));
+                hud.DrawPolyline([..polygon, polygon[0]], new Color(Mine, .82f), 1.4f, true);
+            }
+        }
+        if (Location.TrenchVictory)
+            for (int i=0; i<Location.Zones.Count; i++)
+                hud.DrawPolyline(Location.Zones[i].Section.Select(At).ToArray(),ZoneColor(i),3,true);
+        foreach (var p in view.Own.Concat(view.Contacts))
+        {
+            if (p.Underground(view.Tick)) continue;
+            var c = p.Side == Player ? Mine : Enemy;
+            if (p.Kind == Kind.HQ)
+                Diamond(At(p.Cell), 7, c);
+            else if (p.Kind == Kind.Balloon)
+            {
+                hud.DrawCircle(At(p.Cell), 4, Ink);
+                hud.DrawCircle(At(p.Cell), 3.5f, c, false, 1.6f, true);
+            }
+            else
+                Fill(new(At(p.Cell) - Vector2.One * 2, Vector2.One * 4), c);
+        }
+        Vector2 Project(float x, float y)
+        {
+            var point = GroundPoint(new(x, y));
+            return rect.Position + new Vector2(point.X + .5f, point.Z + .5f) * tile;
+        }
+        Frame(rect, Hairline, 2);
+        var corners = new[] { Project(LeftEdge, Header), Project(Size.X, Header),
+            Project(Size.X, BottomEdge), Project(LeftEdge, BottomEdge) };
+        var clipped = Geometry2D.IntersectPolygons(corners, new Vector2[] { rect.Position,
+            rect.Position + Vector2.Right * rect.Size.X, rect.End, rect.Position + Vector2.Down * rect.Size.Y });
+        foreach (var polygon in clipped)
+            hud.DrawPolyline([..polygon, polygon[0]], Ivory, 1.3f, true);
+        for (int i=0; i<Location.Zones.Count; i++)
+        {
+            var spot = At(Location.Zones[i].Cell);
+            var badge = MiniBadge(i);
+            Line(badge,spot,ZoneColor(i),1.4f);
+            hud.DrawCircle(badge,8,Ink);
+            hud.DrawCircle(badge,7,ZoneColor(i));
+            Text(Letter(i),badge.X,badge.Y+4,11,Ink,true);
+        }
+    }
+
+    private void DrawDialog()
+    {
+        var c = Size / 2;
+        Fill(new(Vector2.Zero, Size), new("07100f70"));
+        var rect = new Rect2(c - new Vector2(363, 165), new(726, 330));
+        Fill(rect, new("182322fb"));
+        Frame(rect, Brass, 1.5f);
+        Frame(rect.Grow(-7), Hairline);
+        Text($"{Location.Name}     /     {Location.Date}     /     {ModeName}", c.X, c.Y - 122, 15, Brass, true);
+        string title = briefing ? Practice ? "Freies Üben ohne Gegner" :
+            Location.TrenchVictory ? $"Grabenherrschaft   ·   {Battle.VictoryScore} Punkte" :
+            "Zerstöre das gegnerische Hauptquartier" : view.Finished ? view.Outcome : "Pause";
+        Text(title, c.X, c.Y - 75, 26, Ivory, true);
+        Line(c + new Vector2(-305, -54), c + new Vector2(305, -54), Hairline);
+        if (view.Finished)
+        {
+            string reason = Location.TrenchVictory ?
+                $"Grabenherrschaft   ·   {view.Score} zu {view.RivalScore} Punkten   ·   Ziel {Battle.VictoryScore}" :
+                view.Outcome switch
+            {
+                "Sieg" => "Das gegnerische Hauptquartier wurde zerstört.",
+                "Niederlage" => "Dein Hauptquartier wurde zerstört.",
+                _ => "Beide Hauptquartiere wurden gleichzeitig zerstört."
+            };
+            Text(reason,c.X,c.Y-(Location.TrenchVictory ? 24 : 7),18,Ivory,true);
+            if (Location.TrenchVictory)
+                DrawResultByTrench(c);
+            Text($"{Location.Unit(Player)}   ·   Dauer {TimeSpan.FromSeconds(view.Tick * Session.StepSeconds):hh\\:mm\\:ss}",
+                c.X, c.Y + (Location.TrenchVictory ? 68 : 34), 16, Muted, true);
+        }
+        else if (Location.TrenchVictory)
+        {
+            Text("Besetze einen markierten Graben 10 Sekunden lang ohne Gegner.",c.X,c.Y-19,17,Ivory,true);
+            Text("Bis zur Rückeroberung bringt er 1 Punkt pro Sekunde und Nachschub.",c.X,c.Y+10,17,Ivory,true);
+            Text("Trupps wählen, dann Rechtsklick auf A, B oder C oben. Beide HQs sind sicher.",c.X,c.Y+39,16,Ivory,true);
+            Text($"F2   Autonomie   ·   {view.DefaultAutonomy.Title()}       J   Freigeben       F1   Tasten",c.X,c.Y+69,14,Muted,true);
+        }
+        else
+        {
+            Text("Wähle Trupps per Klick oder Rahmen. Links speichert + eine Gruppe.", c.X, c.Y - 19, 17, Ivory, true);
+            Text(Practice ? "Unbegrenzter Nachschub. Baugebiete und Bauzeiten gelten wie im Gefecht." : "Halte A oder B mit Bodentruppen für Nachschub und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
+            Text("Rechtsklick gibt ein Ziel vor. Unten findest du Befehle und Baukarten.", c.X, c.Y + 39, 17, Ivory, true);
+            Text($"F1   Tasten      F2   Autonomie   ·   {view.DefaultAutonomy.Title()}      Leertaste   Pause      H   HQ",
+                c.X, c.Y + 69, 14, Muted, true);
+        }
+    }
+}

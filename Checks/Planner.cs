@@ -1,6 +1,5 @@
 namespace Redoubt;
 
-public enum Difficulty { Leicht, Normal, Schwer }
 
 public static class Planner
 {

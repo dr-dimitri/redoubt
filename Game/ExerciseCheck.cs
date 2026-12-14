@@ -1,0 +1,233 @@
+using Godot;
+using Redoubt;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+
+public partial class Lobby
+{
+    private async Task CheckAssault(Main active)
+    {
+        var match = active.Current;
+        var side = match.Player;
+        foreach (var site in new Cell[]{new(4,11),new(4,9)})
+        {
+            if (match.Match.Build(side,Kind.Heavy,site) is string error)
+                throw new Exception($"Schwere Artillerie · {error}");
+        }
+        active._Process(Kind.Heavy.Info().Seconds);
+        var members = match.View.Own.Where(p=>Battle.CanAssault(p.Kind)).ToArray();
+        foreach (var unit in members)
+            Click(active.Screen(unit.Cell),shift:true);
+        if (!match.Selection.SetEquals(members.Select(p=>p.Id)))
+            throw new Exception("Gemischte Auswahl für Grabenangriff");
+        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        await Frame();
+        await Capture("Artilleriebefehle");
+        Click(active.OrderRect(OrderKind.Barrage).GetCenter());
+        var unseen = new Cell(match.View.Board.Width - 28,16);
+        Click(active.Screen(unseen));
+        active._Process(.25);
+        if (match.View.Visible(unseen) ||
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage && p.LastAim==unseen)!=2 ||
+            match.View.Own.Any(p=>p.Kind.GroundTroop() && p.Assignment!=null))
+            throw new Exception("Dauerfeuer über die Artillerieliste");
+        Click(active.ListButton(Main.UnitList.Infantry).GetCenter());
+        await Frame();
+        await Capture("Infanteriebefehle");
+        Click(active.OrderRect(OrderKind.Hold).GetCenter()-Vector2.Right*115);
+        if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+            throw new Exception("Infanterieliste bei gemischter Auswahl");
+        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        Click(active.OrderRect(OrderKind.Stop).GetCenter());
+        if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
+            match.View.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage))
+            throw new Exception("Feuer einstellen betrifft falsche Einheiten");
+        Press(Key.S);
+        foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
+            Click(active.Screen(unit.Cell),shift:true);
+        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        Click(active.OrderRect(OrderKind.Barrage).GetCenter());
+        active._Process(1);
+        Click(active.Screen(unseen));
+        if (match.Selection.Count!=2 || match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+            throw new Exception("Artillerie ohne Infanterie verliert die Zielwahl");
+        Press(Key.S);
+        foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
+            Click(active.Screen(unit.Cell),shift:true);
+        active._Process(30);
+        var point = active.Screen(match.View.Board.Trenches.Single(c =>
+            c.Y == 11 && Battle.EnemyTrench(active.Location, side, c)));
+        using var motion = new InputEventMouseMotion { Position = point, GlobalPosition = point };
+        GetViewport().PushInput(motion,true);
+        await Frame();
+        if (match.View.Own.Any(p=>p.Assignment is TrenchOrder))
+            throw new Exception("Grabenangriff ohne Klick");
+        await Capture("Grabenangriff");
+        Click(point);
+        if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2 ||
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=2)
+            throw new Exception("Grabenangriff oder Trommelfeuer fehlt");
+        active._Process(5);
+        await Frame();
+        await Capture("Trommelfeuer");
+        Click(active.Screen(match.View.Own.Single(p=>p.Kind==Kind.Sniper).Cell));
+        Click(active.BarrageStop.GetCenter());
+        if (match.View.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage) ||
+            match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2)
+            throw new Exception("Trommelfeuer Stop nach Auswahlwechsel");
+        GD.Print("GRABENANGRIFF OK");
+    }
+
+    private async Task CheckBunker(Main active)
+    {
+        var match = active.Current;
+        var side = match.Player;
+        var post = new Cell(2,8);
+        var door = match.View.Map.Bunkers.Where(c=>active.Location.Info(Kind.Field).Reaches(post,c))
+            .MinBy(c=>c.Distance(post));
+        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        match.Match.Command(side,[soldier.Id],door);
+        if (match.Match.Build(side,Kind.Field,post)!=null)
+            throw new Exception("Bau für Bunkerprüfung");
+        active._Process(25);
+        var gun = match.View.Own.Single(p=>p.Kind==Kind.Field);
+        var unit = match.View.Own.Single(p=>p.Id==soldier.Id);
+        if (unit.Cell!=door || match.Match.Command(side,[gun.Id],door)!=null)
+            throw new Exception($"Bunkereingang {door} nicht erreicht · {unit.Cell}");
+        Click(active.Screen(door));
+        Press(Key.C);
+        active._Process(1);
+        ScrollMap(active,door,MouseButton.WheelUp,10);
+        active._Process(1);
+        if (!match.View.Own.Single(p=>p.Id==soldier.Id).Underground(match.View.Tick) ||
+            match.View.BunkerHits[door]!=1)
+            throw new Exception("Bunker ohne Schutz");
+        await Frame();
+        await Capture("Bunker");
+        GD.Print("BUNKER OK");
+    }
+
+    private async Task CheckExercise()
+    {
+        Press(Key.F1);
+        await Frame();
+        if (!reference.Visible || reference.Size.X<1240)
+            throw new Exception($"Tastenübersicht fehlt {reference.Size}");
+        await Capture("Tasten");
+        Press(Key.Escape);
+        Click(exercise.GetGlobalRect().GetCenter());
+        await Frame();
+        await Capture("Übung-Menü");
+        Click(start.GetGlobalRect().GetCenter());
+        await Frame();
+        var active = game ?? throw new Exception("Übung nicht gestartet");
+        active.SetProcess(false);
+        var match = active.Current;
+        Press(Key.F1);
+        Click(CloseKeys.GetCenter());
+        if (reference.Visible || !match.Match.Paused)
+            throw new Exception("Tastenübersicht hat die Einweisung beendet");
+        Press(Key.Enter);
+        await CheckAirfieldKey(active,false);
+        Press(Key.H);
+        Press(Key.N);
+        var site = match.View.Map.Base(match.Player) with { Y=13 };
+        Click(active.Screen(site));
+        active._Process(3);
+        Click(active.KeyButton.GetCenter());
+        active._Process(30);
+        if (!reference.Visible || !match.Match.Paused || match.View.Tick!=12)
+            throw new Exception("Tastenübersicht pausiert nicht");
+        Press(Key.F1);
+        active._Process(5);
+        Press(Key.Key2);
+        active._Process(6);
+        if (!active.Practice || match.View.Own.Count(p=>p.Kind==Kind.Sniper)!=2 ||
+            !match.View.UnlimitedSupply || match.View.Finished || match.View.Contacts.Length!=0)
+            throw new Exception("Übung oder Scharfschützen fehlen");
+        Press(Key.Escape);
+        active._Process(1);
+        await Capture("Übung");
+        var soldier = match.View.Own.Single(p=>p.Kind==Kind.Infantry);
+        var post = new Cell(2,8);
+        var target = new Cell(6,8);
+        Click(active.Screen(soldier.Cell));
+        Click(active.Screen(new(5,8)),MouseButton.Right);
+        Press(Key.Key7);
+        Click(active.Screen(post));
+        active._Process(Kind.Field.Info().Seconds);
+        Click(active.Screen(post));
+        Click(active.Screen(target),MouseButton.Right);
+        active._Process(.25);
+        if (!match.View.Own.Any(p=>p.Id==soldier.Id && p.Response is {Shell:true}) ||
+            !active.WarningPlaying || match.View.Breaches.Contains(target))
+            throw new Exception("Artilleriewarnung vor dem Einschlag fehlt");
+        await Capture("Vorwarnung");
+        active._Process(Battle.WarningTicks*Session.StepSeconds);
+        if (!match.View.Breaches.Contains(target))
+            throw new Exception("Einschlag nach Vorwarnung fehlt");
+        Press(Key.R);
+        Press(Key.H);
+        Press(Key.N);
+        Click(active.Screen(site));
+        active._Process(8);
+        Press(Key.Key1);
+        Click(active.RecruitButton(0,1).GetCenter());
+        Press(Key.Key2);
+        Press(Key.Key3);
+        Press(Key.P);
+        Press(Key.Escape);
+        active._Process(86);
+        var recruits = match.View.Own.Where(p=>p.Automatic!=null).ToArray();
+        bool InPosition(Piece p)
+        {
+            bool trench = p.Kind!=Kind.Pioneer;
+            return p.Target==null && p.Automatic?.Trench==trench &&
+                match.View.Board.Trenches.Contains(p.Cell)==trench;
+        }
+        if (recruits.Length!=9 || !recruits.All(InPosition))
+            throw new Exception("Verteilung nach gemischter Ausbildung");
+        Press(Key.Q);
+        for (int i=0;i<3;i++)
+            Click(active.UnitRow(i).GetCenter(),shift:true);
+        if (!match.Selection.SetEquals(recruits.Select(p=>p.Id)))
+            throw new Exception("Auswahl der neuen Trupps fehlgeschlagen");
+        Press(Key.C);
+        active._Process(1);
+        var trained = recruits.First(p=>p.Kind==Kind.Infantry);
+        await Frame();
+        await Capture("Grabenverteilung");
+        Click(active.UnitRow(3).GetCenter());
+        Press(Key.S);
+        active._Process(2);
+        Piece Squad()=>match.View.Own.Single(p=>p.Id==trained.Id);
+        if (Squad().Automatic!=null || Squad().Cell!=trained.Cell)
+            throw new Exception("Halt beendet Automatik nicht");
+        Press(Key.T);
+        if (Squad().Assignment?.Kind!=OrderKind.Retreat)
+            throw new Exception("Rückzug über die Tastatur fehlt");
+        active._Process(65);
+        if (Squad().Automatic is not {Trench:true} || !match.View.Board.Trenches.Contains(Squad().Cell))
+            throw new Exception("Automatische Verteilung nach Rückzug fehlt");
+        GD.Print("GRABENVERTEILUNG OK");
+        Press(Key.R);
+        await CheckBunker(active);
+        Press(Key.R);
+        await CheckAssault(active);
+        Press(Key.R);
+        if (!match.View.UnlimitedSupply || match.View.Own.Length!=4)
+            throw new Exception("Übungsneustart");
+        Press(Key.Escape);
+        await Frame();
+        Press(Key.Tab);
+        Press(Key.Tab);
+        Press(Key.Enter);
+        await Frame();
+        if (game!=null || !practice)
+            throw new Exception("Übung nicht verlassen");
+        Click(levels[(int)Difficulty.Normal].GetGlobalRect().GetCenter());
+        GD.Print("ÜBUNG UND TASTEN OK");
+    }
+}

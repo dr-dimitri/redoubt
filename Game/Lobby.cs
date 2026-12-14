@@ -1,6 +1,7 @@
 using Godot;
 using Redoubt;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Side = Redoubt.Side;
@@ -10,7 +11,11 @@ public partial class Lobby : Control
     private readonly Button[] places = new Button[2];
     private readonly Button[] sides = new Button[2];
     private readonly Button[] levels = new Button[3];
+    private readonly Button[] modes = new Button[3];
+    private readonly Button[] autonomy = new Button[4];
     private readonly Texture2D[] previews = new Texture2D[2];
+    private readonly Texture2D[] trenchPreviews = new Texture2D[2];
+    private Texture2D Preview => (trenches ? trenchPreviews : previews)[location];
     private readonly Control panel = new() { Size = new Vector2(1280, 800) };
     private readonly Color ink = new("202b2b");
     private readonly Color paper = new("e1d3b1");
@@ -22,7 +27,11 @@ public partial class Lobby : Control
     private Side side;
     private Difficulty difficulty = Difficulty.Normal;
     private Main? game;
-    private Scenario Map => Somme.Maps[location];
+    private Button exercise => modes[2];
+    private bool practice, trenches;
+    private Autonomy defaultAutonomy = Autonomy.Support;
+    private bool limitFrames;
+    private Scenario Map => (trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
     public override void _Ready()
     {
@@ -34,21 +43,40 @@ public partial class Lobby : Control
         LayoutPanel();
         previews[0] = GD.Load<Texture2D>("res://Beaumont.png");
         previews[1] = GD.Load<Texture2D>("res://Pozieres.png");
+        trenchPreviews[0] = GD.Load<Texture2D>("res://Beaumont-Graeben.png");
+        trenchPreviews[1] = GD.Load<Texture2D>("res://Pozieres-Graeben.png");
         places[0] = Choice("Beaumont-Hamel", 138, 269, 213, () => Choose(0));
         places[1] = Choice("Pozières", 383, 437, 146, () => Choose(1));
-        sides[0] = Choice("Alliierte", 682, 464, 249, () => SetSide(Side.Blue));
-        sides[1] = Choice("Deutsches Reich", 941, 464, 249, () => SetSide(Side.Gold));
+        modes[0] = Choice("HQ-Gefecht", 46, 673, 154, () => SetMode(0));
+        modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
+        modes[2] = Choice("Übungsmodus", 419, 673, 154, () => SetMode(2));
+        sides[0] = Choice("Alliierte", 682, 416, 249, () => SetSide(Side.Blue));
+        sides[1] = Choice("Deutsches Reich", 941, 416, 249, () => SetSide(Side.Gold));
         foreach (var level in Enum.GetValues<Difficulty>())
         {
             int index = (int)level;
-            levels[index] = Choice(level.ToString(), 682 + 173 * index, 583, 162, () =>
+            levels[index] = Choice(level.ToString(), 682 + 172 * index, 502, 164, () =>
             {
                 difficulty = level;
+                practice = false;
                 Refresh();
             });
         }
-        start = Choice("Partie starten   →", 682, 697, 508, Start);
-        start.Size = new(508, 60);
+        foreach (var level in Enum.GetValues<Autonomy>())
+        {
+            int i = (int)level;
+            var button = Choice(level.Title(),682+129*i,621,121,() => { defaultAutonomy=level; Refresh(); });
+            button.AddThemeFontSizeOverride("font_size",15);
+            autonomy[i] = button;
+        }
+        var keys = Choice("Tasten    F1",1052,86,138,ToggleKeys);
+        keys.AddThemeStyleboxOverride("normal",Box(new Color("374746")));
+        SetupKeys();
+        start = Choice("Partie starten   →", 682, 697, 346, Start);
+        start.Size = new(346, 60);
+        var quit = Choice("Beenden", 1042, 697, 148, () => GetTree().Quit());
+        quit.Size = new(148, 60);
+        quit.AddThemeStyleboxOverride("normal", Box(new Color("3c4c49")));
         start.AddThemeFontSizeOverride("font_size", 21);
         start.AddThemeStyleboxOverride("normal", Box(accent));
         start.AddThemeColorOverride("font_color", ink);
@@ -59,13 +87,113 @@ public partial class Lobby : Control
         Refresh();
         places[0].GrabFocus();
         var args = OS.GetCmdlineUserArgs();
+        // Keep the existing throughput benchmark uncapped. The practice
+        // measurement, in contrast, must run with normal player settings.
+        limitFrames = !args.Contains("--benchmark") || args.Contains("--uebung");
+        DisplayOptions();
         if (args.Contains("--benchmark"))
         {
+            practice = args.Contains("--uebung");
+            bool front = args.Contains("--front");
+            trenches = !practice && (args.Contains("--graeben") || front);
+            if (front)
+                difficulty = Difficulty.Schwer;
             Choose(args.Contains("--pozieres") ? 1 : 0);
-            Callable.From(Start).CallDeferred();
+            if (args.Contains("--macbook"))
+                _ = BenchmarkWindow();
+            else
+                Callable.From(Start).CallDeferred();
         }
         else if (args.Contains("--abnahme"))
             _ = VerifyExport();
+        else if (args.Contains("--beendentest"))
+            _ = CheckQuit();
+        else if (args.Contains("--anzeigetest"))
+            _ = CheckDisplay();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!limitFrames)
+            return;
+        int fps = GetWindow().HasFocus() ? game?.FrameLimit ?? 30 : 12;
+        if (Engine.MaxFps != fps)
+            Engine.MaxFps = fps;
+    }
+
+    private void DisplayOptions()
+    {
+        var window = GetWindow();
+        window.MinSize = new Vector2I(1024, 640);
+        var selector = new OptionButton
+        {
+            Position = new(849, 24), Size = new(228, 44),
+            MouseDefaultCursorShape = CursorShape.PointingHand,
+            TooltipText = "Bildschirmgröße  ·  F11 für Vollbild"
+        };
+        var field = Box(new("374746"));
+        field.ContentMarginLeft = 10;
+        field.ContentMarginRight = 10;
+        selector.AddThemeStyleboxOverride("normal", field);
+        selector.AddThemeFontSizeOverride("font_size", 15);
+        panel.AddChild(selector);
+        var modes = new List<Vector2I>();
+        void RefreshModes()
+        {
+            UpdateScale();
+            selector.Clear();
+            modes.Clear();
+            var bounds = DisplayServer.ScreenGetUsableRect(window.CurrentScreen).Size;
+            selector.AddItem(window.Mode == Window.ModeEnum.Fullscreen
+                ? $"Vollbild   {window.Size.X} × {window.Size.Y}" : "Vollbild   ·   Nativ");
+            foreach (var size in new Vector2I[] { new(3024, 1964), new(2880, 1800), new(2560, 1600),
+                         new(1920, 1200), new(1512, 982), new(1280, 800), new(1024, 640) })
+            {
+                if (size.X > bounds.X || size.Y + 40 > bounds.Y)
+                    continue;
+                modes.Add(size);
+                selector.AddItem($"Fenster   {size.X} × {size.Y}");
+            }
+            if (window.Mode == Window.ModeEnum.Windowed)
+            {
+                if (!modes.Contains(window.Size))
+                {
+                    modes.Add(window.Size);
+                    selector.AddItem($"Fenster   {window.Size.X} × {window.Size.Y}");
+                }
+                selector.Select(modes.IndexOf(window.Size) + 1);
+            }
+        }
+        selector.ItemSelected += async index =>
+        {
+            if (index == 0)
+            {
+                window.Mode = Window.ModeEnum.Fullscreen;
+                return;
+            }
+            var size = modes[(int)index - 1];
+            window.Mode = Window.ModeEnum.Windowed;
+            // macOS completes the native full-screen transition asynchronously.
+            for (int i = 0; i < 120 && window.Mode != Window.ModeEnum.Windowed; i++)
+                await Frame();
+            window.Size = size;
+            window.MoveToCenter();
+        };
+        window.SizeChanged += RefreshModes;
+        RefreshModes();
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (HandleKeys(input))
+            return;
+        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
+        {
+            var window = GetWindow();
+            window.Mode = window.Mode == Window.ModeEnum.Fullscreen
+                ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     private void ShowLicenses()
@@ -139,7 +267,7 @@ public partial class Lobby : Control
         DrawRect(new Rect2(Vector2.Zero, Size), ink);
     }
 
-    private static StyleBoxFlat Box(Color fill, int border = 0) => new()
+    internal static StyleBoxFlat Box(Color fill, int border = 0) => new()
     {
         BgColor = fill, BorderColor = new("efd299"),
         BorderWidthBottom = border, BorderWidthTop = border,
@@ -178,12 +306,24 @@ public partial class Lobby : Control
         Refresh();
     }
 
+    private void SetMode(int mode)
+    {
+        practice = mode == 2;
+        trenches = mode == 1;
+        Refresh();
+    }
+
     private void Refresh()
     {
         Highlight(places, location);
         Highlight(sides, (int)side);
-        Highlight(levels, (int)difficulty);
-        start.Disabled = Map.Zones.Count != 2 || previews[location] == null;
+        Highlight(levels, practice ? -1 : (int)difficulty);
+        Highlight(modes,practice ? 2 : trenches ? 1 : 0);
+        Highlight(autonomy,(int)defaultAutonomy);
+        foreach (var level in Enum.GetValues<Autonomy>())
+            autonomy[(int)level].TooltipText = level.Description(trenches,practice);
+        start.Text = practice ? "Übung starten   →" : "Partie starten   →";
+        start.Disabled = Map.Zones.Count != (trenches ? 3 : 2) || Preview == null;
         panel.QueueRedraw();
     }
 
@@ -198,13 +338,27 @@ public partial class Lobby : Control
         }
     }
 
+    // Scale only the in-game controls. Keep the 3D framebuffer at native
+    // resolution and let Godot map all pointer events to the same canvas.
+    private void UpdateScale()
+    {
+        var window = GetWindow();
+        var design = game==null ? new Vector2I(1280,800) :
+            window.Size.X<1400 || window.Size.Y<875 ? new Vector2I(1408,880) : new Vector2I(1664,1040);
+        if (window.ContentScaleSize!=design)
+            window.ContentScaleSize = design;
+    }
+
     private void Start()
     {
         if (start.Disabled || game != null)
             return;
         panel.Hide();
         Hide();
-        game = new Main { Location = Map, Player = side, Level = difficulty };
+        game = new Main { Location = Map, Player = side, Level = difficulty, Practice = practice,
+            InitialAutonomy = defaultAutonomy };
+        UpdateScale();
+        game.Help += ToggleKeys;
         game.Back += Return;
         GetParent().AddChild(game);
     }
@@ -213,10 +367,13 @@ public partial class Lobby : Control
     {
         if (game == null)
             return;
+        defaultAutonomy = game.Current.View.DefaultAutonomy;
         game.QueueFree();
         game = null;
+        UpdateScale();
         Show();
         panel.Show();
+        Refresh();
         start.GrabFocus();
     }
 
@@ -237,26 +394,34 @@ public partial class Lobby : Control
         MapArt();
         Label("REDOUBT", 55, 85, 52, ink, true);
         Label("Somme 1916", 58, 126, 28, ink);
-        Label("Schauplatz auf der Karte wählen", 57, 728, 18, ink, true);
-        string area = Map.IsVillage ? "im Dorf" : "am Hang";
-        Label($"Halte A und B {area} und sammle in 90 Sekunden", 57, 755, 16, ink);
-        Label("mehr Punkte als der Gegner.", 57, 776, 16, ink);
-        Label("SOMME   /   FRANKREICH", 682, 58, 15, accent, true);
+        panel.DrawRect(new Rect2(0,638,610,162),paper);
+        panel.DrawLine(new(45,638),new(573,638),new Color("ac976f"),1.5f);
+        Label("Spielweise", 46, 662, 19, ink, true);
+        Label(practice ? "Keine Gegner und unbegrenzter Nachschub." : trenches ?
+            "Besetze die Gräben A, B und C jeweils 10 Sekunden allein." :
+            "Sichere A und B für mehr Nachschub und Baufläche.", 46, 749, 16, ink);
+        Label(practice ? "Baue und übe so lange du möchtest." : trenches ?
+            $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
+            "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
+        Label("SOMME  /  1916", 682, 52, 15, accent, true);
         Label(Map.Name, 682, 111, 38, light, true);
         Label(Map.Date, 682, 143, 18, paper);
-        if (previews[location] is Texture2D preview)
-            panel.DrawTextureRectRegion(preview, new Rect2(682, 166, 508, 150), new Rect2(0, 110, 768, 226));
-        Paragraph(Map.Introduction, 682, 346, 17, light);
-        Label("Seite", 682, 449, 19, light, true);
-        Label(Map.Unit(side), 682, 535, 16, paper);
-        Label("Schwierigkeit", 682, 568, 19, light, true);
-        string hint = difficulty switch
+        if (Preview is Texture2D preview)
+            panel.DrawTextureRect(preview, new Rect2(682, 155, 508, 150), false);
+        Paragraph(Map.Introduction, 682, 329, 16, light);
+        Label("Seite", 682, 403, 18, light, true);
+        Label(Map.Unit(side), 774, 403, 16, paper);
+        Label("Gegner", 682, 491, 18, light, true);
+        string hint = practice ? "Ohne Gegner. Baugebiete und Bauzeiten bleiben erhalten." : difficulty switch
         {
-            Difficulty.Leicht => "Reagiert langsam und wählt Ziele für jeden Trupp einzeln.",
-            Difficulty.Normal => "Koordiniert die Trupps und verteilt sie auf beide Zonen.",
-            _ => "Plant voraus und reagiert sofort auf Veränderungen."
+            Difficulty.Leicht => "Plant in größeren Abständen und baut langsamer.",
+            Difficulty.Normal => trenches ? "Verstärkt umkämpfte Gräben." : "Sichert Zonen und verteidigt das Hauptquartier.",
+            _ => trenches ? "Plant nach Punktestand und reagiert auf Rückeroberungen." :
+                "Verstärkt früh und konzentriert sich auf ein geschwächtes HQ."
         };
-        Paragraph(start.Disabled ? "Kartendaten fehlen. Bitte anderen Ort wählen." : hint, 682, 657, 16, paper);
+        Paragraph(start.Disabled ? "Kartendaten fehlen. Bitte anderen Ort wählen." : hint, 682, 571, 15, paper);
+        Label("Autonomie der Bodentrupps",682,610,18,light,true);
+        Label("Im Spiel ändern   F2",1034,610,15,paper);
     }
 
     private void MapArt()

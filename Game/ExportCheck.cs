@@ -9,19 +9,137 @@ using Side = Redoubt.Side;
 // as interactive play. Disable automatic processing only while driving the clock.
 public partial class Lobby
 {
+    private async Task Capture(string name)
+    {
+        var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
+        if (output == null)
+            return;
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        using var frame = GetViewport().GetTexture().GetImage();
+        if (frame.SavePng($"{output}/{name}.png") != Error.Ok)
+            throw new Exception($"Aufnahme {name} fehlgeschlagen");
+    }
+
+    private async Task WaitFor(Window.ModeEnum expected)
+    {
+        for (int i = 0; i < 360; i++)
+        {
+            await Frame();
+            if (i > 90 && GetWindow().Mode == expected)
+            {
+                GD.Print($"ANZEIGE {GetWindow().Mode} {GetWindow().Size}");
+                return;
+            }
+        }
+        throw new Exception($"Anzeigemodus {expected} nicht erreicht");
+    }
+
+    private async Task TestWindow(bool macbook = false)
+    {
+        // Exercise the real size selector even when the desktop has less
+        // usable height than the larger MacBook window requires.
+        var size = !macbook ? new Vector2I(1024,640) :
+            OS.GetCmdlineUserArgs().Contains("--kompakt") ? new Vector2I(2880,1800) : new Vector2I(3024,1964);
+        var menu = panel.GetChildren().OfType<OptionButton>().Single();
+        int choice = Enumerable.Range(1,menu.ItemCount-1).First(i=>menu.GetItemText(i).Contains(size.X.ToString()));
+        menu.EmitSignal(OptionButton.SignalName.ItemSelected, choice);
+        await WaitFor(Window.ModeEnum.Windowed);
+        if (GetWindow().Size != size)
+            throw new Exception($"Fenstergröße {size} wurde nicht übernommen");
+    }
+
+    private async Task BenchmarkWindow()
+    {
+        try
+        {
+            await WaitFor(Window.ModeEnum.Fullscreen);
+            await TestWindow(macbook:true);
+            Start();
+        }
+        catch (Exception error)
+        {
+            GD.PrintErr(error);
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task CheckDisplay()
+    {
+        try
+        {
+            await WaitFor(Window.ModeEnum.Fullscreen);
+            await TestWindow();
+            Press(Key.F11);
+            await WaitFor(Window.ModeEnum.Fullscreen);
+            GD.Print("ANZEIGE OK");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PrintErr(error);
+            GetTree().Quit(1);
+        }
+    }
+
+    private async Task CheckQuit()
+    {
+        try
+        {
+            await WaitFor(Window.ModeEnum.Fullscreen);
+            if (!OS.GetCmdlineUserArgs().Contains("--menue"))
+            {
+                Click(start.GetGlobalRect().GetCenter());
+                await Frame();
+                Press(Key.Enter);
+                await Frame();
+                Press(Key.Escape);
+                await Frame();
+                if (game?.Current.Match.Paused != true)
+                    throw new Exception("Pause vor dem Beenden fehlt");
+                await Capture("Pause");
+            }
+            Node root = game is null ? panel : game;
+            var button = root.FindChildren("*", "Button", true, false).OfType<Button>()
+                .Single(b => b.Text == "Beenden" && b.IsVisibleInTree());
+            GD.Print($"BEENDEN IM VOLLBILD {(game == null ? "Menü" : "Pause")}");
+            Click(button.GetGlobalRect().GetCenter());
+            for (int i = 0; i < 10; i++)
+                await Frame();
+            throw new Exception("Fenster noch geöffnet");
+        }
+        catch (Exception error)
+        {
+            GD.PrintErr(error);
+            GetTree().Quit(1);
+        }
+    }
+
     private async Task VerifyExport()
     {
         try
         {
+            bool macbook = OS.GetCmdlineUserArgs().Contains("--macbook");
+            if (macbook || OS.GetCmdlineUserArgs().Contains("--klein"))
+            {
+                await WaitFor(Window.ModeEnum.Fullscreen);
+                await TestWindow(macbook);
+            }
             var licenses = LicenseText();
             if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
                 !licenses.Contains(".NET 10.0.16") || !licenses.Contains("Microsoft"))
                 throw new Exception("Lizenztexte fehlen");
             await Frame();
+            await Capture("Menü");
+            await CheckExercise();
+            GD.Print($"ABNAHME {GetWindow().Size}, Display {DisplayServer.ScreenGetSize(GetWindow().CurrentScreen)}");
             for (int mapIndex = 0; mapIndex < Somme.Maps.Count; mapIndex++)
             foreach (var player in Enum.GetValues<Side>())
             foreach (var level in Enum.GetValues<Difficulty>())
                 await CheckMatch(mapIndex, player, level);
+            for (int mapIndex = 0; mapIndex < Somme.TrenchMaps.Count; mapIndex++)
+            foreach (var player in Enum.GetValues<Side>())
+            foreach (var level in Enum.GetValues<Difficulty>())
+                await CheckTrenchMatch(mapIndex,player,level);
             GD.Print("ABNAHME OK");
             GetTree().Quit();
         }
@@ -34,29 +152,96 @@ public partial class Lobby
 
     private async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-    private void Click(Vector2 position, MouseButton button = MouseButton.Left)
+    private void Click(Vector2 position, MouseButton button = MouseButton.Left, bool alt = false, bool shift = false, bool twice = false)
     {
         foreach (bool pressed in new[] { true, false })
         {
             using var input = new InputEventMouseButton
             {
-                ButtonIndex = button, Pressed = pressed, Position = position, GlobalPosition = position
+                ButtonIndex = button, Pressed = pressed, Position = position, GlobalPosition = position,
+                AltPressed = alt, ShiftPressed = shift, DoubleClick = twice && pressed
             };
             GetViewport().PushInput(input, true);
         }
     }
 
-    private void Press(Key key)
+    private void ScrollMap(Main active, Cell anchor, MouseButton wheel, int ticks)
+    {
+        for (int i=0; i<ticks; i++)
+        {
+            Click(active.Screen(anchor),wheel);
+            active.AdvanceCamera(.055f);
+        }
+        // Finish easing without advancing the simulation used by the match checks.
+        for (int i=0; i<60; i++)
+            active.AdvanceCamera(1f/60);
+    }
+
+    private void Press(Key key, bool meta = false, bool alt = false)
     {
         foreach (bool pressed in new[] { true, false })
         {
-            using var input = new InputEventKey { Keycode = key, Pressed = pressed };
+            using var input = new InputEventKey { Keycode = key, Pressed = pressed, MetaPressed = meta, AltPressed = alt };
             GetViewport().PushInput(input, true);
         }
     }
 
+    private async Task CheckAirfieldKey(Main active, bool capture)
+    {
+        var match = active.Current;
+        var map = active.Location;
+        var home = map.Base(match.Player);
+        var proposed = Battle.AirfieldNearHQ(match.View) ?? throw new Exception("Kein Bauplatz am HQ");
+        Click(active.MiniMap.GetCenter());
+        active.AdvanceCamera(.5f);
+        Press(Key.Key9);
+        if (!active.FieldArea.HasPoint(active.Screen(proposed)))
+            throw new Exception("Vorgeschlagener Flugplatz außerhalb des Bilds");
+        var supply = match.View.Supply;
+        Press(Key.Enter);
+        if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==proposed) ||
+            match.View.Supply != supply - (active.Practice ? 0 : Kind.Airfield.Info().Cost))
+            throw new Exception("Flugplatz am HQ mit Eingabe nicht gebaut");
+        Press(Key.R);
+        var site = home with { Y = home.Y - 1 };
+        Press(Key.H);
+        Press(Key.Key9);
+        Click(active.Screen(home));
+        if (match.View.Own.Any(p=>p.Kind==Kind.Airfield))
+            throw new Exception("HQ überbaut");
+        var point = active.Screen(site);
+        using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
+        GetViewport().PushInput(move,true);
+        await Frame();
+        if (capture)
+            await Capture($"{map.Name}-Flugplatz");
+        Click(point);
+        if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==site))
+            throw new Exception($"Flugplatz mit 9 neben HQ fehlt · {site} · {Battle.PlacementError(match.View,Kind.Airfield,site)}");
+        Press(Key.R);
+        Press(Key.H);
+        using var turn = new InputEventPanGesture { Position = active.FieldArea.GetCenter(),
+            Delta = Vector2.Left * 22.5f, ShiftPressed = true };
+        GetViewport().PushInput(turn,true);
+        Press(Key.Key9);
+        // Just inside the projected corner at the edge of HQ territory.
+        // Both neighbouring centres are closer on screen but out of bounds.
+        var edge = home with { Y = home.Y + Battle.BaseRadius };
+        var beyond = new Cell(edge.X+1,edge.Y+1);
+        Click(active.Screen(beyond));
+        if (match.View.Own.Any(p=>p.Kind==Kind.Airfield))
+            throw new Exception("Flugplatz außerhalb des Baugebiets");
+        var corner = active.Screen(edge).Lerp(active.Screen(beyond),.43f);
+        Click(corner);
+        if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==edge))
+            throw new Exception($"Ecke des erlaubten Baufelds verfehlt · {edge}");
+        GD.Print($"FLUGPLATZ MIT 9 OK {map.Name} {match.Player} {site}");
+        Press(Key.R);
+    }
+
     private async Task CheckMatch(int mapIndex, Side player, Difficulty level)
     {
+        await Frame();
         Click(places[mapIndex].GetGlobalRect().GetCenter());
         Click(sides[(int)player].GetGlobalRect().GetCenter());
         Click(levels[(int)level].GetGlobalRect().GetCenter());
@@ -65,24 +250,37 @@ public partial class Lobby
         var active = game ?? throw new Exception("Start fehlgeschlagen");
         active.SetProcess(false);
         var match = active.Current;
-        if (active.Location != Somme.Maps[mapIndex] || match.Player != player || match.Difficulty != level ||
-            !match.Match.Paused || match.View.Tick != 0 || match.View.Score + match.View.RivalScore != 0)
-            throw new Exception("Falscher Startzustand");
+        var map = Somme.Maps[mapIndex];
+        if (active.Location != map || match.Player != player || match.Difficulty != level ||
+            !match.Match.Paused || match.View.Tick != 0 || match.View.Supply != Battle.StartingSupply)
+            throw new Exception($"Startzustand {active.Location.Name} {match.Player} {match.Difficulty} " +
+                $"Pause {match.Match.Paused}, Schritt {match.View.Tick}, Vorrat {match.View.Supply}. " +
+                $"Erwartet {map.Name} {player} {level}");
 
+        bool capture = player == Side.Blue && level == Difficulty.Leicht;
+        if (capture)
+            await Capture($"{map.Name}-Einweisung");
         Press(Key.Enter);
         await Frame();
-        var units = match.View.Own;
+        var units = match.View.Own.Where(p => p.Kind.GroundTroop()).ToArray();
+        if (level == Difficulty.Leicht)
+        {
+            await CheckAirfieldKey(active,capture);
+            await CheckMarch(active,units[0],capture);
+            await CheckPositionOrders(active,capture);
+            await CheckCommandPanel(active,units,capture);
+        }
         for (int i = 0; i < units.Length; i++)
         {
             Click(active.Screen(units[i].Cell));
-            var target = match.View.Zones[i % 2].Cell;
+            var target = map.Zones[i % 2].Cell;
             Click(active.Screen(target), MouseButton.Right);
-            if (match.View.Own[i].Target != target)
+            if (match.View.Own.Single(p => p.Id == units[i].Id).Target != target)
                 throw new Exception($"Befehl für {units[i]} abgelehnt");
         }
 
         active._Process(1);
-        if (match.View.Tick != 4 || units[0].Cell == match.View.Own[0].Cell)
+        if (match.View.Tick != 4 || units[0].Cell == match.View.Own.Single(p => p.Id == units[0].Id).Cell)
             throw new Exception("Bewegung fehlt");
         Press(Key.Escape);
         active._Process(1);
@@ -91,29 +289,315 @@ public partial class Lobby
         await Frame();
         Press(Key.Enter);
         await Frame();
-        for (int second = 1; second < 90; second++)
+        var home = map.Base(player);
+        Cell Site(Kind kind, Cell near)
         {
-            // Repeat the player's orders after recovery, using the same UI as the first move.
-            foreach (var squad in match.View.Own.Where(s => s.Rest == 0 && s.Target == null))
+            var current = match.View;
+            return map.Board.Cells().Where(c => Battle.PlacementError(current, kind, c) == null)
+                .MinBy(c => c.Distance(near));
+        }
+        void Build(Kind kind, Cell site)
+        {
+            int index = Roster.Menu.ToList().IndexOf(kind);
+            Click(active.Card(index).GetCenter());
+            Click(active.Screen(site));
+            if (!match.View.Own.Any(p => p.Kind == kind && p.Cell == site))
+                throw new Exception($"Bau fehlgeschlagen {kind} {site}");
+            active._Process(kind.Info().Seconds);
+        }
+        if (level == Difficulty.Leicht)
+        {
+            Press(Key.H);
+            var buildSite = Site(Kind.Barracks,home with { Y=home.Y+2 });
+            await CheckTraining(active,buildSite,capture);
+            Press(Key.R);
+            Press(Key.H);
+            Build(Kind.Barracks,buildSite);
+            Piece Pioneer() => match.View.Own.Single(p => p.Kind == Kind.Pioneer);
+            void SendPioneer()
             {
-                var zone = match.View.Zones.OrderBy(z =>
-                    match.View.Own.Count(s => s.Target == z.Cell))
-                    .ThenBy(z => squad.Cell.Distance(z.Cell)).First();
-                Click(active.Screen(squad.Cell));
-                Click(active.Screen(zone.Cell), MouseButton.Right);
+                Press(Key.P);
+                active._Process(Kind.Pioneer.Info().Seconds);
+                Press(Key.Escape);
+                Click(active.Screen(Pioneer().Cell));
+                Press(Key.S);
+            }
+            SendPioneer();
+            void CheckPosture(Posture preference)
+            {
+                if (Pioneer().Preference != preference)
+                    throw new Exception($"Haltung {preference} fehlt");
+            }
+            Press(Key.K);
+            CheckPosture(Posture.Kneel);
+            Click(active.StanceButton(2).GetCenter());
+            CheckPosture(Posture.Prone);
+            Press(Key.A);
+            CheckPosture(Posture.Auto);
+            Press(Key.L);
+            CheckPosture(Posture.Prone);
+            Click(active.StanceButton(1).GetCenter());
+            CheckPosture(Posture.Kneel);
+            active._Process(.5);
+            if (capture)
+                await Capture($"{map.Name}-Pionier");
+            Click(active.StanceButton(0).GetCenter());
+            CheckPosture(Posture.Auto);
+            Press(Key.R);
+            Press(Key.H);
+            var mooring = Site(Kind.Balloon, new(home.X + (player == Side.Blue ? 2 : -2), home.Y + 1));
+            Press(Key.B);
+            Click(active.Screen(mooring));
+            active._Process(Kind.Balloon.Info().Seconds);
+            var balloon = match.View.Own.Single(p => p.Kind == Kind.Balloon);
+            if (!balloon.Ready(match.View.Tick) || balloon.Cell != mooring)
+                throw new Exception("Ballon nicht gestartet");
+            Click(active.Marker(balloon));
+            if (!match.Selection.SetEquals([balloon.Id]))
+                throw new Exception("Ballonhülle nicht auswählbar");
+            Press(Key.Q);
+            Click(active.Screen(mooring));
+            if (!match.Selection.SetEquals([balloon.Id]))
+                throw new Exception("Bodenstation nicht auswählbar");
+            if (capture)
+                await Capture($"{map.Name}-Ballon");
+            Press(Key.Backspace);
+            if (match.View.Own.Any(p => p.Kind == Kind.Balloon))
+                throw new Exception("Rückbau des Ballons fehlgeschlagen");
+            Build(Kind.Balloon, mooring);
+            Press(Key.R);
+            Press(Key.H);
+            if (player == Side.Blue && !map.IsVillage)
+            {
+                Build(Kind.Barracks, new(1,11));
+                SendPioneer();
+                Build(Kind.Balloon, new(5,11));
+                var enemy = match.Match.Observe(player.Other()).Own.Single(p => p.Kind == Kind.Infantry);
+                Piece Balloon() => match.View.Own.Single(p => p.Kind == Kind.Balloon);
+                // Advance without AI replanning until the first damage to the balloon.
+                match.Match.Command(player.Other(),[enemy.Id],Balloon().Cell);
+                for (int i = 0; i < 540 && !Balloon().Damaged(match.View.Tick); i++)
+                    match.Match.Advance();
+                match.Match.Command(player.Other(),[enemy.Id],enemy.Cell);
+                active._Process(.25);
+                Click(active.Screen(Pioneer().Cell));
+                Click(active.Marker(Balloon()),MouseButton.Right);
+                if (Pioneer().RepairOrder != Balloon().Id)
+                    throw new Exception("Reparatur über die Hülle fehlt");
+                for (int i = 0; i < 15 && Pioneer().Repairing == null; i++)
+                    active._Process(.25);
+                if (Pioneer().Repairing != Balloon().Id)
+                    throw new Exception("Pionier hat Reparatur nicht begonnen");
+                if (capture)
+                    await Capture("Reparatur");
+                Press(Key.R);
+                Press(Key.H);
+            }
+            var strip = Site(Kind.Airfield, home with { Y = home.Y + 2 });
+            Build(Kind.Airfield,strip);
+            Build(Kind.Biplane,strip);
+            Piece Plane() => match.View.Own.Single(p => p.Kind == Kind.Biplane);
+            // Keep the landing check separate from the contested zone in the full match.
+            Click(active.Marker(Plane()));
+            var waypoint = new Cell(home.X + (player == Side.Blue ? 6 : -6), home.Y);
+            Click(active.Screen(waypoint), MouseButton.Right);
+            if (Plane().Target != waypoint)
+                throw new Exception($"Flugziel fehlt {Plane()}");
+            for (int i = 0; i < 140 && Plane().Flight?.Phase != FlightPhase.Parked; i++)
+                active._Process(.25);
+            Click(active.Marker(Plane()));
+            if (Plane().Flight?.Phase != FlightPhase.Parked || !match.Selection.SetEquals([Plane().Id]))
+                throw new Exception($"Gelandeter Doppeldecker nicht auswählbar {Plane()}");
+            if (capture)
+                await Capture($"{map.Name}-Landung");
+            var goal = Site(Kind.Wire,home);
+            Click(active.Screen(goal),MouseButton.Right);
+            active._Process(1);
+            if (Plane().Flight?.Phase != FlightPhase.Takeoff)
+                throw new Exception("Erneuter Start fehlt");
+            Press(Key.R);
+            active._Process(1);
+            Press(Key.H);
+            var trench = map.Board.Trenches.Where(c => !map.Board.Ladders.Contains(c) && !map.Bunkers.Contains(c))
+                .MinBy(c => c.Distance(home));
+            Cell FieldPost(Cell aim)
+            {
+                var current = match.View;
+                return map.Board.Cells().Where(c=>map.Info(Kind.Field).Reaches(c,aim) &&
+                    Battle.PlacementError(current,Kind.Field,c)==null).MinBy(c=>c.Distance(home));
+            }
+            var position = FieldPost(trench);
+            Build(Kind.Field, position);
+            Press(Key.W);
+            var fence = Site(Kind.Wire, home);
+            Click(active.Screen(fence));
+            active._Process(2);
+            if (!match.View.Own.Any(p => p.Kind == Kind.Wire && p.Cell == fence && p.Ready(match.View.Tick)))
+                throw new Exception("Stacheldraht fehlt");
+            Click(active.Screen(position));
+            ScrollMap(active,position,MouseButton.WheelDown,8);
+            Click(active.Screen(trench), MouseButton.Right);
+            active._Process(.25);
+            if (match.View.Breaches.Contains(trench))
+                throw new Exception("Grabenschaden vor Einschlag");
+            active._Process(Battle.WarningTicks*Session.StepSeconds);
+            if (!match.View.Breaches.Contains(trench))
+                throw new Exception($"Grabenschaden fehlt {position} → {trench}");
+            if (capture)
+                await Capture($"{map.Name}-Ausstieg");
+            Press(Key.R);
+            if (match.View.Breaches.Count > 0 || match.View.Tick != 0)
+                throw new Exception("Grabenschaden nach Neustart");
+            if (map.IsVillage)
+            {
+                var house = match.View.Houses.Keys.MinBy(c => c.Distance(home));
+                int original = match.View.Houses[house];
+                var post = FieldPost(house);
+                Build(Kind.Field,post);
+                Click(active.Screen(post));
+                Click(active.Screen(house), MouseButton.Right);
+                active._Process((1+Battle.WarningTicks)*Session.StepSeconds);
+                if (match.View.Houses[house] >= original)
+                    throw new Exception($"Haus nicht getroffen {house}");
+                active._Process(15);
+                if (match.View.Houses[house] != 0 || !match.View.Cover(house) || !match.View.Board.Open(house))
+                    throw new Exception("Dorfhaus nicht eingestürzt");
+                // This is a movement check. A direct march into an ongoing
+                // friendly barrage is no longer interrupted by self-preservation.
+                Click(active.BarrageStop.GetCenter());
+                active._Process(Battle.WarningTicks*Session.StepSeconds);
+                var troop = units.MinBy(u => u.Cell.Distance(house))!;
+                Click(active.Screen(troop.Cell));
+                Click(active.Screen(house), MouseButton.Right);
+                active._Process(11);
+                if (match.View.Own.Single(p => p.Id == troop.Id).Cell != house)
+                    throw new Exception($"Trupp erreicht Ruine nicht {player} {house} · {match.View.Own.Single(p=>p.Id==troop.Id)}");
+                for (int i = 0; i < 10; i++)
+                    active._Process(.1);
+                if (capture)
+                {
+                    ScrollMap(active,house,MouseButton.WheelUp,38);
+                    active._Process(.1);
+                    await Capture("Pozières-Deckung");
+                }
+                Press(Key.R);
+                Click(active.Screen(troop.Cell));
+                Click(active.Screen(house), MouseButton.Right);
+                if (!match.View.Own.Single(p => p.Id == troop.Id).Entering)
+                    throw new Exception($"Besetzung abgewiesen {house} {troop.Kind}");
+                active._Process(11);
+                for (int i = 0; i < 12; i++)
+                    active._Process(.1);
+                if (match.View.Occupant(house)?.Id != troop.Id || match.View.Houses[house] != original)
+                    throw new Exception($"Besetzung nicht abgeschlossen {house}");
+                Click(active.Screen(home));
+                Click(active.Screen(house).Lerp(active.Screen(house with { Y=house.Y-1 }),.28f));
+                if (!match.Selection.SetEquals([troop.Id]))
+                    throw new Exception("Besatzung lässt sich nicht auswählen");
+                if (capture)
+                {
+                    ScrollMap(active,house,MouseButton.WheelUp,38);
+                    active._Process(.1);
+                    await Capture("Pozières-Besetzung");
+                    ScrollMap(active,house,MouseButton.WheelDown,42);
+                }
+                if (player == Side.Gold)
+                    Click(active.ExitHouseButton.GetCenter());
+                else
+                    Click(active.Screen(troop.Cell),MouseButton.Right);
+                active._Process(11);
+                if (match.View.Occupant(house) != null || player == Side.Blue &&
+                    match.View.Own.Single(p=>p.Id==troop.Id).Cell != troop.Cell)
+                    throw new Exception($"Besatzung bleibt im Haus {house}");
+                Press(Key.R);
+                Click(active.Screen(troop.Cell));
+                Click(active.Screen(house), MouseButton.Right,alt:true);
+                active._Process(20);
+                if (match.View.Houses[house] != 0)
+                    throw new Exception($"Trupp erreicht Hausziel nicht {house}");
+                Build(Kind.Sandbags,house);
+                if (match.View.Houses.ContainsKey(house) || match.View.Ruin(house))
+                    throw new Exception("Neubau hat Trümmer nicht geräumt");
+                Press(Key.R);
+                if (match.View.Houses[house] != original)
+                    throw new Exception("Hausschaden nach Neustart");
+            }
+            foreach (var unit in units)
+            {
+                Click(active.Screen(unit.Cell));
+                Click(active.Screen(map.Zones[Array.IndexOf(units, unit) % 2].Cell), MouseButton.Right);
             }
             active._Process(1);
+        }
+        Click(active.Card(0).GetCenter());
+        if (capture)
+            await Capture($"{map.Name}-Bau");
+        int supply = match.View.Supply;
+        Press(Key.Escape);
+        if (match.Match.Paused || match.View.Supply != supply)
+            throw new Exception("Abbruch der Bauvorschau fehlgeschlagen");
+        Press(Key.H);
+        var site = Site(Kind.Airfield, home);
+        Build(Kind.Airfield, site);
+        Build(Kind.Biplane, site);
+        active._Process(2);
+        ScrollMap(active,home,MouseButton.WheelDown,36);
+        if (!match.View.Own.Any(p => p.Kind == Kind.Biplane && p.Cell != site))
+            throw new Exception("Flugplatzstart fehlt");
+        for (int second = 0; second < 480 && !match.Match.Finished; second++)
+        {
+            // Exercise a sustained attack as well as a passive defence.
+            if (level != Difficulty.Schwer && second % 6 == 0)
+            {
+                var goal = map.Base(player.Other());
+                var kind = second % 12 == 0 ? Kind.Flame : Kind.Infantry;
+                var post = match.View.Own.FirstOrDefault(p=>p.Kind==Kind.Barracks);
+                if (post==null && match.View.Supply>=Kind.Barracks.Info().Cost)
+                    Build(Kind.Barracks,Site(Kind.Barracks,home with { Y=home.Y+1 }));
+                else if (post!=null && match.View.Supply>=kind.Info().Cost)
+                {
+                    Click(active.Card(Roster.Menu.ToList().IndexOf(kind)).GetCenter());
+                    Press(Key.Escape);
+                }
+                if (!match.Match.Finished)
+                {
+                    Press(Key.Q);
+                    Click(active.Screen(goal), MouseButton.Right);
+                }
+            }
+            active._Process(1);
+            if (capture && second == 10)
+                await Capture($"{map.Name}-Gefecht");
             if (second % 10 == 0)
                 await Frame();
         }
         await Frame();
         var end = match.View;
-        if (!match.Match.Finished || end.Score + end.RivalScore == 0)
-            throw new Exception("Partie blieb stehen");
-        GD.Print($"ERGEBNIS {active.Location.Name} {player} {match.Difficulty} {end.Score} zu {end.RivalScore} {end.Outcome}");
+        if (!end.Finished || end.Outcome == "")
+            throw new Exception($"Partie blieb stehen · {map.Name} {player} {level} Schritt {end.Tick}");
+        var destroyed = map.Base(end.Outcome == "Sieg" ? player.Other() : player);
+        if (!end.Wrecks.TryGetValue(destroyed, out var remains) || remains.Kind != Kind.HQ)
+            throw new Exception("Hauptquartier ohne Ruine");
+        if (level == Difficulty.Leicht)
+        {
+            Press(Key.Tab);
+            Press(Key.Tab);
+            Press(Key.Enter);
+            await Frame();
+            active._Process(1.6);
+            if (!active.Inspecting || match.View.Tick != end.Tick)
+                throw new Exception("Schlachtfeldansicht fehlt");
+            if (capture)
+                await Capture($"{map.Name}-HQ-Ruine");
+            Click(active.ResultsButton.GetCenter());
+            await Frame();
+            if (active.Inspecting)
+                throw new Exception("Rückkehr zur Auswertung fehlt");
+        }
+        GD.Print($"ERGEBNIS {map.Name} {player} {match.Difficulty} Schritt {end.Tick} {end.Outcome}");
         Press(Key.Enter);
         await Frame();
-        if (match.View.Tick != 0 || match.View.Own.Any(s => s.Target != null) || match.Match.Finished)
+        if (match.View.Tick != 0 || match.View.Wrecks.Count != 0 || match.View.Own.Any(s => s.Target != null) || match.Match.Finished)
             throw new Exception("Neustart fehlgeschlagen");
         Press(Key.Escape);
         await Frame();

@@ -1,46 +1,902 @@
-# Abnahme des Somme-Prototyps
+# Abnahme von Grabenherrschaft, Autonomie und Gelände am 14. Dezember 2026
 
-Der Release-Export aus einem frischen lokalen Checkout von `48151dc` wurde am 12. Dezember 2026 auf einem Apple M2 Pro mit Metal und Forward+ ausgeführt. Verwendet wurden Godot 4.8 .NET, die zugehörige macOS-Exportvorlage, .NET SDK 10.0.405 und die Laufzeit 10.0.16. Der Universal-Build enthält arm64 und x86_64. Die Ausführung wurde auf Apple Silicon geprüft.
+Geprüft wurde der Stand auf `codex/realismus-ki-autonomie` mit Godot
+4.8 .NET, dem SDK 10.0.405 und .NET 10.0.16. Der MacBook Pro mit
+Apple M2 Pro lief unter macOS 27.2.1 mit Metal 4.0 und Forward+.
+Der lokale Release-Export liegt in `build/realismus/Redoubt.app`.
+`codesign --verify --deep --strict` bestand. Die App enthält arm64 und
+x86_64. Die tatsächliche Ausführung wurde auf Apple Silicon geprüft.
+Der [Leitfaden](Erweiterungen.md#prüfen-auf-macos) enthält die Befehle
+zum Nachstellen mit einem frischen Export.
+
+## Spielkern und Befehlsvorrang
+
+Die Standardprüfung `dotnet run -c Release --project Checks -- 1916`
+bestand. Geprüft wurden unter anderem die Wege zu den sechs neuen
+Grabenabschnitten, die beidseitigen Zugänge aller 18 Ausstiege und der
+Schutz der Hauptquartiere. [Control.cs](../Checks/Control.cs) prüft
+den Abbruch nach 39 von 40 Schritten, die Rückeroberung, die Wertung
+nach Abzug, den Gleichstand und unveränderliche Zwischenstände.
+[Autonomy.cs](../Checks/Autonomy.cs) prüft unter anderem die vier Stufen,
+die Ausnahmen, abgelehnte Befehle, den Rückzug und die Verteidigung
+des eigenen HQ bei gebundenen Trupps.
+
+Mit `--wechsel 60` wurden auf beiden Karten, beiden Seiten und in beiden
+Siegmodi 480 Läufe mit 84.376 Eingaben und 421.649 Simulationsschritten
+geprüft. Der Test mischt Aufträge an wechselnde Gruppen mit Änderungen
+der Vorgabe, Ausnahmen und Freigaben. Kein erteilter Halt und keine
+explizit gehaltene Stellung wurden automatisch aufgehoben. Die Dauer
+dieser Prüfung ist auf fünf Spielminuten pro Lauf begrenzt.
+
+## Vergleich der Gegnerprofile
+
+Alle **3.600 Partien** der drei folgenden Serien erreichten eine
+Entscheidung vor der Diagnosegrenze von 15 Spielminuten. Im Spiel gibt
+es keine solche Grenze. Die Ergebnisse beziehen sich auf automatisierte
+Partien, die denselben Simulationskern wie das Spiel verwenden.
+
+**Verschiedene Profile.** `--liga 100` verwendet die Startwerte 1916 bis
+2015. Jede Paarung spielt pro Spielweise auf beiden Karten und wechselt
+die Seiten. Die Tabelle zählt die Siege des zuerst genannten Profils.
+
+| Paarung | HQ-Gefecht | Grabenherrschaft |
+| --- | ---: | ---: |
+| Normal gegen Leicht | 372 / 400 | 400 / 400 |
+| Schwer gegen Leicht | 376 / 400 | 400 / 400 |
+| Schwer gegen Normal | 397 / 400 | 263 / 400 |
+
+Der Median der Dauer über alle Paarungen lag bei knapp 309 Spielsekunden
+für das HQ-Gefecht und bei 158 für die Grabenherrschaft.
+
+**Gleiche Profile.** Bei `--spiegel 100` in der Grabenherrschaft gewann
+die alliierte Seite in Beaumont-Hamel 148 von 300 und in Pozières 147 von
+300 Partien. Einzelne Profile weichen stärker ab. In Beaumont-Hamel
+gewann dieselbe Seite mit Normal 42 von 100 und mit Schwer 59 von 100.
+
+**Feste Spielereröffnung.** Bei `--autonomie 50` baut die Spielerseite
+eine Kaserne, bestellt 16 Trupps und überlässt die Bewegung Stufe 4.
+Weitere Eingriffe entfallen. Gegen diese Eröffnung gewann Leicht 0,
+Normal 95 und Schwer 199 von je 200 Partien in der Grabenherrschaft.
+Der Abstand zeigt, wie stark die Schwierigkeit bei dieser Eröffnung
+anspringt. Ob sich die Stufen für Menschen passend anfühlen, bleibt
+Gegenstand von [Issue #12](https://github.com/dr-dimitri/redoubt/issues/12).
+
+## Bedienung im macOS-Export
+
+Der Lauf mit `--abnahme` bestand in 1024 × 640, 2880 × 1800 und im
+Vollbild mit 3456 × 2168 Pixeln. Je Auflösung wurden beide Orte, beide
+Seiten und alle drei Gegnerstufen in beiden Siegmodi gespielt. Das sind
+72 abgeschlossene Partien zuzüglich Übung und Eingabetests. Dazu gehören
+Tastenhilfe, Kartenwechsel, Kameradrehung, F2 mit angehaltener Spielzeit,
+gemischte Auswahl, Übernahme der Vorgabe, Freigabe mit J, Aufträge über
+Kopfleiste, Spielfeld, Befehlsliste und Minikarte, Neustart und Auswertung.
+
+Ein weiterer Durchlauf mit 24 Partien bestätigte die Ergebnisse.
+Trotz der Startoptionen `--windowed --resolution 1280x800` meldete
+dieser Lauf 3456 × 2168. Er wird daher als Wiederholung gezählt.
+Insgesamt stimmten die protokollierten Ergebnisse aller vier Serien
+für den fest gewählten Startwert 1916 überein.
+
+Im HQ-Gefecht gewann der Computer in allen zwölf Konstellationen gegen
+die vorgegebenen Eingaben. Die drei Spalten unter HQ geben den letzten
+Simulationsschritt an. Für die Gräben stehen die eigenen Punkte links
+und die des Computers rechts.
+
+| Ort und Spielerseite | HQ Leicht | HQ Normal | HQ Schwer | Gräben Leicht | Gräben Normal | Gräben Schwer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel, Alliierte | 722 | 491 | 396 | 301 / 0 | 0 / 301 | 0 / 300 |
+| Beaumont-Hamel, Deutsches Reich | 614 | 700 | 438 | 301 / 0 | 0 / 301 | 0 / 301 |
+| Pozières, Alliierte | 565 | 657 | 504 | 302 / 0 | 33 / 302 | 33 / 302 |
+| Pozières, Deutsches Reich | 611 | 760 | 435 | 300 / 35 | 17 / 301 | 13 / 301 |
+
+Der Test bestellt gegen Leicht über die angeklickte Kaserne 16 Trupps.
+Gegen Normal und Schwer spielt er in der Grabenherrschaft nur mit den
+Starttrupps. Die vier Spiele mit Bestellungen endeten je Auflösung mit einem
+Sieg. Ohne Bestellungen verlor die Spielerseite achtmal. Beide HQs blieben
+immer unbeschädigt. Die Endstände von 300 bis 302 Punkten entstehen,
+weil alle Gräben einer Sekunde zusammen gewertet werden.
+
+## Bildqualität und Leistung
+
+Die Messung verwendet `--benchmark --macbook --kompakt` mit 2880 × 1800
+Pixeln. Sie hebt die normale Begrenzung der Bildrate auf. Jede ruhende
+Sicht enthält 60 ausgewertete Bilder, der anschließende Marsch 180.
+Von 18 eigenen Einheiten und Bauten liegen bei Zoom 10 in Beaumont-Hamel
+14 und in Pozières 15 im Bild. Alle Werte sind Bildzeiten in Millisekunden.
+Kleinere Werte sind besser. P95 gibt an, welche Zeit 95 Prozent der Bilder
+höchstens benötigen.
+
+| Ort und Spielweise | Übersicht | Zoom 10 | Zoom 5 | Zoom 2 | Marsch bei Zoom 10 | Marsch P95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel, HQ | 16,38 | 14,65 | 13,11 | 12,39 | 15,14 | 15,60 |
+| Pozières, HQ | 17,13 | 15,02 | 13,98 | 11,88 | 15,21 | 15,55 |
+| Beaumont-Hamel, Gräben | 16,51 | 14,75 | 13,18 | 12,64 | 15,15 | 15,72 |
+| Pozières, Gräben | 17,20 | 15,00 | 14,09 | 11,88 | 15,26 | 15,59 |
+
+Bis auf die letzte Spalte zeigt die Tabelle den Median. In der zusätzlichen
+Prüfung mit `--front` beginnen beide Seiten zusammen mit 46 Bodentrupps.
+Die Kamera steht bei Zoom 10 über dem ersten umkämpften Graben. Der
+Computer spielt auf Schwer, die Spielerseite auf Autonomiestufe 4.
+Pro Aufnahme werden 480 Bilder mit laufender Simulation vermessen.
+
+| Ort | Graben | Maximal im Bild | Median | P95 | P99 | P95 der Bilder mit Simulationsschritt |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | A | 15 | 17,34 | 18,13 | 18,63 | 17,95 |
+| Pozières | C | 11 | 15,69 | 16,62 | 16,90 | 16,34 |
+
+Bei 60 Bildern pro Sekunde stehen 16,67 ms pro Bild zur Verfügung.
+In Beaumont-Hamel überschreitet das große Gefecht diese Zeit bereits
+im Median. Die Ergebnisse hängen von Auflösung, Gerät und Bildausschnitt ab.
+Die [Geländedokumentation](Gelaende.md) erläutert die Detailstufen,
+die Abweichungen vom historischen Gelände und die Herkunft der Texturen.
+
+### Natives Vollbild
+
+Für dieselben Szenen der Grabenherrschaft wurden `--macbook` und
+`--kompakt` weggelassen. Bei bestätigten 3456 × 2168 Pixeln ergaben sich
+folgende Bildzeiten in Millisekunden. Der Marsch verwendet den Aufbau
+mit 18 eigenen Einheiten und Bauten, das Gefecht wieder 46 Bodentrupps
+beider Seiten zu Beginn.
+
+| Ort | Marsch | Marsch P95 | Gefecht | Gefecht P95 | Gefecht P99 | Maximal im Bild beim Gefecht |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 20,14 | 20,35 | 22,77 | 24,00 | 24,54 | 15 |
+| Pozières | 20,44 | 20,60 | 21,11 | 22,18 | 22,72 | 12 |
+
+Die Mediane im Gefecht entsprechen rund 44 bzw. 47 Bildern pro Sekunde.
+Die Stichprobe umfasst je einen vollständigen Lauf pro Ansicht. Die
+Simulationszeit für 480 Bilder hängt von der Bildrate ab. Die sichtbare
+Truppzahl kann deshalb auch bei gleichem Startaufbau etwas abweichen.
+
+Bei wiederholten Teststarts meldete das Vollbild vereinzelt 1280 × 800.
+Der Versuch mit `--resolution 3456x2168` ergab 3456 × 1922. Zwei weitere
+Vollbildtests wurden ohne Bildausgabe abgebrochen. Nach einem Fensterlauf
+gelang die Wiederholung im nativen Vollbild. Die Ursache ist offen.
+In die Tabelle gingen nur Läufe mit der angegebenen Auflösung ein.
+Die weitere Messung und Optimierung ist in
+[Issue #14](https://github.com/dr-dimitri/redoubt/issues/14) beschrieben.
+
+### Weitere Sicht- und Bedienprüfungen
+
+Der Übungsmodus erreichte bei 2880 × 1800 in der Übersicht 30,0 bzw.
+29,9 Bilder pro Sekunde, über dem HQ bei Zoom 10 auf beiden Karten
+30,0 und in der Pause 12,1. Diese Werte wurden bei ruhender Kamera mit
+der normalen Bildratenbegrenzung gemessen. Der Wechsel über das Menü
+ins Fenster und mit F11 zurück ins Vollbild sowie das Beenden aus
+Hauptmenü und Pause bestanden die gesonderten Prüfungen.
+
+Der Lauf mit `--benchmark --explosion` und `--aufnahme` überprüfte in
+312 Bildern den zeitlichen Ablauf eines Einschlags. Nach dem Auflösen
+des Rauchs blieb die Bodenveränderung sichtbar. Die Prüfung
+`CheckTrails` bestätigte, dass bei unterbrochenem Sichtkontakt keine
+neuen Bewegungsspuren entstehen und ein Neustart die Spuren löscht.
+
+## Aufnahme der Grabenherrschaft
+
+Die beiden Aufnahmeläufe schreiben Bilder aus dem Spiel mit 30 Bildern
+pro Spielsekunde. Die Simulation wartet beim Speichern. Der erste Lauf
+ersetzt die Zeitmessung durch eine achtsekündige Kamerafahrt über
+Beaumont-Hamel. Der zweite zeigt in 18 Sekunden das Öffnen von F2, den
+Schwenk per Minikarte und den ersten Punktgewinn in Pozières. Er prüft
+auch den Stillstand der Einnahme bei geöffnetem Menü. Alle Figuren,
+Bewegungen und Effekte kommen aus dem Spiel.
+
+```sh
+app="$PWD/build/realismus/Redoubt.app/Contents/MacOS/Redoubt"
+mkdir -p build/realismus/beaumontFilm build/realismus/pozieresFilm
+"$app" --fullscreen -- --benchmark --macbook --kompakt --front --grabenfilm --aufnahme="$PWD/build/realismus/beaumontFilm"
+"$app" --fullscreen -- --abnahme --macbook --kompakt --grabenfilm --aufnahme="$PWD/build/realismus/pozieresFilm"
+```
+
+Zur Vorschau wurden die beiden Folgen mit FFmpeg ohne Ton verbunden.
+Die lokale Datei `build/realismus/Redoubt-Grabenherrschaft.mp4` enthält
+780 Bilder in H.264, 1920 × 1200 Pixel, 26 Sekunden. Die Datei ließ
+sich vollständig dekodieren. Für die Abnahme reicht die Prüfung der
+Einzelbilder in `beaumontFilm/Front` und `pozieresFilm/Einnahme`.
+
+---
+
+# Abnahme von Reichweiten, Bewegung und Flugplatzbau am 13. Dezember 2026
+
+Geprüft wurde der lokale Release-Export aus dem Arbeitsbranch
+`codex/reichweiten-wege-flugplatz` auf einem MacBook Pro mit Apple M2 Pro,
+Metal 4.0 und Forward+. Godot 4.8 .NET, .NET SDK 10.0.405 und die Laufzeit
+10.0.16 kamen zum Einsatz. Die Signaturprüfung mit `codesign` bestand.
+Die App enthält arm64 und x86_64. Die Ausführung wurde auf Apple Silicon geprüft.
+Der Vergleich zur Last im Übungsmodus und die Bildzeiten im nativen
+Vollbild stammen vom vorherigen Stand `codex/kamera-auswahl-uebungsmodus`.
 
 ## Reproduktion
 
-Im Projektstamm mit der .NET-Ausgabe von Godot als `godot` im Suchpfad ausführen.
+Nach dem [Build](../README.md#entwicklung) im Projektstamm ausführen.
 
 ```sh
-dotnet run --project Checks -- 1916
-dotnet build Game/Redoubt.csproj
-mkdir -p build
-godot --headless --path Game --export-release macOS ../build/Redoubt.app
-codesign --verify --deep --strict build/Redoubt.app
-build/Redoubt.app/Contents/MacOS/Redoubt -- --abnahme
-build/Redoubt.app/Contents/MacOS/Redoubt --resolution 1024x640 -- --abnahme
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --abnahme
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --abnahme --klein
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --anzeigetest
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --beendentest
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --beendentest --menue
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --abnahme --macbook --kompakt
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --pozieres
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --macbook --kompakt
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --macbook --kompakt --pozieres
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --macbook --kompakt --uebung
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --macbook --kompakt --uebung --pozieres
 ```
 
-Der Export enthält die Lizenzansicht für Redoubt, Godot, .NET und deren Drittkomponenten. Die .NET-Hinweise in `Game/DotnetNotices.txt` stammen aus LICENSE.TXT und THIRD-PARTY-NOTICES.TXT des verwendeten Microsoft.NETCore.App.Runtime-Pakets. Bei einem Laufzeitwechsel sind die Hinweise abzugleichen.
+Optional schreibt `--aufnahme="$PWD/build"` hinter den Testoptionen
+Aufnahmen in den Build-Ordner. Im Grafiktest entstehen außerdem die beiden
+Menübilder jeweils beim Lauf für den betreffenden Ort. Beaumont-Hamel
+liefert zusätzlich `Khaki.png` und `Feldgrau.png` mit der höchsten Detailstufe
+der Spielmodelle. Die Inspektionskamera vergrößert stärker als der Spielzoom.
+Die Dateien `Khaki-Modell.png` und `Feldgrau-Modell.png` zeigen je eine
+Figur von vorn und hinten vor einer neutralen Fläche in Godot. Die Figur
+rechts ist für den Vergleich auf 86 Prozent verkleinert. Die drei
+[Gesichter](Gesichter.md) teilen sich eine Textur.
+
+Die beiden Aufnahmen mit der Endung `-Haltungen.png` zeigen Stehen, Knien
+und Liegen bei angehobenen Armen. `Granattrichter.png` und `Grabendeckung.png`
+zeigen die automatische Haltung in beiden Deckungsarten. Die Aufnahmen
+lassen sich separat erzeugen.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --figuren --aufnahme="$PWD/build"
+```
+
+Mit `--bewegung` erzeugt die App 360 Einzelbilder für eine zwölfsekündige
+Sequenz bei 30 Bildern pro Sekunde. Eine feste Folge von Zuständen steuert
+die Spielmodelle und die Kamera für die Aufnahme. Die Animation berechnet
+der reguläre Renderer. Die Sequenz zeigt die Übergänge beim Gehen, Knien,
+Liegen, beim Schulteranschlag und beim Betreten und Verlassen von Deckung.
+
+```sh
+mkdir -p build/Sequenz
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --bewegung --aufnahme="$PWD/build/Sequenz"
+```
+
+Der Grafiktest prüft die Geometrie aller vier Bodentruppentypen für beide
+Seiten in den drei Detailstufen. Er kontrolliert die Koordinaten, die
+Normalen, die Dreiecksindizes, die Körperhöhe und die Zunahme der
+Dreieckszahl pro Stufe. Beide Läufe meldeten `FIGUREN OK`. Die visuelle
+Prüfung der Nahaufnahmen bezieht sich auf die reguläre Infanterie.
+
+## Stellungen und Ballone
+
+Der Grafiktest prüft außerdem für beide Seiten die drei Artilleriemodelle,
+das MG-Nest und den Beobachtungsballon. Pro Modell durchläuft er drei
+Detailstufen. Er kontrolliert die Netzgeometrie, die Normalen, die Höhe
+und die zunehmende Dreieckszahl. Beide Karten meldeten im Export
+`STELLUNGEN UND BALLONE OK`.
+
+Die folgenden Befehle erzeugen jeweils eine Nahaufnahme pro Modell und
+Seite, zwei Ansichten mit Bodenstation und eine Kamerafahrt als Bildfolge.
+Für die Kamerafahrt steuert ein Skript die Spielmodelle und löst beim
+zweiten Ballon die Absturzanimation aus. Der Regeltest für den Abschuss
+läuft separat in `Checks/Balloons.cs`.
+
+```sh
+mkdir -p build/Film5
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --modelle --aufnahme="$PWD/build"
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --modellfilm --aufnahme="$PWD/build/Film5"
+```
+
+## Flüge und Befestigungen
+
+Der Grafiktest kontrolliert auch die Geometrie der Flugplätze und
+Doppeldecker beider Seiten sowie der einzelnen Draht- und Sandsackabschnitte
+in drei Detailstufen. Beide Karten meldeten `FLUGMODELLE UND BEFESTIGUNGEN OK`.
+Die folgenden Läufe stellen eine Inspektionskamera auf den ersten Flug
+zur nächsten Kontrollzone ein. Flugbahn und Landung stammen aus der
+normalen Simulation ohne weitere KI-Befehle. Die Nahaufnahmen zeigen
+auch eine eigens angeordnete Gruppe von Befestigungen mit Abzweigungen.
+Die Filmoption zeichnet sechs Bilder pro Simulationsschritt auf, also
+24 Bilder je Spielsekunde.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --flugmodelle --aufnahme="$PWD/build"
+mkdir -p build/Film6
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --flugmodelle --flugfilm --aufnahme="$PWD/build/Film6"
+```
+
+## Hauptquartiere, Dorfgebäude und Ruinen
+
+Der Grafiktest prüft die beiden Hauptquartiere und vier Fassadenvarianten
+in fünf Schadensstufen und drei Detailstufen. Für alle 90 Kombinationen
+prüft er Koordinaten, Normalen, Indizes, Abmessungen und die Zunahme der
+Dreieckszahl bei näherem Zoom. Hinzu kommen die Abmessungen der
+beschädigten Hangars und der Überreste aller baubaren festen Anlagen.
+Beide Karten meldeten im Export `GEBÄUDE UND RUINEN OK`.
+
+Die folgenden Läufe zeigen die regulären Spielmodelle mit einer separaten
+Kamera. Der erste Lauf liefert 20 Standbilder für beide Seiten und zwei
+Wohnhäuser. Der zweite erzeugt eine Bildfolge mit 468 Bildern bei
+24 Bildern pro Sekunde. Die Aufnahmen zeigen das alliierte Hauptquartier,
+ein Dorfhaus und das deutsche Hauptquartier. Der Test gibt die Lebenspunkte
+für jede Stufe vor. Staub, fallende Teile und die Bewegung der Fahnen
+berechnet der Spielrenderer.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --gebaeude --aufnahme="$PWD/build"
+mkdir -p build/Film7
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --gebaeude --hausfilm --aufnahme="$PWD/build/Film7"
+```
+
+Der Spieltest erzeugt unabhängig davon `Pozières-Deckung.png` und je eine
+Aufnahme der HQ-Ruine pro Karte, wenn `--abnahme` mit der Option
+`--aufnahme="$PWD/build"` läuft. Er wählt die Einheiten über die
+Spieloberfläche aus. In Pozières lässt er auf Leicht je Seite ein
+Dorfhaus einstürzen, schickt einen Trupp in Deckung und prüft nach einem
+Neustart den direkten Auftrag an einen Bodentrupp und den Neubau über
+den Trümmern. In jeder Partie muss das verlorene Hauptquartier als Ruine
+erhalten bleiben. Auf Leicht öffnet der Test außerdem „Schlachtfeld“,
+prüft den unveränderten Endschritt und kehrt zur Auswertung zurück.
+
+## Besetzte Dorfgebäude
+
+Der Grafiktest kontrolliert zusätzlich 48 Kombinationen mit geöffneten
+Fenstern und Scheunentoren. Vier Fassaden, vier Zustände bis zum Einsturz
+und drei Detailstufen durchlaufen dieselben Geometrieprüfungen wie die
+leeren Häuser. Der folgende Aufruf liefert je fünf Nahaufnahmen der
+beiden Seiten und der Scheune. Der zweite Aufruf erzeugt 360 Einzelbilder
+für eine Sequenz von 15 Sekunden bei 24 Bildern pro Sekunde.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --besetzung --aufnahme="$PWD/build"
+mkdir -p build/Film8
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --besetzung --besetzungsfilm --aufnahme="$PWD/build/Film8"
+```
+
+Die Inspektionskamera zeigt die regulären Spielmodelle auf einem
+separaten Ausschnitt mit vorgegebenen Zuständen. Die Aufnahme zeigt
+Deckung, Feuer aus einem Fenster, Schaden am Dach, Einsturz und
+Überlebende in den Trümmern. Die Schadensberechnung prüfen die
+Regeltests unabhängig von dieser Bildfolge.
+
+Bei der Abnahme in Pozières besetzt auf Leicht jede Seite per Rechtsklick
+ein Dorfgebäude und wählt die Besatzung über die Fassade erneut aus.
+Auf alliierter Seite folgt ein Bewegungsauftrag ins Freie, auf deutscher
+Seite ein Klick auf „Gebäude verlassen“. Nach dem Neustart prüft der
+Test den direkten Angriff mit Alt und Rechtsklick. Mit der Aufnahmeoption
+entsteht auch `Pozières-Besetzung.png` mit der normalen Spielkamera.
+
+## Kartenbreite, Reichweite und Schutz
+
+`Checks/Trenches.cs` zählt die Felder zwischen den beiden vordersten
+Grabenlinien je Zeile. Die 20 Prozent werden über alle 32 Zeilen gemittelt
+und auf ganze Spalten gerundet, damit beide Linien ihre Form behalten.
+
+| Ort | Kartengröße | Mittlerer Abstand vorher | Mittlerer Abstand jetzt | Verkürzung |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 83 × 32 | 66,19 Felder | 53,19 Felder | 19,64 % |
+| Pozières | 82 × 32 | 71,88 Felder | 57,88 Felder | 19,48 % |
+
+Für die leichte Artillerie und die Feldartillerie kommt zum gerundeten
+Anteil von 30 bzw. 50 Prozent der mittleren Lücke ein Feld hinter der
+eigenen Front hinzu. `Checks/Trenches.cs` prüft auf beiden Seiten
+die Karte, die Anzeige und die Befehlsannahme an der unteren und
+oberen Grenze sowie jeweils ein Feld außerhalb. Die Radien betragen
+17 und 28 Felder in Beaumont-Hamel sowie 18 und 30 in Pozières.
+Auf kleinen Testfeldern ohne zwei gegenüberliegende Fronten gelten die
+Grundwerte aus `Roster`.
+
+`Checks/Bunkers.cs` prüft auf beiden Karten für beide Seiten
+die Verteilung der Eingänge und die Erreichbarkeit jedes gegnerischen
+Grabenfelds von mindestens einem legalen Bauplatz beim eigenen HQ.
+Auf dem Testfeld ist das gegnerische HQ innerhalb der Reichweite. Der Test
+prüft die Sperre bei direkten Zielbefehlen, Dauerfeuer und automatischer Zielwahl.
+Kontrollierte Zufallswerte prüfen getrennt einen Treffer durch Streuung und
+den Schaden eines benachbarten Einschlags. Die schwere Artillerie feuert
+in den Schritten 1 und 121. Der Preis beträgt 630 Nachschub.
+
+Vier bedrohte Trupps teilen sich einen Bunker mit drei Plätzen. Geprüft
+werden Sichtbarkeit, Schutz, zehn Sekunden ab dem jeweiligen Eintritt,
+Rückkehr zur gehaltenen Stellung und der sofortige Ausstieg bei zehn
+Feldern Abstand zu einem anderen Teil derselben Grabenlinie. Die Prüfung
+zählt fünf direkte Treffer und einen benachbarten Einschlag vor dem
+Einsturz beim sechsten direkten Treffer. Das Dauerfeuer läuft anschließend
+weiter. Der Neustart setzt den Schaden zurück. Im Export zeigt
+`Bunker.png` den belegten Unterstand im Übungsmodus.
+
+## Gruppen und Befehlsleiste
+
+`Game/ExerciseCheck.cs` öffnet mit derselben Auswahl nacheinander die Listen
+für Artillerie und Infanterie. Zwei Stellungen erhalten ein unbekanntes
+Zielfeld. Beide Bodentrupps erhalten „Stellung halten“ über den linken
+Rand des Menüs. „Feuer einstellen“ lässt den Haltebefehl bestehen.
+Bei einer reinen Artillerieauswahl muss die Zielwahl auch nach einer
+Spielsekunde noch funktionieren. Die Bilder heißen `Artilleriebefehle.png`
+und `Infanteriebefehle.png`.
+
+Für den ersten Spieltest gibt es sechs frei belegbare Gruppen. Die
+Ziffern bleiben für die Baukarten verfügbar. Die Gruppen werden mit der
+Maus sowie über Cmd und Wahltaste bedient. Der erste Angriffsbefehl
+berücksichtigt nur sichtbare Gegner. Die Rückzugsziele sind fertige
+eigene Stellungen und ersatzweise der Bereich am eigenen Hauptquartier.
+
+`Game/CommandCheck.cs` prüft auf Leicht je Karte und Seite die Auswahl
+über die Liste, Mehrfachauswahl mit Umschalt, Speichern, Kombinieren,
+Ersetzen und Auflösen. Der Test ruft eine Gruppe auch bei eingeklappter
+Liste ab. Er prüft Angriff vor und nach Sichtkontakt, Rückzug, Halt,
+Pause und Neustart. Anschließend bestellt er zwölf weitere Trupps
+und kontrolliert, dass das Scrollen in der Liste die Karte unverändert lässt.
+Die Eingaben werden im Spiel über Godots Viewport zugestellt.
+Die Aufnahmen mit den Endungen `-Angriff.png` und `-Gruppen.png`
+zeigen die aktive Auswahl während dieser Abläufe.
+
+`Checks/Orders.cs` prüft die Spielregeln beider Seiten ohne Grafik.
+Zu den Fällen gehören überlappende Gruppen, verlorene Einheiten,
+Rückbau, gemischte Auswahl mit festen Stellungen, Verfolgung, Sichtverlust
+und der Schutz fremder Befehlsdaten. Die Rückzugstests prüfen Baustellen,
+blockierte Wege, den Verlust der Stellung während des Marsches, getrennte
+Ziele für zehn Trupps am Hauptquartier und die Rückkehr zum Flugplatz.
+
+## Stellung halten, Deckung und Kontrollzonen
+
+Mit „Stellung halten“ bleibt die Einheit bis zum nächsten Auftrag
+an ihrem Platz. Weicht sie vor einem Einschlag aus, kehrt sie danach zurück. Sie verteidigt sich selbstständig
+und folgt keinem Gegner. Für „Kontrollzone einnehmen“ gilt die nächste
+erreichbare, noch nicht eigene Zone. Die Schaltflächen A und B in der aufgeklappten Liste erlauben die
+direkte Zielwahl. Bei Gruppen erhält die Zone mit den meisten möglichen
+Teilnehmern Vorrang, danach zählt die Summe der Weglängen. Bei Gleichstand
+entscheidet die Reihenfolge der Zonen auf der Karte.
+
+`Checks/PositionOrders.cs` prüft beide Seiten ohne Grafik. Zu den
+Fällen gehören die Verteidigung durch Pioniere während einer Reparatur,
+besetzte und einstürzende Häuser, getrennte Ziele für Gruppen, gesperrte
+Kontrollbereiche und die direkte Verstärkung eigener Zonen. `Game/PositionOrderCheck.cs` bedient auf beiden Karten
+für jede Seite die Leiste über den Viewport, prüft die Tasten V, D und Z
+und verfolgt alle drei Starttrupps bis zur Ankunft in Deckung. Die
+Regeltests mit Startwert 1916 lieferten in Debug und Release dieselbe
+Ausgabe. Die Eingabetests gelangen im Vollbild und im kleinen Fenster.
+
+## Kamerabewegung
+
+Bei einem Testzug von 100 Bildpunkten mit der mittleren Maustaste
+verschiebt sich die Karte nach dem ersten Schritt bei 60 Hz um 13 und
+insgesamt um 55 Bildpunkte. Der Test prüft auch den weichen Übergang
+über die Minikarte, Trackpad-Verschiebung, den sofortigen Stopp per
+Klick sowie das Ein- und Auszoomen mit festem Punkt unter dem Mauszeiger.
+Die Kamera läuft unabhängig von den vier Simulationsschritten pro Sekunde.
+Der Test bewegt den Zeiger nacheinander an alle vier Ränder der sichtbaren
+Spielfläche. Nach einer Viertelsekunde muss der Ausschnitt in die passende
+Richtung gewandert sein. Der Test wiederholt das an jedem Rand nach
+einem Klick und nach dem Zoomen. Über der Liste muss die Bewegung sofort stoppen.
+
+Mit einem synthetischen Trackpad-Ereignis von drei Einheiten verschiebt sich
+die Karte bei Kameragröße 10 um 11,3 statt 30 Bildpunkte. In der Nahansicht
+bei Größe 2 sind es rund 8,4 Bildpunkte. Die Prüfung deckt den ersten
+Bewegungsschritt, den Auslauf und eine sehr schnelle Wischgeste ab.
+Die Eingaben kommen über Godots Viewport. Das Bediengefühl am physischen
+Trackpad wurde nicht bewertet.
+
+Auf beiden Karten dreht der Test für jede Seite die Übersicht in acht
+Schritten einmal vollständig, jeweils schräg und senkrecht. Alle Feldmitten
+müssen im sichtbaren Bereich bleiben. Nach dem Heranzoomen und einer
+weiteren Drehung prüft er den Drehpunkt, gleiche Achsenlängen und rechte
+Winkel in der Draufsicht, Auswahl und Ziel per Mausklick sowie die Rückkehr
+mit Tab und den Neustart. Die Minikarte behält ihre Orientierung.
+
+Die Nahaufnahmen `-Ring`, `-Auswahl`, `-Auswahl-Reflex` und `-Draufsicht`
+zeigen den Tiefentest der Ringe und den wandernden Glanz nach 0,55 Sekunden.
+Der Ring ist ein gemeinsames Torusnetz. Der Shader übernimmt die Bodenhöhe
+aus dem Höhenraster, die Animation folgt der Spielzeit und ruht bei Pause.
+Pro Ausstiegsfeld ist eine Leiter vereinbart. Auf geraden Stücken und
+Kurven bleibt die gegenüberliegende Wand geschlossen. An Verzweigungen
+steht die Leiter in der größten Lücke. Die Ausstiegsfelder behalten ihren Platz im
+jeweiligen Graben. Der Ausstieg bleibt an Leitern und Einbrüche gebunden.
+
+Die Option `--aufnahme` speichert unter anderem die Bilder mit den
+Endungen `-Kontrollzone.png` und `-Schutzsuche.png`. Für eine zwölfsekündige
+Sequenz in Pozières mit 30 Bildern pro Sekunde schreibt der folgende
+Aufruf 360 Einzelbilder nach `build/Befehlsfilm`. Eingaben und Zeitschritte
+sind für die Aufnahme vorgegeben.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --resolution 3456x2168 --fullscreen -- --abnahme --befehlsfilm --aufnahme="$PWD/build"
+```
+
+## Vorrücken und Patrouillieren
+
+Auf freiem Gelände gibt es acht Laufrichtungen. Eine Diagonale über eine
+Ecke setzt zwei freie Nachbarfelder voraus. `Checks/March.cs` prüft die
+direkte Route und den tatsächlichen Marsch aller vier Bodentruppentypen
+mit vier statt drei Schritten der Spieluhr pro Feld auf offenem Boden.
+Die Tests decken blockierte Ecken, Grabenkanten und Hauseingänge ab.
+Die normale und die gewichtete Suche verwenden denselben Graphen.
+
+Beim Vorrücken hält jeder Trupp an, sobald er einen sichtbaren Gegner
+in Reichweite angreifen kann. Das Marschziel bleibt gespeichert. Sobald
+kein solcher Gegner mehr in Reichweite ist, setzt der Trupp seinen Weg fort.
+Für die Patrouille werden zwei frei gewählte Punkte nacheinander
+angeklickt. Der zweite Klick schließt den Auftrag ab. Die Prüfung umfasst
+auch den Rückweg, da Gräben nur an bestimmten Stellen verlassen werden
+können. Bei Gruppen liegen die Wendepunkte der einzelnen Trupps leicht
+versetzt. Der tatsächliche Weg richtet sich nach dem Gelände.
+
+`Checks/March.cs` prüft für beide Seiten die Unterbrechung und Fortsetzung
+des Marsches, den Schutz vor Einsicht in gegnerische Aufträge, mehrere
+Umläufe, ungültige Punkte, eine fehlende Ausstiegsmöglichkeit, Pause,
+Abbruch und Befehlswechsel. Der Gruppentest lässt zwei Trupps auf die
+jeweils andere Position zulaufen und prüft, dass alle drei Trupps
+wiederholt umkehren, ohne ein Feld gleichzeitig zu belegen.
+
+`Game/MarchCheck.cs` steuert die Schaltflächen und Tasten M und U im
+Export. Auf Leicht durchläuft jede Seite beide Karten. Die Prüfung
+umfasst Abbruch mit Esc und Rechtsklick, die beiden Wendepunkte, Halt,
+Ankunft am Marschziel und einen gemeinsamen Vorstoß der drei Starttrupps.
+Mit `--aufnahme` entstehen die Bilder `-Patrouille.png` und `-Vorruecken.png`.
+Der folgende Lauf zeichnet zusätzlich 480 Bilder unter `build/Marschfilm`
+auf. Die Sequenz zeigt bei 24 Bildern pro Sekunde 40 Spielsekunden
+in 20 Sekunden. Die Eingaben sind vorgegeben, die Simulation läuft mit
+der regulären KI.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --resolution 3456x2168 --fullscreen -- --abnahme --marschfilm --aufnahme="$PWD/build"
+```
+
+## Übungsmodus und Tastenbelegung
+
+`Checks/Reaction.cs` prüft auf beiden Karten mit beiden Seiten eine Übung
+ohne gegnerisches Hauptquartier und ohne gegnerische Trupps. Die Kaserne
+lässt sich nur im eigenen Gebiet bauen. Vor dem letzten Bauschritt lässt
+sich kein Trupp ausbilden. Nach acht zusätzlichen Scharfschützentrupps und
+600 Simulationsschritten ist der Nachschub unverändert. Die Übung läuft
+weiter. Nach dem Neustart sind die drei Starttrupps und das eigene HQ da.
+
+`Game/ExerciseCheck.cs` startet die Übung im Export über das Menü.
+F1 öffnet die Hilfe vor der Partie und in der Einweisung. Im Spiel öffnet
+ein Klick auf F1 in der Kopfzeile dieselbe Hilfe. Die Prüfung kontrolliert
+die Pause während des Nachschlagens, die Fortsetzung, das Schließen per
+Maus, Esc und F1 sowie die Rückkehr aus der Übung ins Menü. Mit
+`--aufnahme` entstehen `Tasten.png`, `Übung-Menü.png`, `Übung.png` und
+`Vorwarnung.png`.
+
+Die [A4-Druckfassung](../output/pdf/Redoubt-Tastenbelegung.pdf) wurde
+gerendert und als einzelne Seite geprüft. Der extrahierte Text enthält
+alle Überschriften, Tastenkürzel und Beschreibungen aus `Game/Tasten.txt`.
+
+## Grabenangriff und Truppverhalten
+
+Der Eingabetest in `Game/ExerciseCheck.cs` wählt Infanterie, einen
+Flammenwerfer und zwei schwere Artilleriestellungen zusammen aus. Er prüft,
+dass das Überfahren der gegnerischen Linie keinen Befehl auslöst,
+ein Linksklick zwei Sturmaufträge und zwei Feueraufträge vergibt und der
+Stoppknopf nach der Auswahl eines Scharfschützen nur das Trommelfeuer
+beendet. Die Aufnahmen heißen `Grabenangriff.png` und `Trommelfeuer.png`.
+
+`Checks/Initiative.cs` prüft für beide Seiten getrennte Grabenlinien,
+Abzweigungen, diagonale Verbindungen, Abstände und die Wegwahl bei
+sichtbaren und verdeckten MG-Nestern. Die Fälle umfassen auch den einzigen
+verfügbaren Weg, die Mindestreichweite, eine Pause, den Wechsel der
+Zielfelder, die Fortsetzung nach einem Einbruch, das Ende per Einzelbefehl
+sowie die Ankunft der Trupps im Graben. Die Computersteuerung vergibt
+den Grabenauftrag im Test selbstständig. Ein weiterer Test schickt
+auf beiden Karten von beiden Seiten je acht Trupps vom Hauptquartier
+zur gegnerischen Linie. Nach 400 Schritten im Übungsmodus haben sie
+acht unterschiedliche Grabenfelder erreicht.
+
+Bei den Startwerten 0 bis 499 landeten auf jeder Seite 350 von 500
+Handgranaten auf dem Zielfeld. Der Test prüft die tatsächliche
+Schadensfläche, die Abklingzeit, den Verzicht auf den Wurf bei einem
+eigenen Nachbartrupp im Wirkungsbereich und die Vertraulichkeit der
+Abklingzeit. Weitere Fälle prüfen die Priorität gegnerischer Flammenwerfer,
+die geschützte Position eines Scharfschützen und den Abstand zu eigenen
+Trupps bei gleichzeitiger Gegenwehr.
+
+## Automatische Truppenverteilung
+
+`Checks/Posting.cs` bildet auf beiden Karten für beide Seiten fünf
+Infanterietrupps, drei Scharfschützentrupps, drei Flammenwerfertrupps
+und zwei Pioniertrupps aus. Die Prüfung umfasst den ersten Platz auf
+Höhe des Hauptquartiers, die Verteilung über alle vier Viertel der
+vorderen Linie, freie Nachbarfelder um die Flammenwerfer und die
+Warteplätze der Pioniere. Die Starttrupps bleiben unverändert.
+
+In Beaumont-Hamel kommen pro Seite 38 neue Infanterietrupps hinzu.
+Die ersten 32 Plätze der vorderen Linie sind anschließend belegt.
+Auf alliierter Seite stehen sechs weitere Trupps im rückwärtigen Graben,
+auf deutscher Seite warten sechs bei der Kaserne. Ein direkter Auftrag
+und ein Rückzug aus dem vollen Graben prüfen das Passieren der anderen
+Trupps. Bei der Bewegung kontrolliert der Test in jedem Schritt die
+eindeutige Feldbelegung und den Ausstieg über eine Leiter.
+
+Ein kleineres Testfeld prüft gleichzeitige Ausbildungen, reservierte
+Plätze, das Nachrücken aus der Reserve, den Verlust einer Kaserne,
+zerstörte Abschnitte und die Rückkehr eines Pioniers. Eine Sperre
+erzwingt zunächst einen rückwärtigen Platz. Nach dem Öffnen wechselt
+der Trupp von selbst nach vorne. Die gegnerische Ansicht enthält keine
+Reservierung. Ein abgeschlossener Marschbefehl bleibt wirksam. Weitere Fälle
+prüfen Pause, abgelehnte Ziele, Halt, Stellung halten, Haltungswahl,
+Abbruch durch einen Gebäudebefehl und die Ankunft an einer Befestigung,
+bevor die Verteilung wieder beginnt.
+
+`Game/ExerciseCheck.cs` bestellt im Übungsmodus über die Bauleiste und
+die Tastatur neun neue Trupps. Der Test wählt die neuen Trupps aus,
+zentriert die Kamera, prüft die Positionen und bedient **S** und **T**
+über den Viewport. Mit `--aufnahme` zeigt `Grabenverteilung.png` die
+acht Trupps in der vorderen Linie und den Pionier bei der Kaserne.
+
+## Vorwarnung und Deckung
+
+`Checks/Reaction.cs` prüft direkte und automatische Zielwahl an beiden
+Reichweitengrenzen und außerhalb. Für jede Artillerieklasse liefen 256
+Startwerte. Nur die schwere Artillerie verteilte sich über alle 25 Felder.
+Bereits ausgelöste Einschläge erfolgen auch nach dem Abbau der Stellung.
+
+Alle vier Bodentruppentypen beider Seiten erreichen im Test vor dem
+Einschlag ein Haus, einen Graben oder einen Trichter und erhalten dort
+weniger Schaden. Ohne Auftrag bleiben sie in Deckung. Die Tests prüfen
+die Wiederaufnahme einer Patrouille, das Erreichen eines Wegpunkts
+während des Ausweichens, die Rückkehr zur gehaltenen Stellung und das
+Weiterkämpfen bei Infanteriebeschuss. Im Export prüft der Übungslauf,
+dass die Tonwiedergabe startet und der Graben erst sechs Schritte nach
+der Warnung einstürzt. Die Lautstärke wurde nicht nach Gehör bewertet.
+
+## Kaserne, Flächenschaden und Rauch
+
+`Game/TrainingCheck.cs` baut mit **N** auf beiden Karten für beide Seiten
+eine Kaserne. Der Test bestellt 10 Infanterie-, 5 Scharfschützen-,
+5 Flammenwerfer- und 2 Pioniertrupps über die Kasernenleiste. Er prüft
+die erste Abbuchung, entfernt einen einzelnen Trupp und einen ganzen
+Auftrag und bestellt über die Taste 2 einen weiteren Scharfschützentrupp. Die Aufnahmen enden
+auf `-Kaserne.png`. Der Grafiktest prüft die Kaserne in drei Detailstufen
+vom intakten Gebäude bis zur Ruine.
+
+`Checks/Training.cs` verfolgt zuerst eine Folge von 10, 5 und 2 Trupps,
+danach fünf weitere Scharfschützentrupps bis zum Austritt neben der Kaserne. Die Prüfung umfasst die Reihenfolge, die automatische Pause bei
+Nachschubmangel, die Fortsetzung, verdeckte gegnerische Aufträge, Rückbau,
+zwei unabhängige Kasernen und eine blockierte Tür. Die bestehenden Tests
+für Pioniere, Häuser und Deckung nutzen feste Startpositionen über eine nur
+für das Prüfprojekt freigegebene Aufstellung.
+
+`Checks/Explosions.cs` prüft die Quadrate von 2 × 2, 3 × 3 und 4 × 4
+Feldern aus entgegengesetzten Richtungen sowie die Wirkung auf eigene
+und fremde Bauten. Ein weiterer Fall prüft den Wegfall der Ausbildung
+bei Zerstörung. Bei 100 festen Startwerten von 0 bis 99 lösten 83 Verluste
+eine Explosion aus. Die Regel zieht pro Verlust einmal mit einer
+Wahrscheinlichkeit von 4/5. Weitere Fälle prüfen Kettenreaktionen ohne
+doppelte Explosion eines Trupps. Die Tests prüfen außerdem Wind, die gegenseitige
+Sicht, die Zielerfassung, die Freigabe nach Abzug der Wolke und den
+Schutz eines verdeckten Trupps vor einer Doppelbelegung durch Neubau.
+
+Der folgende Aufruf zeichnet einen einzelnen Einschlag in Beaumont-Hamel
+mit der normalen Simulation auf. Für 13 Sekunden bei 24 Bildern pro Sekunde
+entstehen 312 Einzelbilder in `build/Einschlag`. Die Bildfolge zeigt
+Lichtblitz, Erdauswurf, Grabenbruch, Ausbreitung und Abklingen des Rauchs.
+
+```sh
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --benchmark --explosion --aufnahme="$PWD/build"
+```
+
+## Flugplatz mit Taste 9
+
+Im Ausgangsstand gelang der Bau über H, 9 und einen Klick auf die Mitte
+eines freien Nachbarfelds des HQ auf beiden Karten und Seiten. Eine
+generelle Sperre ließ sich dabei nicht reproduzieren. An den Ecken
+gedrehter Baufelder konnte die nächstgelegene Feldmitte jedoch zu einem
+anderen Feld außerhalb des Baugebiets gehören. Die Auswahl für Gebäude
+folgt jetzt den projizierten Feldgrenzen.
+
+`Game/ExportCheck.cs` prüft den Aufruf aus der Kartenmitte, die
+Bestätigung eines sichtbaren Vorschlags per Eingabe und die Kosten.
+Der zweite Test klickt zuerst auf das belegte HQ und dann auf ein
+freies Nachbarfeld. Der dritte dreht die Ansicht und klickt erst
+außerhalb des Radius und dann knapp innerhalb einer Ecke des äußersten
+erlaubten Felds. Die beiden Karten laufen jeweils mit beiden Seiten,
+zusätzlich prüft die Übung in Beaumont-Hamel den kostenlosen Bau.
+Die Aufnahmen enden auf `-Flugplatz.png`.
 
 ## Partien im Export
 
-Die automatische Eingabe wählt Ort, Seite und Profil über die Oberfläche. Sie prüft den geladenen Spielzustand und bestätigt die Einweisung. Sie verteilt die drei Trupps abwechselnd auf A und B und schickt erholte Trupps zu der Zone mit weniger Aufträgen. Der Test beschleunigt die Spieluhr durch Aufrufe derselben Zeitschritte wie im interaktiven Betrieb.
+Der Export lief bei **3456 × 2168** im Vollbild sowie bei **2880 × 1800**
+und **1024 × 640** im Fenster. Die zwölf Kombinationen aus Karte, Seite
+und Profil lieferten bei jeder Größe dieselben Ergebnisse. Mit geöffneter
+Seitenleiste belegt das Spielfeld bei 2880 × 1800 rund 68 Prozent der
+Fensterfläche, zuvor rund 55 Prozent. Die Rechnung verwendet die
+Abmessungen der Bedienleisten im logischen Koordinatensystem des Spiels.
+Die Pop-up-Menüs werden nur während der Befehlswahl eingeblendet.
 
-Alle zwölf Abläufe bestanden bei 1280 × 800 und 1024 × 640 mit denselben Endständen. Die erste Zahl steht für die gewählte Seite. In jeder Partie wurden Bewegung, Pause, Fortsetzen, Auswertung, Neustart und Rückkehr zur Auswahl geprüft.
+Ein vorheriger Godot-Entwicklungslauf mit **3024 × 1964** auf dem
+6K-Bildschirm bestand ebenfalls. Beim anschließenden Exporttest auf
+dem kleineren Bildschirm begrenzte macOS die Fensterhöhe auf 1922 Pixel.
+Beim zweiten Start bot das Spiel die zu große Fensterstufe nicht mehr an.
+Die Startoption `--windowed` allein beließ die App im Vollbild. Mit
+`--macbook --kompakt` wählt der Test im Menü ausdrücklich 2880 × 1800
+und prüft die tatsächliche Fenstergröße. Der separate Anzeigetest wechselt
+per Menü ins kleine Fenster und mit F11 ins Vollbild.
 
-| Ort | Spielerseite | Geladenes Profil | Punkte | Ergebnis |
+Der separate Test `--beendentest` klickt im Vollbild auf „Beenden“ in der Pause.
+Mit `--menue` prüft er denselben Knopf im Hauptmenü. Bleibt die App nach
+dem Klick geöffnet, schlägt der jeweilige Lauf fehl. Beide Läufe waren im aktuellen Export erfolgreich.
+
+Der Test wählt Ort, Seite und Profil über die Oberfläche. Er prüft die
+Einweisung, Truppauswahl, Bewegung, Pause, Bauabbruch, Kamerasprung,
+Flugplatzbau, Flugzeugstart, Zoom, Auswertung, Neustart und Rückkehr ins
+Menü. Auf Leicht bildet er auf beiden Seiten über P einen Pionier in der Kaserne aus.
+Er prüft die Haltungsbefehle A, K und L sowie alle drei Schaltflächen.
+Der Test baut mit B einen Ballon, wählt ihn an der Hülle und an der
+Bodenstation aus, baut ihn wieder ab und bestellt ihn über die Baukarte
+an derselben Stelle erneut.
+
+Auf der alliierten Seite in Beaumont-Hamel wird ein beschädigter Ballon
+durch Rechtsklick auf die Hülle einem Pionier außerhalb des Radius zugewiesen.
+Der Test prüft den Auftrag und den Beginn der Reparatur. Für beide Seiten
+und Karten prüft ein separater Flug auf Leicht die Zieländerung nach dem
+Start, die automatische Landung, die Auswahl auf dem Vorfeld und den
+erneuten Start per Rechtsklick. Das freie Zielfeld trennt die
+Landungsprüfung vom Ausgang des Gefechts an der umkämpften Zone.
+
+Anschließend baut er auf beiden Seiten Stacheldraht über W
+und löst per Rechtsklick einen Grabeneinsturz aus. Ein Neustart muss
+anschließend den intakten Verlauf wiederherstellen. Die Simulation läuft
+mit vier Schritten pro Spielsekunde. Die Abnahme kann mehrere Schritte pro Bild ausführen. Die Obergrenzen der Testschleifen
+schützen vor hängenden Tests. Ein Gefecht endet ausschließlich durch
+den Verlust mindestens eines Hauptquartiers. Im Übungsmodus entfällt dieses Ziel.
+
+| Ort | Spielerseite | Geladenes Profil | Letzter Schritt | Ergebnis |
 | --- | --- | --- | ---: | --- |
-| Beaumont-Hamel | Alliierte | Leicht | 44 zu 31 | Sieg |
-| Beaumont-Hamel | Alliierte | Normal | 37 zu 45 | Niederlage |
-| Beaumont-Hamel | Alliierte | Schwer | 19 zu 54 | Niederlage |
-| Beaumont-Hamel | Deutsches Reich | Leicht | 21 zu 21 | Unentschieden |
-| Beaumont-Hamel | Deutsches Reich | Normal | 40 zu 33 | Sieg |
-| Beaumont-Hamel | Deutsches Reich | Schwer | 22 zu 54 | Niederlage |
-| Pozières | Alliierte | Leicht | 10 zu 23 | Niederlage |
-| Pozières | Alliierte | Normal | 23 zu 37 | Niederlage |
-| Pozières | Alliierte | Schwer | 19 zu 40 | Niederlage |
-| Pozières | Deutsches Reich | Leicht | 10 zu 35 | Niederlage |
-| Pozières | Deutsches Reich | Normal | 41 zu 44 | Niederlage |
-| Pozières | Deutsches Reich | Schwer | 26 zu 57 | Niederlage |
+| Beaumont-Hamel | Alliierte | Leicht | 454 | Sieg |
+| Beaumont-Hamel | Alliierte | Normal | 815 | Niederlage |
+| Beaumont-Hamel | Alliierte | Schwer | 539 | Niederlage |
+| Beaumont-Hamel | Deutsches Reich | Leicht | 507 | Niederlage |
+| Beaumont-Hamel | Deutsches Reich | Normal | 622 | Niederlage |
+| Beaumont-Hamel | Deutsches Reich | Schwer | 456 | Niederlage |
+| Pozières | Alliierte | Leicht | 605 | Sieg |
+| Pozières | Alliierte | Normal | 715 | Niederlage |
+| Pozières | Alliierte | Schwer | 452 | Niederlage |
+| Pozières | Deutsches Reich | Leicht | 873 | Niederlage |
+| Pozières | Deutsches Reich | Normal | 810 | Niederlage |
+| Pozières | Deutsches Reich | Schwer | 473 | Niederlage |
 
-Die feste Eingabefolge verlor in Pozières auf beiden Seiten auch auf Leicht. Die Spielbalance für menschliche Spieler bleibt offen. Beim Durchlauf auf Schwer setzte die KI nun freie Trupps zur Ablösung ein. Ein Regressionstest prüft den Zeitpunkt der Ablösung.
+Die Eingabefolge schickt die drei Starttrupps zu den Zonen, baut einen
+Flugplatz und startet einen Doppeldecker. Auf Leicht und Normal kauft sie
+danach eine Kaserne und weitere Trupps. Sie schickt die mobilen Einheiten zum gegnerischen
+Hauptquartier. Auf Schwer lässt sie den Gegner gegen die bisherige
+Aufstellung spielen. Diese unterschiedlichen Abläufe testen die Bedienung
+und die möglichen Ausgänge. Die Balance für menschliche Spieler bleibt offen.
 
-## KI-Vergleich
+## CPU und GPU im Übungsmodus
 
-Im separaten Testfeld waren die mittleren Punktedifferenzen gegen den Gegner mit der kürzesten Zielentfernung bei 20 Partien pro Profil −5,55 auf Leicht, +6,25 auf Normal und +10,10 auf Schwer. Der Test meldete keine ungültigen Befehle und keine Stillstände. Auf den beiden Somme-Karten prüft ein zusätzlicher Lauf alle Startplätze und Ziele sowie wiederholte Wechsel zwischen Zonen. Alle zwölf Kombinationen durchliefen diesen Test ohne erkannte Schleifen.
+Im Ausgangsstand zeichnete die App auch bei ruhender Kamera und in der
+Pause mehr als 65 Bilder pro Sekunde. Im neuen Export sind es im Spiel
+höchstens 60, im Menü und im Übungsmodus mit ruhender Kamera 30, in der
+Pause und bei inaktivem Fenster 12. Bei Kamerabewegungen steigt die Grenze
+im Übungsmodus sofort auf 60 und sinkt nach 0,6 Sekunden Ruhe wieder.
+Die Simulation läuft weiterhin mit vier Schritten pro Spielsekunde.
+Godot kann Geländeobjekte und Grabenwände in Abschnitten von 12 × 12
+Feldern außerhalb des Bilds ausblenden. Bei ruhenden Markierungen
+verwendet die Oberfläche zwischen Änderungen ihre Zeichenbefehle erneut.
+
+Der Lauf mit `--benchmark --uebung` misst je Ansicht nach einer Sekunde
+Vorlauf fünf Sekunden bei 2880 × 1800. CPU erfasst die Rechenzeit aller
+Threads der App, GPU die von Godot gemeldete Renderzeit des Spielbilds.
+Beide Angaben sind Millisekunden pro Sekunde. Verglichen werden der
+Ausgangsstand auf den 96 Spalten breiten Karten mit derselben Messung
+und der neue Export mit verkürztem Zwischenraum. Am HQ und in der
+Pause ist die Kameragröße in beiden Läufen 10.
+
+| Ort | Ansicht | Bilder/s vorher → jetzt | CPU ms/s vorher → jetzt | GPU ms/s vorher → jetzt |
+| --- | --- | ---: | ---: | ---: |
+| Beaumont-Hamel | Übersicht | 65,6 → 29,7 | 305,8 → 216,7 | 989,9 → 462,3 |
+| Beaumont-Hamel | HQ | 66,6 → 30,1 | 315,3 → 200,3 | 988,5 → 373,8 |
+| Beaumont-Hamel | Pause | 67,5 → 12,2 | 253,0 → 71,9 | 988,3 → 155,7 |
+| Pozières | Übersicht | 65,4 → 29,8 | 299,6 → 209,9 | 990,0 → 468,7 |
+| Pozières | HQ | 69,2 → 29,9 | 291,3 → 193,1 | 988,6 → 382,6 |
+| Pozières | Pause | 67,4 → 12,2 | 246,1 → 74,0 | 988,0 → 267,9 |
+
+Zur Kontrolle lief die optimierte Fassung auch vor der Kartenkürzung.
+Am HQ lagen die GPU-Zeiten bereits bei 375,7 und 386,3 ms/s. Die
+Stichproben erlauben keine Aussage zur Temperatur oder Leistungsaufnahme
+des MacBooks und erfassen die Auslastung anderer Programme nicht.
+
+## Grafik und Bildzeiten
+
+Der Grafiktest läuft im Release-Export bei 2880 × 1800 ohne Bildratenlimit.
+Nach 20 Aufwärmbildern wurden pro Kameragröße 60 Bilder mit pausierter
+Simulation gemessen. Die Messung zählt eigene Spielobjekte im sichtbaren
+Kartenbereich. Ein Trupp zählt als ein Objekt, auch wenn mehrere Figuren
+zu sehen sind. Der Aufbau umfasst
+18 eigene Objekte einschließlich aller Baukarten und des Hauptquartiers.
+In Pozières besetzt ein Infanterietrupp vor der Messung ein Dorfhaus.
+Für die Gesamtansicht mit geöffneter Gruppenliste und Befehlsleiste
+beträgt die Kameragröße 63,9 in Beaumont-Hamel und 63,2 in Pozières.
+Die Karte bleibt zwischen den Leisten sichtbar.
+Die Nahaufnahme mit Kameragröße 2 prüft zusätzlich, dass der ausgewählte
+Testtrupp im Bild liegt.
+
+| Ort | Kameragröße | Sichtbar | Median | 95. Perzentil |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 63,9 | 18/18 | 15,69 ms | 15,89 ms |
+| Beaumont-Hamel | 10 | 14/18 | 12,56 ms | 12,65 ms |
+| Beaumont-Hamel | 5 | 11/18 | 11,57 ms | 11,76 ms |
+| Beaumont-Hamel | 2 | 1/18 | 10,71 ms | 10,81 ms |
+| Pozières | 63,2 | 18/18 | 16,06 ms | 17,30 ms |
+| Pozières | 10 | 15/18 | 12,75 ms | 13,80 ms |
+| Pozières | 5 | 11/18 | 12,16 ms | 12,36 ms |
+| Pozières | 2 | 1/18 | 10,65 ms | 11,15 ms |
+
+Bei Kameragröße 10 folgte ein Lauf mit aktiver KI und Bewegungsauftrag
+für alle acht mobilen Einheiten. Über 180 Bilder nach 20 Aufwärmbildern
+lagen Median und 95. Perzentil bei 12,77 und 13,01 ms in Beaumont-Hamel
+sowie 12,81 und 13,06 ms in Pozières. Das ist eine kurze Stichprobe.
+
+Beim vorherigen Stand lag im nativen Vollbild bei 3456 × 2168 der
+Median in Bewegung bei
+17,10 ms für Beaumont-Hamel und 17,20 ms für Pozières. Bei unmittelbar
+aufeinanderfolgenden Starts meldete macOS einmal 1280 × 800 für den
+Grafiktest in Pozières. Für den Vergleich zählt der separat wiederholte
+Lauf mit bestätigten 3456 × 2168. Die Messung
+erfasst eine Truppe in Bewegung ohne Serie gleichzeitiger Einschläge.
+Der Test mit 38 nachrückenden Trupps läuft ohne Grafik. Bildzeiten
+für große Armeen im späten Spiel wurden nicht gemessen.
+
+## Regeltests und Lizenzen
+
+`dotnet run --project Checks -- 1916` prüft unter anderem Sichtgrenzen,
+Auswahl, Kartenwechsel, Nachschub, Bauzeiten, Rückbau, Deckung, Abbruch
+der Produktion bei Verlust des Flugplatzes, Wiederaufbau, gleichzeitigen
+HQ-Verlust und eine ruhige Partie jenseits der alten Zeitgrenze.
+
+Die Grabenprüfungen kontrollieren die Abmessungen, die Erreichbarkeit
+eines Ausgangs von jedem Abschnitt, den Einstieg über die Kante und
+den Umweg zur Leiter. Sie prüfen alle drei Artillerieklassen auf beiden
+Seiten und Karten, automatische Treffer, die Deckungswirkung und die
+Trennung des Schadenszustands zwischen Partien. Weitere Prüfungen decken
+Bau, Umgehung, Rückbau und Zerstörung von Stacheldraht ab.
+
+Der Test `Fieldcraft` prüft die neuen Bauradien, die Fertigstellung von
+Stellungen, den Verlust durch Rückbau oder Zerstörung und den Standortwechsel
+eines Pioniers auf beiden Seiten. Er prüft die Freigabe der Baukarten,
+die automatische und manuelle Haltung, den Schutz im Granattrichter und
+die zusätzlichen zwei Simulationsschritte beim Ausstieg.
+
+Die Ballonprüfungen kontrollieren auf beiden Seiten Bauplatz und Bauzeit,
+den genauen Sichtbereich und den Sichtverlust bei Rückbau und Abschuss.
+Sie prüfen die zulässigen Einheiten, automatische Treffer, Gruppenbefehle
+und den Ausschluss von Flächenschaden am Ballon. Der Pioniertest baut eine
+Bodenstation außerhalb des regulären Baugebiets.
+
+`Checks/Airfields.cs` prüft beide Seiten, die einzelnen Flugphasen, den
+Rückruf und Neustart, die Warteschleife bei Verlust des Platzes im
+Landeanflug, den Wechsel auf einen Ersatzplatz sowie mehrere Maschinen
+auf einer Bahn. Hinzu kommen automatische und beauftragte Reparaturen
+aller fünf erlaubten Zieltypen, Abbruch, Priorität und die Obergrenze
+für zwei Pioniere am selben Ziel. Die Tests für Befestigungen prüfen
+Kreuzung, Kurve, Rückbau und eine durch Zerstörung entstandene Lücke.
+
+`Checks/Buildings.cs` prüft die neuen Hausaufträge mit allen neun
+kampffähigen Einheitentypen beider Seiten, den Schaden an Nachbarhäusern
+und die automatische Rückkehr des Flugzeugs. Weitere Fälle prüfen Pause,
+Wegfindung durch die Ruine, automatische Haltung, verminderten Schaden
+und die Unterschiede zwischen Truppenausbildung, Neubau und Rückbau.
+Der Test prüft auch den Erhalt älterer Ansichten, den Zustand nach
+Neustart und den Verlust beider Hauptquartiere in getrennten Partien.
+
+`Checks/Garrison.cs` prüft auf beiden Seiten den Einzug aller vier
+Bodentruppentypen, Gruppenauswahl, Pause, Abbruch, Auszug und Neustart.
+Weitere Fälle prüfen Sichtgrenzen, gleichzeitige Einzugsbefehle,
+den Umweg zur Leiter und die KI. Die Gefechtstests prüfen selbstständiges
+Feuer, Schutz in allen vier Gebäudezuständen, den Verbleib nach dem
+Verlust eines Ziels, Fassadenschäden,
+einen tödlichen Einsturz und den einmaligen Schaden bei direktem und
+benachbartem Einschlag.
+
+Alle zwölf Szenarioläufe mit fest vorgegebenen Zielen ergaben bei
+Wiederholung denselben Ausgang und Endschritt. In acht zusätzlichen
+Partien bauten beide KI-Seiten selbstständig. Alle endeten durch
+HQ-Verlust. Auf Schwer zieht die KI den Flugplatzbau nach 45 Sekunden vor,
+sofern die Grundversorgung steht. Sie wartet mit dem Kauf schwerer Artillerie,
+bis genug Nachschub da ist, und kann davor weitere Trupps bestellen.
+Normal und Schwer
+können auch einen Ballon beschaffen und Dorfhäuser besetzen. Schwer
+gewann je vier von vier Partien gegen Leicht und gegen Normal.
+Die längste dieser Partien dauerte 1612 Schritte. Die Obergrenze von
+3600 Schritten gilt nur für den automatischen KI-Test.
+Das ältere Testfeld für Zonenpunkte läuft weiterhin separat
+mit den Startwerten 1916 bis 1925 auf beiden Seiten.
+
+Die App enthält eine Lizenzansicht für Redoubt, Godot, .NET und deren
+Drittkomponenten. `Game/DotnetNotices.txt` stammt aus LICENSE.TXT und
+THIRD-PARTY-NOTICES.TXT des verwendeten Microsoft.NETCore.App.Runtime-Pakets.
+Bei einem Laufzeitwechsel sind die Hinweise abzugleichen.
