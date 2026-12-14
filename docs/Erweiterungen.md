@@ -127,6 +127,8 @@ app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --fullscreen -- --abnahme
 "$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
+"$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$PWD/build/bilder"
+"$app" --fullscreen -- --anzeigetest --aufnahme="$PWD/build/abnahme"
 python3 -B -m unittest Checks/test_front.py
 python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
@@ -183,6 +185,13 @@ eine Spielansicht und eine Nahaufnahme ohne Bedienleiste.
 
 ## Bildzeiten vergleichen
 
+`--zoomfahrt` schwenkt beim Zoomen über beide Übergänge der Grasstufen.
+Die Ausgabe vergleicht den quadratischen Mittelwert der Pixeldifferenzen
+am Wechsel mit dem Median und dem Maximum der 16 Bildpaare. Für die
+Bildprüfung werden pro Übergang drei Ansichten gespeichert. Wiederhole
+den Test mit `--pozieres`. `--anzeigetest` prüft F11 im Menü sowie in
+einer pausierten Partie, die Kantenglättung und den Takt nach dem Fortsetzen.
+
 Lasse für einen einzelnen Lauf im nativen Vollbild `--macbook --kompakt`
 weg. Ohne weitere Optionen läuft die Spieluhr in Echtzeit. Für einen
 Vergleich mit identischem Verlauf führt `--vergleich` pro Bild genau
@@ -213,6 +222,6 @@ Für `--profil` startet das Skript die Vollbildszene vollständig und dann
 jeweils mit genau einer Änderung. `--ohne=vegetation` blendet Gräser und
 Bäume aus. `--ohne=boden` ersetzt das Bodenmaterial bei unveränderter
 Geometrie durch ein einfaches Material. `--ohne=schatten`, `--ohne=ssao`
-und `--ohne=msaa` schalten die jeweilige Funktion ab. Diese Schalter
+und `--ohne=aa` schalten die jeweilige Funktion ab. Diese Schalter
 gelten ausschließlich für die Messszene. Wegen gemeinsamer Renderpässe
 und gegenseitiger Verdeckung sind die Zeitunterschiede nicht additiv.

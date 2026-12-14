@@ -15,8 +15,12 @@ internal sealed partial class Landscape(Scenario map)
     private readonly List<(Transform3D Transform, Color Color)> branches = [];
     internal readonly Node3D Ground = new();
     internal readonly Node3D Vegetation = new();
+    private readonly ImageTexture grain = Grain();
+    private ShaderMaterial soil = null!;
+    private Vector4 shadedArea = new(0,0,1,1);
     private readonly Node3D meadow = new();
     private readonly Node3D herbs = new();
+    internal const float NearGrassEnd = 10, FarGrassEnd = 25;
     private readonly bool village = map.IsVillage;
     private const int Subdivisions = 8;
     private readonly int columns = (map.Board.Width + 12) * Subdivisions;
@@ -29,8 +33,15 @@ internal sealed partial class Landscape(Scenario map)
     // The shader tapers the last few pixels before the whole batch is hidden.
     internal void Detail(float span)
     {
-        meadow.Visible = span < 29;
-        herbs.Visible = span < 13;
+        meadow.Visible = span < FarGrassEnd;
+        herbs.Visible = span < NearGrassEnd;
+    }
+
+    internal void ShadeGround(Vector4 bounds)
+    {
+        if (bounds==shadedArea) return;
+        shadedArea = bounds;
+        soil.SetShaderParameter("field_area",bounds);
     }
 
     internal void BindHeights(ShaderMaterial material)
@@ -151,10 +162,27 @@ internal sealed partial class Landscape(Scenario map)
         }
     }
 
+    // Keep this repeating field independent of the scenery and simulation.
+    private static ImageTexture Grain()
+    {
+        const int side = 512;
+        var noise = new byte[side*side];
+        new Random(1916).NextBytes(noise);
+        using var field = Image.CreateFromData(side,side,false,Image.Format.R8,noise);
+        return ImageTexture.CreateFromImage(field);
+    }
+
+    internal ShaderMaterial GrainMaterial(string shader)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>(shader) };
+        material.SetShaderParameter("grain_grid",grain);
+        return material;
+    }
+
     public void Build(Node3D root)
     {
         PrepareTrenches(map);
-        var soil = new ShaderMaterial { Shader = GD.Load<Shader>("res://Ground.gdshader") };
+        soil = GrainMaterial("res://Ground.gdshader");
         marks.Fill(Colors.Black);
         scorch = ImageTexture.CreateFromImage(marks);
         soil.SetShaderParameter("scorch",scorch);
@@ -190,7 +218,10 @@ internal sealed partial class Landscape(Scenario map)
         root.AddChild(Vegetation);
         Vegetation.AddChild(meadow);
         meadow.AddChild(herbs);
-        Batch(meadow, grasses, Tuft(), false, region:6);
+        // Generate the same nine blades in the same order. Only four need
+        // to survive at tactical zoom. Keep all seed heads in the near set.
+        Batch(meadow, grasses, Tuft(4,FarGrassEnd), false, region:6);
+        Batch(herbs, grasses, Tuft(5,NearGrassEnd), false, region:6);
         Batch(herbs, seedHeads, SeedHead(), false, region:6);
         Batch(Vegetation, leaves, Foliage());
         Batch(Vegetation, branches, new CylinderMesh
@@ -361,12 +392,13 @@ internal sealed partial class Landscape(Scenario map)
             .14f*Mathf.Cos(u*3.4f + v*1.8f)*Mathf.Sin(v*4.7f - u*2.4f),0,1);
     }
 
-    private SurfaceTool Plants(bool seeds=false, bool crown=false)
+    private SurfaceTool Plants(float fadeEnd=NearGrassEnd, bool seeds=false, bool crown=false)
     {
         var tool = new SurfaceTool();
         tool.Begin(Mesh.PrimitiveType.Triangles);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Meadow.gdshader") };
         material.SetShaderParameter("seeds",seeds);
+        material.SetShaderParameter("fade_end",fadeEnd);
         material.SetShaderParameter("crown",crown);
         material.SetShaderParameter("scorch",scorch);
         material.SetShaderParameter("extent",new Vector2(map.Board.Width,map.Board.Height));
@@ -375,10 +407,10 @@ internal sealed partial class Landscape(Scenario map)
         return tool;
     }
 
-    private Mesh Tuft()
+    private Mesh Tuft(int blades, float fadeEnd)
     {
-        var grass = Plants();
-        for (int i = 0; i < 9; i++)
+        var grass = Plants(fadeEnd);
+        for (int i = 0; i < blades; i++)
         {
             float angle = Random(0, Mathf.Tau);
             var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
@@ -396,6 +428,7 @@ internal sealed partial class Landscape(Scenario map)
             grass.AddVertex(bend + width * .74f);
             grass.AddVertex(tip);
         }
+        grass.Index();
         return grass.Commit();
     }
 

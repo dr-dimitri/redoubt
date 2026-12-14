@@ -9,7 +9,7 @@ public partial class Main
 {
     // Throughput under load. Both sides recruit through the regular economy
     // before leaving their lines, so that contact involves a large force.
-    private async Task MeasureFront(string? output, Action checkOutput)
+    private async Task<string> MeasureFront(string? output, Action checkOutput)
     {
         SetProcess(false);
         var battle = session.Match;
@@ -49,6 +49,8 @@ public partial class Main
         // Advance the regular session up to the first contested trench.
         for (int i=0; i<60*Battle.TicksPerSecond && !view.Captures.Any(c=>c.Contested); i++)
             _Process(Session.StepSeconds);
+        if (!view.Captures.Any(c=>c.Contested))
+            throw new Exception("Kein umkämpfter Graben in der Frontmessung");
         int zone = Enumerable.Range(0,view.Control.Length)
             .OrderByDescending(i=>view.Captures[i].Contested)
             .ThenByDescending(i=>view.Own.Concat(view.Contacts).Count(p=>p.Cell.Within(Location.Zones[i].Cell,6)))
@@ -73,8 +75,7 @@ public partial class Main
                 _Process(1d/30);
                 await SaveFilmFrame($"{folder}/Front-{frame:D4}.jpg");
             }
-            GD.Print($"FRONTFILM OK {Location.Name}");
-            return;
+            return $"FRONTFILM OK {Location.Name}";
         }
         var args = OS.GetCmdlineUserArgs();
         bool fixedClock = args.Contains("--vergleich");
@@ -127,8 +128,10 @@ public partial class Main
         gpu /= frames.Length;
         renderCpu /= frames.Length;
         RenderingServer.ViewportSetMeasureRenderTime(viewport,false);
-        if (steps.Count==0 || visible==0 || view.Finished || fixedClock && tick-start!=8*Battle.TicksPerSecond)
+        if (steps.Count==0 || visible==0 || view.Finished)
             throw new Exception("Belastungsprobe ohne laufendes Gefecht");
+        if (fixedClock && (tick-start!=8*Battle.TicksPerSecond || steps.Count!=tick-start))
+            throw new Exception($"Simulationstakt weicht ab. {tick-start} Schritte in {steps.Count} Bildern");
         if (gpu<=0 || renderCpu<=0 || cpu<=0)
             throw new Exception($"Unvollständige Zeitmessung CPU {cpu}, Rendering {renderCpu}, GPU {gpu}");
         Array.Sort(frames);
@@ -136,21 +139,26 @@ public partial class Main
         double median = (frames[239]+frames[240])/2;
         double step95 = steps[(int)Math.Ceiling(steps.Count*.95)-1];
         string variant = omit=="nichts" ? "vollständig" : $"ohne {omit}";
-        GD.Print($"FRONT {Location.Name} {GetWindow().Size}, Graben {Letter(zone)}, {force} Trupps zu Beginn, " +
+        string report = $"FRONT {Location.Name} {GetWindow().Size}, Graben {Letter(zone)}, {force} Trupps zu Beginn, " +
             $"bis {visible} im Bild, {tick-start} Schritte, Median {median:F2} ms, P95 {frames[455]:F2} ms, " +
             $"P99 {frames[475]:F2} ms, P95 bei Simulationsschritt {step95:F2} ms, " +
-            $"CPU {cpu:F2} ms, Renderer {renderCpu:F2} ms, GPU {gpu:F2} ms, {variant}");
-        GD.Print("FRONTDATEN "+System.Text.Json.JsonSerializer.Serialize(new
+            $"CPU {cpu:F2} ms, Renderer {renderCpu:F2} ms, GPU {gpu:F2} ms, {variant}";
+        string data = System.Text.Json.JsonSerializer.Serialize(new
         {
             map = Location.Name, width = GetWindow().Size.X, height = GetWindow().Size.Y,
             zone = Letter(zone), force, visible, zoom = camera.Size, start, tick, fixedClock, omit,
             images = frames.Length, median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
-        }));
-        if (output==null) return;
-        hud.Hide();
-        camera.Size = 5;
-        Aim();
-        await SaveFigures(output,$"{Location.Name}-Front-Nah");
+        });
+        if (output!=null)
+        {
+            SetProcess(false);
+            hud.Hide();
+            camera.Size = 5;
+            Aim();
+            troops.Update(view,false,0,camera.Size);
+            await SaveFigures(output,$"{Location.Name}-Front-Nah");
+        }
+        return $"{report}\nFRONTDATEN {data}";
     }
 
     // Change exactly one pass in a fresh benchmark process. Keep the
@@ -168,7 +176,10 @@ public partial class Main
                 break;
             case "schatten": GetChildren().OfType<DirectionalLight3D>().Single().ShadowEnabled = false; break;
             case "ssao": GetChildren().OfType<WorldEnvironment>().Single().Environment.SsaoEnabled = false; break;
-            case "msaa": GetViewport().Msaa3D = Viewport.Msaa.Disabled; break;
+            case "aa":
+                GetViewport().Msaa3D = Viewport.Msaa.Disabled;
+                GetViewport().ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled;
+                break;
             default: throw new ArgumentException($"Unbekannte Messvariante --ohne={omit}");
         }
     }

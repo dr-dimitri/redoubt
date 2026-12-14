@@ -25,8 +25,8 @@ public partial class Lobby
     {
         var window = GetWindow();
         bool fullscreen = expected==Window.ModeEnum.Fullscreen;
-        var size = target ?? DisplayServer.GetDisplaySafeArea(window.CurrentScreen).Size;
-        var previous = window.Size;
+        if (fullscreen) target ??= DisplayServer.GetDisplaySafeArea(window.CurrentScreen).Size;
+        var previous = (window.Mode,window.Size);
         ulong deadline = Time.GetTicksMsec()+1000UL*(ulong)seconds;
         ulong since = Time.GetTicksMsec();
         while (Time.GetTicksMsec()<deadline)
@@ -34,22 +34,23 @@ public partial class Lobby
             await Frame();
             // On the M2 Pro the reported safe area is 3456 × 2170, while
             // the actual full-screen drawable is two pixels shorter.
-            bool rightSize = window.Size.X==size.X &&
+            bool rightSize = target is not Vector2I size || window.Size.X==size.X &&
                 (window.Size.Y==size.Y || fullscreen && size.Y-window.Size.Y is 1 or 2);
-            bool matches = window.Size==previous && (window.Mode==expected && rightSize ||
+            bool matches = (window.Mode,window.Size)==previous && (window.Mode==expected && rightSize ||
                 acceptWindow && window.Mode==Window.ModeEnum.Windowed);
-            previous = window.Size;
+            previous = (window.Mode,window.Size);
             // macOS may already report the requested size while ignoring
             // switches back to windowed mode during the transition.
             if (!matches)
                 since = Time.GetTicksMsec();
             else if (Time.GetTicksMsec()-since>=1000)
             {
-                GD.Print($"ANZEIGE {window.Mode} {window.Size}");
+                GD.Print($"ANZEIGE {window.Mode} {window.Size} · MSAA {window.Msaa3D}, " +
+                    $"Bildschirm-AA {window.ScreenSpaceAA}, 3D-Faktor {window.Scaling3DScale}");
                 return;
             }
         }
-        throw new TimeoutException($"Nach {seconds} s erwartet {expected} {size}, erhalten {window.Mode} {window.Size}");
+        throw new TimeoutException($"Nach {seconds} s erwartet {expected} {target}, erhalten {window.Mode} {window.Size}");
     }
 
     private async Task TestWindow(bool macbook = false)
@@ -116,6 +117,32 @@ public partial class Lobby
             await TestWindow();
             Press(Key.F11);
             await WaitFor(Window.ModeEnum.Fullscreen);
+            Click(start.GetGlobalRect().GetCenter());
+            await Frame();
+            Press(Key.Enter);
+            await Frame();
+            Press(Key.Escape);
+            var active = game ?? throw new Exception("Testpartie fehlt");
+            int tick = active.Current.View.Tick;
+            foreach (var mode in new[] { Window.ModeEnum.Windowed, Window.ModeEnum.Fullscreen })
+            {
+                Press(Key.F11);
+                await WaitFor(mode);
+                var window = GetWindow();
+                bool dense = (long)window.Size.X*window.Size.Y>=4_000_000;
+                if (window.Scaling3DScale!=1 ||
+                    window.Msaa3D!=(dense ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X) ||
+                    window.ScreenSpaceAA!=(dense ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled))
+                    throw new Exception($"Rendergröße oder Kantenglättung nach F11 falsch bei {window.Size}");
+                if (!active.Current.Match.Paused || active.Current.View.Tick!=tick)
+                    throw new Exception("F11 hat die Pause unterbrochen");
+                await Capture($"F11-{mode}");
+            }
+            Press(Key.Escape);
+            active.SetProcess(false);
+            active._Process(1);
+            if (active.Current.View.Tick!=tick+Battle.TicksPerSecond)
+                throw new Exception("Simulationstakt nach F11 falsch");
             GD.Print("ANZEIGE OK");
             GetTree().Quit();
         }

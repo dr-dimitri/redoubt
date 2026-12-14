@@ -48,11 +48,7 @@ internal sealed partial class Troops
     private readonly StandardMaterial3D valid = PreviewColor(new("77e8bd98"));
     private readonly StandardMaterial3D invalid = PreviewColor(new("ff684eaa"));
     private readonly List<(MeshInstance3D Puff, float Age, float Size, float Drift)> smoke = [];
-    private readonly QuadMesh dust = new()
-    {
-        Size = new(1.69f, 1.69f),
-        Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Dust.gdshader") }
-    };
+    private readonly QuadMesh dust = new() { Size = new(1.69f, 1.69f) };
     private int lastTick = -1;
     private double phase;
     internal bool MarkersMoving { get; private set; }
@@ -60,6 +56,7 @@ internal sealed partial class Troops
     public Troops(Node3D parent, Landscape landscape)
     {
         this.landscape = landscape;
+        dust.Material = landscape.GrainMaterial("res://Dust.gdshader");
         landscape.BindHeights(ringMaterial);
         ringMesh.Material = ringMaterial;
         parent.AddChild(holder);

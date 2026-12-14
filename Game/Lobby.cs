@@ -31,6 +31,7 @@ public partial class Lobby : Control
     private bool practice, trenches;
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
+    private bool highResolution;
     private Scenario Map => (trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
     public override void _Ready()
@@ -347,11 +348,22 @@ public partial class Lobby : Control
         }
     }
 
-    // Scale only the in-game controls. Keep the 3D framebuffer at native
-    // resolution and let Godot map all pointer events to the same canvas.
+    // Scale only the controls. Godot maps pointer events to the same canvas.
     private void UpdateScale()
     {
         var window = GetWindow();
+        // Keep the 3D framebuffer and HUD at native resolution. On large
+        // displays use the extra pixels for edge detection instead of a
+        // second MSAA sample per pixel. Never switch modes during a zoom.
+        bool dense = (long)window.Size.X*window.Size.Y>=4_000_000;
+        if (highResolution!=dense)
+        {
+            highResolution = dense;
+            window.Msaa3D = dense ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa2X;
+            window.ScreenSpaceAA = dense ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
+            RenderingServer.EnvironmentSetSsaoQuality(dense ? RenderingServer.EnvironmentSsaoQuality.Low :
+                RenderingServer.EnvironmentSsaoQuality.Medium, true,.5f,dense ? 1 : 2,50,300);
+        }
         var design = game==null ? new Vector2I(1280,800) :
             window.Size.X<1400 || window.Size.Y<875 ? new Vector2I(1408,880) : new Vector2I(1664,1040);
         if (window.ContentScaleSize!=design)

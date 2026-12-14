@@ -264,6 +264,52 @@ public partial class Main
         GD.Print("BODENSPUREN OK");
     }
 
+    // Compare the last visible frame of each grass set with its neighbours
+    // while moving at a constant rate. Readbacks are outside all timing runs.
+    private async Task CheckGrassTransitions(string? output)
+    {
+        SetProcess(false);
+        hud.Hide();
+        foreach (float end in new[] { Landscape.NearGrassEnd, Landscape.FarGrassEnd })
+        {
+            var frames = new Image[17];
+            try
+            {
+                for (int i=-8; i<=8; i++)
+                {
+                    camera.Size = end+.05f*i;
+                    yaw = InitialYaw+.002f*i;
+                    focus = new(32+.025f*i,0,15);
+                    Aim();
+                    troops.Update(view,false,0,camera.Size);
+                    await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+                    var frame = frames[i+8] = GetViewport().GetTexture().GetImage();
+                    frame.Resize(960,960*frame.GetHeight()/frame.GetWidth(),Image.Interpolation.Lanczos);
+                }
+                var change = new double[frames.Length-1];
+                for (int i=0; i<change.Length; i++)
+                {
+                    using var metrics = frames[i].ComputeImageMetrics(frames[i+1],false);
+                    change[i] = metrics["root_mean_squared"].AsDouble();
+                }
+                if (!change.All(d=>double.IsFinite(d) && d>0))
+                    throw new Exception("Fehlende Bilder in der Zoomfahrt");
+                double crossing = change[7];
+                Array.Sort(change);
+                GD.Print($"ZOOMFAHRT {Location.Name} bei {end}, RMS am Wechsel {crossing:F4}, " +
+                    $"Median {(change[7]+change[8])/2:F4}, Maximum {change[^1]:F4}");
+                if (output!=null)
+                    for (int i=0; i<3; i++)
+                        if (frames[7+i].SaveJpg($"{output}/{Location.Name}-Zoom-{end}-{i}.jpg",.94f)!=Error.Ok)
+                            throw new Exception("Zoomaufnahme fehlgeschlagen");
+            }
+            finally
+            {
+                foreach (var frame in frames) frame?.Dispose();
+            }
+        }
+    }
+
     private async Task MeasureRendering()
     {
         try
@@ -305,10 +351,17 @@ public partial class Main
             // Assemble a representative force via the same build rules, without AI orders.
             var match = session.Match;
             var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
+            if (OS.GetCmdlineUserArgs().Contains("--zoomfahrt"))
+            {
+                await CheckGrassTransitions(output);
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--front"))
             {
-                await MeasureFront(output,CheckOutput);
+                var report = await MeasureFront(output,CheckOutput);
                 CheckFrame();
+                GD.Print(report);
                 GetTree().Quit();
                 return;
             }

@@ -50,6 +50,7 @@ public partial class Lobby
         Click(active.FoldButton.GetCenter());
         Press(Key.Key3,alt:true);
         Check(match.Selection.SetEquals(ids),"Auswahl bei ausgeblendeter Liste");
+        if (capture) await Capture($"{active.Location.Name}-OhneListe");
         Click(active.FoldButton.GetCenter());
 
         Click(Action(OrderKind.Attack));

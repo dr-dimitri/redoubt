@@ -47,8 +47,20 @@ public partial class Main
 
     internal Rect2 ResultsButton => new(Size.X*.5f-112, Size.Y-71, 224, 44);
 
+    // Opaque panels cover about a third of the screen. Keep a margin for
+    // edge filtering and always shade the whole frame in views without HUD.
+    private void UpdateGroundArea()
+    {
+        if (!hud.IsInsideTree()) return;
+        var area = FieldArea.Grow(6);
+        var size = Size;
+        landscape.ShadeGround(!hud.Visible || Inspecting ? new(0,0,1,1) :
+            new(area.Position.X/size.X,area.Position.Y/size.Y,area.End.X/size.X,area.End.Y/size.Y));
+    }
+
     private void DrawHud()
     {
+        UpdateGroundArea();
         if (Inspecting)
         {
             DrawFog();

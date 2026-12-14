@@ -12,7 +12,7 @@ from pathlib import Path
 
 WINDOW = (2880, 1800)
 SCENES = {"Beaumont-Hamel": "A", "Pozières": "C"}
-EFFECTS = ("nichts", "vegetation", "boden", "schatten", "ssao", "msaa")
+EFFECTS = ("nichts", "vegetation", "boden", "schatten", "ssao", "aa")
 TIMES = ("median", "p95", "p99", "step95", "cpu", "renderCpu", "gpu")
 
 
@@ -30,8 +30,11 @@ def measure(app, name, size, windowed, omit, limit):
         # Also covers a stalled Metal startup before the first C# callback.
         raise ValueError(f"Keine vollständige Bildausgabe nach {limit} s, "
                          "Testprozess beendet.") from error
-    if run.returncode or "ERROR:" in run.stderr or "ERROR:" in run.stdout:
-        raise ValueError(f"Export meldet Fehler {run.returncode}\n{run.stderr}{run.stdout}")
+    # A timeout during the final capture can leave earlier measurements
+    # in the buffered output. Reject these regardless of the exit status.
+    output = run.stderr + "\n" + run.stdout
+    if run.returncode or "ERROR:" in output or "Fronttest nach " in output:
+        raise ValueError(f"Export meldet Fehler (Exitcode {run.returncode})\n{output}")
     lines = run.stdout.splitlines()
     for line in lines:
         if line.startswith("ANZEIGE WIEDERHOLUNG "):
@@ -44,7 +47,7 @@ def measure(app, name, size, windowed, omit, limit):
     if (row["width"], row["height"]) != size or not front[0].startswith(f"FRONT {name} {size},"):
         raise ValueError(f"Falsche Bildgröße, erwartet {size}. Erhalten {front[0]}")
     if (row["map"] != name or row["zone"] != SCENES[name] or row["force"] != 46
-            or row["zoom"] != 10 or row["images"] != 480 or not row["fixedClock"]
+            or row["zoom"] != 10 or row["images"] != 480 or row["fixedClock"] is not True
             or row["tick"] - row["start"] != 32 or row["omit"] != omit
             or not 0 < row["visible"] <= row["force"]):
         raise ValueError(f"Abweichende Testszene in {front[0]}")

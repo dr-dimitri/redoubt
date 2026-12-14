@@ -19,10 +19,10 @@ class FrontTest(unittest.TestCase):
                         cpu=6, renderCpu=0.4, gpu=15)
         self.line = "FRONT Beaumont-Hamel (3456, 2168), Graben A"
 
-    def measure(self, line=None, **changes):
+    def measure(self, line=None, stderr="", **changes):
         data = json.dumps(dict(self.row, **changes))
         output = f"{line or self.line}\nFRONTDATEN {data}\n"
-        self.run.return_value = subprocess.CompletedProcess([], 0, output, "")
+        self.run.return_value = subprocess.CompletedProcess([], 0, output, stderr)
         return measure("Redoubt", self.row["map"], (3456, 2168), False, "nichts", 70)
 
     @patch("sys.stderr")
@@ -36,6 +36,15 @@ class FrontTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Bildausgabe nach 70 s"):
             self.measure()
 
+    def test_internal_timeout_with_buffered_measurements(self):
+        with self.assertRaisesRegex(ValueError, "Fronttest nach 60 s"):
+            self.measure(stderr="Fronttest nach 60 s ohne vollständige Bildausgabe abgebrochen.")
+
+    def test_no_report(self):
+        self.run.return_value = subprocess.CompletedProcess([], 0, "ANZEIGE Fullscreen\n", "")
+        with self.assertRaisesRegex(ValueError, "FRONT-Messung"):
+            measure("Redoubt", "Beaumont-Hamel", (3456, 2168), False, "nichts", 70)
+
     def test_wrong_window_or_report(self):
         for size in [(1280, 800), (3456, 1922)]:
             with self.subTest(size=size), self.assertRaisesRegex(ValueError, "Bildgröße"):
@@ -47,6 +56,7 @@ class FrontTest(unittest.TestCase):
 
     def test_incomplete_or_different_scene(self):
         for change in (dict(zone="C"), dict(force=45), dict(tick=942), dict(images=479),
-                       dict(zoom=5), dict(fixedClock=False), dict(gpu=0), dict(p99=1)):
+                       dict(zoom=5), dict(fixedClock=False), dict(fixedClock="false"),
+                       dict(gpu=0), dict(p99=1)):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 self.measure(**change)

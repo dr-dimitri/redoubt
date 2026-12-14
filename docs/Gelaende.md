@@ -22,7 +22,15 @@ Die Farbkanäle der Geländepunkte halten in der Reihenfolge RGBA Weg, aufgewüh
 
 [Scars.cs](../Game/Scars.cs) schreibt Spuren in eine Textur mit acht Bildpunkten pro Feld und Achse. Rot steht für beobachtete Einschläge. Im grünen Kanal summieren sich die Schritte der Trupps. Wiederholte Märsche treten das Gras nieder und legen den Boden frei. Ein Wegstück erscheint nur, wenn der Spieler denselben Trupp in zwei unmittelbar aufeinanderfolgenden Schritten sehen konnte. Dadurch hinterlässt ein im Nebel verschwundener Trupp keinen verräterischen Weg bis zu seinem nächsten Auftauchen. Beim Neustart verschwinden alle Spuren. Sie verleihen keine Deckung.
 
-[Meadow.gdshader](../Game/Meadow.gdshader) bewegt die Grashalme von der Wurzel zur Spitze stärker. Die Höhe der orthografischen Ansicht bestimmt, wie die Geometrie in der Ferne ausblendet. Ab 13 Feldern entfallen die Fruchtstände, ab 29 die Halme. Dann bleibt das Flächenmuster sichtbar. Kleinere Gruppen von Pflanzen brauchen außerhalb des Bildes keine Geometrie zu zeichnen. Nahaufnahmen zeigen auch Astgabeln und vereinzeltes Laub in Pozières.
+[Meadow.gdshader](../Game/Meadow.gdshader) bewegt die Grashalme von der Wurzel zur Spitze stärker. Bei Zoom 2 und 5 hat jeder Büschel neun Halme. Zwischen 5,5 und 10 schrumpfen fünf Halme und die Fruchtstände bis auf ihren Ursprung. Die übrigen vier folgen zwischen 13,75 und 25. Erst am Ende dieser Übergänge blendet Godot die ganze Gruppe aus. Das Flächenmuster bleibt sichtbar. Nahaufnahmen zeigen auch Astgabeln und vereinzeltes Laub in Pozières.
+
+Für Erde, Staub und Rauch erzeugt das Spiel pro Karte ein gemeinsames Raster mit 512 × 512 Zufallswerten. [Grain.gdshaderinc](../Game/Grain.gdshaderinc) interpoliert die vier Nachbarwerte über den Texturfilter. Der feste Startwert 1916 gehört einer eigenen Zufallsfolge. Gebäude, Bewuchs und Spielverlauf behalten ihre bisherigen Folgen. Für die breiteren Muster der Straßen, Erdflächen und Wolkenschatten genügen die Geländepunkte als Stützstellen.
+
+[Explosions.cs](../Game/Explosions.cs) blendet bei Rauch zwischen Zoom 6 und 10 drei der elf überlagerten Schichten aus, zwischen 14 und 20 zwei weitere. Sechs Schichten bleiben in allen Ansichten sichtbar. Kleine Erdklumpen schrumpfen zwischen 14 und 22. Die Sichtprüfung im Spielkern verwendet über alle Detailstufen denselben Radius und dieselbe Dauer.
+
+Unter den undurchsichtigen Bedienleisten spart der Bodenshader die Materialberechnung aus. Er lässt sechs logische Bildpunkte Abstand zur sichtbaren Fläche. Die Geometrie und die Tiefenwerte bleiben erhalten. Klappt man die Liste ein, wird der frei werdende Streifen wieder vollständig gezeichnet. Ohne Bedienleiste und in der Ansicht nach Spielende gilt das für das ganze Bild.
+
+Ab vier Millionen Bildpunkten nutzt die 3D-Ansicht FXAA und eine niedrigere Stufe der Umgebungsverdeckung mit einem Glättungsdurchgang. Kleinere Fenster nutzen weiterhin zweifaches MSAA und zwei Durchgänge. Maßgeblich ist die Fenstergröße. Beim Zoomen bleibt die Einstellung konstant. Alle Stufen rendern die volle Bildfläche. Die Bedienoberfläche liegt über dem 3D-Bild und behält ihre eigene Skalierung.
 
 Die zwei Beleuchtungen, vorbeiziehende Wolkenschatten, Wind und Bodennässe sind gestalterische Entscheidungen. [Weather.gdshaderinc](../Game/Weather.gdshaderinc) berechnet die Wolkenschatten aus den Weltkoordinaten. Boden, Bäume, Gräben, Gebäude und Trupps werden unter derselben Wolke gemeinsam dunkler. Die Borke und die Bruchflächen in [Bark.gdshader](../Game/Bark.gdshader) entstehen aus der Geometrie der Äste.
 
@@ -31,6 +39,8 @@ In der Kartenübersicht blendet [`DrawFog`](../Game/Hud.cs) das Gelände jenseit
 Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00275, Australian War Memorial](https://www.awm.gov.au/collection/C1756) ausschlaggebend. Das Foto diente ausschließlich als Quelle für die Interpretation. Die Datenlage und die Abweichungen sind im [Schlachtdossier](Somme-1916.md) festgehalten.
 
 ## Eigene Vorschaubilder
+
+Die [Vergleichsbilder zum Vollbild](screenshots/vollbild) sind verkleinerte Aufnahmen der eigenen macOS-App vom 14. Dezember 2026. Sie zeigen in beiden Ständen das Gelände aus den [Höhenprofilen](Hoehenprofile.md). Die Bilder unterliegen der MIT-Lizenz dieses Projekts. Die Quellenangabe für die abgeleiteten Geländedaten gilt auch hier.
 
 Das [Spielbild in der Anleitung](Grabenherrschaft.png) ist eine unveränderte Aufnahme der macOS-App vom 14. Dezember 2026 bei 1024 × 640 Pixeln. `--abnahme --klein --aufnahme=…` erzeugt sie unter dem Namen `Pozières-Einnahme.png`. Für die Aufnahme gilt wie für die Vorschauen die MIT-Lizenz dieses Projekts.
 
