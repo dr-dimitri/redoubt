@@ -5,6 +5,8 @@ namespace Redoubt;
 public readonly record struct Explosion(Cell At, Kind Kind, int Born, int Id, Cell Corner)
 {
     public const float Lifetime = 11;
+    public const int Variants = 4;
+    public int Variant { get; init; }
     public float Duration => Kind==Kind.Infantry ? 4 : Lifetime;
     public int Width => Kind switch { Kind.Heavy => 4, Kind.Field => 3, _ => 2 };
     public static Explosion Create(Cell at, Cell from, Kind kind, int tick, int id)
@@ -39,6 +41,8 @@ public sealed partial class Battle
     private readonly List<Explosion> explosions = [];
     private readonly Dictionary<Cell,float> haze = [];
     private readonly Random incidents;
+    // Sample exactly once per event, independently of gameplay and observation.
+    private readonly Random visualRoll;
     private int explosionId;
 
     private void UpdateHaze()

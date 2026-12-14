@@ -3,6 +3,8 @@ namespace Redoubt;
 public sealed partial record Piece
 {
     public bool ManualBayonet { get; init; }
+    // A visible contact shows the prop, without disclosing the order or preference.
+    internal bool ContactBayonet { get; init; }
 
     // Derive the temporary state from the current order and terrain. Cancelling an
     // assault or stepping out of cover must not change the player's preference.
@@ -13,7 +15,7 @@ public sealed partial record Piece
 
 public partial record BattleView
 {
-    public bool BayonetActive(Piece unit) => unit.BayonetActive(Board,Breaches);
+    public bool BayonetActive(Piece unit) => unit.Side==Side ? unit.BayonetActive(Board,Breaches) : unit.ContactBayonet;
 }
 
 public sealed partial class Battle

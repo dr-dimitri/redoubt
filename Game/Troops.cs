@@ -26,7 +26,7 @@ internal sealed partial class Troops
         public Flight? OldPose, Pose;
         public float Blend, Propeller;
         public float Turn, Fall;
-        public bool Balloon, Inside;
+        public bool Balloon, Inside, Bayonet;
         public Cell? WindowTarget;
         public MeshInstance3D? Light;
         public MeshInstance3D? Ring;
@@ -266,7 +266,8 @@ internal sealed partial class Troops
             int links = p.Kind.Barrier() && ready && (changed || model.Level == null)
                 ? view.Links(p.Side, p.Kind, p.Cell) : model.Links;
             var state = p.Kind.Mobile() ? Condition.Intact : Buildings.State(p.Health, p.Stats.Health);
-            if (model.Level != detail || links != model.Links || model.Condition != state)
+            bool bayonet = view.BayonetActive(p);
+            if (model.Level != detail || links != model.Links || model.Condition != state || model.Bayonet != bayonet)
             {
                 if (state > model.Condition && model.Level != null)
                 {
@@ -275,13 +276,14 @@ internal sealed partial class Troops
                         BreakApart(position,state,true,detail);
                 }
                 model.Condition = state;
+                model.Bayonet = bayonet;
                 model.Links = links;
                 for (int i = 0; i < model.Bodies.Count; i++)
                 {
                     var body = model.Bodies[i];
                     if (p.Kind.GroundTroop())
                     {
-                        body.Mesh = soldiers.Get(p.Kind, p.Side, detail, grade:p.Grade);
+                        body.Mesh = soldiers.Get(p.Kind, p.Side, detail, grade:p.Grade, bayonet:bayonet);
                         body.SetInstanceShaderParameter(Portrait, (float)((i + p.Id) % 3));
                     }
                     else

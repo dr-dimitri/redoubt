@@ -42,6 +42,25 @@ internal static class ExplosionChecks
     public static void Check()
     {
         var map = Field();
+        var variants = new HashSet<int>();
+        for (int seed=0;seed<32;seed++)
+        {
+            int Sample()
+            {
+                var match = new Battle(map,seed);
+                int post = Place(match,Blue,Kind.Field,new(14,4));
+                Place(match,Gold,Kind.Barracks,new(14,9));
+                Require(match.Command(Blue,[post],Center)==null,"Test für Explosionsvarianten");
+                Land(match);
+                var hit = match.Observe(Blue).Explosions.Single();
+                Require(hit==match.Observe(Gold).Explosions.Single(),"Verschiedene Varianten bei Seitenwechsel");
+                return hit.Variant;
+            }
+            int variant = Sample();
+            Require(variant==Sample(),"Nicht reproduzierbare Explosionsvariante");
+            variants.Add(variant);
+        }
+        Require(variants.SetEquals([0,1,2,3]),"Nicht alle vier Explosionsvarianten erreichbar");
         foreach (var (kind,width) in new[]{(Kind.Light,2),(Kind.Field,3),(Kind.Heavy,4)})
         foreach (int dir in new[]{1,-1})
         {

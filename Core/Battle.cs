@@ -47,6 +47,7 @@ public sealed partial class Battle
         medicalRoll = new Random(seed ^ 0x741d);
         coverRoll = new Random(seed ^ 0xC0DE);
         bayonetRoll = new Random(seed ^ 0x4B19);
+        visualRoll = new Random(seed ^ 0x5E71);
         grenadeRoll = new Random(seed ^ 0x37A1);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
@@ -85,7 +86,8 @@ public sealed partial class Battle
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
             .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
-                ManualBayonet = false, PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
+                ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
+                PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
                 PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
@@ -700,7 +702,7 @@ public sealed partial class Battle
 
         void Blast(Explosion blast, int power, int? primary = null, bool houseTarget = false)
         {
-            explosions.Add(blast);
+            explosions.Add(blast with { Variant = visualRoll.Next(Explosion.Variants) });
             int splash = blast.Kind is Kind.Flame or Kind.Infantry ? power : power/2;
             foreach (var other in units)
                 if (other.Id != primary && !other.Kind.Airborne() && blast.Intersects(other))

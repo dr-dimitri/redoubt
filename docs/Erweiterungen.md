@@ -12,7 +12,8 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
-| Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs) | [Initiative.cs](../Checks/Initiative.cs) |
+| Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
+| Explosionsvarianten | [effects.py](../art/effects.py), [Explosions.cs](../Game/Explosions.cs), [Burst.gdshader](../Game/Burst.gdshader) | [Kernprüfung](../Checks/Explosions.cs), [Import](../Game/DetailCheck.cs), [Spielansichten](../Game/BlastCheck.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
@@ -291,11 +292,12 @@ im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
 blender --background --factory-startup --python-exit-code 1 --python art/service.py
+blender --background --factory-startup --python-exit-code 1 --python art/effects.py
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
 blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
-blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Service
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Service Effects
 ```
 
 [render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert
@@ -309,6 +311,22 @@ Requisite des Offiziers. `--benchmark --ausstattung` zeigt die Varianten
 beider Seiten. `--front --vergleich --zuege` ersetzt bei unverändert
 46 Bodeneinheiten je zwei Rekruten beider Seiten durch einen Offizier
 und einen Sanitäter und erteilt zwei vollen Zügen einen Auftrag.
+
+In `Effects.glb` folgen die drei Bajonettmodelle der Animation der
+getragenen Requisite. Der Schlüssel für den Oberkörper enthält den
+sichtbaren Zustand. Ein sichtbarer Kontakt zeigt dieselbe Geometrie,
+sein Auftrag und seine manuelle Einstellung bleiben verborgen.
+
+Für jede Explosion wählt der Spielkern beim Einschlag einmalig
+`Explosion.Variant` über einen getrennten Zufallsgenerator. Beide
+Ansichten verwenden denselben Wert. Die UV-Koordinaten der 40
+Explosionsmodelle kodieren die Bewegungsschicht und die Phasenverschiebung.
+Der horizontale Radius ist auf eins normiert. `Troops.BurstSize` gibt
+ihn in Feldern vor. Die Uhr der Simulation bestimmt auch die Animation.
+Prüfe mit `--benchmark --effekte` beide Seiten, die drei Detailstufen
+der Infanterie und die beiden der Explosionen. Mit
+`--aufnahme="$PWD/build/effekte"` speichert die App Vergleichsbilder.
+Mit `--effektfilm` kommen 330 Bilder bei 24 Bildern pro Sekunde hinzu.
 
 In `Models.glb` hat jede Variante genau ein Mesh mit identischer
 Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt
