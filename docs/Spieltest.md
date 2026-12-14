@@ -1,6 +1,6 @@
 # Grabenherrschaft am Mac testen
 
-Ziel ist die [Abstimmung mit mehreren Personen](https://github.com/dr-dimitri/redoubt/issues/12).
+Dieser freiwillige Durchlauf ergänzt die [automatisierte Abnahme](Abnahme.md).
 Jede Person spielt einmal auf jeder Startseite beider Orte. Die zweite
 Person beginnt unten und arbeitet sich nach oben. Bei weiteren Durchläufen
 die Stufen tauschen, damit Übung und Startseite unterscheidbar bleiben.

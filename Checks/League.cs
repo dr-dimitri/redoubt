@@ -80,13 +80,12 @@ internal static class League
         return new(pair,end.Finished ? end.Outcome : "offen",match.Tick,difference,changes);
     }
 
-    // Same building and queue as the UI check. The player supplies the
-    // economy, the simulation handles movement. No further intervention.
-    private static void PlayerOpening(Battle match, Side side)
+    // Same player-managed economy for both the autonomous and directed series.
+    internal static void PlayerOpening(Battle match, Side side, Autonomy level = Autonomy.Independent)
     {
         if (match.Tick==0)
         {
-            match.SetAutonomy(side,Autonomy.Independent);
+            match.SetAutonomy(side,level);
             var view = match.Observe(side);
             var home = match.Map.Base(side);
             var site = view.Board.Cells().Where(c=>Battle.PlacementError(view,Kind.Barracks,c)==null)

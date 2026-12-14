@@ -115,6 +115,7 @@ dotnet run -c Release --project Checks -- --wechsel 12
 dotnet run -c Release --project Checks -- --liga 10
 dotnet run -c Release --project Checks -- --spiegel 40
 dotnet run -c Release --project Checks -- --autonomie 20
+dotnet run -c Release --project Checks -- --eingriffe 10
 dotnet build Game/Redoubt.csproj
 mkdir -p build/abnahme build/bilder
 godot --headless --path Game --import
@@ -145,6 +146,12 @@ Die Grenze von 15 Minuten gehört ausschließlich zur Diagnose. Der
 ältere kleine Test in `Checks/Planner.cs` bildet die neuen Spielmodi
 nicht ab. Vergleiche geänderte KI daher mit der echten `Battle`.
 
+`--eingriffe` prüft alle vier Vorgaben mit zwei festen Befehlsfolgen je
+Startwert, Ort, Seite und Gegner. Erfasst werden die erste Einnahme und
+die erste eigene in Schritten, Besitzwechsel, bestätigte und versuchte
+Aufträge sowie Punkte je Abschnitt. Für [interaktive Protokolle](Spieltest.md)
+ist die Quelle getrennt auszuwerten.
+
 Bei Grafikänderungen beide Orte mit und ohne `--graeben` messen.
 `--pozieres` wählt den zweiten Ort. Nutze getrennte Bildverzeichnisse.
 Kontrolliere die Nahaufnahme, die übliche Spielhöhe 10, die Übersicht und
@@ -169,6 +176,5 @@ Größe abweichen. Vergleiche nur Läufe mit derselben Auflösung.
 
 ## Nächste Schritte
 
-- [#12 · Spieltests mit Menschen](https://github.com/dr-dimitri/redoubt/issues/12) ergänzt die automatischen Vergleiche um Bedienbarkeit und Schwierigkeit.
 - [#13 · Historische Höhenprofile](https://github.com/dr-dimitri/redoubt/issues/13) beschreibt die weitere Arbeit am Gelände und die Anforderungen an die Quellen.
 - [#14 · Vollbildleistung](https://github.com/dr-dimitri/redoubt/issues/14) enthält die Bildzeiten größerer Gefechte und die noch offenen Fragen zum Start der Messung unter macOS.
