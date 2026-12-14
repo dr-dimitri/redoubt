@@ -27,7 +27,7 @@ public sealed partial class Battle
         if (board.Trenches.Contains(at))
             return !breaches.Contains(at) && !at.Within(from,2);
         return unit.Garrisoned || Map.Crater(at) || houses.GetValueOrDefault(at,-1)==0 ||
-            wrecks.ContainsKey(at) || BehindTree(at,from) || NearSandbags(unit,units);
+            WreckAnchor(at)!=null || BehindTree(at,from) || NearSandbags(unit,units);
     }
 
     private void ArrangeDefence(Piece officer, Piece[] members, Cell centre, BattleView view,

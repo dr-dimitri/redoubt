@@ -210,10 +210,12 @@ auch im Spiel den Modus.
    Unter **Ausrücken** wählst du mit einem Klick oder **G**, wie sich neue
    Trupps ab Stufe 3 verteilen. **S** stoppt die Automatik für die Auswahl,
    **J** gibt die Trupps wieder frei.
-5. Baue einen Flugplatz. Wähle anschließend den Doppeldecker und klicke auf
-   einen fertigen eigenen Flugplatz im Baubereich. Nach der Produktion
-   startet das Flugzeug zur nächsten Zone. Du kannst es wie einen Trupp
-   auswählen und umleiten. Nach dem Auftrag landet es selbstständig.
+5. Baue mit **Umschalt + N** eine Waffenfabrik. Klicke die fertige Fabrik
+   an und bestelle mit **6**, **7** oder **8** ein Geschütz. Du kannst es
+   nach der Ausfahrt selbst verlegen oder die Aufstellung abwarten.
+6. Baue mit **9** einen Flugplatz. Klicke den fertigen Platz an und
+   bestelle mit **0** einen Doppeldecker. Nach dem Herausrollen wartet
+   er auf deinen ersten Auftrag und kehrt dann immer hierher zurück.
 
 ![Pozières im Spiel](Game/Pozieres.png)
 
@@ -237,7 +239,7 @@ Der Pfeil oben klappt die Liste ein und aus.
    erhalten und führen ihre Aufträge weiter.
 
 Auf dem Mac speichert **⌘ + 1–6** die Auswahl, **⌥ + 1–6** ruft sie ab.
-Die Ziffern allein bedienen weiterhin die Baukarten. **Q** wählt alle
+Die Ziffern bedienen Baukarten und die Produktion im gewählten Gebäude. **Q** wählt alle
 mobilen Einheiten. Verluste und abgebaute Stellungen verschwinden aus
 allen Gruppen. Beim Neustart sind die Plätze wieder frei.
 
@@ -442,12 +444,11 @@ die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 
 ### Grabenangriff und Trommelfeuer
 
-Wähle Infanterie, Flammenwerfer und Artillerie einzeln oder als Gruppe.
-Wenn du die Maus über einen gegnerischen Graben bewegst, erscheint eine
-rote Umrandung um die gesamte verbundene Linie. Die Vorschau zeigt auch
-die beteiligten Trupps und die Artillerie in Reichweite. Erst ein
-**Linksklick** auf den Graben gibt den Auftrag. Ein Klick auf eine eigene
-Figur wählt sie weiterhin aus.
+Wähle Infanterie und Flammenwerfer. Wenn du auf einen gegnerischen
+Graben zeigst, erscheint eine rote Umrandung um die verbundene Linie.
+Ein **Linksklick** erteilt den Fußtrupps den Auftrag. Für die Geschütze
+in einer gemischten Auswahl wählst du zusätzlich **Artillerie → Trommelfeuer**
+und klickst auf den gewünschten Graben.
 
 - Infanterie und Flammenwerfer verteilen sich auf unterschiedliche
   Grabenfelder. Sie versuchen, Abstand zu halten und sichtbare MG-Nester
@@ -456,8 +457,8 @@ Figur wählt sie weiterhin aus.
   den für sie erreichbaren Feldern. Auch verschüttete Stellen gehören
   weiter zur Linie. Scharfschützen und Pioniere behalten ihren Auftrag.
 - Für ein einzelnes Feld wählst du **Artillerie → Dauerfeuer** und klickst
-  das Ziel an. Mit ausgewählter Artillerie genügt auch ein Rechtsklick
-  auf ein Feld. Das geht im unbekannten Gebiet und läuft auch nach
+  das Ziel an. **Umschalt + F** öffnet dieselbe Zielwahl.
+  Das geht im unbekannten Gebiet und läuft auch nach
   einem Einsturz weiter. Die Anzeige nennt die Zeit bis zum nächsten Schuss.
 - Für **Artillerie → Sperrfeuer** oder **I** ziehst du mit gedrückter
   linker Maustaste eine Linie. Alternativ klickst du Anfang und Ende
@@ -541,12 +542,15 @@ ersetzt den jeweiligen Auftrag.
 
 Im HQ-Gefecht und in der Grabenherrschaft beginnen beide Seiten mit je
 einem Trupp Infanterie, Scharfschützen und Flammenwerfern.
-Die Bauleiste zeigt Kosten und Bauzeit. Beim Überfahren
-einer Karte erscheint die Aufgabe der Einheit.
+Die Bauleiste zeigt Gebäude und Befestigungen mit Kosten und Bauzeit.
+Klicke eine fertige Kaserne, Waffenfabrik oder einen Flugplatz an, um
+die dort verfügbaren Einheiten zu bestellen. Ihre Tasten gelten für
+das ausgewählte Gebäude. Beim Offizier kannst du wie bisher Trupps
+direkt für seinen Zug bestellen.
 
-| Taste | Baukarte | Funktion im Spiel |
+| Taste | Auswahl | Funktion im Spiel |
 | --- | --- | --- |
-| 1 | Infanterie | Robuster Trupp für die Zonenkontrolle |
+| 1 | Infanterie | Robuster Trupp für die Zonenkontrolle, 28 Nachschub und 4 Sekunden |
 | 2 | Scharfschütze | Großes Sichtfeld und hohe Reichweite |
 | 3 | Flammenwerfer | Kurze Reichweite und Bonus gegen Gebäude |
 | 4 | Sandsäcke | Mindern Schaden an eigenen Trupps und Bauten im Umkreis |
@@ -554,16 +558,17 @@ einer Karte erscheint die Aufgabe der Einheit.
 | 6 | Leichte Artillerie | Schnelle Angriffsfolge, 2 × 2 Felder |
 | 7 | Feldartillerie | Flächenschaden auf 3 × 3 Feldern |
 | 8 | Schwere Artillerie | Hohe Reichweite, Gebäudebonus und 4 × 4 Felder |
-| 9 | Flugplatz | Ein Flugzeug gleichzeitig in Produktion |
+| 9 | Flugplatz | Ein fester Platz für einen Doppeldecker |
 | 0 | Doppeldecker | Fliegt zum Ziel und kehrt nach dem Auftrag zurück |
-| W | Stacheldraht | Sperrt ein Feld für Bodentruppen beider Seiten, kostet 20 Nachschub und dauert 2 Sekunden |
+| W | Stacheldraht | Sperrt eine Strecke für Bodentruppen beider Seiten |
 | P | Pionier | Ermöglicht den Bau vor Ort und repariert eigene Stellungen und Ballone |
 | B | Beobachtungsballon | Erweitert die Sicht auf 12 Felder um den Standort, kostet 100 Nachschub und dauert 8 Sekunden |
 | O | Offizier | Führt bis zu zehn weitere Einheiten, kostet 100 Nachschub und dauert 8 Sekunden |
 | Y | Sanitäter | Versorgt je einen verwundeten Fußtrupp, kostet 70 Nachschub und dauert 5 Sekunden |
 | N | Kaserne | Bildet alle sechs Bodentruppentypen aus, kostet 120 Nachschub und dauert 8 Sekunden |
+| Umschalt + N | Waffenfabrik | Baut alle drei Geschützklassen, kostet 180 Nachschub und dauert 12 Sekunden |
 
-Im Gefecht kostet jeder Bau sofort Nachschub und kann schon beim Aufbau
+Im Gefecht kostet jeder Bauabschnitt bei Baubeginn Nachschub und kann schon beim Aufbau
 zerstört werden. Wähle eine Baustelle und drücke die Löschtaste, um die
 Hälfte der Kosten zurückzuerhalten. Fertige Stellungen lassen sich ohne
 Erstattung räumen. Das Hauptquartier kann weder ersetzt noch abgerissen
@@ -589,8 +594,6 @@ Die Ausbildung läuft weiter.
   er ohne weitere Kosten. Bei Zerstörung oder Rückbau entfällt die dortige
   Warteschlange. Bereits ausgerückte Trupps bleiben im Spiel.
 - **1**, **2**, **3**, **P**, **O** und **Y** bestellen je einen Trupp in der gewählten Kaserne.
-  Ohne Auswahl geht der Auftrag an die Kaserne mit den wenigsten offenen
-  Trupps. Ohne fertige Kaserne öffnen diese Tasten die Bauvorschau dafür.
   Auch neue Scharfschützen kommen ausschließlich aus der Kaserne. Du kannst
   sie mit **+1**, **+5** und **+10** in jede gemischte Reihe einfügen.
 
@@ -648,6 +651,27 @@ Schadensabzug durch das Gelände bleibt bei Treffern erhalten.
 Flächenschaden bleibt unverändert. Die Regel gilt auch für Trupps ohne
 Offizier. Knien allein gewährt keinen zusätzlichen Schutz.
 
+### Waffenfabrik und mobile Artillerie
+
+**Umschalt + N** öffnet die Vorschau. Die Fabrik braucht vier freie Felder
+im Quadrat. Halte an der markierten Torseite mindestens eine Ausfahrt frei.
+Nach zwölf Sekunden kannst du die Fabrik auf jedem ihrer vier Felder auswählen.
+**6**, **7** und **8** bestellen leichte, Feld- und schwere Artillerie.
+Jede Fabrik hat eine eigene Warteschlange mit **+1**, **+5** und **+10**.
+Abrechnung und Storno funktionieren wie in der Kaserne. Ist das Tor blockiert,
+bleibt das fertige Geschütz ohne weitere Kosten im Werk.
+
+Ohne eigenen Befehl verteilen sich die Geschütze hinter dem eigenen Graben.
+Ist die vordere Linie abgeschnitten, nutzen sie erreichbare Plätze hinter der
+weiter hinten gelegenen Linie. Ein **Rechtsklick** auf freien Boden verlegt
+die Auswahl mit halber Infanteriegeschwindigkeit. Gräben einschließlich
+Leitern und Einbruchstellen, Trichter und die Talsenke sind gesperrt.
+
+Geschütze feuern nur auf Befehl. **F** wählt einen sichtbaren Gegner,
+**Umschalt + F** ein Feld und **I** eine Linie. Diese Befehle findest du
+auch im Artilleriemenü. Ein Feuerauftrag beendet die Fahrt nach dem aktuellen
+Schritt. Erst im Stand kann das Geschütz feuern. Mit **S** hältst du es an.
+
 ### Reichweite und automatische Deckung
 
 Der rote Innenring einer Artilleriestellung markiert den Mindestabstand.
@@ -663,11 +687,10 @@ Steht die Stellung ein Feld hinter dem vorderen eigenen Graben, reicht
 die leichte Artillerie ungefähr 30 Prozent ins Niemandsland und die
 Feldartillerie etwa bis zur Mitte. Maßgeblich ist der mittlere Abstand
 der vorderen Grabenlinien auf der jeweiligen Karte. Der angezeigte
-Radius gilt ab dem Bauplatz und bleibt bei weiter hinten gebauten
-Stellungen gleich.
+Radius zählt vom aktuellen Standort des Geschützes.
 
 Die schwere Artillerie kostet **630 Nachschub** und kann alle **30 Sekunden**
-feuern. Von geeigneten Bauplätzen rund um das eigene HQ erreicht sie auf
+feuern. Von geeigneten Standorten rund um das eigene HQ erreicht sie auf
 beiden Karten auch die hinteren gegnerischen Gräben. Das gegnerische HQ
 ist für sie als direktes Ziel gesperrt, auch von vorgezogenen Stellungen.
 Im HQ-Gefecht können zufällige Treffer und Flächenschaden das HQ beschädigen.
@@ -742,7 +765,7 @@ Das **Hauptquartier belegt 2 × 2 Felder**. Auf jedem dieser Felder kannst
 du dasselbe Gebäude auswählen. Es hat einen gemeinsamen Lebensbalken.
 In Beaumont-Hamel weht am alliierten HQ der Union Jack, in Pozières die
 australische Blue Ensign. Beide deutschen HQs zeigen Schwarz-Weiß-Rot.
-Jede Kaserne trägt die Flagge ihres Hauptquartiers, bis sie zur Ruine wird.
+Kasernen, Waffenfabriken und Flugplätze tragen bis zur Zerstörung dieselbe Flagge wie ihr HQ.
 Die [Quellen zu den Flaggen](docs/Somme-1916.md#flaggen-der-hauptquartiere)
 erläutern die Auswahl für Juli 1916.
 
@@ -754,8 +777,8 @@ Wenn du die Maus über ein Haus bewegst, siehst du die verbleibenden Lebenspunkt
 **Besetzen.** Wähle einen Bodentrupp und klicke mit rechts auf ein freies
 Haus oder eine Scheune. Solange das Gebäude steht, kann ein Trupp hinein.
 Das gilt für alle sechs Bodentruppentypen beider Seiten. Bei einer Gruppenauswahl geht der Trupp mit dem kürzesten Weg hinein.
-Die anderen behalten ihre Aufträge. Hauptquartiere und Flugplätze bleiben
-ihren bisherigen Aufgaben vorbehalten.
+Die anderen behalten ihre Aufträge. Hauptquartiere, Kasernen, Waffenfabriken
+und Flugplätze bleiben ihren eigenen Aufgaben vorbehalten.
 
 **Im Haus.** Bewaffnete Soldaten gehen in Deckung und schießen selbstständig
 aus den Fenstern. Der obere Balken am Haussymbol zeigt die Gesundheit des
@@ -790,21 +813,21 @@ Du kannst die Kamera bewegen und zoomen. Mit **Esc** oder
 ### Baubereiche
 
 Der Bauradius von fünf Feldern zählt ab dem nächsten der vier HQ-Felder.
-Gehaltene Zonen, fertige MG-Nester und alle drei fertigen Artilleriestellungen öffnen im
-Umkreis von drei Feldern sämtliche Baukarten. Die freien Felder für die
-gewählte Karte sind türkis markiert. Flugzeuge brauchen zusätzlich einen
-freien, fertiggestellten Flugplatz innerhalb dieses Gebiets.
+Gehaltene Zonen, fertige MG-Nester und stehende Geschütze öffnen im
+Umkreis von drei Feldern einen Baubereich. Während der Ausfahrt und
+Fahrt entfällt der Radius des Geschützes bis zum Stillstand. Die freien
+Felder für die gewählte Karte sind türkis markiert.
 
 Schicke einen Pionier mit Rechtsklick an einen Bauplatz. Sobald er dort
 steht, kannst du im Umkreis von drei Feldern Gebäude und Befestigungen errichten.
-Das umfasst Sandsäcke, Draht, MG-Nester, Artillerie, Kasernen, Flugplätze und die
+Das umfasst Sandsäcke, Draht, MG-Nester, Waffenfabriken, Kasernen, Flugplätze und die
 Bodenstation des Beobachtungsballons.
 Die zusätzlichen Felder sind goldfarben. Wählst du den Pionier oder eine
 fertige Stellung aus, zeigt ein goldener Kreis ihren Bauradius.
 
 Zieht der Pionier weiter oder geht eine Stellung verloren, entfällt der
-jeweilige Baubereich. Laufende Aufträge werden fertiggestellt. Eine fertige Stellung
-eröffnet dort wieder alle Bauoptionen.
+jeweilige Baubereich. Bereits begonnene Bauabschnitte werden fertiggestellt.
+Eine fertige Stellung eröffnet dort wieder alle Bauoptionen.
 
 ### Doppeldecker
 
@@ -814,27 +837,36 @@ Grabenrand. Du kannst auch ein freies, farbig markiertes Feld
 anklicken. Mit **H** kommst du zum Vorschlag zurück. Das HQ selbst
 bleibt belegt. Im Gefecht kostet der Flugplatz 150 Nachschub.
 
-Wähle **0** und klicke auf den fertigen Platz. Der erste Auftrag führt
-zur nächsten Kontrollzone.
-Wähle die Maschine mit Linksklick und gib mit Rechtsklick ein neues
+Klicke den fertigen Platz an und bestelle mit **+1** oder **0** einen
+Doppeldecker für 95 Nachschub. Nach sechs Sekunden rollt er aus dem
+Hangar und wartet startbereit. Wähle die Maschine auf dem Vorfeld, in
+der Einheitenliste oder mit **0** am Flugplatz. Rechtsklick gibt ein
 Ziel vor. Über einem leeren Zielfeld dreht sie eine Runde. An einem
 besetzten Ziel bleibt sie, bis der Gegner das Feld verlässt oder
-ausgeschaltet ist. Mit **S** rufst du sie zurück. Ein Rechtsklick auf
-einen eigenen fertigen Flugplatz legt den Landeplatz fest.
+ausgeschaltet ist. **S**, **T** oder Rechtsklick auf einen eigenen
+Flugplatz ruft sie zum Heimatflugplatz zurück.
 
-Nach dem Auftrag kehrt die Maschine automatisch zurück. Du kannst sie
-nach der Landung auf dem Vorfeld auswählen und wieder losschicken.
-Ein neuer Auftrag im Landeanflug wartet bis zum Ende des Ausrollens.
-Pro Flugplatz gibt es eine Bahn. Weitere Maschinen warten im Hangar,
-**Q** erfasst auch sie. Flugzeuge am Boden geben keine zusätzliche Sicht.
-Geht der Platz verloren, weichen fliegende Maschinen auf einen anderen
-eigenen Flugplatz aus oder kreisen, bis einer fertig ist. Geparkte
-Maschinen gehen mit ihrem Flugplatz verloren.
+Nach jedem Auftrag landet die Maschine auf ihrem eigenen Platz. Ein neuer
+Auftrag im Landeanflug wartet bis zum Ende des Ausrollens. Auch während
+des Flugs bleibt der Platz belegt. Erst nach einem Abschuss kannst du
+Ersatz bestellen. Geht der Platz verloren, verlierst du auch die Maschine.
+Am Boden gibt sie keine zusätzliche Sicht.
 
 ### Befestigungen und Reparaturen
 
-Mit gedrückter Umschalttaste kannst du mehrere Abschnitte hintereinander
-bauen. Fertige Sandsäcke verbinden sich mit eigenen Sandsäcken, fertiger
+Wähle **4** für Sandsäcke oder **W** für Stacheldraht. Ziehe eine Linie
+oder klicke Anfang und Ende an. Die Vorschau zeigt alle Abschnitte und
+den Gesamtpreis. Beide Enden zählen mit, auch schräge Linien schließen
+über gemeinsame Feldkanten an. Rot markierte Felder musst du vor der
+Bestätigung vermeiden. **Esc** oder Rechtsklick verwirft die Vorschau.
+
+Pro Seite wird jeweils ein Abschnitt bezahlt und gebaut. Draht kostet
+20 Nachschub und dauert zwei Sekunden, Sandsäcke kosten 35 und dauern drei.
+Fehlt Nachschub, wartet die Reihe. Wird ein Feld nach der Bestätigung belegt
+oder fällt es aus dem Baubereich, entfällt dieser Abschnitt kostenlos.
+Mit Umschalt bleibt die Baukarte für die nächste Linie aktiv.
+
+Fertige Sandsäcke verbinden sich mit eigenen Sandsäcken, fertiger
 Stacheldraht mit eigenem Stacheldraht. Eine gemeinsame Feldkante genügt.
 Ecken, Abzweigungen und Kreuzungen passen sich automatisch an. Jeder
 Abschnitt bleibt einzeln auswählbar, abbaubar und zerstörbar.

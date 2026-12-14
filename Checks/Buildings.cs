@@ -59,7 +59,7 @@ internal static class BuildingRules
             game.Add(side,Kind.Balloon,new(side==Side.Blue ? 6 : 19,4),0);
         var target = side == Side.Blue ? new Cell(12,3) : new Cell(13,3);
         var neighbour = new Cell(side == Side.Blue ? 13 : 12,3);
-        Require(game.Build(side,kind,site) == null, "Stellung fehlt");
+        Require(game.Stage(side,kind,site) == null, "Stellung fehlt");
         Advance(game,kind.Info().BuildTicks + 25);
         var post = View().Own.Single(p => p.Kind == kind);
         Require(View().Houses[target] == before.Houses[target] && View().Houses[neighbour] == before.Houses[neighbour],
@@ -147,7 +147,7 @@ internal static class BuildingRules
         const Side side = Side.Blue;
         var game = Course(trench:true).Create();
         var before = game.Observe(side);
-        Require(game.Build(side,Kind.Light,new(7,3)) == null, "Aufbau im Testfeld fehlgeschlagen");
+        Require(game.Stage(side,Kind.Light,new(7,3)) == null, "Aufbau im Testfeld fehlgeschlagen");
         Advance(game,Kind.Light.Info().BuildTicks);
         var post = game.Observe(side).Own.Single(p => p.Kind == Kind.Light);
         Require(game.Command(side,[post.Id],new(11,3)) == null, "Befehl auf den Graben abgewiesen");
@@ -207,10 +207,10 @@ internal static class BuildingRules
         // within four ticks. Construction must stay blocked until it moves.
         Advance(game,4);
         Require(game.Observe(side.Other()).Own.Single(p=>p.Id==enemy.Id).Cell==cell &&
-            game.Build(side,Kind.Sandbags,cell)==Battle.OccupiedSite, "Belegte Ruine überbaut");
+            game.Build(side,Kind.Nest,cell)==Battle.OccupiedSite, "Belegte Ruine überbaut");
         Require(game.Command(side.Other(),[enemy.Id],cell with { Y = 4 }) == null, "Abzug von der Ruine");
         Advance(game,4);
-        Require(View().Wrecks.ContainsKey(cell) && game.Build(side,Kind.Sandbags,cell) == null, "Neubau gesperrt");
+        Require(View().Wrecks.ContainsKey(cell) && game.OrderLine(side,Kind.Sandbags,cell,cell with { X=cell.X+(side==Side.Blue ? -1 : 1) }) == null, "Neubau gesperrt");
         Require(!View().Wrecks.ContainsKey(cell) && ruins.Wrecks.ContainsKey(cell), "Ruine beim Neubau");
         int id = View().Own.Single(p => p.Kind == Kind.Sandbags).Id;
         Require(game.Dismantle(side,id) == null && !View().Wrecks.ContainsKey(cell), "Trümmer bei Abbruch");

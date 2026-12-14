@@ -82,7 +82,8 @@ internal sealed partial class Troops
             if (!structures.TryGetValue(cell,out var item))
             {
                 var area = view.Map.Headquarters(side);
-                var center = type==Kind.HQ && cell==area.Anchor ? Foundation(view,area) : Point(view,cell);
+                var center = type==Kind.Factory ? Foundation(view,Footprint.Site(Kind.Factory,cell)) :
+                    type==Kind.HQ && cell==area.Anchor ? Foundation(view,area) : Point(view,cell);
                 item = (new MeshInstance3D { Position = center },state);
                 holder.AddChild(item.Node);
             }

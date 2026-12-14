@@ -1,3 +1,42 @@
+# Produktion, mobile Geschütze und Baulinien · 14. Dezember 2026
+
+Die [Produktionsprüfung](../Checks/Production.cs) prüft auf beiden Karten
+für beide Seiten und Siegmodi die vier Baufelder, die Produktionsfolge
+und die Verteilung der drei Klassen hinter dem eigenen Graben.
+Weitere Fälle prüfen blockierte Ausfahrten, halbes Bewegungstempo,
+unpassierbare Gräben und Trichter, Bauradius und Feuerpause während
+der Fahrt, Wiederaufbau auf einer Teilfläche und den Verlust des
+Heimatflugplatzes im Flug. Die [Flugprüfung](../Checks/Airfields.cs)
+prüft auch das Warten auf den ersten Auftrag und die Rückkehr bei
+zwei eigenen Flugplätzen. Die Baulinien warten bei Nachschubmangel
+und überspringen später belegte oder verlorene Felder.
+
+Die Serien `--liga 10`, `--spiegel 40`, `--autonomie 20` und
+`--eingriffe 10` endeten in allen 1.680 Partien innerhalb des Zeitlimits.
+Die 96 Durchläufe von `--wechsel 12` umfassten 16.950 Eingaben und 84.688
+Schritte. Die Ausgänge der Kasernen blieben an 962 Standorten für beide
+Bestellmengen nutzbar. Die bekannten Unterschiede zwischen den Seiten
+blieben in der Grabenherrschaft bestehen. Bei gleichen KI-Profilen
+gewannen die Alliierten in Beaumont-Hamel auf Leicht, Normal und Schwer
+20, 0 und 3 von jeweils 40 Partien, in Pozières 30, 33 und 35.
+
+Der signierte macOS-Export bestand die Abnahme auf dem M2 Pro mit Metal
+und Forward+ bei 1024 × 640, 2880 × 1800 und im Vollbild mit 3456 × 2168.
+Jeder Durchlauf umfasste 24 Gefechte und die Übung. Die Eingabetests
+prüften unter anderem alle vier Felder der Fabrik, Rechtsklick und Halt,
+den Startauftrag am Flugplatz sowie das Ziehen und Anklicken von Baulinien.
+
+Die Prüfung `--produktion` zeichnete beide Ausfahrten in 156 Bildern
+auf. Die Modellprüfung erfasste beide Seiten, Flaggen, Detailstufen
+und Schadenszustände bis zur Ruine. Die Messung
+`--front --vergleich --zuege` lief mit 46 Trupps bei Zoom 10 und
+2880 × 1800 Pixeln über je 480 Bilder.
+
+| Karte | Bilder pro Sekunde | Median | 95. Perzentil |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel | 96,4 | 10,15 ms | 11,50 ms |
+| Pozières | 99,2 | 9,77 ms | 11,91 ms |
+
 # Hinterhalt beim Computergegner · 14. Dezember 2026
 
 Die [Planungsprüfung](../Checks/AmbushPlanner.cs) spielt 48 Aufstellungen

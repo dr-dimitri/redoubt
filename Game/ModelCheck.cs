@@ -12,7 +12,7 @@ public partial class Main
     {
         var shapes = new Models();
         foreach (var side in Enum.GetValues<Redoubt.Side>())
-        foreach (var kind in Positions.Concat(new[] { Kind.Biplane, Kind.Airfield, Kind.Wire, Kind.Sandbags }))
+        foreach (var kind in Positions.Concat(new[] { Kind.Biplane, Kind.Airfield, Kind.Factory, Kind.Wire, Kind.Sandbags }))
         {
             int previous = 0;
             foreach (var level in Enum.GetValues<FigureMesh.Quality>())
@@ -25,7 +25,7 @@ public partial class Main
                 if (vertices.Length == 0 || normals.Length != vertices.Length ||
                     vertices.Any(v => !v.IsFinite()) || normals.Any(v => !v.IsFinite() || v.LengthSquared() < .9f) ||
                     indices.Length % 3 != 0 || indices.Any(i => i < 0 || i >= vertices.Length) ||
-                    indices.Length <= previous || mesh.GetAabb().End.Y < (kind == Kind.Balloon ? 2.6f : kind == Kind.Biplane ? .23f : kind.Barrier() ? .29f : .35f))
+                    indices.Length <= previous || mesh.GetAabb().End.Y < (kind == Kind.Balloon ? 2.6f : kind == Kind.Biplane ? .23f : kind.Barrier() ? .29f : kind.Artillery() ? .28f : .35f))
                     throw new Exception($"Ungültiges Modell {kind} {side} {level}");
                 previous = indices.Length;
             }

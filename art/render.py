@@ -40,7 +40,7 @@ def render(library):
         model.data.materials.append(material)
         # In game, the two flag coordinates are replaced with a flag shader.
         # Use plain linen in the geometry render, leaving the GLB untouched.
-        if model.name.startswith(('Cabin','Staff')):
+        if model.name.startswith(('Cabin','Staff','Factory','Hangar')):
             mesh = model.data
             for loop,uv in zip(mesh.loops,mesh.uv_layers.active.data,strict=True):
                 if abs(uv.uv.x-23)<.01:

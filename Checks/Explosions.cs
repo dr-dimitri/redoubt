@@ -99,7 +99,7 @@ internal static class ExplosionChecks
                 cloud.Opacity(2)<cloud.Opacity(0),"Wind und Sichtschutz");
             int observer = Place(game,side,Kind.Light,new(13,8));
             int supply = game.Observe(side).Supply;
-            Require(!Contact(side,b) && game.Build(side,Kind.Wire,new(15,8))==Battle.OccupiedSite &&
+            Require(!Contact(side,b) && game.Build(side,Kind.Nest,new(15,8))==Battle.OccupiedSite &&
                 game.Observe(side).Supply==supply,"Bau auf verdecktem Trupp");
             game.Dismantle(side,observer);
             for (int i=0;i<10;i++)
@@ -124,7 +124,7 @@ internal static class ExplosionChecks
             Place(game,Blue,Kind.Barracks,new(13,10));
             Place(game,Blue,Kind.Balloon,new(11,6));
             for (int y=7;y<=12;y++)
-                Place(game,Blue,Kind.Field,new(10,y));
+                game.Command(Blue,[Place(game,Blue,Kind.Field,new(10,y))],new(14,10));
             game.Advance();
             var initial = game.Observe(Blue).Impacts;
             for(int i=0;i<Battle.WarningTicks;i++) game.Advance();
@@ -151,7 +151,7 @@ internal static class ExplosionChecks
             Place(game,Gold,Kind.Flame,new(14,10));
             Place(game,Gold,Kind.Flame,new(15,10));
             Place(game,Blue,Kind.Balloon,new(11,6));
-            for (int y=7;y<=12;y++) Place(game,Blue,Kind.Field,new(10,y));
+            for (int y=7;y<=12;y++) game.Command(Blue,[Place(game,Blue,Kind.Field,new(10,y))],new(14,10));
             Land(game);
             var view = game.Observe(Blue);
             var losses = view.Explosions.Where(e=>e.Kind==Kind.Flame).ToArray();
@@ -166,7 +166,7 @@ internal static class ExplosionChecks
         siege.Train(Blue,depot,Kind.Pioneer,5);
         Place(siege,Gold,Kind.Balloon,new(17,8));
         for (int y=5;y<=11;y++)
-        for (int x=18;x<=19;x++) Place(siege,Gold,Kind.Field,new(x,y));
+        for (int x=18;x<=19;x++) siege.Command(Gold,[Place(siege,Gold,Kind.Field,new(x,y))],new(13,8));
         Land(siege);
         var end = siege.Observe(Blue);
         Require(end.Training.Count==0 && end.Ruin(new(13,8)) && end.Own.All(p=>p.Id!=depot),

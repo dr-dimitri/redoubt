@@ -131,7 +131,7 @@ internal static partial class Orders
         Piece[] Group() => game.Observe(side).Own.Where(p=>p.Kind.GroundTroop()).ToArray();
         var ids = Group().Select(p=>p.Id).ToArray();
         Cell near = new(7,5), far = new(3,8);
-        Check(game.Build(side,Kind.Sandbags,near)==null && game.Build(side,Kind.Nest,far)==null,"Bau");
+        Check(game.Stage(side,Kind.Sandbags,near)==null && game.Build(side,Kind.Nest,far)==null,"Bau");
         int hq = game.Observe(side).Own.Single(p=>p.Kind==Kind.HQ).Id;
         game.Order(side,ids,OrderKind.Retreat);
         Check(Group().All(p=>p.Assignment?.ReferenceId==hq) && Group().Select(p=>p.Target).Distinct().Count()==3,
@@ -150,7 +150,7 @@ internal static partial class Orders
         Check(Group().All(p=>p.Cell.Within(far,2) && p.Cell!=far && p.Target==null && p.Assignment==null) &&
             Group().Select(p=>p.Cell).Distinct().Count()==3,"Rückzug blockiert");
         game = Field(side,isolated:true).Create();
-        Check(game.Build(side,Kind.Sandbags,near)==null,"Blockierte Stellung");
+        Check(game.Stage(side,Kind.Sandbags,near)==null,"Blockierte Stellung");
         Advance(game,Kind.Sandbags.Info().BuildTicks);
         game.Order(side,ids,OrderKind.Retreat);
         Check(Group().All(p=>p.Assignment?.ReferenceId==hq),"Unerreichbare Stellung");
@@ -195,7 +195,9 @@ internal static partial class Orders
         Check(game.Build(side,Kind.Biplane,site)==null,"Ausbildung");
         Advance(game,Kind.Biplane.Info().BuildTicks+18);
         Piece Plane() => game.Observe(side).Own.Single(p=>p.Kind==Kind.Biplane);
-        Check(Plane().Target!=null,"Kein Flugziel");
+        Check(Plane().Target==null && Plane().Flight?.Phase==FlightPhase.Parked,"Startbereitschaft");
+        Check(game.Command(side,[Plane().Id],game.Map.Zones.First().Cell)==null,"Kein Flugziel");
+        Advance(game,18);
         game.Order(side,[Plane().Id],OrderKind.Retreat);
         Advance(game,80);
         Check(Plane().Flight?.Phase==FlightPhase.Parked,"Rückflug");

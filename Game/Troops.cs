@@ -44,8 +44,7 @@ internal sealed partial class Troops
     private readonly FigureMesh soldiers = new();
     private readonly Landscape landscape;
     private readonly Node3D holder = new();
-    private readonly MeshInstance3D ghost = new();
-    private readonly List<(MeshInstance3D Node, FigureMesh.Part Part)> ghostLegs = [];
+    private readonly List<MeshInstance3D> previews = [];
     private readonly StandardMaterial3D valid = PreviewColor(new("77e8bd98"));
     private readonly StandardMaterial3D invalid = PreviewColor(new("ff684eaa"));
     private readonly List<(MeshInstance3D Puff, float Age, float Size, float Drift)> smoke = [];
@@ -62,21 +61,6 @@ internal sealed partial class Troops
         ringMesh.Material = ringMaterial;
         parent.AddChild(holder);
         PrepareBlasts();
-        ghost.Visible = false;
-        ghost.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        holder.AddChild(ghost);
-        foreach (int side in new[] { -1, 1 })
-        foreach (var part in new[] { FigureMesh.Part.Thigh, FigureMesh.Part.Shin })
-        {
-            float y = part == FigureMesh.Part.Thigh ? FigureMesh.Hip : FigureMesh.Knee;
-            var leg = new MeshInstance3D
-            {
-                Position = new Vector3(side * 9.14f, y, 0) * FigureMesh.Scale,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-            };
-            ghost.AddChild(leg);
-            ghostLegs.Add((leg, part));
-        }
     }
 
     private static StandardMaterial3D PreviewColor(Color color) => new()
@@ -87,29 +71,37 @@ internal sealed partial class Troops
 
     private static Vector3 Point(BattleView view, Cell cell) => new(cell.X, view.Ground(cell) + (view.Map.Board.Trenches.Contains(cell) ? .034f : .002f), cell.Y);
 
-    public void Preview(BattleView view, Kind? kind, Cell cell)
+    public void Preview(BattleView view, Kind? kind, Cell cell, Cell? start = null)
     {
-        ghost.Visible = kind != null && view.Map.Board.Contains(cell);
-        if (!ghost.Visible || kind is not Kind type)
-            return;
-        ghost.Position = Point(view, cell) + (type == Kind.Biplane ?
-            new Vector3(-.29f * Flight.Direction(view.Map.Board, cell), .157f, .228f) : Vector3.Up * .03f);
-        ghost.Mesh = type.GroundTroop() ? soldiers.Get(type, view.Side, FigureMesh.Quality.Distant)
-            : meshes.Get(type, view.Side, FigureMesh.Quality.Distant, type.Barrier() ? view.Links(view.Side, type, cell) : 0);
-        ghost.Scale = Vector3.One * (type.GroundTroop() ? FigureScale : type == Kind.Biplane ? .332f : 1);
-        ghost.MaterialOverride = Battle.PlacementError(view, type, cell) == null ? valid : invalid;
-        foreach (var (node, part) in ghostLegs)
+        foreach (var old in previews) old.Hide();
+        if (kind is not Kind type || !view.Board.Contains(cell)) return;
+        var path = Battle.ConstructionPath(type.Barrier() ? start ?? cell : cell,cell);
+        for (int i=0;i<path.Length;i++)
         {
-            node.Visible = type.GroundTroop();
-            if (node.Visible)
+            if (i==previews.Count)
             {
-                node.Mesh = soldiers.Get(type, view.Side, FigureMesh.Quality.Distant, part);
-                node.MaterialOverride = ghost.MaterialOverride;
+                var node = new MeshInstance3D { CastShadow=GeometryInstance3D.ShadowCastingSetting.Off };
+                holder.AddChild(node);
+                previews.Add(node);
             }
+            var ghost = previews[i];
+            var site = path[i];
+            ghost.Position = type==Kind.Factory ? Foundation(view,Footprint.Site(type,site)) :
+                Point(view,site)+Vector3.Up*.03f;
+            int links = 0;
+            if (type.Barrier())
+            {
+                links = view.Links(view.Side,type,site);
+                if (i>0) links |= BattleView.Link(site,path[i-1]);
+                if (i+1<path.Length) links |= BattleView.Link(site,path[i+1]);
+            }
+            ghost.Mesh = meshes.Get(type,view.Side,FigureMesh.Quality.Distant,links);
+            var error = type.Barrier() ? Battle.SectionError(view,type,site) : Battle.PlacementError(view,type,site);
+            ghost.MaterialOverride = error==null ? valid : invalid;
+            ghost.Rotation = new(0,type==Kind.Nest && view.Side==Side.Gold ? 1.571f :
+                type is Kind.Nest or Kind.Balloon ? -1.571f : 0,0);
+            ghost.Show();
         }
-        ghost.Rotation = new(0, type.Barrier() || type is Kind.Airfield or Kind.Barracks ? 0 :
-            type == Kind.Biplane ? -1.571f * Flight.Direction(view.Map.Board, cell) :
-            type == Kind.Balloon || view.Side == Side.Blue ? -1.571f : 1.571f, 0);
     }
 
     private static Vector3 Foundation(BattleView view, Footprint area) =>
@@ -156,7 +148,7 @@ internal sealed partial class Troops
         figures.Clear();
         phase = 0;
         lastTick = -1;
-        ghost.Hide();
+        foreach (var ghost in previews) ghost.Hide();
     }
 
     private Model Create(Piece p, Vector3 position)
@@ -164,7 +156,7 @@ internal sealed partial class Troops
         var model = new Model { Cell = p.Cell, Balloon = p.Kind == Kind.Balloon };
         holder.AddChild(model.Root);
         model.Root.Position = position;
-        model.Root.Rotation = new(0, p.Kind.Barrier() || p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? 0 :
+        model.Root.Rotation = new(0, p.Kind.Barrier() || p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory ? 0 :
             model.Balloon || p.Side == Side.Blue ? -1.571f : 1.571f, 0);
         model.Yaw = model.Root.Rotation.Y;
         int count = p.Kind switch { Kind.Infantry => 3, Kind.Sniper or Kind.Flame or Kind.Pioneer => 2, _ => 1 };
@@ -226,9 +218,10 @@ internal sealed partial class Troops
             }
             foreach (var hit in view.Impacts)
             {
-                if (hit.Destroyed && hit.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks)
+                if (hit.Destroyed && hit.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                     BreakApart(hit.Kind==Kind.HQ && hit.Loss is Side lostSide ?
-                        Foundation(view,view.Map.Headquarters(lostSide)) : Point(view,hit.At),Condition.Ruin,true,detail);
+                        Foundation(view,view.Map.Headquarters(lostSide)) : hit.Kind==Kind.Factory ?
+                        Foundation(view,Footprint.Site(hit.Kind,hit.At)) : Point(view,hit.At),Condition.Ruin,true,detail);
                 if (hit.Destroyed ? hit.Loss != null && hit.Kind is not (Kind.Balloon or Kind.Flame) : hit.Kind == Kind.Flame)
                     Emit(Point(view, hit.At), hit.Destroyed ? .59f : .29f);
                 if (hit.Kind.Artillery() || hit.Kind == Kind.Biplane || hit.From == hit.At)
@@ -272,7 +265,7 @@ internal sealed partial class Troops
                 if (state > model.Condition && model.Level != null)
                 {
                     Emit(position + Vector3.Up * .344f,.346f);
-                    if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks)
+                    if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                         BreakApart(position,state,true,detail);
                 }
                 model.Condition = state;
@@ -289,8 +282,8 @@ internal sealed partial class Troops
                     else
                     {
                         body.Mesh = meshes.Get(p.Kind, p.Side, detail, links,
-                            p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? state : Condition.Intact);
-                        if (p.Kind is Kind.HQ or Kind.Barracks)
+                            p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory ? state : Condition.Intact);
+                        if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                             body.SetInstanceShaderParameter("ensign",(int)view.Map.Ensign(p.Side));
                         if (!plane)
                             body.SetInstanceShaderParameter(Damage, (float)state * .25f);
@@ -335,17 +328,14 @@ internal sealed partial class Troops
             if (plane && p.Flight is Flight flight)
             {
                 MarkersMoving = true;
-                root.Visible = ready && !view.InHangar(p);
+                root.Visible = ready;
                 if (ready)
                     AnimateFlight(model, flight, view, running, delta);
                 return;
             }
-            if (p.Kind is Kind.HQ or Kind.Barracks)
+            if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                 model.Bodies[0].SetInstanceShaderParameter(Drift,
                     new Vector3(clock*2.7f, clock*3.1f, .036f*Mathf.Sin(2.6f*clock)));
-            if (p.Kind == Kind.Airfield)
-                model.Bodies[0].SetInstanceShaderParameter(Drift,
-                    new Vector3(0,.044f*Mathf.Sin(3.2f*clock),.135f*Mathf.Sin(1.7f*clock)));
             if (model.Inside && !p.Garrisoned)
             {
                 model.Inside = false;
@@ -355,17 +345,32 @@ internal sealed partial class Troops
                     Formation(model,p,i,model.Bodies.Count);
             }
             var previous = root.Position;
+            bool rolling = p.RollFrom!=null;
+            if (p.RollFrom is Cell factory)
+            {
+                float t = Mathf.Clamp((view.Tick-p.ReadyAt+betweenTicks*Battle.TicksPerSecond)/Battle.RollTicks,0,1);
+                var gate = Foundation(view,Footprint.Site(Kind.Factory,factory));
+                var current = gate.Lerp(position,t);
+                // Leave the central doorway straight before turning onto one of the two exit cells.
+                current.X = Mathf.Lerp(gate.X,position.X,Mathf.SmoothStep(.4f,1,t));
+                current.Y += .045f*(1-Mathf.SmoothStep(.55f,.83f,t));
+                root.Position = position = current;
+                model.Yaw = Mathf.Pi + (p.Cell.X-gate.X)*Mathf.Sin(Mathf.Pi*Mathf.SmoothStep(.4f,1,t));
+                model.Turn = model.Yaw-root.Rotation.Y;
+                MarkersMoving = true;
+            }
             var offset = position - previous;
             bool walking = offset.Length() > .015f;
             MarkersMoving |= walking || model.Balloon;
-            if (p.Kind.GroundTroop() && p.Cell != model.Cell)
+            if ((p.Kind.GroundTroop() || p.Kind.Artillery()) && p.Cell != model.Cell)
             {
                 var trenches = view.Map.Board.Trenches;
                 model.Jump = !trenches.Contains(model.Cell) && trenches.Contains(p.Cell) && !view.Breaches.Contains(p.Cell);
                 model.Climb = trenches.Contains(model.Cell) && !trenches.Contains(p.Cell) && !view.Breaches.Contains(model.Cell);
                 model.Scramble = view.Map.Crater(model.Cell);
                 model.Descend = view.Map.Crater(p.Cell);
-                model.Duration = view.Map.TravelTicks(model.Cell, p.Cell) * (float)Session.StepSeconds;
+                model.Duration = view.Map.TravelTicks(model.Cell, p.Cell) * (float)Session.StepSeconds *
+                    (p.Kind.Artillery() ? 2 : 1);
                 model.From = root.Position;
                 model.Cell = p.Cell;
                 model.Travel = 0;
@@ -430,7 +435,14 @@ internal sealed partial class Troops
             }
             if (p.Kind.Outpost())
             {
-                if (p.LastAim is Cell aim)
+                if (p.Kind.Artillery())
+                {
+                    float radius = p.Kind switch { Kind.Light=>.144f, Kind.Field=>.171f, _=>.194f };
+                    if (running && (!rolling || previous.DistanceTo(root.Position)<.5f))
+                        model.Step = (model.Step+previous.DistanceTo(root.Position)/radius) % Mathf.Tau;
+                    model.Bodies[0].SetInstanceShaderParameter(Drift,new Vector3(model.Step,radius,0));
+                }
+                if (!rolling && !walking && p.LastAim is Cell aim)
                     model.Yaw = Mathf.Atan2(p.Cell.X-aim.X,p.Cell.Y-aim.Y);
                 if (running)
                     model.Turn = Mathf.LerpAngle(model.Turn, model.Yaw - root.Rotation.Y, 1 - Mathf.Exp(-13 * delta));

@@ -7,6 +7,13 @@ using System.Linq;
 public partial class Main
 {
     private static readonly Kind[] Recruits = [Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Pioneer,Kind.Officer,Kind.Medic];
+    private static readonly Kind[] Guns = [Kind.Light,Kind.Field,Kind.Heavy];
+    private static readonly Kind[] Aircraft = [Kind.Biplane];
+    private static Kind[] Products(Kind building) => building switch
+    {
+        Kind.Factory => Guns, Kind.Airfield => Aircraft,
+        Kind.Officer => PlatoonRecruits, _ => Recruits
+    };
     private static readonly int[] Quantities = [1,5,10];
     private static readonly Kind[] PlatoonRecruits = Recruits.Where(k=>k!=Kind.Officer).ToArray();
     private int firstBatch;
@@ -58,7 +65,8 @@ public partial class Main
     }
 
     private Piece? TrainingPost => blueprint == null && session.Selection.Count == 1 ?
-        view.Own.FirstOrDefault(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick) && session.Selection.Contains(p.Id)) : null;
+        view.Own.FirstOrDefault(p=>p.Kind is Kind.Barracks or Kind.Factory or Kind.Airfield &&
+            p.Ready(view.Tick) && session.Selection.Contains(p.Id)) : null;
     private Rect2 CloseSchool => new(Size.X-108,BottomEdge+5,96,34);
     private static string RallyLabel(RallyMode mode) => mode==RallyMode.Trench ?
         "Gehe in den Graben" : "Verteile dich und verteidige die Stellung";
@@ -69,7 +77,8 @@ public partial class Main
     internal Rect2 BatchRect(int i) => new(494+i*100,BottomEdge+4,95,36);
     private Rect2 RecruitCard(int i)
     {
-        float step = (Size.X-223)/Recruits.Length;
+        int columns = TrainingPost?.Kind is Kind.Factory or Kind.Airfield ? 3 : Recruits.Length;
+        float step = (Size.X-223)/columns;
         return new Rect2(216+i*step,Size.Y-91,step-7,85);
     }
     internal Rect2 RecruitButton(int i,int q)
@@ -87,33 +96,38 @@ public partial class Main
 
     private void BuildCard(Kind kind)
     {
-        if (!kind.Trained())
+        if (!kind.Mobile())
         {
             if (TrainingPost!=null)
                 CloseTraining();
             Choose(kind);
             return;
         }
-        if (kind!=Kind.Officer && TrainingOfficer() is Piece officer && constructionOfficer!=officer.Id)
+        if (kind.Trained() && kind!=Kind.Officer && TrainingOfficer() is Piece officer && constructionOfficer!=officer.Id)
         {
             TrainFor(officer,kind,1);
             return;
         }
-        Choose(null);
-        var post = TrainingPost ?? view.Own.Where(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick))
-            .OrderBy(p=>view.Training.GetValueOrDefault(p.Id)?.Count ?? 0).ThenBy(p=>p.Id).FirstOrDefault();
-        if (post == null)
-        {
-            Choose(Kind.Barracks);
-            Notify("Zuerst eine Kaserne bauen");
-            return;
-        }
-        session.Select([post.Id],false);
-        Recruit(post,kind,1);
+        if (TrainingPost is Piece post && Products(post.Kind).Contains(kind))
+            Recruit(post,kind,1);
+        else
+            Notify(kind.Artillery() ? "Zuerst eine eigene Waffenfabrik auswählen" :
+                kind==Kind.Biplane ? "Zuerst einen eigenen Flugplatz auswählen" : "Zuerst eine eigene Kaserne auswählen");
     }
 
     private void Recruit(Piece post,Kind kind,int count)
     {
+        if (post.Kind==Kind.Airfield)
+        {
+            if (view.Aircraft(post.Cell) is Piece plane && plane.Ready(view.Tick))
+            {
+                session.Select([plane.Id],false);
+                messageTime = 0;
+            }
+            else
+                PlaceBuilding(Kind.Biplane,post.Cell,false);
+            return;
+        }
         string? error = session.Match.Train(Player,post.Id,kind,count);
         playtest?.Record(view.Tick,$"Train {count} {kind}",[post.Id],error ?? "OK");
         view = session.View;
@@ -146,9 +160,9 @@ public partial class Main
             return false;
         if (CloseSchool.HasPoint(cursor))
             CloseTraining();
-        else if (!right && RallyButton(RallyMode.Trench).HasPoint(cursor))
+        else if (!right && post.Kind==Kind.Barracks && RallyButton(RallyMode.Trench).HasPoint(cursor))
             ChangeRally(post,RallyMode.Trench);
-        else if (!right && RallyButton(RallyMode.Defend).HasPoint(cursor))
+        else if (!right && post.Kind==Kind.Barracks && RallyButton(RallyMode.Defend).HasPoint(cursor))
             ChangeRally(post,RallyMode.Defend);
         else if (!right && QueueArrow(false).HasPoint(cursor))
             firstBatch = Math.Max(0,firstBatch-1);
@@ -167,12 +181,13 @@ public partial class Main
                     }
                     return true;
                 }
+            var types = Products(post.Kind);
             if (!right)
-                for (int i=0;i<Recruits.Length;i++)
-                for (int q=0;q<Quantities.Length;q++)
+                for (int i=0;i<types.Length;i++)
+                for (int q=0;q<(post.Kind==Kind.Airfield ? 1 : Quantities.Length);q++)
                     if (RecruitButton(i,q).HasPoint(cursor))
                     {
-                        Recruit(post,Recruits[i],Quantities[q]);
+                        Recruit(post,types[i],Quantities[q]);
                         return true;
                     }
         }
@@ -190,12 +205,17 @@ public partial class Main
         if (showStop)
             DrawBarrageStop();
         else
-            PanelIcon(Kind.Barracks,new Vector2(36,y+22),.78f,Brass);
+            PanelIcon(post.Kind,new Vector2(36,y+22),.78f,Brass);
         float label = showStop ? 119 : 68;
-        Text("KASERNE",label,y+19,15,Ivory);
+        string name = showStop && post.Kind==Kind.Factory ? "FABRIK" : post.Name.ToUpperInvariant();
+        Text(name,label,y+19,showStop ? 13 : 15,Ivory,maxWidth:199-label);
         Text($"{post.Health} / {post.Stats.Health}",label,y+36,12,Mine);
         Line(new(201,y+6),new(201,y+38),Trim);
-        Text(line==null ? "Bereit zur Ausbildung" : $"WARTESCHLANGE    {line.Count}",217,y+16,13,Brass);
+        bool school = post.Kind==Kind.Barracks;
+        var plane = post.Kind==Kind.Airfield ? view.Aircraft(post.Cell) : null;
+        string title = school ? "Bereit zur Ausbildung" : post.Kind==Kind.Factory ? "Bereit zur Produktion" :
+            plane==null ? "Hangar frei" : plane.Ready(view.Tick) ? plane.Flight!.Label : "Im Bau";
+        Text(line==null ? title : $"WARTESCHLANGE    {line.Count}",217,y+16,13,Brass);
         if (line!=null)
         {
             var stats = line.Current.Info();
@@ -209,7 +229,8 @@ public partial class Main
                 Fill(new(217,y+37,221*(1f-Math.Max(0,left)/(float)stats.BuildTicks),4),Mine);
         }
         else
-            Text("Trupp und Anzahl wählen",217,y+33,13,Muted);
+            Text(school ? "Trupp und Anzahl wählen" : post.Kind==Kind.Factory ?
+                "Geschütz und Anzahl wählen" : plane==null ? "Ein Platz verfügbar" : "Ein Platz belegt",217,y+33,13,Muted);
         string hint = view.DefaultAutonomy switch
         {
             < Autonomy.Support => "Automatische Verteilung ab Stufe 3    ·    F2",
@@ -217,9 +238,6 @@ public partial class Main
             _ when line!=null => "Rechtsklick −1     ·     × Auftrag löschen",
             _ => "Pioniere, Offiziere und Sanitäter warten hier."
         };
-        Text("AUSRÜCKEN",217,y+Bar+22,13,Brass);
-        Frame(new Rect2(307,y+Bar+7,23,20),Hairline);
-        Text("G",318,y+Bar+22,13,Ivory,true);
         void OptionButton(RallyMode mode)
         {
             var rect = RallyButton(mode);
@@ -236,8 +254,17 @@ public partial class Main
                 hint = mode==RallyMode.Defend ? "Neue Trupps sichern die Umgebung dieser Kaserne." :
                     "Neue Trupps besetzen freie Plätze in den eigenen Gräben.";
         }
-        OptionButton(RallyMode.Trench);
-        OptionButton(RallyMode.Defend);
+        if (school)
+        {
+            Text("AUSRÜCKEN",217,y+Bar+22,13,Brass);
+            Frame(new Rect2(307,y+Bar+7,23,20),Hairline);
+            Text("G",318,y+Bar+22,13,Ivory,true);
+            OptionButton(RallyMode.Trench);
+            OptionButton(RallyMode.Defend);
+        }
+        else
+            hint = post.Kind==Kind.Factory ? "Automatische Aufstellung hinter dem Graben   ·   Rechtsklick verlegt ein Geschütz" :
+                "Jeder Flugplatz hat einen festen Stellplatz. Der Doppeldecker kehrt nach dem Einsatz hierher zurück.";
         if (line != null)
         {
             firstBatch = Math.Clamp(firstBatch,0,Math.Max(0,line.Batches.Length-BatchSlots));
@@ -275,13 +302,24 @@ public partial class Main
         hint = DrawRecruits(post,hint);
         if (showStop && BarrageStop.HasPoint(cursor))
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
-        Text(messageTime>0 ? message : hint,858,y+Bar+22,14,Ivory,maxWidth:Size.X-870);
+        float start = school ? 858 : 217;
+        Text(messageTime>0 ? message : hint,start,y+Bar+22,14,Ivory,maxWidth:Size.X-start-12);
     }
 
     private string DrawRecruits(Piece post,string hint)
     {
         bool direct = post.Kind==Kind.Officer;
-        var types = direct ? PlatoonRecruits : Recruits;
+        var types = Products(post.Kind);
+        if (post.Kind==Kind.Airfield)
+        {
+            var field = RecruitCard(1);
+            var plane = view.Aircraft(post.Cell);
+            string state = plane==null ? "Doppeldecker bauen" : plane.Ready(view.Tick) ?
+                plane.Flight!.Label : $"Fertig in {Mathf.CeilToInt((plane.ReadyAt-view.Tick)/(float)Battle.TicksPerSecond)} s";
+            Text(state,field.Position.X+14,field.Position.Y+32,17,Brass);
+            Text(plane==null ? "0   ·   Produktion starten" : plane.Ready(view.Tick) ? "0   ·   Flugzeug auswählen" :
+                "Ein Ersatz ist erst nach Verlust möglich.",field.Position.X+14,field.Position.Y+60,14,Ivory);
+        }
         var group = direct ? FocusedPlatoon() : null;
         if (direct)
         {
@@ -302,7 +340,7 @@ public partial class Main
             var card = RecruitCard(i);
             var kind = types[i];
             int places = direct ? view.PlacesFor(group,kind) : Platoon.Limit;
-            var stats = kind.Info();
+            var stats = Location.Info(kind);
             var pos = card.Position;
             Fill(card,Slate);
             Frame(card,Trim);
@@ -311,7 +349,19 @@ public partial class Main
             Text(stats.Name,pos.X+(narrow ? 44 : 68),pos.Y+23,narrow ? 14 : 17,Ivory);
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
             Text($"{cost}    ·    {stats.Seconds} s",pos.X+(narrow ? 11 : 68),pos.Y+44,narrow ? 12 : 14,Muted);
-            for (int j=0;j<Quantities.Length;j++)
+            if (kind==Kind.Biplane && view.Aircraft(post.Cell) is Piece aircraft)
+            {
+                var pick = RecruitButton(i,0);
+                if (aircraft.Ready(view.Tick))
+                {
+                    Fill(pick,pick.HasPoint(cursor) ? Hover : Active);
+                    Frame(pick,Mine);
+                    Text("Wählen",pick.GetCenter().X,pick.GetCenter().Y+5,14,Mine,true);
+                }
+                else Text("Im Bau",pick.GetCenter().X,pick.GetCenter().Y+5,14,Muted,true);
+                continue;
+            }
+            for (int j=0;j<(kind==Kind.Biplane ? 1 : Quantities.Length);j++)
             {
                 var r = RecruitButton(i,j);
                 int count = BatchSize(j,places);
@@ -332,7 +382,7 @@ public partial class Main
                 if (over)
                 {
                     string destination = direct ? $"Für {post.Name} ausbilden und automatisch unterstellen." :
-                        view.DefaultAutonomy switch
+                        kind.Artillery() || kind==Kind.Biplane ? stats.Hint : view.DefaultAutonomy switch
                     {
                         < Autonomy.Support => "Wartet bei der Kaserne.",
                         _ when kind.SupportRole() => stats.Description,

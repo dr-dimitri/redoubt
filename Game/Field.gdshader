@@ -32,10 +32,17 @@ void vertex() {
         NORMAL.xy = spin * NORMAL.xy;
     }
     if (group == 6) {
-        VERTEX.z += drift.z * max(0., local.x - .345);
-        VERTEX.y += drift.y * max(0., local.x - .345);
+        VERTEX.z += .135 * sin(drift.x * .63) * max(0., local.x - .345);
+        VERTEX.y += .044 * sin(drift.y) * max(0., local.x - .345);
     }
-    if (group == 1) {
+    if (group == 9) {
+        vec2 hub = vec2(drift.y, -.033);
+        float c = cos(drift.x), s = sin(drift.x);
+        mat2 roll = mat2(vec2(c, -s), vec2(s, c));
+        VERTEX.yz = hub + roll * (VERTEX.yz - hub);
+        NORMAL.yz = roll * NORMAL.yz;
+    }
+    if (group == 1 || group == 9) {
         mat2 spin = mat2(vec2(cos(swivel), -sin(swivel)), vec2(sin(swivel), cos(swivel)));
         VERTEX.xz = spin * VERTEX.xz;
         NORMAL.xz = spin * NORMAL.xz;

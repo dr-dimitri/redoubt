@@ -409,12 +409,85 @@ def house(level,style,loss):
     m.finish()
 
 
+def yard_flag(m,x,z):
+    m.bar((x,.474,z),(.016,.966,.016),'735136',roundness=m.n)
+    m.bar((x,.954,z),(.027,.036,.027),'d0a259',IRON,roundness=m.n)
+    m.banner(m.level,x,.926,z,.58)
+
+
+def factory(level,loss):
+    """Industrial hall with an open, centred gate on the positive Z side."""
+    m = Scene("Factory",level,loss)
+    b = m.bar
+    brick, iron, trim = 'a45738','354142','d8b381'
+    b((0,-.045,0),(.988,.132,.985),'706256',EARTH)
+    b((0,.019,.012),(.682,.022,.962),'776f5c',SHARD)
+    for s in (-1,1):
+        b((s*.19,.032,.012),(.022,.008,.957),'46413b',IRON)
+    if loss<4:
+        yard_flag(m,-.447,.421)
+        # Side walls, pilasters, divided windows and the sliding gate track.
+        b((0,.326,-.399),(.86,.61,.05),'643728',BRICK)
+        for s in (-1,1):
+            x = s*.405
+            b((x,.314,-.053),(.057,.61,.716),brick,BRICK)
+            for i in range(4):
+                z = -.408+i*.239
+                b((x,.313,z),(.093,.62,.048),'88432d',BRICK)
+                b((x,.094,z),(.11,.144,.069),'726451',SHARD)
+                if i<3 and (loss<2 or s<0):
+                    m.window(s*.436,.381,z+.118,s*pi/2,.132,.219,iron)
+            b((s*.372,.329,.32),(.086,.608,.057),'614831',SIDING)
+            b((s*.324,.329,.354),(.027,.608,.028),iron,IRON)
+            if level:
+                for j in range(5):
+                    b((s*.367,.081+.114*j,.353),(.095,.014,.017),'a58252',IRON)
+                m.lamp(s*.378,.54,.388)
+        b((0,.618,.337),(.906,.082,.062),iron,IRON)
+        b((0,.585,.375),(.897,.012,.016),trim,IRON)
+        m.gable(0,.633,-.053,.852,.352,.141,brick,BRICK)
+        m.roof(0,.64,-.053,.936,.412,.153,'536062',loss,metal=True)
+        if loss<3:
+            b((.039,.79,-.054),(.503,.082,.161),'655341',SIDING)
+            b((.039,.846,-.054),(.548,.031,.199),'506162',ZINC)
+            if level:
+                for s in (-1,1):
+                    for j in range(7):
+                        b((-.17+j*.07,.796,-.054+s*.082),(.061,.055,.01),'8fb2af',GLASS)
+        if level:
+            m.crate(.385,.08,-.09,.125)
+            for j in range(6):
+                b((0,.557,-.318+j*.112),(.714,.022,.024),'634f38')
+        # A tall banded chimney distinguishes the factory in the overview.
+        h = (1.11,1.04,.93,.58)[loss]
+        b((.316,h/2,-.282),(.139,h,.139),brick,BRICK,roundness=m.n)
+        for y in (.22,.48,.72,h-.045,h):
+            if y<=h:
+                b((.316,y,-.282),(.164,.028,.164),iron,IRON,roundness=m.n)
+        b((.316,h+.015,-.282),(.108,.007,.108),'251f1b',SHARD,roundness=m.n)
+        if m.fine:
+            for j in range(9):
+                b((-.393+j*.098,.626,.371),(.013,.013,.008),trim,IRON)
+    else:
+        for i in range(8):
+            h = .12+.096*cos(i*2)
+            b((-.392,h/2,-.36+i*.1),(.083,h,.096),brick,BRICK)
+        b((.26,.089,-.121),(.148,.641,.148),brick,BRICK,pitch=1.44,roundness=m.n)
+        b((-.069,.085,-.156),(.49,.026,.467),'514d42',ZINC,roll=.263)
+    if loss:
+        m.debris(loss,seed=17,floor=.036)
+    # A two by two footprint, centred between the four board cells.
+    m.points = [(x*1.94,y*1.94,z*1.32) for x,y,z in m.points]
+    m.finish()
+
+
 def hangar(level,loss):
     m = Scene("Hangar",level,loss)
     b = m.bar
     b((0,-.049,0),(.996,.142,.988),'807745',GRASS)
     b((-.069,.029,-.209),(.766,.042,.514),'725031')
     if loss<4:
+        yard_flag(m,-.451,-.393)
         if level:
             for i in range(12):
                 b((-.41+.062*i,.054,-.212),(.059,.013,.502),('805431','906640','715033')[i%3])
@@ -428,7 +501,7 @@ def hangar(level,loss):
                 b((x,.206,-.216),(.019,.33,.447),'ab9063',CLOTH)
                 m.link((x+s*.017,.066,.005),(x+s*.017,.356,-.419),.019,'584124')
                 for i in range(3+2*level):
-                    u = -.069+s*(.348-.064*i/(3+2*level))
+                    u = -.069+s*(.372-.025*i/(3+2*level))
                     b((u,.201,.034+.011*(i%2)),(.021,.321,.036),
                       'cbb27d' if i%2 else '91825c',CLOTH,edge=.006)
             for i in range(4 if level else 2):
@@ -662,30 +735,35 @@ def wheel(m,x,y,z,r,side):
         m.bar((x+side*d,y,z),(w,.101,w),c,PAINT,roll=pi/2,roundness=m.n)
 
 
-def post(level,name):
-    """Stylised, non-functional game tokens with a shared planked base."""
-    m = Scene(name,level)
+def platform(m,level):
     b = m.bar
-    size = ("Nest","Light","Field","Heavy").index(name)
-    nest = size==0
     count = (6,9,13)[level]
     b((0,.004,0),(.941,.106,.918),'644a35',EARTH,roundness=m.n*2)
     for i in range(count):
         x = ((i+.5)/count-.5)*.81
         b((x,.063,0),(.8/count,.031,2*(.186-x*x)**.5),('895832','805132','68462b')[i%3])
-    for row in range(3 if nest else 1):
+    for row in range(3):
         for i in range(9):
             a = (i-4)*.596+.18*(row%2)
             m.sack(-.414*sin(a),.103+.086*row,-.414*cos(a),a,i+row,.29,.151,.117)
     if level:
         m.crate(.263,.126,.256,.139)
-        if nest:
-            m.crate(-.273,.123,.241,.124)
+        m.crate(-.273,.123,.241,.124)
         if m.fine:
             for i in range(23):
                 t = i*2.39
                 b((.475*sin(t),.037+.007*sin(t*5),.44*cos(t)),(.058,.024,.044),
                   ('80634a','654734','523d2d')[i%3],EARTH,pitch=.31,yaw=t,roll=.287*sin(3*t))
+
+
+def post(level,name):
+    """Only the fixed nest keeps the planked base. Wheels use motion group 9."""
+    m = Scene(name,level)
+    b = m.bar
+    size = ("Nest","Light","Field","Heavy").index(name)
+    nest = size==0
+    if nest:
+        platform(m,level)
     m.group = TURN
     paint = ('4c5447','77724e','666749','545437')[size]
     r = (.063,.144,.171,.194)[size]
@@ -699,7 +777,9 @@ def post(level,name):
         b((.122,.351,.14),(.083,.068,.011),'f8ead2',TEAM)
     else:
         for s in (-1,1):
+            m.group = 9
             wheel(m,s*(.168+.019*size),cy,-.033,r,s)
+            m.group = TURN
             m.link((s*.128,cy,-.108),(s*.047,.104,.387),.053,paint,PAINT,depth=.073)
             b((s*.075,cy+.026,-.036),(.051,.121,.257),paint,PAINT,edge=.016)
             if size==2:
@@ -727,6 +807,8 @@ def post(level,name):
               pitch=pi/2+angle,roundness=m.n*2)
         b((0,height-.15*sin(angle),.202),(.048,.016,.049),'b79652',IRON,
           pitch=pi/2+angle,roundness=m.n)
+    if not nest:
+        m.points = [(x,y,z-.08) for x,y,z in m.points]
     m.finish()
 
 
@@ -736,6 +818,7 @@ if __name__ == "__main__":
         for state in range(5):
             headquarters(lod,state)
             hangar(lod,state)
+            factory(lod,state)
             for style in range(4):
                 house(lod,style,state)
         dugout(lod)

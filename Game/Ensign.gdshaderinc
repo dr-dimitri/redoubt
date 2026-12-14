@@ -1,4 +1,4 @@
-// Both the staff building and the barracks get these values per instance.
+// All faction buildings share the same per-instance flag and wind.
 instance uniform int ensign = 0;
 instance uniform vec3 drift = vec3(0.);
 

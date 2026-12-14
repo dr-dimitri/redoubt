@@ -29,6 +29,8 @@ internal sealed class TrenchLine
     public readonly HashSet<Cell> Front;
     public readonly HashSet<Cell> Rear;
     public int Lane(Cell cell) => horizontal ? cell.Y : cell.X;
+    public Cell Behind(Cell cell, int depth) => horizontal
+        ? cell with { X=cell.X-depth*direction } : cell with { Y=cell.Y-depth*direction };
     private int Axis(Cell cell) => horizontal ? cell.X : cell.Y;
     public readonly int First, Last;
 

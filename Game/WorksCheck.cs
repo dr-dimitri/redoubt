@@ -115,7 +115,9 @@ public partial class Main
             await Shot($"Sanitaeter-{side}",new(18,13),.27f,.87f,side==Side.Blue ? new(-2,3,-7) : new(-2,3,7));
             await Shot($"Offizier-{side}",sample,.27f,.87f,new(3,4,7));
             troops.Reset();
-            var buildings = new[]{ Item(17,Kind.Barracks,sample,side),Item(18,Kind.HQ,new(16,12),side) };
+            var buildings = new[]{ Item(17,Kind.Barracks,sample,side),Item(18,Kind.HQ,new(16,12),side),
+                Item(19,Kind.Factory,new(20,12),side) with { Opposite=new(21,13) },
+                Item(20,Kind.Airfield,new(23,12),side) };
             foreach (int percent in new[]{20,50,80,100})
             foreach (float span in new[]{12f,6f,2f})
             {

@@ -75,16 +75,15 @@ internal static class Scenarios
             "Verdeckter Bau beeinflusst KI");
         Require(Kind.Heavy.Info().Cost==630 && Kind.Heavy.Info().Cooldown==30*Battle.TicksPerSecond,
             "Preis und Intervall der schweren Artillerie");
-        Advance(unseen,58*Battle.TicksPerSecond);
+        var factory = map.Board.Cells().First(c => Battle.PlacementError(aiBefore,Kind.Factory,c)==null);
+        Require(unseen.Build(side,Kind.Factory,factory)==null,"Fabrik fehlt");
+        Advance(unseen,94*Battle.TicksPerSecond);
+        Require(unseen.Build(side,Kind.Heavy,factory)==null,"Artillerie fehlt");
         var funded = unseen.Observe(side);
-        var expensive = map.Board.Cells().First(c => Battle.PlacementError(funded, Kind.Heavy, c) == null);
-        Require(unseen.Build(side, Kind.Heavy, expensive) == null, "Artillerie fehlt");
-        int left = unseen.Observe(side).Supply;
-        Require(left==0 && unseen.Build(side, Kind.Heavy, expensive) == "Zu wenig Nachschub" &&
-            unseen.Observe(side).Supply == left, "Kostenprüfung");
-        int id = unseen.Observe(side).Own.Single(p => p.Kind == Kind.Heavy).Id;
-        Require(unseen.Dismantle(side, id) == null &&
-            unseen.Observe(side).Supply == left + Kind.Heavy.Info().Cost / 2, "Erstattung bei Bauabbruch");
+        int id = funded.Own.Single(p=>p.Kind==Kind.Factory).Id;
+        Require(funded.Supply==0 && funded.Training[id].Current==Kind.Heavy &&
+            unseen.CancelTraining(side,id,0,true) && unseen.Observe(side).Supply==Kind.Heavy.Info().Cost/2,
+            "Kosten und Erstattung bei Abbruch");
         session.Select([troops[0].Id], false);
         session.Select([troops[1].Id, hidden.Id], true);
         var zone = map.Zones.MinBy(z => z.Cell.Distance(troops[0].Cell))!.Cell;
@@ -119,10 +118,9 @@ internal static class Scenarios
         Require(session.View.Tick == 0 && session.View.Supply == Battle.StartingSupply && session.Selection.Count == 0 &&
             session.View.Own.SequenceEqual(start.Own), "Neustart");
 
-        foreach (var kind in Roster.Menu.Where(k => k != Kind.Biplane && !k.Trained()))
+        foreach (var kind in Roster.Construction.Where(k=>!k.Barrier()))
         {
             game = map.Create();
-            if (kind==Kind.Heavy) Advance(game,58*Battle.TicksPerSecond);
             var before = View();
             Cell site = map.Board.Cells().First(c => Battle.PlacementError(before, kind, c) == null);
             Require(game.Build(side, kind, site) == null && game.Build(side, kind, site) != null &&
@@ -143,8 +141,10 @@ internal static class Scenarios
                 "Flugplatz belegt");
             Advance(game, Kind.Biplane.Info().BuildTicks);
             var plane = View().Own.Single(p => p.Kind == Kind.Biplane);
-            Require(plane.Flight?.Phase == FlightPhase.Takeoff && plane.Target != null, "Startlauf fehlt");
-            Advance(game, 8);
+            Require(plane.Flight?.Phase == FlightPhase.Taxi && plane.Target==null, "Hangarausfahrt fehlt");
+            Advance(game,12);
+            Require(game.Command(side,[plane.Id],zone)==null,"Startbefehl");
+            Advance(game,8);
             Require(View().Own.Single(p => p.Id == plane.Id).Cell != site, "Doppeldecker startet nicht");
         }
     }

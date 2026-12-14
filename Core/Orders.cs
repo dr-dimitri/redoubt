@@ -124,7 +124,7 @@ public sealed partial class Battle
         ClearSight(unit,enemy) &&
         (!enemy.Kind.Airborne() || unit.Kind.CanEngageAir() &&
             (enemy.Kind == Kind.Balloon || enemy.Ready(view.Tick))) &&
-        (unit.Kind.Mobile() || unit.Stats.Reaches(unit.Cell,enemy.AimFrom(unit)));
+        (unit.Kind.Mobile() && !unit.Kind.Artillery() || unit.Stats.Reaches(unit.Cell,enemy.AimFrom(unit)));
 
     private bool AttackNearest(Piece unit, BattleView view)
     {
@@ -193,7 +193,7 @@ public sealed partial class Battle
     {
         // March orders turn or finish when moving onto the waypoint.
         static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold }
-            and not MarchOrder and not TrenchOrder and not FireOrder and not AmbushOrder;
+            and not GunMove and not MarchOrder and not TrenchOrder and not FireOrder and not AmbushOrder;
         if (!pieces.Values.Any(NeedsUpdate))
             return;
         foreach (var side in Enum.GetValues<Side>())

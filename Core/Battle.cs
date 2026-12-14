@@ -72,7 +72,8 @@ public sealed partial class Battle
         {
             Stats = Map.Info(kind),
             Grade = kind == Kind.Officer ? new Random(unchecked(Seed + nextId * 7919)).Next(3) : 0,
-            Opposite = kind==Kind.HQ && Map.Headquarters(side).Opposite!=cell
+            Opposite = kind==Kind.Factory ? Footprint.Site(kind,cell).Opposite :
+                kind==Kind.HQ && Map.Headquarters(side).Opposite!=cell
                 ? Map.Headquarters(side).Opposite : null,
             Rally = kind == Kind.Barracks ? Map.DefaultRally(side,cell) : null,
             Flight = kind == Kind.Biplane ? Flight.Parked(Map.Board, cell) : null
@@ -87,7 +88,10 @@ public sealed partial class Battle
         Piece[] own = pieces.Values.Where(p => p.Side == side).ToArray();
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
-            .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
+            .Select(p => p with {
+                RollFrom = p.RollFrom is Cell gate && Footprint.Site(Kind.Factory,gate).Cells().Any(Visible) ? gate : null,
+                Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false,
+                WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
                 ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
                 PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
                 PatientOrder = null, Treating = null, AidBase = null,
@@ -114,10 +118,12 @@ public sealed partial class Battle
             Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
             Explosions = explosions.Where(e => Visible(e.At) ||
                 own.Any(p=>p.Cell.Within(e.At,e.Width))).ToArray(),
+            Lines = [..lines[(int)side]],
             Training = training.Where(t=>pieces[t.Key].Side==side).ToDictionary(),
             Houses = new Dictionary<Cell, int>(houses),
             Wrecks = wrecks.Where(pair => pair.Value.Kind == Kind.HQ ||
-                pair.Value.Side == side || Visible(pair.Key)).ToDictionary()
+                pair.Value.Side == side || Visible(pair.Key) || pair.Value.Kind==Kind.Factory &&
+                Footprint.Site(Kind.Factory,pair.Key).Cells().Any(Visible)).ToDictionary()
         };
     }
 
@@ -127,28 +133,37 @@ public sealed partial class Battle
             return "Nicht baubar";
         if (view.Finished)
             return "Partie beendet";
-        if (kind.Trained())
-            return view.CanPlace(kind,cell) ? null : "Fertige eigene Kaserne wählen";
-        if (!view.UnlimitedSupply && view.Supply < kind.Info().Cost)
-            return "Zu wenig Nachschub";
-        if (!view.Board.Open(cell))
-            return "Kein freier Baugrund";
-        if (!view.CanPlace(kind, cell))
-            return "Außerhalb des eigenen Baubereichs";
+        if (kind.Trained() || kind.Artillery())
+            return view.CanPlace(kind,cell) ? null : kind.Artillery()
+                ? "Fertige eigene Waffenfabrik wählen" : "Fertige eigene Kaserne wählen";
         if (kind == Kind.Biplane)
         {
             if (!view.Own.Any(p => p.Kind == Kind.Airfield && p.Cell == cell && p.Ready(view.Tick)))
                 return "Fertigen eigenen Flugplatz wählen";
-            if (view.Own.Any(p => p.Flight?.RunwayBusy(cell, p.Ready(view.Tick)) == true))
-                return "Startplatz belegt";
-            return null;
+            if (view.Aircraft(cell)!=null)
+                return "Diesem Flugplatz ist bereits ein Doppeldecker zugeordnet";
         }
-        if (!kind.Mobile() && view.Map.Terrain(cell) is '~' or 'L' or 'v' or 'O')
-            return "Für Bauten ebenes Gelände wählen";
-        if (view.Map.Zones.Any(z => z.Cell == cell))
-            return "Zonenmitte freihalten";
-        if (view.Own.Concat(view.Contacts).Any(p => p.Occupies(cell) && p.Kind != Kind.Biplane))
-            return OccupiedSite;
+        if (!kind.Barrier() && !view.UnlimitedSupply && view.Supply < kind.Info().Cost)
+            return "Zu wenig Nachschub";
+        if (kind == Kind.Biplane)
+            return null;
+        var site = Footprint.Site(kind,cell);
+        foreach (var c in site.Cells())
+        {
+            if (!view.Board.Open(c))
+                return "Kein freier Baugrund";
+            if (!view.CanPlace(kind, c))
+                return "Außerhalb des eigenen Baubereichs";
+            if (view.Map.RoughGround.Contains(c))
+                return "Für Bauten ebenes Gelände wählen";
+            if (view.Map.Zones.Any(z => z.Cell == c))
+                return "Zonenmitte freihalten";
+            if (view.Own.Concat(view.Contacts).Any(p => p.Occupies(c) && p.Kind != Kind.Biplane))
+                return OccupiedSite;
+        }
+        if (kind==Kind.Factory && !Exits(site).Any(c=>GunGround(view.Board,view.Map,c) &&
+            !view.Own.Concat(view.Contacts).Any(p=>!p.Kind.Mobile() && p.Occupies(c))))
+            return "Ausfahrt vor dem Werkstor freihalten";
         return null;
     }
 
@@ -187,34 +202,54 @@ public sealed partial class Battle
         var error = PlacementError(Observe(side), kind, cell);
         if (error != null)
             return error;
-        if (kind.Trained())
+        if (kind.Barrier())
+            return "Anfang und Ende der Baulinie wählen";
+        if (kind.Trained() || kind.Artillery())
         {
-            var post = pieces.Values.Single(p => p.Side==side && p.Kind==Kind.Barracks && p.Cell==cell);
+            var post = pieces.Values.Single(p => p.Side==side && p.Kind==(kind.Artillery() ? Kind.Factory : Kind.Barracks)
+                && p.Occupies(cell));
             return Train(side,post.Id,kind);
         }
-        // A squad obscured by smoke is absent from the construction preview.
-        // Check the actual site only on placement, before charging supply.
-        if (kind!=Kind.Biplane && pieces.Values.Any(p=>p.Occupies(cell) && p.Kind!=Kind.Biplane))
-            return OccupiedSite;
+        return Place(side,kind,cell) ? null : OccupiedSite;
+    }
+
+    private Cell? WreckAnchor(Cell cell)
+    {
+        if (wrecks.ContainsKey(cell)) return cell;
+        foreach (var (anchor,site) in wrecks)
+            if (site.Kind==Kind.Factory && Footprint.Site(site.Kind,anchor).Contains(cell))
+                return anchor;
+        return null;
+    }
+
+    private bool Place(Side side, Kind kind, Cell cell)
+    {
+        if (kind!=Kind.Biplane)
+        {
+            // Hidden occupants must not leak into previews or cost supply.
+            var site = Footprint.Site(kind,cell);
+            if (site.Cells().Any(c=>pieces.Values.Any(p=>p.Occupies(c) && p.Kind!=Kind.Biplane)))
+                return false;
+            foreach (var c in site.Cells())
+            {
+                if (WreckAnchor(c) is Cell wreck) wrecks.Remove(wreck);
+                houses.Remove(c);
+            }
+        }
         if (!Practice)
             supply[(int)side] -= kind.Info().Cost;
-        if (!kind.Mobile())
-        {
-            wrecks.Remove(cell);
-            houses.Remove(cell);
-        }
         Add(side, kind, cell, Tick + kind.Info().BuildTicks);
-        return null;
+        return true;
     }
 
     public string? Dismantle(Side side, int id)
     {
         if (Paused || Finished || !pieces.TryGetValue(id, out var piece) || piece.Side != side ||
-            piece.Kind == Kind.HQ || (piece.Ready(Tick) && piece.Kind.Mobile()))
+            piece.Kind == Kind.HQ || (piece.Ready(Tick) && piece.Kind.Mobile() && (!piece.Kind.Artillery() || piece.InTransit(Tick))))
             return "Kein eigener Bau ausgewählt";
-        if (piece.Kind == Kind.Airfield && pieces.Values.Any(p => p.Kind == Kind.Biplane &&
-            p.Side == side && p.Cell == piece.Cell && p.Flight!.OnGround))
-            return "Zuerst den Doppeldecker starten oder den Bau abbrechen";
+        if (piece.Kind==Kind.Airfield && pieces.Values.FirstOrDefault(p=>
+            p.Side==side && p.Flight?.Field==piece.Cell) is Piece plane)
+            pieces.Remove(plane.Id);
         RemoveTraining(piece);
         pieces.Remove(id);
         if (!Practice && !piece.Ready(Tick))
@@ -277,7 +312,7 @@ public sealed partial class Battle
                 return ProtectedHeadquarters;
             if (piece.Kind==Kind.Heavy && Map.Headquarters(side.Other()).Contains(goal))
                 return "Schwere Artillerie kann das gegnerische HQ nicht direkt anvisieren";
-            if (!piece.Kind.Mobile())
+            if (!piece.Kind.Mobile() || piece.Kind.Artillery())
             {
                 if (piece.Stats.Power == 0 || !piece.Stats.Reaches(piece.Cell,goal))
                     return piece.Kind.Artillery() ? $"Ziel muss {piece.Stats.MinimumRange} bis {piece.Stats.Range} Felder entfernt sein" :
@@ -318,7 +353,7 @@ public sealed partial class Battle
                 Assignment = null,
                 WindowOrder = unit.Garrisoned && target is Cell aim && unit.Cell.Within(aim, unit.Stats.Range) &&
                     houses.GetValueOrDefault(aim) == 0 && pieces.Values.Any(p => p.Occupies(aim) && p.Side != side && !p.Concealed),
-                Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(recall ? target : null),
+                Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(),
                 RepairOrder = repairGroup ? repair!.Id : null, Repairing = null
             };
         }
@@ -351,6 +386,7 @@ public sealed partial class Battle
                 supply[(int)side] = Math.Min(9999, supply[(int)side] + Income(side));
         if (!Finished)
         {
+            UpdateLines();
             UpdateTraining();
             UpdatePostings();
         }
@@ -366,6 +402,11 @@ public sealed partial class Battle
             var piece = pieces[id];
             if (!piece.Kind.Mobile() || !piece.Ready(Tick) || piece.MoveAt > Tick)
                 continue;
+            if (piece.Kind.Artillery())
+            {
+                MoveGun(piece,occupied);
+                continue;
+            }
             if (piece.Flight != null)
             {
                 Fly(piece);
@@ -583,7 +624,7 @@ public sealed partial class Battle
         ObserveMedics(visible);
         foreach (var actor in units)
         {
-            if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.NextShot > Tick ||
+            if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.NextShot > Tick || actor.InTransit(Tick) ||
                 actor.Response is {Shell:true} || actor.Repairing != null || actor.Flight is { OnMission: false })
                 continue;
             if (actor.Target==null && actor.Assignment is AmbushOrder)
@@ -592,9 +633,10 @@ public sealed partial class Battle
                     TriggerAmbush(actor,visible,damage);
                 continue;
             }
-            if (actor.Assignment is FireOrder barrage)
+            if (actor.Kind.Artillery())
             {
-                Barrage(actor,barrage);
+                if (actor.Assignment is FireOrder barrage)
+                    Barrage(actor,barrage);
                 continue;
             }
             bool house = !actor.Entering && actor.Target is Cell site && houses.GetValueOrDefault(site)>0 &&
@@ -616,11 +658,6 @@ public sealed partial class Battle
                         actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));
                 if (target == null)
                     continue;
-                if (actor.Kind.Artillery())
-                {
-                    Launch(actor,target.AimFrom(actor),false);
-                    continue;
-                }
                 if (Melee(actor,target))
                 {
                     // Resolve losses together, including the usual consequences of a lost unit.
@@ -722,8 +759,8 @@ public sealed partial class Battle
             else
                 Remove(victim);
         }
-        foreach (var plane in pieces.Values.Where(p => p.Flight?.OnGround == true).ToArray())
-            if (!pieces.Values.Any(p => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Cell == plane.Cell))
+        foreach (var plane in pieces.Values.Where(p => p.Flight != null).ToArray())
+            if (!pieces.Values.Any(p => p.Side == plane.Side && p.Kind == Kind.Airfield && p.Cell == plane.Flight!.Field))
                 Remove(plane);
         var bases = pieces.Values.Where(p => p.Kind == Kind.HQ).ToArray();
         Finished = !Practice && bases.Length < 2;
@@ -753,7 +790,7 @@ public sealed partial class Battle
                     int protection = Buildings.Protection(houses[victim.Cell]);
                     amount = (amount * (100-protection) + 99) / 100;
                 }
-                else if (Map.Crater(victim.Cell) || houses.GetValueOrDefault(victim.Cell, -1) == 0 || wrecks.ContainsKey(victim.Cell))
+                else if (Map.Crater(victim.Cell) || houses.GetValueOrDefault(victim.Cell, -1) == 0 || WreckAnchor(victim.Cell)!=null)
                     amount = (amount * 4 + 4) / 5;
                 else if (Map.Board.Trenches.Contains(victim.Cell) && !breaches.Contains(victim.Cell))
                     amount = (amount * 3 + 3) / 4;

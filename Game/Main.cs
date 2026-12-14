@@ -27,6 +27,9 @@ public partial class Main : Node3D
     private string message = "";
     private double messageTime;
     private Kind? blueprint;
+    private static readonly Kind[] NumberKeys =
+        [Kind.Biplane,Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Sandbags,Kind.Nest,
+         Kind.Light,Kind.Field,Kind.Heavy,Kind.Airfield];
     private Cell? airfieldSite;
     private Cell? VisibleAirfieldSite => blueprint == Kind.Airfield && airfieldSite is Cell site &&
         OnMap(Screen(site)) ? site : null;
@@ -409,6 +412,32 @@ public partial class Main : Node3D
 
     private void PlaceBuilding(Kind type, Cell site, bool repeat)
     {
+        if (type.Barrier())
+        {
+            if (plotStart is not Cell first)
+            {
+                if (Battle.SectionError(view,type,site) is string failure)
+                {
+                    Notify(failure);
+                    return;
+                }
+                plotStart = site;
+                lineDrag = cursor;
+                UpdateCursor();
+                messageTime = 0;
+                return;
+            }
+            var issue = session.Match.OrderLine(Player,type,first,site);
+            playtest?.Record(view.Tick,$"OrderLine {type} {first}",[],issue ?? "OK",site);
+            if (issue==null)
+            {
+                view = session.View;
+                CancelPlot();
+                if (!repeat) Choose(null);
+            }
+            Notify(issue ?? $"{type.Info().Name}   ·   {first.Distance(site)+1} Abschnitte beauftragt");
+            return;
+        }
         var error = session.Match.Build(Player, type, site);
         playtest?.Record(view.Tick,$"Build {type}",[],error ?? "OK",site);
         if (error == null)
@@ -437,9 +466,7 @@ public partial class Main : Node3D
         hover = OnMap(cursor) ? Pick(cursor) : new Cell(-1, -1);
         if (Battle.EnemyTrench(Location,Player,hover) && !previewTrench.Contains(hover))
             previewTrench = Battle.TrenchSection(Location,Player,hover);
-        if (blueprint == Kind.Biplane && OnMap(cursor))
-            hover = AtCursor(view.Own.Where(p => p.Kind == Kind.Airfield))?.Cell ?? hover;
-        troops.Preview(view, blueprint, hover);
+        troops.Preview(view, blueprint, hover, plotStart);
         hud.QueueRedraw();
     }
 
@@ -561,7 +588,7 @@ public partial class Main : Node3D
                 Notify(error ?? "Bau entfernt");
             }
             if (key.Keycode == Key.N)
-                BuildCard(Kind.Barracks);
+                BuildCard(key.ShiftPressed ? Kind.Factory : Kind.Barracks);
             if (key.Keycode == Key.B)
                 BuildCard(Kind.Balloon);
             if (key.Keycode is Key.O or Key.Y)
@@ -577,7 +604,7 @@ public partial class Main : Node3D
             if (key.Keycode == Key.Q)
                 SelectMobile();
             if (key.Keycode is >= Key.Key0 and <= Key.Key9)
-                BuildCard(Roster.Menu[((int)key.Keycode - (int)Key.Key0 + 9) % 10]);
+                BuildCard(NumberKeys[(int)key.Keycode-(int)Key.Key0]);
         }
         if (Stopped && !Inspecting)
             return;
@@ -632,7 +659,12 @@ public partial class Main : Node3D
                 var end = PlotHover;
                 if (mini==MiniMap.HasPoint(cursor) && origin.DistanceTo(cursor)>(mini ? 1 : 3) &&
                     end!=plotStart && view.Board.Contains(end))
-                    PlotPoint(end);
+                {
+                    if (blueprint is Kind type && type.Barrier())
+                        PlaceBuilding(type,end,button.ShiftPressed);
+                    else
+                        PlotPoint(end);
+                }
             }
             else if (button.ButtonIndex == MouseButton.Left && drag is Vector2 start)
             {
@@ -649,7 +681,7 @@ public partial class Main : Node3D
                     var selected = AtCursor(view.Own);
                     if (selected==null && !button.ShiftPressed && CanOrderAssault)
                     {
-                        Notify(IssueOrder(session.Selection,OrderKind.Assault,point:hover));
+                        Notify(IssueOrder(view.Own.Where(SelectedAttacker).Select(p=>p.Id).ToArray(),OrderKind.Assault,point:hover));
                         view = session.View;
                         routes.Clear();
                     }
@@ -786,7 +818,7 @@ public partial class Main : Node3D
     private bool TrenchHover => !Stopped && blueprint==null && plotting is null or OrderKind.Assault && drag==null &&
         Battle.EnemyTrench(Location,Player,hover);
     private bool SelectedAttacker(Piece p) => session.Selection.Contains(p.Id) &&
-        p.Commandable(view.Tick) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
+        p.Commandable(view.Tick) && (plotting!=null || !p.Kind.Artillery()) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
     private bool CanOrderAssault => TrenchHover && view.Own.Any(SelectedAttacker);
     private bool InTrenchRange(Piece p) => !p.Kind.Artillery() ||
         previewTrench.Any(c=>p.Stats.Reaches(p.Cell,c));
@@ -864,7 +896,7 @@ public partial class Main : Node3D
                 delta.Y * 1.56f).Length();
             return Mathf.Min(hull, Screen(p.Cell).DistanceTo(cursor));
         }
-        return units.Where(p => !p.Underground(view.Tick) && (p.Flight == null || p.Ready(view.Tick) && !view.InHangar(p)))
+        return units.Where(p => !p.Underground(view.Tick) && (p.Flight == null || p.Ready(view.Tick)))
             .Select(p => (Unit: p, Distance: Distance(p)))
             .Where(item => item.Distance < Pixels * (item.Unit.Flight is { OnGround: true } ? .296f : .59f)
                 || item.Unit.Occupies(hover) && item.Unit.Flight == null && item.Unit.Kind != Kind.Balloon)

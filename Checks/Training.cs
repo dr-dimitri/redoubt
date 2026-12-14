@@ -6,7 +6,7 @@ internal static class TrainingChecks
     // Only the Checks assembly can add deployments outside normal gameplay.
     internal static string? Stage(this Battle game, Side side, Kind kind, Cell cell)
     {
-        if (!kind.Trained())
+        if (!kind.Trained() && !kind.Artillery() && !kind.Barrier())
             return game.Build(side,kind,cell);
         if (!game.Observe(side).Board.Open(cell) ||
             game.Observe(side).Own.Any(p=>p.Cell==cell))

@@ -229,7 +229,7 @@ internal static class Garrison
         var site = new Cell(12,4);
         var unit = Soldier(game,Side.Blue);
         Require(game.Command(Side.Blue,[unit.Id],site,occupy:true)==null &&
-            game.Build(Side.Gold,Kind.Light,new(18,3))==null, "Benachbartes Haus");
+            game.Stage(Side.Gold,Kind.Light,new(18,3))==null, "Benachbartes Haus");
         Advance(game,Kind.Light.Info().BuildTicks);
         var post = game.Observe(Side.Gold).Own.Single(p=>p.Kind == Kind.Light);
         Require(game.Command(Side.Gold,[post.Id],House)==null, "Nachbarziel fehlt");

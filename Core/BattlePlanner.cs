@@ -30,6 +30,15 @@ public static class BattlePlanner
         view = game.PlanAmbush(view,difficulty,engaged);
         foreach (var action in new Strategy(view,difficulty,false).Plan(engaged))
             game.AssignDuty(side,action);
+        foreach (var gun in view.Own.Where(p=>p.Kind.Artillery() && p.Ready(view.Tick) && !p.InTransit(view.Tick) &&
+            p.NextShot<=view.Tick && !engaged.Contains(p.Id)))
+        {
+            // The computer also needs an explicit order. Reassess targets
+            // after reloading instead of continuing on an empty field.
+            if (gun.Assignment is FireOrder)
+                game.Command(side,[gun.Id],null);
+            game.Order(side,[gun.Id],OrderKind.Attack);
+        }
         foreach (var (id,goal) in FlightOrders(view))
             game.Command(side,[id],goal);
         int period = difficulty switch { Difficulty.Leicht => 12, Difficulty.Normal => 8, _ => 5 };
@@ -38,9 +47,18 @@ public static class BattlePlanner
         bool idle = view.Map.TrenchVictory && difficulty!=Difficulty.Leicht &&
             view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick) && !view.Training.ContainsKey(p.Id));
         if ((idle || decision % (period * Battle.TicksPerSecond) == 0) &&
-            Purchase(view, difficulty) is { } build && game.Build(side, build.Kind, build.Cell) is string error &&
+            Purchase(view, difficulty) is { } build && Buy(game,view,build.Kind,build.Cell) is string error &&
             error != Battle.OccupiedSite)
             throw new InvalidOperationException(error);
+    }
+
+    private static string? Buy(Battle game, BattleView view, Kind kind, Cell cell)
+    {
+        if (!kind.Barrier()) return game.Build(view.Side,kind,cell);
+        foreach (var end in Board.Cardinal(cell))
+            if (Battle.SectionError(view,kind,end)==null)
+                return game.OrderLine(view.Side,kind,cell,end);
+        return null;
     }
 
     // The ordinary opponent uses the same public commands as the player.
@@ -96,18 +114,18 @@ public static class BattlePlanner
             .MinBy(p=>(p.Kind!=Kind.Flame,p.Cell.Distance(view.Map.Base(view.Side)),p.Id));
         if (contact==null)
         {
-            if (view.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage))
-                game.StopBarrage(view.Side);
+            var old = view.Own.Where(p=>p.Assignment is FireOrder {Mode:OrderKind.Assault}).Select(p=>p.Id).ToArray();
+            if (old.Length>0) game.Command(view.Side,old,null);
             return participating;
         }
         var fresh = new List<int>();
         foreach (var unit in view.Own)
         {
-            if (unit.PlatoonNumber!=null || unit.Assignment is AmbushOrder ||
+            if (unit.PlatoonNumber!=null || unit.Assignment is AmbushOrder || unit.InTransit(view.Tick) ||
                 !Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
                 !unit.Kind.Artillery() && !unit.Cell.Within(contact.Cell,7))
                 continue;
-            if (unit.Assignment is TrenchOrder or FireOrder || view.Board.Trenches.Contains(unit.Cell) &&
+            if (unit.Assignment is TrenchOrder or FireOrder {Mode:OrderKind.Assault} || view.Board.Trenches.Contains(unit.Cell) &&
                 Battle.EnemyTrench(view.Map,view.Side,unit.Cell))
                 participating.Add(unit.Id);
             else
@@ -117,7 +135,7 @@ public static class BattlePlanner
         {
             game.Order(view.Side,fresh,OrderKind.Assault,point:contact.Cell);
             foreach (var unit in game.Observe(view.Side).Own)
-                if (unit.Assignment is TrenchOrder or FireOrder)
+                if (unit.Assignment is TrenchOrder or FireOrder {Mode:OrderKind.Assault})
                     participating.Add(unit.Id);
         }
         return participating;
@@ -164,7 +182,7 @@ public static class BattlePlanner
             goal = view.Map.Zones[zone].Cell;
         }
         foreach (var plane in view.Own.Where(p => p.Kind == Kind.Biplane && p.Ready(view.Tick)))
-            if (plane.Target != goal && plane.Flight?.Phase is FlightPhase.Parked or FlightPhase.Takeoff or FlightPhase.Climb or FlightPhase.Outbound)
+            if (plane.Target==null && plane.Flight?.Phase==FlightPhase.Parked)
                 yield return (plane.Id,goal);
     }
 
@@ -175,7 +193,7 @@ public static class BattlePlanner
             pending.Where(b => b.Kind==kind).Sum(b=>b.Count);
         // Support roles cannot replace the ordinary squads needed for objectives.
         int troops = view.Own.Count(p => p.Kind.GroundTroop() && !p.Kind.SupportRole()) +
-            pending.Where(b=>!b.Kind.SupportRole()).Sum(b=>b.Count);
+            pending.Where(b=>b.Kind.GroundTroop() && !b.Kind.SupportRole()).Sum(b=>b.Count);
         var home = view.Map.Base(view.Side);
         var rival = view.Map.Base(view.Side.Other());
         bool trenches = view.Map.TrenchVictory;
@@ -264,6 +282,14 @@ public static class BattlePlanner
         else
             return null;
 
+        if (kind.Artillery())
+        {
+            var factory = view.Own.FirstOrDefault(p=>p.Kind==Kind.Factory);
+            if (factory!=null)
+                return factory.Ready(view.Tick) ? (kind,factory.Cell) : null;
+            kind = Kind.Factory;
+        }
+        if (kind.Barrier() && view.Lines.Count>0) return null;
         if (kind.Trained())
         {
             var post = view.Own.Where(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick))
@@ -282,7 +308,7 @@ public static class BattlePlanner
         Cell focus = kind switch
         {
             Kind.Barracks when Count(Kind.Barracks)>0 && front!=null => front.Cell,
-            Kind.Airfield or Kind.Barracks => home,
+            Kind.Airfield or Kind.Barracks or Kind.Factory => home,
             Kind.Sandbags => view.Own.First(p => p.Kind == Kind.Nest).Cell,
             Kind.Nest when advanced && danger => home with { X = home.X + Math.Sign(rival.X-home.X) * 2 },
             Kind.Nest when advanced && front!=null => front.Cell,
@@ -291,6 +317,7 @@ public static class BattlePlanner
         };
         var cells = from cell in view.Map.Board.Cells()
                     where view.CanPlace(kind, cell)
+                    where !kind.Barrier() || Board.Cardinal(cell).Any(c=>Battle.SectionError(view,kind,c)==null)
                     where kind.Mobile() || !view.Map.Zones.Any(z=>z.Contains(cell))
                     where kind != Kind.Barracks || Board.Cardinal(cell).Count(c => view.Board.Open(c) &&
                         !view.Own.Any(p=>p.Occupies(c) && !p.Kind.Mobile())) >= 2

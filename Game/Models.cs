@@ -41,6 +41,7 @@ internal sealed partial class Models
         {
             null => $"House{variant}L{level}_{(int)damage}",
             Kind.HQ => $"Staff{level}_{(int)damage}",
+            Kind.Factory => $"Factory{level}_{(int)damage}",
             Kind.Airfield => $"Hangar{level}_{(int)damage}",
             Kind.Biplane => $"Biplane{side}{level}",
             Kind.Light or Kind.Field or Kind.Heavy or Kind.Nest =>

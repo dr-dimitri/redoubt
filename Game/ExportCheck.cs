@@ -382,12 +382,35 @@ public partial class Lobby
         }
         void Build(Kind kind, Cell site)
         {
-            int index = Roster.Menu.ToList().IndexOf(kind);
-            Click(active.Card(index).GetCenter());
-            Click(active.Screen(site));
+            if (kind==Kind.Biplane)
+            {
+                Click(active.Screen(site));
+                Click(active.RecruitButton(0,0).GetCenter());
+                Press(Key.Escape);
+            }
+            else
+            {
+                int index = Roster.Construction.ToList().IndexOf(kind);
+                Click(active.Card(index).GetCenter());
+                Click(active.Screen(site));
+                if (kind.Barrier())
+                {
+                    var current = match.View;
+                    var end = Board.Cardinal(site).First(c=>Battle.SectionError(current,kind,c)==null);
+                    Click(active.Screen(end));
+                }
+            }
             if (!match.View.Own.Any(p => p.Kind == kind && p.Cell == site))
                 throw new Exception($"Bau fehlgeschlagen {kind} {site}");
             active._Process(kind.Info().Seconds);
+            if (kind==Kind.Biplane)
+            {
+                if (match.View.Aircraft(site)?.Flight?.Phase!=FlightPhase.Taxi)
+                    throw new Exception("Doppeldecker rollt nicht aus dem Hangar");
+                active._Process(3);
+                if (match.View.Aircraft(site)?.Flight?.Phase!=FlightPhase.Parked)
+                    throw new Exception("Doppeldecker wartet nicht auf Startauftrag");
+            }
         }
         if (level == Difficulty.Leicht)
         {
@@ -396,10 +419,14 @@ public partial class Lobby
             await CheckTraining(active,buildSite,capture);
             Press(Key.R);
             Press(Key.H);
+            await CheckLine(active,capture);
+            Press(Key.R);
+            Press(Key.H);
             Build(Kind.Barracks,buildSite);
             Piece Pioneer() => match.View.Own.Single(p => p.Kind == Kind.Pioneer);
             void SendPioneer()
             {
+                Click(active.Screen(match.View.Own.Single(p=>p.Kind==Kind.Barracks).Cell));
                 Press(Key.P);
                 active._Process(Kind.Pioneer.Info().Seconds);
                 Press(Key.Escape);
@@ -487,7 +514,7 @@ public partial class Lobby
             Click(active.Screen(waypoint), MouseButton.Right);
             if (Plane().Target != waypoint)
                 throw new Exception($"Flugziel fehlt {Plane()}");
-            for (int i = 0; i < 140 && Plane().Flight?.Phase != FlightPhase.Parked; i++)
+            for (int i = 0; i < 140 && (i==0 || Plane().Flight?.Phase != FlightPhase.Parked); i++)
                 active._Process(.25);
             Click(active.Marker(Plane()));
             if (Plane().Flight?.Phase != FlightPhase.Parked || !match.Selection.SetEquals([Plane().Id]))
@@ -507,20 +534,53 @@ public partial class Lobby
             Cell FieldPost(Cell aim)
             {
                 var current = match.View;
-                return map.Board.Cells().Where(c=>map.Info(Kind.Field).Reaches(c,aim) &&
-                    Battle.PlacementError(current,Kind.Field,c)==null).MinBy(c=>c.Distance(home));
+                var factory = map.Board.Cells().Where(c=>Battle.PlacementError(current,Kind.Factory,c)==null &&
+                    Battle.Exits(Footprint.Site(Kind.Factory,c)).Where(n=>Battle.PlacementError(current,Kind.Nest,n)==null)
+                        .Take(1).Any(n=>map.Info(Kind.Field).Reaches(n,aim))).MinBy(c=>c.Distance(home));
+                Build(Kind.Factory,factory);
+                var works = match.View.Own.Single(p=>p.Kind==Kind.Factory);
+                foreach (var corner in works.Area.Cells())
+                {
+                    Click(active.Screen(corner));
+                    if (!match.Selection.SetEquals([works.Id]))
+                        throw new Exception($"Waffenfabrik nicht über alle vier Felder auswählbar {corner}");
+                }
+                Click(active.RecruitButton(1,0).GetCenter());
+                Press(Key.Escape);
+                active._Process(Kind.Field.Info().Seconds);
+                var gun = match.View.Own.Single(p=>p.Kind==Kind.Field);
+                if (!gun.InTransit(match.View.Tick) || gun.RollFrom!=factory || !gun.Stats.Reaches(gun.Cell,aim))
+                    throw new Exception($"Ausfahrt oder Reichweite {factory} {gun.Cell} → {aim}");
+                match.Match.Command(player,[gun.Id],null);
+                active._Process(2);
+                var parked = match.View;
+                var next = Board.Cardinal(gun.Cell).First(c=>Battle.GunRoute(parked,gun.Cell,c) is {Length:1});
+                Click(active.Screen(gun.Cell));
+                Click(active.Screen(next),MouseButton.Right);
+                var ordered = match.View.Own.Single(p=>p.Id==gun.Id);
+                if (ordered.Assignment is not GunMove {Automatic:false} || ordered.Target!=next)
+                    throw new Exception($"Rechtsklick verlegt das Geschütz nicht {gun.Cell} → {next}");
+                Press(Key.S);
+                if (match.View.Own.Single(p=>p.Id==gun.Id).InTransit(match.View.Tick))
+                    throw new Exception("Fahrbefehl nach Halt noch aktiv");
+                return gun.Cell;
             }
             var position = FieldPost(trench);
-            Build(Kind.Field, position);
             Press(Key.W);
-            var fence = Site(Kind.Wire, home);
+            var plan = match.View;
+            var fence = plan.Board.Cells().Where(c=>Battle.SectionError(plan,Kind.Wire,c)==null &&
+                Board.Cardinal(c).Any(n=>Battle.SectionError(plan,Kind.Wire,n)==null)).MinBy(c=>c.Distance(home));
+            var lastSection = Board.Cardinal(fence).First(c=>Battle.SectionError(plan,Kind.Wire,c)==null);
             Click(active.Screen(fence));
+            if (match.View.Own.Any(p=>p.Kind==Kind.Wire)) throw new Exception("Einzelner Drahtabschnitt");
+            Click(active.Screen(lastSection));
             active._Process(2);
             if (!match.View.Own.Any(p => p.Kind == Kind.Wire && p.Cell == fence && p.Ready(match.View.Tick)))
                 throw new Exception("Stacheldraht fehlt");
             Click(active.Screen(position));
             ScrollMap(active,position,MouseButton.WheelDown,8);
-            Click(active.Screen(trench), MouseButton.Right);
+            Press(Key.F,shift:true);
+            Click(active.Screen(trench));
             active._Process(.25);
             if (match.View.Breaches.Contains(trench))
                 throw new Exception("Grabenschaden vor Einschlag");
@@ -537,9 +597,9 @@ public partial class Lobby
                 var house = match.View.Houses.Keys.MinBy(c => c.Distance(home));
                 int original = match.View.Houses[house];
                 var post = FieldPost(house);
-                Build(Kind.Field,post);
                 Click(active.Screen(post));
-                Click(active.Screen(house), MouseButton.Right);
+                Press(Key.F,shift:true);
+                Click(active.Screen(house));
                 active._Process((1+Battle.WarningTicks)*Session.StepSeconds);
                 if (match.View.Houses[house] >= original)
                     throw new Exception($"Haus nicht getroffen {house}");
@@ -624,6 +684,9 @@ public partial class Lobby
         var site = Site(Kind.Airfield, home);
         Build(Kind.Airfield, site);
         Build(Kind.Biplane, site);
+        var ready = match.View.Aircraft(site)!;
+        Click(active.Marker(ready));
+        Click(active.Screen(new(home.X+(player==Side.Blue ? 6 : -6),home.Y)),MouseButton.Right);
         active._Process(2);
         ScrollMap(active,home,MouseButton.WheelDown,36);
         if (!match.View.Own.Any(p => p.Kind == Kind.Biplane && p.Cell != site))
@@ -641,8 +704,12 @@ public partial class Lobby
                     Build(Kind.Barracks,Site(Kind.Barracks,home with { Y=home.Y+1 }));
                 else if (post!=null && match.View.Supply>=kind.Info().Cost)
                 {
-                    Click(active.Card(Roster.Menu.ToList().IndexOf(kind)).GetCenter());
-                    Press(Key.Escape);
+                    if (post.Ready(match.View.Tick))
+                    {
+                        Click(active.Screen(post.Cell));
+                        Press(kind==Kind.Flame ? Key.Key3 : Key.Key1);
+                        Press(Key.Escape);
+                    }
                 }
                 if (!match.Match.Finished)
                 {

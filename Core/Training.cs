@@ -40,11 +40,11 @@ public sealed partial class Battle
         var (kind,count,number,added) = job;
         if (Paused || Finished)
             return "Partie angehalten";
-        if (!kind.Trained() || count < 1)
+        if (!kind.Trained() && !kind.Artillery() || count < 1)
             return "Ungültiger Ausbildungsauftrag";
         if (!pieces.TryGetValue(building,out var post) || post.Side != side ||
-            post.Kind != Kind.Barracks || !post.Ready(Tick))
-            return "Fertige eigene Kaserne wählen";
+            post.Kind != (kind.Artillery() ? Kind.Factory : Kind.Barracks) || !post.Ready(Tick))
+            return kind.Artillery() ? "Fertige eigene Waffenfabrik wählen" : "Fertige eigene Kaserne wählen";
         var line = training.GetValueOrDefault(building) ?? new TrainingLine([]);
         if (count > int.MaxValue - line.Count)
             return "Warteschlange zu lang";
@@ -143,6 +143,8 @@ public sealed partial class Battle
     {
         var kind = job.Kind;
         var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
+        if (kind.Artillery())
+            return DeployGun(post,kind,occupied);
         var home = post.Cell;
         Cell[] exits = [home with { Y=home.Y+1 },home with { X=home.X-1 },
             home with { X=home.X+1 },home with { Y=home.Y-1 }];

@@ -19,6 +19,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
+| Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs), [Hinterhalt](../Core/AmbushPlanner.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs), [Hinterhalt](../Checks/AmbushPlanner.cs) |
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
@@ -97,6 +98,25 @@ Ein neuer Versuch ist frühestens 48 Sekunden nach dem letzten Befehl
 möglich. Die Grenzen gelten nur für die KI. Die [Planungsprüfung](../Checks/AmbushPlanner.cs)
 deckt auch blockierte Ziele, Beobachtung, den Vorrang anderer Aufgaben
 und Eröffnungen mit den regulären Starttrupps ab.
+
+## Produktion und Bewegung
+
+Die Baukarten kommen aus `Roster.Construction`. Die Gebäudeauswahl
+in `TrainingPanel` begrenzt Karten und Kurztasten. Der Spielkern prüft
+Gebäudetyp, Besitz und Fertigstellung zusätzlich. Die direkte Bestellung
+beim Offizier nutzt weiterhin die Kasernen. Für jedes Geschütz prüft
+`DeployGun` die freien Felder vor dem Tor. Die Fahrwege schließen
+`Scenario.RoughGround` auch an diagonalen Ecken aus. Ein Rechtsklick in
+`Session.Command` verlegt die Geschütze. Nur ein `FireOrder` kann im Stand
+einen Schuss auslösen. `InTransit` sperrt auch den Bauradius bis zum Ende
+des letzten Schritts. Das gilt bereits während der animierten Ausfahrt.
+
+`Flight.Field` bleibt vom Bau bis zum Verlust derselbe Platz. Kontakte
+enthalten diese Zuordnung nicht. `BattleView.Aircraft` erfasst bei der
+eigenen Seite auch Maschinen im Bau und im Flug. `ConstructionPath`
+liefert für die Vorschau und den Auftrag dieselben kantenzusammenhängenden
+Felder. Vor jedem Baubeginn prüft `StartSection` die Belegung, das Gebiet
+und den Nachschub erneut. Jede Seite sieht nur ihre eigene Warteschlange.
 
 ## Feueraufträge
 
@@ -264,6 +284,7 @@ app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --fullscreen -- --abnahme
 "$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
+"$app" --fullscreen -- --benchmark --macbook --kompakt --produktion --aufnahme="$PWD/build/ausfahrten"
 "$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege
 "$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege --pozieres
 "$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$PWD/build/bilder"

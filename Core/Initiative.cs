@@ -28,7 +28,7 @@ public sealed partial class Battle
         var allies = pieces.Values.Where(p=>p.Side==unit.Side && p.Id!=unit.Id && p.Kind.GroundTroop() &&
             (!quiet || p.Target==null)).ToArray();
         int Crowd(Cell c) => allies.Sum(p=>Crowding(unit.Kind,c,p.Kind,p.Response?.Destination ?? p.Cell));
-        bool Protected(Cell c) => Shelter(c) || wrecks.ContainsKey(c) || houses.GetValueOrDefault(c,-1)==0;
+        bool Protected(Cell c) => Shelter(c) || WreckAnchor(c)!=null || houses.GetValueOrDefault(c,-1)==0;
         int crowd = Crowd(unit.Cell);
         if (quiet ? Protected(unit.Cell) || crowd<3 :
             crowd==0 && (Protected(unit.Cell) || !sniper && !engaged && attacker==null))

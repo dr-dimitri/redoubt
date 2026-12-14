@@ -4,6 +4,9 @@ namespace Redoubt;
 // references, and use the nearest edge for distances to the piece.
 public readonly record struct Footprint(Cell Anchor, Cell Opposite)
 {
+    public static Footprint Site(Kind kind, Cell anchor) =>
+        new(anchor,kind==Kind.Factory ? new(anchor.X+1,anchor.Y+1) : anchor);
+
     public int Left => Math.Min(Anchor.X,Opposite.X);
     public int Top => Math.Min(Anchor.Y,Opposite.Y);
     public int Right => Math.Max(Anchor.X,Opposite.X);

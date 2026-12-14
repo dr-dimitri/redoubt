@@ -90,11 +90,11 @@ internal static class Trenches
             from c in board.Cells()
             where t.Distance(c) == 1 && board.Open(c) && !board.Trenches.Contains(c)
             from b in board.Cells()
-            where map.Info(type).Reaches(b,t) && (type!=Kind.Heavy || t.X>=2 && t.Y>=2 && t.X<board.Width-2 && t.Y<board.Height-2) && Battle.PlacementError(before, type, b) == null
+            where map.Info(type).Reaches(b,t) && (type!=Kind.Heavy || t.X>=2 && t.Y>=2 && t.X<board.Width-2 && t.Y<board.Height-2) && Battle.PlacementError(before, Kind.Nest, b) == null
             select (b, t, c)).First();
         Require(board.Route(outside, trench) is { Length: 1 }, "Einstieg fehlt");
         Require(board.Route(trench, outside) is { Length: > 1 }, "Leiter umgangen");
-        Require(battle.Build(side, type, site) == null, "Bau fehlgeschlagen");
+        Require(battle.Stage(side, type, site) == null, "Bau fehlgeschlagen");
         Step(battle, type.Info().BuildTicks);
         int id = battle.Observe(side).Own.Single(p => p.Kind == type).Id;
         Require(battle.Command(side, [id], trench) == null, "Leerer Graben als Ziel abgelehnt");
@@ -155,10 +155,16 @@ internal static class Trenches
             var game = map.Create();
             Require(game.Stage(Side.Blue, Kind.Infantry, trench) == null, "Trupp im Graben fehlt");
             Require(game.Stage(Side.Gold, attacker, new(10, 1)) == null, "Angreifer fehlt");
-            Step(game, attacker.Info().BuildTicks+(attacker.Artillery() ? Battle.WarningTicks : 0));
+            Step(game,attacker.Info().BuildTicks);
+            if (attacker.Artillery())
+            {
+                var gun = game.Observe(Side.Gold).Own.Single(p=>p.Kind==attacker);
+                game.Command(Side.Gold,[gun.Id],trench);
+                Step(game,1+Battle.WarningTicks);
+            }
             var view = game.Observe(Side.Blue);
             var troop = view.Own.Single(p => p.Cell == trench);
-            Require(view.Breaches.Contains(trench) == attacker.Artillery(), "Einsturz beim automatischen Treffer");
+            Require(view.Breaches.Contains(trench) == attacker.Artillery(), "Einsturz beim Treffer");
             int damage = troop.Stats.Health - troop.Health;
             Require(damage == (attacker.Artillery() ? attacker.Info().Power : attacker.Info().Power * 3 / 4),
                 "Deckung im intakten oder zerstörten Graben falsch");
@@ -170,8 +176,8 @@ internal static class Trenches
         var game = Course().Create();
         Cell site = new(2, 2);
         var side = Side.Blue;
-        Require(game.Build(side, Kind.Wire, new(3, 3)) != null, "Leiter überbaut");
-        Require(game.Build(side, Kind.Wire, site) == null, "Drahtbau");
+        Require(game.OrderLine(side,Kind.Wire,new(3,3),new(2,3)) != null, "Leiter überbaut");
+        Require(game.OrderLine(side,Kind.Wire,site,new(1,2)) == null, "Drahtbau");
         Require(game.Build(side, Kind.Infantry, site) != null, "Doppelbelegung");
         var wire = game.Observe(side).Own.Single(p => p.Kind == Kind.Wire);
         Require(wire.ReadyAt == 8 && game.Observe(side).Supply == Battle.StartingSupply - 20, "Baukosten");
@@ -184,13 +190,13 @@ internal static class Trenches
             Require(game.Observe(side).Own.All(p => p.Kind == Kind.Wire || p.Cell != site), "Draht überquert");
         }
         Require(game.Observe(side).Own.Single(p => p.Id == own.Id).Cell == new Cell(2, 3), "Umweg fehlt");
-        Require(game.Dismantle(side, wire.Id) == null && game.Build(side, Kind.Wire, site) == null,
+        Require(game.Dismantle(side, wire.Id) == null && game.Stage(side, Kind.Wire, site) == null,
             "Rückbau und Wiederaufbau");
 
         // The opposing side can approach the occupied square, destroy the barrier and cross.
         var crossing = Course().Create();
         Cell barrier = new(6, 0), beyond = new(5, 0);
-        Require(crossing.Build(side, Kind.Wire, barrier) == null, "Sperre fehlt");
+        Require(crossing.Stage(side, Kind.Wire, barrier) == null, "Sperre fehlt");
         var enemy = crossing.Observe(Side.Gold).Own.Single(p => p.Kind == Kind.Infantry);
         Require(crossing.Command(enemy.Side, [enemy.Id], barrier) == null, "Sperre als Ziel abgelehnt");
         bool destroyed = false;
