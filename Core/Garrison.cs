@@ -55,7 +55,7 @@ public sealed partial class Battle
                 // house while its next movement step is still pending.
                 pieces[p.Id] = p with
                 {
-                    Garrisoned = false, Entering = false, WindowOrder = false,
+                    Garrisoned = false, DefenceHouse = false, Entering = false, WindowOrder = false,
                     Target = p.Assignment is MarchOrder ? p.Target : null,
                     Assignment = p.Assignment is MarchOrder or { Kind: OrderKind.Hold } ? p.Assignment : null,
                     Repairing = null, RepairOrder = null

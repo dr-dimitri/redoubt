@@ -4,7 +4,9 @@ namespace Redoubt;
 
 public enum RallyMode { Trench, Defend }
 
-public readonly record struct Batch(Kind Kind, int Count, int? PlatoonNumber = null);
+// Replacements leave first. Only the tail expands the platoon's roster
+// and releases those new slots on cancellation or loss of the school.
+public readonly record struct Batch(Kind Kind, int Count, int? PlatoonNumber = null, int NewSlots = 0);
 public sealed record TrainingLine(ImmutableArray<Batch> Batches, int? ReadyAt = null)
 {
     public int Count => Batches.Sum(b => b.Count);
@@ -35,7 +37,7 @@ public sealed partial class Battle
 
     private string? Enqueue(Side side, int building, Batch job)
     {
-        var (kind,count,number) = job;
+        var (kind,count,number,added) = job;
         if (Paused || Finished)
             return "Partie angehalten";
         if (!kind.Trained() || count < 1)
@@ -48,7 +50,8 @@ public sealed partial class Battle
             return "Warteschlange zu lang";
         var batches = line.Batches;
         if (batches.Length > 0 && batches[^1].Kind == kind && batches[^1].PlatoonNumber == number)
-            batches = batches.SetItem(batches.Length-1,job with { Count=batches[^1].Count+count });
+            batches = batches.SetItem(batches.Length-1,job with
+                { Count=batches[^1].Count+count, NewSlots=batches[^1].NewSlots+added });
         else
             batches = batches.Add(job);
         training[building] = line with { Batches = batches };
@@ -66,8 +69,10 @@ public sealed partial class Battle
         bool remove = wholeBatch || batch.Count == 1;
         if (PracticeSide!=side && remove && index == 0 && line.ReadyAt != null)
             supply[(int)side] = Math.Min(9999,supply[(int)side]+batch.Kind.Info().Cost/2);
+        int release = remove ? batch.NewSlots : Math.Min(1,batch.NewSlots);
+        ReleaseSlots(side,batch,release);
         var remaining = remove ? line.Batches.RemoveAt(index) :
-            line.Batches.SetItem(index,batch with { Count = batch.Count-1 });
+            line.Batches.SetItem(index,batch with { Count=batch.Count-1, NewSlots=batch.NewSlots-release });
         if (remaining.IsEmpty)
             training.Remove(building);
         else
@@ -76,6 +81,22 @@ public sealed partial class Battle
             StartNext(post);
         }
         return true;
+    }
+
+    private void ReleaseSlots(Side side, Batch batch, int count)
+    {
+        if (count==0 || batch.PlatoonNumber is not int number ||
+            !platoons[(int)side].TryGetValue(number,out var group)) return;
+        var slots = group.Strength.RemoveRange(Enumerable.Repeat(batch.Kind,count));
+        if (slots.IsEmpty) Disband(side,number);
+        else platoons[(int)side][number] = group with { Strength=slots };
+    }
+
+    private void RemoveTraining(Piece building)
+    {
+        if (training.Remove(building.Id,out var line))
+            foreach (var batch in line.Batches)
+                ReleaseSlots(building.Side,batch,batch.NewSlots);
     }
 
     private void StartNext(Piece post)
@@ -107,7 +128,7 @@ public sealed partial class Battle
                 continue;
             var batch = line.Batches[0];
             var remaining = batch.Count == 1 ? line.Batches.RemoveAt(0) :
-                line.Batches.SetItem(0,batch with { Count = batch.Count-1 });
+                line.Batches.SetItem(0,batch with { Count=batch.Count-1, NewSlots=Math.Min(batch.NewSlots,batch.Count-1) });
             if (remaining.IsEmpty)
                 training.Remove(id);
             else

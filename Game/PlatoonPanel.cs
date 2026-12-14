@@ -58,7 +58,7 @@ public partial class Main
     [
         new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zehn Fußtrupps wählen.",Action:Management.Enlist),
         new(null,"Herauslösen",Key.None,"Markierte Mitglieder aus ihrem Zug nehmen. Der Offizier bleibt.",Action:Management.Detach),
-        new(null,"Gebiet verteidigen",Key.None,"Die Umgebung des Offiziers sichern und zum Auftrag zurückkehren.",Action:Management.Defend),
+        new(null,"Gebiet verteidigen",Key.None,"Im Umkreis von sechs Feldern in Deckung gehen. Freie Häuser werden beim nächsten Auftrag verlassen.",Action:Management.Defend),
         new(null,"Offizier zuweisen",Key.None,"Mit einem führungslosen Zug einen freien Offizier markieren.",Action:Management.Commission),
         new(null,"Ersatzoffizier bestellen",Key.None,"Ersatz in einer Kaserne ausbilden und vor Ort übernehmen lassen.",Action:Management.Request),
         new(null,"Verluste ersetzen",Key.None,"Fehlende Trupps einmalig bestellen. Nachschub wird bei Ausbildungsbeginn fällig.",Action:Management.Reinforce),
@@ -71,16 +71,23 @@ public partial class Main
         return selected.Length==1 ? selected[0] : null;
     }
 
-    private void Manage(Management action)
+    private bool CanEnlist => view.Own.Any(p=>session.Selection.Contains(p.Id) && p.Kind.GroundTroop() &&
+        p.Kind!=Kind.Officer && p.PlatoonNumber==null);
+
+    private void EnlistAt(int officerId) => Manage(Management.Enlist,officerId);
+
+    private void Manage(Management action, int? recipient=null)
     {
         var group = FocusedPlatoon();
-        var selected = view.Own.Where(p=>session.Selection.Contains(p.Id)).ToArray();
+        var ids = session.Selection.ToHashSet();
+        if (recipient is int leader) ids.Add(leader);
+        var selected = view.Own.Where(p=>ids.Contains(p.Id)).ToArray();
         var officer = selected.FirstOrDefault(p=>p.Kind==Kind.Officer && p.PlatoonNumber==null);
         var match = session.Match;
         int n = group?.Number ?? 0;
         var error = action switch
         {
-            Management.Enlist => match.Enlist(Player,session.Selection),
+            Management.Enlist => match.Enlist(Player,ids),
             _ when group==null => "Mitglieder genau eines Zugs wählen",
             Management.Detach => match.Detach(Player,n,selected.Where(p=>p.Kind!=Kind.Officer).Select(p=>p.Id)),
             Management.Defend when group.Leader is int id =>
@@ -95,7 +102,7 @@ public partial class Main
             _ => "Unbekannter Auftrag"
         };
         var label = administration.Single(o=>o.Action==action).Caption;
-        playtest?.Record(view.Tick,label,session.Selection,error ?? "OK");
+        playtest?.Record(view.Tick,label,ids,error ?? "OK");
         view = session.View;
         if (error==null && action==Management.Enlist && FocusedPlatoon() is Platoon formed)
         {
@@ -116,9 +123,9 @@ public partial class Main
         if (FocusedPlatoon() is not Platoon group)
         {
             Text("SO BILDEST DU EINEN ZUG",x,y+28,14,Brass);
-            Text("Offizier und bis zu zehn weitere",x,y+55,15,Ivory);
-            Text("Trupps mit Umschalt markieren.",x,y+76,15,Ivory);
-            Text("Dann „Zug bilden“ wählen.",x,y+97,15,Ivory);
+            Text("Trupps auswählen, dann Umschalt",x,y+55,14,Ivory);
+            Text("+ Rechtsklick auf den Offizier.",x,y+76,14,Ivory);
+            Text("Oder beim Offizier ausbilden.",x,y+97,14,Ivory);
             Text("M   Position     U   Patrouille",x,y+128,14,Mine);
             Text("Z   Einnahme     T   Rückzug",x,y+150,14,Mine);
             return;

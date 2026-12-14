@@ -253,12 +253,21 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 
 ### Einen Zug führen lassen
 
-1. Bilde in einer Kaserne einen **Offizier** aus. Markiere ihn und wähle
-   mit **Umschalt** bis zu **zehn weitere Einheiten** aus. Infanterie, Scharfschützen,
-   Flammenwerfer, Pioniere und Sanitäter lassen sich frei kombinieren.
-2. Wähle **Zug → Zug bilden / unterstellen**. Später kannst du so weitere
-   Trupps aufnehmen. Jeder gehört höchstens einem Zug an. Die sechs
-   Auswahlgruppen bleiben unabhängig davon verwendbar.
+1. Bilde in der Kaserne einen **Offizier** aus und wähle ihn aus.
+   Bestelle unten mit **+1**, **+5** oder **+10** neue Trupps. Die letzte
+   Schaltfläche passt sich der Zahl freier Plätze an. **1**, **2**, **3**,
+   **P** und **Y** bestellen je einen Trupp. Die Kaserne mit der kürzesten
+   Warteschlange übernimmt die Ausbildung. Bei Gleichstand zählt die Nähe
+   zum Offizier. Die fertigen Trupps schließen sich selbstständig an.
+   Ist der ganze Zug markiert, erweitert sich die Auswahl um neue Mitglieder.
+   Mit **Bau & Truppen** wechselst du zur allgemeinen Bauleiste und mit
+   **Zug ausbilden** zurück.
+2. Für **vorhandene Trupps** genügt eine Auswahl und **Umschalt + Rechtsklick**
+   auf den Offizier oder seine Zugzeile links. Alternativ markierst du
+   Offizier und Trupps gemeinsam und wählst **Zug → Zug bilden / unterstellen**.
+   Pro Offizier kannst du **bis zu zehn Trupps** aus Infanterie,
+   Scharfschützen, Flammenwerfern, Pionieren und Sanitätern kombinieren.
+   Die sechs Auswahlgruppen bleiben unabhängig davon verwendbar.
 3. Klicke links auf die Zugzeile oder wähle den Offizier allein. Mit **Z**
    lässt du den Zug ein Gebiet einnehmen und sichern. Mit **Rechtsklick**
    auf den Boden oder **M** bezieht er eine Position. **U** startet eine
@@ -272,7 +281,18 @@ Ein Zugauftrag gilt auf allen vier Autonomiestufen. Ein direkter Auftrag
 an ein Mitglied hat Vorrang. Nach Abschluss kehrt es zum Zug zurück.
 **S** und **V** binden es bis **J** oder zu einem neuen Einzelbefehl.
 Nach dem Rückzug bleibt die Verteilung an der eigenen Linie bis zur
-Freigabe erhalten. Hausbesatzungen und laufende Reparaturen bleiben vor Ort.
+Freigabe erhalten. Manuell besetzte Häuser und laufende Reparaturen bleiben
+gebunden.
+
+**Gebiet verteidigen** legt den Kreis beim Erteilen des Auftrags fest.
+Der Zug sucht im Umkreis von sechs Feldern erreichbare Stellungen mit
+Abstand. Er nutzt Trichter, intakte Gräben, Ruinen, eigene Sandsäcke,
+Bäume und freie Dorfhäuser. Pro Haus zieht ein Trupp ein. Beim nächsten
+Zugauftrag verlassen diese Besatzungen das Haus wieder. Fehlen getrennte
+Deckungsplätze, verteilt sich der Rest im Freien und kniet in automatischer
+Haltung. Liegt die Kreismitte in einer Kontrollzone, sichert möglichst
+ein Trupp das Wertungsfeld. Die Liste zeigt unter anderem **Im Trichter**,
+**Im Graben** und **Im Haus**.
 
 Der Offizier hat 85 Lebenspunkte und nur eine Pistole. Seine Leute
 schirmen ihn ab und suchen getrennte Plätze. Der Dienstgrad ist Zufall
@@ -291,7 +311,10 @@ Der neue Offizier setzt den letzten Zugauftrag fort.
 
 Im Zugmenü siehst du den aktuellen Bestand, das Soll, laufende Bestellungen
 und die Kosten. **Verluste ersetzen** bestellt die fehlenden Mitglieder
-einmalig in einer Kaserne. Herausgelöste Trupps senken das Soll. Nachschub
+einmalig in einer Kaserne. Neue Bestellungen füllen zuerst passende
+Ersatzplätze. Sie belegen sofort einen Platz, auch während der Ausbildung.
+Die Kaserne zeigt die Zugnummer. Ein Storno gibt neu bestellte Plätze frei.
+Herausgelöste Trupps senken das Soll. Nachschub
 wird erst bei Ausbildungsbeginn fällig. Löst du den Zug auf, bleiben die
 Bestellungen erhalten und die neuen Trupps sind anschließend frei.
 
@@ -491,6 +514,21 @@ Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
 eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
 Nach **Rückzug (T)** gilt bei Ankunft die bisherige Grabenverteilung
 unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
+
+### Schutz bei direktem Beschuss
+
+Bei allen Fußtrupps beider Seiten kann ein direkter Angriff sein Ziel
+verfehlen. Die Chance beträgt **20 Prozent**, wenn der Trupp in einem
+Trichter, einer Ruine, einem Haus oder im Schutz eigener fertiger
+Sandsäcke steht. Ein Baum schützt nur, wenn sein Stamm auf dem nächsten
+Feld in Richtung des Angreifers steht. Im **intakten Graben** gilt
+die Chance ausschließlich bei **mehr als zwei Feldern** Abstand zum
+Angreifer. Verschüttete Grabenfelder bieten keinen Schutz.
+
+Es gibt pro Angriff höchstens eine solche Prüfung. Der bisherige
+Schadensabzug durch das Gelände bleibt bei Treffern erhalten.
+Flächenschaden bleibt unverändert. Die Regel gilt auch für Trupps ohne
+Offizier. Knien allein gewährt keinen zusätzlichen Schutz.
 
 ### Reichweite und automatische Deckung
 

@@ -45,7 +45,7 @@ public partial class Main
         Fill(new(at,new(width*health/max,3)),health*3<=max ? Enemy : health*2<max ? Brass : Mine);
     }
 
-    private static string Activity(Piece unit, int tick)
+    private string Activity(Piece unit, int tick)
     {
         if (unit.Halted) return "Halt · J";
         if (unit.Response?.Visit!=null)
@@ -73,6 +73,14 @@ public partial class Main
         if (unit.Waiting) return "Weg blockiert";
         if (unit.Treating!=null) return "Zum Patienten";
         if (unit.Joining) return "Zum Zug";
+        if (unit.Station==unit.Cell && unit.PlatoonNumber is int n &&
+            view.Platoons.Any(g=>g.Number==n && g.Order?.Task==Mission.Defend))
+        {
+            if (unit.Garrisoned) return "Im Haus";
+            if (view.Map.Crater(unit.Cell)) return "Im Trichter";
+            if (view.Ruin(unit.Cell)) return "In Ruine";
+            return view.Cover(unit.Cell) ? "Im Graben" : "Verteidigt";
+        }
         if (unit.Station!=null) return unit.Cell==unit.Station ? "Vor Ort" :
             unit.PlatoonNumber==null ? "Zurück" : "Im Zug";
         if (unit.Repairing != null) return "Reparatur";
@@ -297,12 +305,12 @@ public partial class Main
                 UseGroup(i,empty || right || click.MetaPressed,click.ShiftPressed,click.DoubleClick);
             return true;
         }
-        if (right)
+        if (right && !click.ShiftPressed)
             return true;
-        if (AllButton.HasPoint(cursor))
+        if (!right && AllButton.HasPoint(cursor))
             SelectMobile();
         var rows = Rows();
-        if (rows.Length>RowCount)
+        if (!right && rows.Length>RowCount)
             for (int i=0; i<2; i++)
                 if (PageButton(i).HasPoint(cursor))
                     ScrollUnits((i==0 ? -1 : 1)*RowCount);
@@ -310,13 +318,20 @@ public partial class Main
         {
             if (!UnitRow(row).HasPoint(cursor))
                 continue;
+            var entry = rows[firstRow+row];
+            if (right)
+            {
+                if (entry.Group?.Leader is int leader) EnlistAt(leader);
+                else if (entry.Unit is {Kind:Kind.Officer} officer) EnlistAt(officer.Id);
+                return true;
+            }
             Choose(null);
-            if (rows[firstRow+row].Group is Platoon group)
+            if (entry.Group is Platoon group)
             {
                 SelectPlatoon(group,click);
                 break;
             }
-            session.Select([rows[firstRow+row].Unit!.Id],click.ShiftPressed);
+            session.Select([entry.Unit!.Id],click.ShiftPressed);
             if (click.DoubleClick)
                 CenterSelection();
             break;

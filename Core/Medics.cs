@@ -26,12 +26,12 @@ public sealed partial class Battle
 
     private string? Treat(Piece medic,Piece patient)
     {
-        if (!medic.Ready(Tick) || medic.Garrisoned || !Patient(patient,medic))
+        if (!medic.Ready(Tick) || medic.BoundToHouse || !Patient(patient,medic))
             return "Einen verwundeten eigenen Trupp wählen";
         if (pieces.Values.Any(p=>p.Id!=medic.Id && p.PatientOrder==patient.Id))
             return "Patient bereits zugewiesen";
         if (board.Route(medic.Cell,patient.Cell,FixedSites(Observe(medic.Side)),breaches,reach:1,
-            enterHouse:patient.Garrisoned)==null)
+            leaveHouse:medic.Garrisoned,enterHouse:patient.Garrisoned)==null)
             return "Verwundeter nicht erreichbar";
         ApplyCommand(medic.Side,[medic.Id],null);
         pieces[medic.Id] = pieces[medic.Id] with { PatientOrder=patient.Id };
@@ -53,7 +53,7 @@ public sealed partial class Battle
             if (medic.PlatoonNumber==null || medic.Treating!=null)
                 updated = updated with { Station=null };
             pieces[medic.Id] = updated;
-            if (medic.Halted || medic.Response!=null || medic.Garrisoned || medic.Joining ||
+            if (medic.Halted || medic.Response!=null || medic.BoundToHouse || medic.Joining ||
                 !direct && (medic.Target!=null || medic.Directed && !standing))
                 continue;
             var group = medic.PlatoonNumber is int n ? platoons[(int)medic.Side][n] : null;
@@ -69,7 +69,7 @@ public sealed partial class Battle
                 if (!search || !direct && !patient.Cell.Within(origin,AidRadius)) return null;
                 var goals = Board.Cardinal(patient.Cell).Where(c=>board.Open(c) &&
                     !blocked.Contains(c) && Local(c)).ToHashSet();
-                return board.NearestRoute(medic.Cell,goals,blocked,breaches,false,allowed:Local);
+                return board.NearestRoute(medic.Cell,goals,blocked,breaches,medic.Garrisoned,allowed:Local);
             }
             var patients = from p in view.Own
                 where Patient(p,medic) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)

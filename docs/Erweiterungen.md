@@ -12,7 +12,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
-| Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
+| Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs) |
@@ -61,6 +61,18 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
   eindeutig und wird innerhalb einer Partie nicht erneut vergeben. Das
   unveränderliche Soll und die Zugnummer der Bestellungen verhindern,
   dass eine laufende Lieferung zweimal angefordert wird.
+- `TrainForOfficer` verwendet dieselbe Warteschlange wie `Reinforce`.
+  `Batch.NewSlots` zählt den Teil am Ende der Bestellung, der das Soll
+  erhöht. Zuerst wird Ersatz ausgeliefert. Ein Storno beginnt am Ende.
+  Beim Verlust der Kaserne entfallen nur die noch offenen neuen Plätze.
+- `ArrangeDefence` plant innerhalb des festen Kreises um `Order.Goal`.
+  Es gelten die bekannten Hindernisse aus der eigenen `BattleView`.
+  `DefenceHouse` unterscheidet den automatischen Einzug vom Einzelbefehl.
+  Die Routenvorschau nutzt dieselbe Türregel wie der Bewegungsschritt.
+- `ProtectedFrom` prüft die Deckung pro direktem Angriff vor `Hit`. Der
+  eigene Zufallsstrom lässt Flächeneffekte und Sanitätskontakte unabhängig.
+  Auf der Karte zählt der Abstand zwischen den Zellmitten. Zwei Felder
+  im Graben reichen für den zusätzlichen Schutz noch nicht aus.
 - `SelectedPlatoon` erkennt die Auswahl des Offiziers oder genau des
   ganzen Zuges. Einzelauftrag vor Zugauftrag vor örtlicher Unterstützung
   vor freier Zielwahl. Der Zug besitzt einen Auftrag, jedes Mitglied ein

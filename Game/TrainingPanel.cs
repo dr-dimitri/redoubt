@@ -8,7 +8,55 @@ public partial class Main
 {
     private static readonly Kind[] Recruits = [Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Pioneer,Kind.Officer,Kind.Medic];
     private static readonly int[] Quantities = [1,5,10];
+    private static readonly Kind[] PlatoonRecruits = Recruits.Where(k=>k!=Kind.Officer).ToArray();
     private int firstBatch;
+    private int? constructionOfficer;
+    internal Rect2 SwitchDeck => new(Size.X-454,Size.Y-Deck+6,137,26);
+    private Piece? TrainingOfficer()
+    {
+        if (blueprint!=null || plotting!=null || session.Selection.Count==0) return null;
+        var officer = view.Own.FirstOrDefault(p=>p.Kind==Kind.Officer && p.Ready(view.Tick) &&
+            session.Selection.Contains(p.Id));
+        if (officer==null) return null;
+        if (officer.PlatoonNumber==null) return session.Selection.Count==1 ? officer : null;
+        return Battle.SelectedPlatoon(view,session.Selection)!=null ? officer : null;
+    }
+
+    private static int BatchSize(int button, int places) =>
+        button>0 && Quantities[button-1]>=places ? 0 : Math.Min(places,Quantities[button]);
+
+    private void TrainFor(Piece officer, Kind kind, int count)
+    {
+        var error = session.Match.TrainForOfficer(Player,officer.Id,kind,count);
+        playtest?.Record(view.Tick,$"TrainForOfficer {count} {kind}",[officer.Id],error ?? "OK");
+        view = session.View;
+        var group = view.Own.Single(p=>p.Id==officer.Id).PlatoonNumber;
+        Notify(error ?? $"{group}. Zug   ·   {count} × {kind.Info().Name} bestellt");
+    }
+
+    private bool OfficerClick(bool right)
+    {
+        if (right || cursor.Y<Size.Y-Deck || TrainingOfficer() is not Piece officer) return false;
+        if (SwitchDeck.HasPoint(cursor))
+        {
+            constructionOfficer = constructionOfficer==officer.Id ? null : officer.Id;
+            messageTime = 0;
+            return true;
+        }
+        if (constructionOfficer==officer.Id || cursor.Y<RecruitCard(0).Position.Y || MiniMap.HasPoint(cursor))
+            return false;
+        for (int i=0;i<PlatoonRecruits.Length;i++)
+        for (int q=0;q<Quantities.Length;q++)
+            if (RecruitButton(i,q).HasPoint(cursor))
+            {
+                var kind = PlatoonRecruits[i];
+                int count = BatchSize(q,view.PlacesFor(FocusedPlatoon(),kind));
+                if (count>0) TrainFor(officer,kind,count);
+                return true;
+            }
+        return true;
+    }
+
     private Piece? TrainingPost => blueprint == null && session.Selection.Count == 1 ?
         view.Own.FirstOrDefault(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick) && session.Selection.Contains(p.Id)) : null;
     private Rect2 CloseSchool => new(Size.X-108,BottomEdge+5,96,34);
@@ -44,6 +92,11 @@ public partial class Main
             if (TrainingPost!=null)
                 CloseTraining();
             Choose(kind);
+            return;
+        }
+        if (kind!=Kind.Officer && TrainingOfficer() is Piece officer && constructionOfficer!=officer.Id)
+        {
+            TrainFor(officer,kind,1);
             return;
         }
         Choose(null);
@@ -203,7 +256,12 @@ public partial class Main
                 Frame(rect,first ? Mine : Trim);
                 var c = rect.GetCenter();
                 PanelIcon(job.Kind,c-Vector2.Right*28,.69f,first ? Mine : Brass);
-                Text($"×{job.Count}",c.X+6,c.Y+6,15,Ivory,true);
+                if (job.PlatoonNumber is int n && view.Platoons.Any(g=>g.Number==n))
+                {
+                    Text($"Zug {n}",c.X+5,c.Y-2,11,Mine,true);
+                    Text($"×{job.Count}",c.X+5,c.Y+13,13,Ivory,true);
+                }
+                else Text($"×{job.Count}",c.X+6,c.Y+6,15,Ivory,true);
                 Text("×",rect.End.X-12,c.Y+6,18,over && cursor.X>rect.End.X-24 ? Enemy : Muted,true);
                 if (over)
                     hint = $"{job.Count} × {job.Kind.Info().Name}     ·     Rechtsklick −1     ·     × Auftrag löschen";
@@ -214,10 +272,36 @@ public partial class Main
         Frame(close,Hairline);
         Text("Zurück  Esc",close.GetCenter().X,y+27,14,Ivory,true);
         DrawMiniMap();
-        for (int i=0; i<Recruits.Length; i++)
+        hint = DrawRecruits(post,hint);
+        if (showStop && BarrageStop.HasPoint(cursor))
+            hint = "Trommelfeuer aller eigenen Stellungen beenden";
+        Text(messageTime>0 ? message : hint,858,y+Bar+22,14,Ivory,maxWidth:Size.X-870);
+    }
+
+    private string DrawRecruits(Piece post,string hint)
+    {
+        bool direct = post.Kind==Kind.Officer;
+        var types = direct ? PlatoonRecruits : Recruits;
+        var group = direct ? FocusedPlatoon() : null;
+        if (direct)
+        {
+            var box = RecruitCard(types.Length);
+            Fill(box,Active);
+            Frame(box,Brass);
+            float x = box.GetCenter().X, y = box.Position.Y;
+            int present = group==null ? 0 : view.Members(group.Number).Count(p=>p.Kind!=Kind.Officer);
+            int queued = group==null ? 0 : types.Sum(k=>view.Pending(group.Number,k));
+            Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+21,15,Brass,true);
+            Text($"{present} im Zug  ·  {queued} bestellt",x,y+45,13,Ivory,true);
+            bool ready = view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick));
+            Text(ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" : "N   Kaserne bauen",
+                x,y+69,13,ready ? Mine : Enemy,true);
+        }
+        for (int i=0; i<types.Length; i++)
         {
             var card = RecruitCard(i);
-            var kind = Recruits[i];
+            var kind = types[i];
+            int places = direct ? view.PlacesFor(group,kind) : Platoon.Limit;
             var stats = kind.Info();
             var pos = card.Position;
             Fill(card,Slate);
@@ -230,13 +314,25 @@ public partial class Main
             for (int j=0;j<Quantities.Length;j++)
             {
                 var r = RecruitButton(i,j);
+                int count = BatchSize(j,places);
+                if (count==0)
+                {
+                    if (j==0 && group!=null)
+                    {
+                        int present = view.Members(group.Number).Count(p=>p.Kind==kind);
+                        int queued = view.Pending(group.Number,kind);
+                        Text($"{present} im Zug  ·  {queued} bestellt",card.GetCenter().X,r.GetCenter().Y+5,13,Muted,true);
+                    }
+                    break;
+                }
                 bool over = r.HasPoint(cursor);
                 Fill(r,over ? Brass : new("304645"));
                 Frame(r,over ? Brass : new("52706b"));
-                Text($"+{Quantities[j]}",r.GetCenter().X,r.GetCenter().Y+5,15,over ? Ink : Ivory,true);
+                Text($"+{count}",r.GetCenter().X,r.GetCenter().Y+5,15,over ? Ink : Ivory,true);
                 if (over)
                 {
-                    string destination = view.DefaultAutonomy switch
+                    string destination = direct ? $"Für {post.Name} ausbilden und automatisch unterstellen." :
+                        view.DefaultAutonomy switch
                     {
                         < Autonomy.Support => "Wartet bei der Kaserne.",
                         _ when kind.SupportRole() => stats.Description,
@@ -250,12 +346,10 @@ public partial class Main
                         _ when post.Rally==RallyMode.Defend => "Verteidigt die Kaserne vor Ort.",
                         _ => "Besetzt freie Plätze im eigenen Graben."
                     };
-                    hint = $"{Quantities[j]} × {stats.Name}   ·   {destination}";
+                    hint = $"{count} × {stats.Name}   ·   {destination}";
                 }
             }
         }
-        if (showStop && BarrageStop.HasPoint(cursor))
-            hint = "Trommelfeuer aller eigenen Stellungen beenden";
-        Text(messageTime>0 ? message : hint,858,y+Bar+22,14,Ivory,maxWidth:Size.X-870);
+        return hint;
     }
 }

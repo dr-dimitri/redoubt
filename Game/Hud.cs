@@ -436,7 +436,10 @@ public partial class Main
             if (session.Selection.Count == 1)
             {
                 if (!balloon && p.Flight?.OnGround != true)
-                    Range(p.Cell, p.Kind, tint);
+                {
+                    var defence = p.Kind==Kind.Officer ? view.Platoons.FirstOrDefault(g=>g.Leader==p.Id)?.Order : null;
+                    Range(defence?.Task==Mission.Defend ? defence.Goal : p.Cell,p.Kind,tint);
+                }
                 if (p.Ready(view.Tick) && p.Kind.Outpost() || p.PioneerActive(view.Tick))
                     Ellipse(at, Pixels * (p.Kind.Outpost() ? Battle.OutpostRadius : Battle.PioneerRadius), Brass, 1.8f);
             }
@@ -653,7 +656,10 @@ public partial class Main
         Fill(new(0, y, Size.X, Deck), Ink);
         Fill(new(0, y, Size.X, 1), new("ad8d57"));
         DrawMiniMap();
-        var hovering = CardAt(cursor);
+        var officer = TrainingOfficer();
+        if (officer?.Id!=constructionOfficer) constructionOfficer = null;
+        bool direct = officer!=null && constructionOfficer==null;
+        var hovering = direct ? null : CardAt(cursor);
         string info;
         var color = Ivory;
         if (plotting != null)
@@ -694,6 +700,8 @@ public partial class Main
                 color = Ivory;
             }
         }
+        else if (CanEnlist && AtCursor(view.Own) is { Kind:Kind.Officer } leader)
+            info = messageTime>0 ? message : $"{leader.Name}   ·   Umschalt + Rechtsklick zum Unterstellen";
         else if (view.Own.Any(p => p.Kind == Kind.Pioneer && session.Selection.Contains(p.Id)) &&
             AtCursor(view.Own.Where(p => p.Damaged(view.Tick))) is Piece repair)
         {
@@ -796,11 +804,24 @@ public partial class Main
             info = $"{session.Selection.Count} ausgewählt     Rechtsklick   Auftrag      S   Halt      Q   Alle Trupps";
         else
             info = "Klick oder Rahmen   Auswahl      Rechtsklick   Ziel      Q   Alle Trupps      H   Hauptquartier";
-        Text(info, 218, y + 25, 15, color, maxWidth: Size.X - (SelectedOccupant != null ? 445 : ShowStances ? 535 : 382));
+        if (officer!=null)
+        {
+            var toggle = SwitchDeck;
+            Fill(toggle,toggle.HasPoint(cursor) ? Hover : Slate);
+            Frame(toggle,Brass);
+            Text(direct ? "Bau & Truppen" : "Zug ausbilden",toggle.GetCenter().X,toggle.GetCenter().Y+5,14,Brass,true);
+            if (direct)
+            {
+                info = DrawRecruits(officer,info);
+                if (messageTime>0) info = message;
+            }
+        }
+        Text(info,218,y+25,15,color,maxWidth:Size.X-(officer!=null ? 680 : SelectedOccupant!=null ? 445 : ShowStances ? 535 : 382));
         if (ShowStances)
             DrawStances();
         else
             Text("BAU & TRUPPEN", Size.X - 149, y + 25, 13, Brass);
+        if (direct) return;
         for (int i = 0; i < Roster.Menu.Count; i++)
         {
             var kind = Roster.Menu[i];
