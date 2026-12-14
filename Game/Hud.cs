@@ -71,6 +71,7 @@ public partial class Main
             return;
         }
         DrawMap();
+        ExerciseMarkers(false);
         DrawTop();
         if (Location.TrenchVictory && !Stopped)
             DrawCaptureNotice();
@@ -723,6 +724,7 @@ public partial class Main
         Fill(new(0, y, Size.X, Deck), Ink);
         Fill(new(0, y, Size.X, 1), new("ad8d57"));
         DrawMiniMap();
+        ExerciseMarkers(true);
         var officer = TrainingOfficer();
         if (officer?.Id!=constructionOfficer) constructionOfficer = null;
         bool direct = officer!=null && constructionOfficer==null;
@@ -957,8 +959,8 @@ public partial class Main
                 Fill(new(At(c)-tile/2,tile),crater.Basin(c) ? new("281f1b") : new("dbc49b"));
             else if (view.Ruin(c))
                 Fill(new(At(c) - tile / 2, tile), new("876a55"));
-            else if (terrain is '~' or 'L' or 'v' or '=' or 'O' || !view.Board.Open(c))
-                Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain == '=' ? new("938163") : new("313830"));
+            else if (terrain is '~' or 'L' or 'v' or '=' or 'p' or 'O' || !view.Board.Open(c))
+                Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain is '=' or 'p' ? new("938163") : new("313830"));
         }
         Cell? observation = blueprint == Kind.Balloon && board.Contains(hover) ? hover :
             view.Own.FirstOrDefault(p => p.Kind == Kind.Balloon && session.Selection.Contains(p.Id))?.Cell;

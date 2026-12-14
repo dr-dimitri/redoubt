@@ -1,3 +1,139 @@
+# Übungsspiele, Longueval und Serre · 15. Dezember 2026
+
+Die neun Aufgaben #55 bis #63 verwenden das Heft aus #51 und die
+Karten #52 bis #54. In beiden Durchläufen der [Bedienprüfung](../Game/ExerciseBookCheck.cs)
+startete jede Aufgabe über das Übungsheft auf beiden Seiten. Die Tests
+nutzen die normalen Menüs, Maus- und Tastatureingaben, prüfen das
+Ergebnis und starten dieselbe Lage erneut. Für die automatisierten
+Versuche verwendet das Heft eine eigene Bestzeitdatei.
+
+## Reproduktion
+
+Nach dem [macOS-Build](Erweiterungen.md#prüfen-auf-macos) im Projektstamm
+folgende Prüfungen ausführen. Für das kleine Fenster nach dem
+Trenner `--` jeweils `--klein` ergänzen. Für die Eingabeprüfung bei einem
+ausbleibenden Vollbildwechsel gibt es zusätzlich `--windowed` vor
+und `--fensterstart --klein` hinter dem Trenner. Die normale
+Vollbildprüfung verlangt weiterhin die native Zeichenfläche.
+Während der Entwicklung blieb der Vollbildwechsel anfangs mehrfach
+bei 1280 × 800 hängen. Die abschließenden Prüfungen beider Karten
+und des Hefts erreichten 3456 × 2168 mit dem normalen Start.
+Der zusätzliche Fensterstart bestand die Prüfung für La Boisselle.
+Auch die bisherige Abnahme mit der ersten Heftaufgabe, freier
+Übung und allen 24 regulären Gefechten bestand bei 1024 × 640.
+
+```sh
+dotnet run -c Release --project Checks -- --spiele
+dotnet run -c Release --project Checks -- --spielserie 10008
+dotnet run -c Release --project Checks -- --uebungsheft
+dotnet run -c Release --project Checks -- --la-boisselle
+dotnet run -c Release --project Checks -- 1916
+codesign --verify --deep --strict build/Redoubt.app
+app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+mkdir -p build/spiele-pruefung
+"$app" --fullscreen --disable-vsync -- --spiele --aufnahme="$PWD/build/spiele-pruefung"
+"$app" --fullscreen --disable-vsync -- --uebungskarten --aufnahme="$PWD/build/spiele-pruefung"
+"$app" --fullscreen -- --abnahme --klein
+```
+
+## Kern und Übungsziele
+
+[Checks/Exercises.cs](../Checks/Exercises.cs) prüft 54 Kombinationen
+aus Aufgabe, Übungsart und Seite mit Erfolg, gezieltem Fehler und
+Wiederholung. Die 40 Startwerte der Herausforderung ergeben außerdem
+720 geprüfte Startaufstellungen. Diese Startprüfung kontrolliert die
+Gültigkeit der jeweiligen Aufstellung. Sie spielt die 720 Varianten
+nicht vollständig bis zum Ergebnis durch.
+
+| Aufgabe | Geprüfte Beobachtung |
+| --- | --- |
+| #55 Trommelfeuer | Beide Seiten erkennen eine Linie aus 36 Feldern, auch mit Einbruch. Vorschau, falscher Modus, verfrühter Halt, fremder Auftrag und gemeinsamer Stopp werden unterschieden. Im Export erscheint das Signal nach fünf Spielsekunden. |
+| #56 Sperrfeuer | Die Referenz umfasst 21 Felder, davon acht angenommen und 13 ausgelassen. Die Gegenrichtung zählt. Im Export bleiben nach ungültigem Endpunkt und zweiter Vorschau mit Esc bzw. Rechtsklick die bestätigten Felder erhalten. |
+| #57 Hinterhalt | Trichter und stehendes Haus durchlaufen die Zustandsanzeige. Prognose vor F3, Vergleich mit der wirklichen Gegensicht, Rückkehr und Halt. Mit allen drei Gegnerprofilen bleibt F3 gesperrt. |
+| #58 Infanteriemassenangriff | Drei Offiziere mit je zehn Mitgliedern. B muss 120 Schritte ohne Verlust gehalten werden. Verlust und erneute Einnahme starten die Frist neu. Erst danach zählt der Eintritt in C. Der Vergleich nutzt dieselben 33 Einheiten. |
+| #59 Wettlauf um 300 | Aus 288 zu 280 wird nach zehn Wertungen 298 zu 300. Die Prognose bleibt bei abweichendem Verlauf erhalten. Eine Übernahme zählt ab Schritt 40, ein Gleichstand nach gleichzeitiger Wertung bleibt unentschieden. |
+| #60 Der längere Weg | Ab (38,18) liegen beide Zielmitten 9,22 Felder entfernt. In beiden Perspektiven dauern A und B bei geschlossenem Norddurchgang 52 und 27 Schritte, nach Tausch 27 und 66. Die Vorschau zeigt Wegfelder. Diagonalen und Straßenzeiten gehen in die tatsächliche Bewegung ein. Bei blockiertem A bleibt der Auftrag für B erhalten. |
+| #61 Führungswechsel | Zuweisung und Übernahme sind getrennt. Kaserne mit freiem Ausgang, Doppelbestellung, Storno, Neubestellung und Auflösung geprüft. Persönlicher Halt und gespeicherter Zugauftrag bleiben bei der Übergabe erhalten. |
+| #62 Halt und Freigabe | Halt und Stellung enden gemeinsam, der dritte Auftrag bleibt erhalten. Der Sonderfall prüft Stufenwechsel, Rückkehr zur Vorgabe und den abgelehnten Gegenbefehl. |
+| #63 Sanitätsdienst | Drei Verwundete, Vergleich der Stufen 1 und 3 und zweiter Sanitäter mit anfänglich blockiertem Zugang. Der erste Gesundheitszuwachs bestimmt die Wartezeit. Eine gleichzeitige doppelte Zuweisung würde die Prüfung abbrechen. |
+
+## Trennung der KI-Versuche
+
+[Checks/ExerciseDecisions.cs](../Checks/ExerciseDecisions.cs) prüft
+die freien Alternativen im Sichtvergleich, die feste Änderung bei
+den Linienaufgaben und den Ausschluss gebundener Trupps. Bei gleichem
+Verlauf bleiben die erlaubten Alternativen und die klassische Wahl
+mit und ohne verborgenen Trupp gleich. Für die Linienaufgaben sinkt
+die Zahl der freien Trupp-Ziel-Paare mit dem Ereignis von vier auf
+zwei. Auf beiden Seiten wechselt der freie Trupp sein Ziel und
+erreicht eine Zone.
+
+Für 10008, 10032 und 10036 entstanden je sechs Ausgaben der
+klassischen Referenz in den getrennten Teilmengen. Der zweite Lauf
+mit 10008 war bytegleich. Die Prüfung kontrolliert die Trennung,
+ohne ein Modell zu trainieren oder auszuwählen. Die [Aufteilung](Erweiterungen.md#abgrenzung-zum-ki-training)
+bleibt unabhängig von menschlichen Versuchen. Die 96 Befehlswechsel
+aus `--wechsel 12` und die 1.680 Partien aus `--liga 10`,
+`--spiegel 40`, `--autonomie 20` und `--eingriffe 10` blieben
+gegenüber #52 (a14459d) bytegleich.
+
+## Karten und Bildzeiten
+
+Godot 4.8 .NET mit Metal 4 und Forward+ auf dem Apple M2 Pro.
+Beide Karten bestanden im signierten Export die [Kartenprüfung](../Game/LaBoisselleCheck.cs)
+in beiden Größen und Perspektiven. Auf Longueval stimmten 13.680
+Feldmitten und 2.340 Bauecken, auf Serre 16.800 Feldmitten und
+2.800 Bauecken in den geprüften Kamerastellungen. Alle Minikartenfelder
+ließen sich zurückübersetzen. Spielfeld und Minikarte lieferten
+denselben Weg wie der C#-Kern. Die Detailwechsel bei 3,8 und 10
+wurden in beiden Richtungen geprüft. In Longueval sind stehende
+Gebäude und Ruinen zwischen den Schneisen unterscheidbar. Auf Serre
+geben die vier kleinen Baumgruppen und die beiden Grabenlinien
+Orientierung. Vorhandene Gebäude der Seiten behalten ihre gemeinsame
+Flagge. Die neuen Gehölze sind neutral.
+
+Die folgenden Angaben sind Median / 95. Perzentil der Bildabstände in
+Millisekunden. Pro Messung liefen 20 Bilder zum Aufwärmen und 120
+Messbilder ohne VSync und ohne Bildratenlimit. Natives Vollbild mit
+FXAA, kleines Fenster mit zweifacher MSAA. In der freien Übung sind
+68 Einheiten aktiv, davon 34 eigene einschließlich HQ. Je nach Seite
+und Karte waren bei Zoom 2 ein oder zwei, bei Zoom 10 elf bis dreizehn
+und in der Übersicht alle 34 eigenen Einheiten im Bild.
+
+| Karte und Seite | Auflösung | Zoom 2 | Zoom 10 | Übersicht |
+| --- | --- | --- | --- | --- |
+| Longueval britisch | 3456 × 2168 | 11,77 / 11,93 | 13,76 / 13,87 | 13,41 / 13,52 |
+| Longueval deutsch | 3456 × 2168 | 14,02 / 14,80 | 14,12 / 14,38 | 13,41 / 13,47 |
+| Serre britisch | 3456 × 2168 | 13,29 / 13,45 | 13,87 / 14,01 | 14,68 / 16,18 |
+| Serre deutsch | 3456 × 2168 | 12,82 / 13,06 | 14,07 / 14,22 | 13,60 / 13,69 |
+| Longueval britisch | 1024 × 640 | 8,20 / 14,84 | 4,01 / 11,20 | 6,40 / 8,18 |
+| Longueval deutsch | 1024 × 640 | 3,58 / 13,07 | 4,56 / 13,79 | 6,93 / 11,24 |
+| Serre britisch | 1024 × 640 | 7,54 / 12,54 | 3,98 / 12,87 | 7,39 / 10,56 |
+| Serre deutsch | 1024 × 640 | 3,85 / 14,88 | 4,02 / 12,57 | 7,54 / 10,42 |
+
+### Großgefecht auf Serre
+
+`--spiele` startet die geführte Lage 1916 mit drei Zügen, Stufe 3
+und ohne Computergegner. Die Kamera blickt bei Zoom 10 ohne Drehung
+auf den mittleren Zug. Alle drei Zugzeilen sind sichtbar, die Auswahl
+per Zeile umfasst jeweils elf Einheiten. Beide Hauptquartiere und die
+33 Bodeneinheiten ergeben 35 aktive Einheiten. Die Formation bewegt
+sich während der Messung. Die sichtbare Anzahl zählt die Positionen
+der Truppmarken im Spielfeld. Im kleinen Fenster verlässt zeitweise
+eine Marke den sichtbaren Bereich.
+
+| Seite | Auflösung | Sichtbare Trupps | Median / P95 in ms |
+| --- | --- | --- | --- |
+| Britisch | 3456 × 2168 | 33 | 13,95 / 14,72 |
+| Deutsch | 3456 × 2168 | 33 | 13,89 / 14,02 |
+| Britisch | 1024 × 640 | 32–33 | 8,34 / 12,71 |
+| Deutsch | 1024 × 640 | 32–33 | 5,25 / 12,28 |
+
+Die Messung ergänzt #29 mit **null Modellentscheidungen**. Der
+anschließende Vergleichslauf löst die Aufgabe ohne Zugbindung.
+Das [Prüfziel für #41](Spieltest.md#vergleich-mit-und-ohne-zugführung-für-41)
+erfordert weiterhin menschliche Vergleichspaare.
+
 # Übungskarte La Boisselle · 14. Dezember 2026
 
 Für [#52](https://github.com/dr-dimitri/redoubt/issues/52) wurden beide

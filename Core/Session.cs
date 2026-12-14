@@ -5,6 +5,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     public Session(Lesson lesson) : this(lesson.Create,lesson.Start.Side,lesson.Start.Opponent ?? Difficulty.Normal)
     {
         Attempt = new(lesson);
+        InitialSelection();
     }
 
     public Attempt? Attempt { get; private set; }
@@ -26,12 +27,20 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     public HashSet<int> Selection { get; } = [];
     public BattleView View => Match.Observe(Player);
 
+    private void InitialSelection()
+    {
+        if (Attempt?.Lesson.Start is { Id:LessonBook.Drum, Mode:LessonMode.Challenge })
+            Select([2,3],false);
+        if (Attempt?.Lesson.Start.Id==LessonBook.Route) Select([2],false);
+    }
+
     public bool SwitchSide()
     {
-        if (!Match.Rules.SwitchSides || Match.Paused || Ended)
+        if (!Match.Rules.SwitchSides || Match.Paused || Ended || Attempt?.CanInspect==false)
             return false;
         Attempt?.Assist();
         Player = Player.Other();
+        Attempt?.Inspect(View);
         Selection.Clear();
         PruneGroups(View);
         return true;
@@ -56,6 +65,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         Selection.Clear();
         foreach (var group in sideGroups.SelectMany(slots=>slots))
             group.Clear();
+        InitialSelection();
     }
 
     public void Select(IEnumerable<int> ids, bool extend)
@@ -76,15 +86,48 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     }
 
     public string Order(IEnumerable<int> participants, OrderKind kind, int? zone = null,
-        Cell? point = null, Cell? end = null)
+        Cell? point = null, Cell? end = null, bool mini=false)
     {
-        if (!Match.Paused) Attempt?.Input();
-        return Match.Order(Player,participants,kind,zone,point,end);
+        if (Attempt==null || Match.Paused)
+            return Match.Order(Player,participants,kind,zone,point,end);
+        var ids=participants.ToHashSet();
+        var before=View;
+        string feedback=Match.Order(Player,ids,kind,zone,point,end);
+        Attempt.Issued(before,View,ids,kind,point,end,mini);
+        return feedback;
     }
 
     public string Command(Cell? target, bool attackBuilding = false)
     {
-        if (!Match.Paused) Attempt?.Input();
+        if (Attempt==null || Match.Paused) return ExecuteCommand(target,attackBuilding);
+        if (Attempt.Lesson.Start.Id==LessonBook.Route && target!=null && !attackBuilding)
+            return Order(Selection,OrderKind.Advance,point:target);
+        var before=View;
+        var feedback=ExecuteCommand(target,attackBuilding);
+        Attempt.Issued(before,View,Selection,target==null ? OrderKind.Stop : null,target,null,false);
+        return feedback;
+    }
+
+    public string StopBarrage()
+    {
+        if (Attempt==null || Match.Paused) return Match.StopBarrage(Player);
+        var before=View;
+        var ids=before.Own.Where(p=>p.Assignment is FireOrder).Select(p=>p.Id).ToHashSet();
+        var result=Match.StopBarrage(Player);
+        Attempt.Issued(before,View,ids,OrderKind.Stop,null,null,false);
+        return result;
+    }
+
+    public int Release()
+    {
+        var before=View;
+        int count=Match.Release(Player,Selection);
+        if (!Match.Paused) Attempt?.Released(before,View,Selection,count);
+        return count;
+    }
+
+    private string ExecuteCommand(Cell? target,bool attackBuilding)
+    {
         if (target == null)
             return Match.Command(Player,Selection,null) ?? "Angehalten";
         var view = View;
@@ -113,7 +156,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public void Step()
     {
-        if (Ended || Match.Paused)
+        if (Ended || Match.Paused || Attempt?.AwaitingPrediction==true)
             return;
         Attempt?.Prepare(Match);
         BattlePlanner.Play(Match, Computer, Difficulty);
@@ -121,7 +164,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         var view = View;
         if (Attempt is { } run)
         {
-            run.Evaluate(Player==initialSide ? view : Match.Observe(initialSide));
+            run.Evaluate(Player==initialSide ? view : Match.Observe(initialSide),Match);
             if (run.Ended) Match.Paused = true;
         }
         Selection.RemoveWhere(id => !view.Own.Any(p => p.Id == id));

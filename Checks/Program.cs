@@ -1,5 +1,17 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--spielserie")
+{
+    ExerciseChecks.Series(args);
+    return;
+}
+
+if (args.FirstOrDefault()=="--spiele")
+{
+    ExerciseChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault()=="--la-boisselle")
 {
     LaBoisselleChecks.Run();

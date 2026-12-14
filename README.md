@@ -2,7 +2,8 @@
 
 Echtzeittaktik an der Somme 1916 für macOS. Spiele in Beaumont-Hamel
 oder Pozières auf der alliierten oder deutschen Seite. In der freien
-Übung steht dir auch La Boisselle zur Verfügung.
+Übung stehen dir zusätzlich La Boisselle, Longueval und Serre zur
+Verfügung. Das Übungsheft bietet zehn Aufgaben.
 Du kannst deine Bodentrupps selbst führen oder ihnen mit **F2**
 zunehmend Aufgaben überlassen. **Deine Befehle haben Vorrang.**
 
@@ -153,9 +154,37 @@ gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.
 ## Üben und Tastenbelegung
 
 Unter **Üben** kannst du frei spielen oder eine vorbereitete Aufgabe
-auswählen. Die Uhr im Übungsheft läuft erst nach **Losspielen**.
+auswählen. Die Uhr läuft erst nach **Losspielen** oder deiner ersten
+Prognose. Während einer Abfrage und in der Pause steht die Spielzeit still.
 
 ### Übungsheft
+
+Blättere mit **‹** und **›** durch das Heft. Wähle **Geführt** für
+Hinweise zur Bedienung oder **Selbstständig** für die eigene Lösung.
+Bei **Herausforderung** liefert **Neue Lage** einen anderen Startwert.
+Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
+
+| Aufgabe | Karte | Worauf es ankommt |
+| --- | --- | --- |
+| Zwei Abschnitte | Beaumont-Hamel | Sichere zwei Abschnitte in der vorgegebenen Reihenfolge. |
+| Trommelfeuer | La Boisselle | Prüfe den bestätigten Menüauftrag in der Liste und beende ihn auf das Signal. |
+| Sperrfeuer | La Boisselle | Verbinde die beiden Marken. Im selbstständigen Lauf bestätigst du auf der Minikarte und verwirfst eine zweite Vorschau mit **Esc** oder Rechtsklick. |
+| Hinterhalt | Longueval | Vergleiche deine Einschätzung mit der Gegensicht. Erst nach der Eingabe ist **F3** verfügbar. Mit Computergegner folgt der Vergleich im Ergebnis. |
+| Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 33 ungebundenen Einheiten. |
+| Wettlauf um 300 | Serre | Schätze den Ausgang bei unverändertem Besitz. Die spätere Partie kann anders ausgehen. |
+| Der längere Weg | Longueval | Vergleiche die Wegvorschauen vor dem Start. Die Auswertung nennt beide Wegzeiten in Spielschritten. |
+| Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
+| Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
+| Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
+
+Die Herausforderungen „Zwei Abschnitte“, „Hinterhalt“, „Infanteriemassenangriff“
+und „Wettlauf um 300“ bieten zusätzlich einen klassischen Computergegner.
+Die [Kartenquellen und Abweichungen](docs/Somme-1916.md) und die
+[Prüfergebnisse](docs/Abnahme.md) beschreiben die Übungslagen.
+
+![Wegvergleich in Longueval mit zwei gleich weit entfernten Zielen und den tatsächlichen Wegvorschauen](docs/Wegvergleich.png)
+
+#### Erste Aufgabe
 
 Wähle **Übungsheft → Zwei Abschnitte**. In Beaumont-Hamel stehen auf
 beiden Seiten je zwei Infanterietrupps, das HQ und eine fertige Kaserne
@@ -190,7 +219,7 @@ Bestzeit aus. Menschliche Versuche fließen nicht ins KI-Training ein.
 ### Freie Übung
 
 Wähle **Üben → Freie Übung**, eine Karte, deine Startseite und **Übung
-starten**. Auf allen drei Karten führst du beide Seiten. Jede hat ein HQ und
+starten**. Auf allen fünf Karten führst du beide Seiten. Jede hat ein HQ und
 **drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
 Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
 und ein Sanitäter.

@@ -14,6 +14,9 @@ public partial class Lobby
     private int chapter, variant = LessonBook.FirstVariant;
     private Difficulty? opponent;
     private int bestTicks;
+    private Button comparison=null!;
+    private bool unbound;
+    private bool CanOppose => Challenge && LessonBook.Entries[chapter].AllowsOpponent;
     private bool Challenge => lessonMode==LessonMode.Challenge;
     private Lesson SelectedLesson
     {
@@ -21,7 +24,8 @@ public partial class Lobby
         {
             var entry = LessonBook.Entries[chapter];
             return LessonBook.Open(new(entry.Id,entry.Version,side,Challenge ? variant : LessonBook.ReferenceSeed,
-                lessonMode,Challenge ? opponent : null,defaultAutonomy,Source:LessonRecords.Source));
+                lessonMode,CanOppose ? opponent : null,defaultAutonomy,Source:LessonRecords.Source,
+                Unbound:entry.Id==LessonBook.Mass && unbound));
         }
     }
 
@@ -34,6 +38,8 @@ public partial class Lobby
             chapter = (chapter+step+LessonBook.Entries.Length)%LessonBook.Entries.Length;
             Refresh();
         }
+        comparison=Choice("Ohne Zugbindung",342,410,230,()=>{ unbound=!unbound; Refresh(); });
+        comparison.AddThemeFontSizeOverride("font_size",15);
         previousLesson = Choice("‹",458,94,50,()=>Page(-1));
         nextLesson = Choice("›",517,94,50,()=>Page(1));
         var names = new[]{"Geführt","Selbstständig","Herausforderung"};
@@ -63,7 +69,13 @@ public partial class Lobby
         for (int i=0;i<places.Length;i++) places[i].Visible = !book && (practice || i<Somme.Maps.Count);
         foreach (var b in levels) b.Visible = !book;
         foreach (var b in lessonModes) b.Visible = book;
-        foreach (var b in opponents) b.Visible = book && Challenge;
+        foreach (var b in opponents) b.Visible = book && CanOppose;
+        comparison.Visible=book && SelectedLesson.Start.Id==LessonBook.Mass;
+        comparison.Text=unbound ? "Mit Zugbindung spielen" : "Ohne Zugbindung spielen";
+        foreach (var b in autonomy) b.Disabled=false;
+        if (book && SelectedLesson.Start.Id==LessonBook.Aid)
+            for (int i=0;i<autonomy.Length;i++)
+                autonomy[i].Disabled=lessonMode!=LessonMode.Independent || i is 1 or 3;
         nextVariant.Visible = book && Challenge;
         previousLesson.Visible = nextLesson.Visible = book && LessonBook.Entries.Length>1;
         Highlight(practiceModes,book ? 1 : 0);
@@ -80,12 +92,13 @@ public partial class Lobby
         panel.DrawRect(new Rect2(0,0,610,638),paper);
         Label($"AUFGABE  {chapter+1:00}  /  {LessonBook.Entries.Length:00}",48,180,15,ink,true);
         Label(lesson.Title,46,221,31,ink,true);
-        var maps = map.TrenchVictory ? Somme.TrenchMaps : Somme.PracticeMaps;
+        bool regularTrenches = Somme.TrenchMaps.Contains(map);
+        var maps = regularTrenches ? Somme.TrenchMaps : Somme.PracticeMaps;
         for (int i=0;i<maps.Count;i++)
-            if (maps[i]==map)
-                panel.DrawTextureRect((map.TrenchVictory ? trenchPreviews : previews)[i],new(46,244,526,155),false);
+            if (maps[i].Name==map.Name)
+                panel.DrawTextureRect((regularTrenches ? trenchPreviews : previews)[i],new(46,244,526,155),false);
         Label("Dein Auftrag",46,442,22,ink,true);
-        Paragraph(lesson.Assignment,46,480,19,ink);
+        Paragraph(lesson.Plan?.Brief ?? lesson.Assignment,46,480,19,ink);
         Label($"Alle Ziele in {lesson.Limit/Battle.TicksPerSecond} Spielsekunden erreichen.",46,531,17,ink);
         panel.DrawLine(new(46,556),new(572,556),new("ac976f"),1.5f);
         Label("Bestzeit dieser Einstellung",46,597,17,ink);
@@ -97,16 +110,16 @@ public partial class Lobby
         Label("Übungsart",682,182,17,light,true);
         Paragraph(lessonMode switch {
             LessonMode.Guided => "Schritt für Schritt mit Hinweisen zur Bedienung.",
-            LessonMode.Independent => "Dieselbe Ausgangslage ohne Lösungshinweise.",
-            _ => "Andere Startplätze und Ziele. Du kannst einen Gegner wählen."
+            LessonMode.Independent => "Löse die Aufgabe ohne Hinweise zur Bedienung.",
+            _ => CanOppose ? "Andere Ausgangslage mit wählbarem Gegner." : "Übe mit verändertem Startzustand."
         },682,269,16,paper);
         Label($"Startwert   {lesson.Start.Seed}     ·     {lesson.RuleName}",682,342,16,accent);
         Label("Startseite",682,403,18,light,true);
         Label(map.Unit(side),799,403,16,paper);
         Label("Computergegner",682,491,18,light,true);
-        if (!Challenge) Label("Ohne Gegner",682,532,18,accent);
+        if (!CanOppose) Label("Ohne Gegner",682,532,18,accent);
         Label(lesson.Rules.SwitchSides ? "F3 wechselt die Seite. Dabei entfällt die Bestzeit." :
-            "Bei aktivem Gegner bleibst du auf deiner Startseite.",682,573,15,paper);
+            "Du spielst die gesamte Aufgabe auf deiner Startseite.",682,573,15,paper);
         Label("Autonomie der Bodentrupps",682,610,18,light,true);
         Label("Im Spiel ändern   F2",1034,610,15,paper);
     }
@@ -114,7 +127,7 @@ public partial class Lobby
 
 internal static class LessonRecords
 {
-    internal static RunSource Source => OS.GetCmdlineUserArgs().Contains("--abnahme") ? RunSource.Check : RunSource.Player;
+    internal static RunSource Source => OS.GetCmdlineUserArgs().Any(a=>a is "--abnahme" or "--spiele") ? RunSource.Check : RunSource.Player;
     private static string Path => Source==RunSource.Check
         ? "user://uebungsheft-test.cfg" : "user://uebungsheft.cfg";
 

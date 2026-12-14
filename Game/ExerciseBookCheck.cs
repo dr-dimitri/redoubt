@@ -1,0 +1,224 @@
+using Godot;
+using Redoubt;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Side = Redoubt.Side;
+
+public partial class Main
+{
+    internal Vector2 ExercisePoint(Cell c) => MiniPoint(c);
+
+    internal async Task MeasureMass()
+    {
+        // Use the middle platoon for a fixed camera, with no yaw. The
+        // regular formation controller keeps moving during the sample.
+        yaw=0;
+        Center(view.Own.Single(p=>p.Id==19).Cell);
+        int VisibleCount() => view.Own.Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p)));
+        if (VisibleCount()!=33 || view.Platoons.Length!=3 || Rows().Take(3).Any(r=>r.Group==null))
+            throw new Exception("Drei vollständige Züge bei Zoom 10");
+        int minimum=33, maximum=0;
+        var times=new double[120];
+        ulong last=Time.GetTicksUsec();
+        for (int i=-20;i<times.Length;i++)
+        {
+            _Process(1d/60);
+            await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+            ulong now=Time.GetTicksUsec();
+            if (i>=0)
+            {
+                times[i]=(now-last)/1000d;
+                int visible=VisibleCount();
+                minimum=Math.Min(minimum,visible);
+                maximum=Math.Max(maximum,visible);
+            }
+            last=now;
+        }
+        Array.Sort(times);
+        GD.Print($"GROSSGEFECHT {Player} {GetWindow().Size}, Zoom {camera.Size:F1}, sichtbar {minimum}–{maximum}/33 Trupps, "+
+            $"{view.Own.Length+1} aktiv, Modellentscheidungen 0 · Median {times[60]:F2} ms · P95 {times[113]:F2} ms");
+        if (view.Platoons.Any(g=>!view.Members(g.Number).Any(p=>OnMap(Marker(p)))))
+            throw new Exception("Zug außerhalb des Bildes");
+    }
+}
+
+public partial class Lobby
+{
+    private async Task CheckExercises()
+    {
+        try
+        {
+            await CheckStartSize();
+            if (OS.GetCmdlineUserArgs().Contains("--macbook")) await TestWindow(true);
+            if (OS.GetCmdlineUserArgs().Contains("--klein")) await TestWindow();
+            void Pick(Button b) => Click(b.GetGlobalRect().GetCenter());
+            Pick(exercise);
+            Pick(practiceModes[1]);
+            Pick(autonomy[(int)Autonomy.Support]);
+            foreach (var entry in LessonBook.Entries.Skip(1))
+            {
+                Pick(nextLesson);
+                foreach (var player in Enum.GetValues<Side>())
+                {
+                    bool mini=entry.Id==LessonBook.Line && player==Side.Gold;
+                    Pick(lessonModes[mini ? 1 : 0]);
+                    if (entry.Id==LessonBook.Mass && unbound) Pick(comparison);
+                    Pick(sides[(int)player]);
+                    await Frame();
+                    var lesson=SelectedLesson;
+                    string tag=entry.Id+"-"+side;
+                    if (lesson.Start.Id!=entry.Id || player!=side) throw new Exception("Heftseite "+tag);
+                    if (player==Side.Blue) await Capture(tag+"-Menü");
+                    Pick(start);
+                    await Frame();
+                    var active=game ?? throw new Exception("Start "+tag);
+                    active.SetProcess(false);
+                    var session=active.Current;
+                    var run=session.Attempt!;
+                    void Check(bool ok,string detail)
+                    {
+                        if (!ok) throw new Exception($"{tag} {detail} · {session.View.Tick} · {run.Status} · {run.Failure}");
+                    }
+                    void Unit(int id,bool add=false)
+                    {
+                        Click(active.Marker(session.View.Own.Single(p=>p.Id==id)),shift:add);
+                        Check(session.Selection.Contains(id),"Auswahl "+id);
+                    }
+                    Check(session.Match.Paused && session.View.Tick==0,"Einweisung");
+                    if (player==Side.Blue) await Capture(tag+"-Start");
+                    var a=lesson.Plan!.First;
+                    if (entry.Id==LessonBook.Race) Click(active.DialogButton("Niederlage"));
+                    else if (entry.Id==LessonBook.Route) Click(active.DialogButton("Weg B"));
+                    else Press(Key.Enter);
+                    Check(!session.Match.Paused,"Beginn");
+                    await Frame();
+                    if (player==Side.Blue) await Capture(tag+"-Spiel");
+                    switch (entry.Id)
+                    {
+                        case LessonBook.Drum:
+                            Unit(2);
+                            Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+                            Click(active.OrderRect(OrderKind.Assault).GetCenter());
+                            Click(active.Screen(a));
+                            active._Process(5);
+                            Check(run.Completed==2,"Signal");
+                            await Capture(tag+"-Signal");
+                            Press(Key.S);
+                            break;
+                        case LessonBook.Line:
+                            Unit(2);
+                            Press(Key.I);
+                            var end=lesson.Plan.Second!.Value;
+                            Click(mini ? active.ExercisePoint(end) : active.Screen(a));
+                            Click(mini ? active.ExercisePoint(a) : active.Screen(end));
+                            if (mini)
+                            {
+                                active._Process(.25);
+                                Press(Key.I);
+                                Click(active.ExercisePoint(a));
+                                Click(active.ExercisePoint(a)); // Invalid end keeps the current order.
+                                if (OS.GetCmdlineUserArgs().Contains("--klein")) Press(Key.Escape);
+                                else Click(active.ExercisePoint(end),MouseButton.Right);
+                            }
+                            break;
+                        case LessonBook.Hide:
+                            Unit(2);
+                            Press(Key.H,shift:true);
+                            Click(active.Screen(a));
+                            active._Process(12);
+                            Check(run.AwaitingPrediction,"Sichtwechsel");
+                            await Frame();
+                            Click(active.DialogButton("Verborgen"));
+                            Press(Key.F3);
+                            Check(session.Player!=side && !session.View.Contacts.Any(p=>p.Id==2),"Gegensicht");
+                            await Capture(tag+"-Wechsel");
+                            Press(Key.F3);
+                            Unit(2);
+                            Press(Key.S);
+                            break;
+                        case LessonBook.Mass:
+                            await active.MeasureMass();
+                            Click(active.UnitRow(0).GetCenter());
+                            Check(session.Selection.Count==11,"Zugzeile");
+                            await Capture(tag+"-Großgefecht");
+                            Click(active.ZoneBadge(1),MouseButton.Right);
+                            active._Process(62);
+                            Check(run.Completed==2,"Haltezeit");
+                            Click(active.UnitRow(1).GetCenter());
+                            Click(active.ZoneBadge(2),MouseButton.Right);
+                            break;
+                        case LessonBook.Leader:
+                            Click(active.UnitRow(0).GetCenter());
+                            Unit(6,true);
+                            Click(active.ListButton(Main.UnitList.Platoon).GetCenter());
+                            Click(active.Entry(3).GetCenter());
+                            Check(session.View.Platoons.Single().Replacement==6,"Zuweisung");
+                            break;
+                        case LessonBook.Release:
+                            Unit(2);
+                            Press(Key.S);
+                            Unit(3);
+                            Press(Key.V);
+                            Unit(4);
+                            Click(active.Screen(new(a.X+(side==Side.Blue ? 6 : -6),22)),MouseButton.Right);
+                            Unit(2,true);
+                            Unit(3,true);
+                            Press(Key.F2);
+                            Press(Key.Tab);
+                            Press(Key.Key4);
+                            Press(Key.J);
+                            break;
+                        case LessonBook.Aid:
+                            Unit(2);
+                            foreach (int id in new[]{4,3,5})
+                            {
+                                Piece Patient() => session.View.Own.Single(p=>p.Id==id);
+                                if (Patient().Health>=Patient().Stats.Health) continue;
+                                Click(active.Marker(Patient()),MouseButton.Right);
+                                Check(session.View.Own.Single(p=>p.Id==2).PatientOrder==id,"Direktauftrag");
+                                for (int i=0;i<100 && !session.Ended && Patient().Health<Patient().Stats.Health;i++)
+                                    active._Process(.25);
+                            }
+                            break;
+                    }
+                    active._Process(lesson.Limit*Session.StepSeconds);
+                    await Frame();
+                    await Capture(tag+"-Ende");
+                    Check(run.State==AttemptState.Solved,"Auswertung");
+                    if (entry.Id==LessonBook.Mass)
+                    {
+                        Click(active.DialogButton("Ohne Züge"));
+                        await Frame();
+                        session=active.Current;
+                        Check(session.View.Platoons.Length==0 && session.View.Own.Count(p=>p.Kind.GroundTroop())==33,"Vergleich");
+                        Press(Key.Enter);
+                        Unit(3);
+                        Click(active.ZoneBadge(1),MouseButton.Right);
+                        active._Process(55);
+                        Unit(14);
+                        Click(active.ZoneBadge(2),MouseButton.Right);
+                        active._Process(30);
+                        await Frame();
+                        Check(session.Result is { State:AttemptState.Solved, Counts.Single:2 },"Vergleich ohne Züge");
+                        await Capture(tag+"-Vergleich");
+                    }
+                    Click(active.DialogButton("Neu starten"));
+                    await Frame();
+                    Check(session.View.Tick==0 && session.Match.Paused && session.Attempt!=run,"Neustart");
+                    Click(active.DialogButton("Zur Auswahl"));
+                    await Frame();
+                    Check(game==null && book,"Übungsheft");
+                    GD.Print($"ÜBUNG OK {tag}");
+                }
+            }
+            GD.Print("ÜBUNGSSPIELE OK");
+            GetTree().Quit();
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr(e);
+            GetTree().Quit(1);
+        }
+    }
+}

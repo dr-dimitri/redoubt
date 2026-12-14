@@ -10,23 +10,23 @@ public enum AttemptState { Running, Solved, Failed, Restarted, Aborted }
 // This key is portable. The layout and the evaluation stay outside BattleView.
 public sealed record LessonStart(string Id, int Version, Side Side, int Seed, LessonMode Mode,
     Difficulty? Opponent = null, Autonomy Level = Autonomy.Support, int Part = 0,
-    RunSource Source = RunSource.Player);
+    RunSource Source = RunSource.Player, bool Unbound = false);
 
 public sealed record SectionState(Side? Owner = null, int Blue = 0, int Gold = 0);
 public sealed record TimedOrder(int Tick, Side Side, int Unit, int Zone);
 public abstract record LessonGoal(string Title, string Hint)
 {
-    public abstract bool Met(BattleView view);
+    public abstract bool Met(BattleView view, int stage);
 }
 
 public sealed record SectionGoal(int Zone, string Title, string Hint) : LessonGoal(Title,Hint)
 {
-    public override bool Met(BattleView view) => view.Control[Zone]==view.Side;
+    public override bool Met(BattleView view, int stage) => view.Control[Zone]==view.Side;
 }
 
 public sealed record VictoryGoal(string Title, string Hint) : LessonGoal(Title,Hint)
 {
-    public override bool Met(BattleView view) => view.Finished && view.Outcome=="Sieg";
+    public override bool Met(BattleView view, int stage) => view.Finished && view.Outcome=="Sieg";
 }
 
 public sealed record Lesson(LessonStart Start, string Title, Scenario Map, BattleRules Rules,
@@ -34,6 +34,7 @@ public sealed record Lesson(LessonStart Start, string Title, Scenario Map, Battl
     ImmutableArray<TimedOrder> Events, ImmutableArray<LessonGoal> Goals, int Limit,
     SampleSet Partition = SampleSet.Regression)
 {
+    public ExercisePlan? Plan { get; init; }
     public string RuleName => Map.TrenchVictory ? "Grabenherrschaft" : "HQ-Gefecht";
     public string Profile => Start.Opponent?.ToString() ?? "Ohne Gegner";
     public string ModeName => Start.Mode switch
@@ -42,7 +43,7 @@ public sealed record Lesson(LessonStart Start, string Title, Scenario Map, Battl
     };
     public string Assignment => string.Join("   →   ",Goals.Skip(Start.Part).Select(g=>g.Title));
     public string RecordKey => FormattableString.Invariant(
-        $"{Start.Id}/{Start.Version}/{Start.Seed}/{Start.Side}/{Start.Mode}/{Start.Opponent}/{Start.Level}/{Start.Part}");
+        $"{Start.Id}/{Start.Version}/{Start.Seed}/{Start.Side}/{Start.Mode}/{Start.Opponent}/{Start.Level}/{Start.Part}")+(Start.Unbound ? "/frei" : "");
 
     public SampleSet Set => Start.Source==RunSource.Player ? SampleSet.Human : Partition;
 
@@ -105,6 +106,7 @@ public sealed record Lesson(LessonStart Start, string Title, Scenario Map, Battl
         var battle = new Battle(Map,s.Seed,Rules,Units);
         battle.PrepareSections(Sections);
         battle.SetAutonomy(s.Side,s.Level);
+        if (Plan!=null) battle.PrepareExercise(this);
         if (s.Source==RunSource.Simulation)
         {
             var scripted = Events.Where(e=>e.Side==s.Side && e.Tick==0).Select(e=>e.Unit).ToHashSet();
@@ -121,16 +123,21 @@ public sealed record Lesson(LessonStart Start, string Title, Scenario Map, Battl
     }
 }
 
-public sealed record LessonEntry(string Id, int Version, Func<LessonStart,Lesson> Build);
+public sealed record LessonEntry(string Id, int Version, Func<LessonStart,Lesson> Build, bool AllowsOpponent=true);
 
-public static class LessonBook
+public static partial class LessonBook
 {
     public const int ReferenceSeed = 1916;
     public const int FirstVariant = 10000;
     public const int FirstSample = FirstVariant+8;
     public static int NextVariant(int seed) => FirstVariant+((seed-FirstVariant)%40+3)%40;
     public const string Sections = "beaumont-abschnitte";
-    public static ImmutableArray<LessonEntry> Entries { get; } = [new(Sections,1,TwoSections)];
+    public static ImmutableArray<LessonEntry> Entries { get; } = [
+        new(Sections,1,TwoSections),
+        new(Drum,1,Fire,false), new(Line,1,Fire,false), new(Hide,1,Ambush),
+        new(Mass,1,Platoons), new(Race,1,Score), new(Route,1,Detour,false),
+        new(Leader,1,Relief,false), new(Release,1,Orders,false), new(Aid,1,Medics,false)
+    ];
 
     public static Lesson Open(LessonStart start)
     {
@@ -139,6 +146,9 @@ public static class LessonBook
         bool variable = start.Mode==LessonMode.Challenge;
         if (variable ? start.Seed<FirstVariant : start.Seed!=ReferenceSeed)
             throw new ArgumentException("Startwert passt nicht zur Variante.");
+        if (start.Opponent!=null && !entry.AllowsOpponent || start.Unbound && start.Id!=Mass ||
+            start.Id!=Sections && start.Part!=0)
+            throw new ArgumentException("Diese Übung unterstützt die gewählte Kombination nicht.");
         return entry.Build(start);
     }
 

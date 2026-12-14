@@ -49,6 +49,7 @@ public partial class Main : Node3D
     public Difficulty Level { get; init; }
     public event Action? Back;
     public event Action? Help;
+    internal event Action<int>? NewLayout;
     public bool Practice { get; init; }
     public Lesson? Exercise { get; init; }
     private bool CanSwitch => session.Match.Rules.SwitchSides;
@@ -58,7 +59,7 @@ public partial class Main : Node3D
     {
         bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
         bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme") ||
-            OS.GetCmdlineUserArgs().Contains("--la-boisselle");
+            OS.GetCmdlineUserArgs().Contains("--la-boisselle") || OS.GetCmdlineUserArgs().Contains("--uebungskarten");
         if (Exercise!=null)
             session = new Session(Exercise);
         else
@@ -124,6 +125,7 @@ public partial class Main : Node3D
         actions.OffsetBottom = actions.OffsetTop+45;
         actions.AddThemeConstantOverride("separation", 13);
         ResizeCamera();
+        FocusExercise();
         troops.Update(view, false, 0, camera.Size);
         ShowActions();
         if (benchmark)
@@ -150,11 +152,19 @@ public partial class Main : Node3D
         CancelPlot();
         blueprint = null;
         troops.Preview(view, null, hover);
-        if (!session.Ended)
+        if (session.Attempt is { AwaitingPrediction:true } quiz)
+        {
+            for (int i=0;i<quiz.Options.Count;i++)
+            {
+                int choice=i;
+                ActionButton(quiz.Options[i],()=>{ if (quiz.Predict(choice)) Resume(); });
+            }
+        }
+        else if (!session.Ended)
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
         if (!briefing)
             ActionButton("Neu starten", Restart);
-        if (session.Attempt is { } run && !briefing)
+        if (session.Attempt is { AwaitingPrediction:false } run && !briefing)
             LessonActions(run);
         ActionButton("Zur Auswahl", () => Back?.Invoke());
         if (view.Finished && Exercise==null)
@@ -176,6 +186,7 @@ public partial class Main : Node3D
 
     private void Resume()
     {
+        if (session.Attempt?.AwaitingPrediction==true) return;
         briefing = false;
         session.Match.Paused = false;
         ShowActions();
@@ -217,13 +228,20 @@ public partial class Main : Node3D
         overhead = false;
         overview = 0;
         ResizeCamera();
-        Resume();
+        FocusExercise();
+        if (session.Attempt?.Lesson.Plan!=null)
+        {
+            session.Match.Paused=true;
+            briefing=true;
+            ShowActions();
+        }
+        else Resume();
     }
 
     private void FoldStartingPlatoons()
     {
         collapsedPlatoons.Clear();
-        if (Practice)
+        if (Practice || Exercise?.Start.Id==LessonBook.Mass)
             collapsedPlatoons.UnionWith(view.Platoons.Where(g=>g.Number<=3).Select(g=>g.Number));
     }
 
@@ -379,6 +397,11 @@ public partial class Main : Node3D
                             playtest?.Change(view.Tick,i,previous.Control[i],owner);
                         }
                 landscape.Update(view,previous);
+                if (session.Attempt?.AwaitingPrediction==true)
+                {
+                    Pause();
+                    break;
+                }
                 if (session.Ended)
                 {
                     if (session.Attempt is { } attempt)
@@ -573,7 +596,7 @@ public partial class Main : Node3D
             }
             if (key.Keycode == Key.Escape && (blueprint != null || drag != null || plotting != null))
             {
-                Choose(null);
+                DiscardPlot();
                 return;
             }
             if (key.Keycode is Key.Space or Key.Escape && !session.Ended)
@@ -741,7 +764,7 @@ public partial class Main : Node3D
             return;
         if (right && (blueprint != null || plotting != null))
         {
-            Choose(null);
+            DiscardPlot();
             return;
         }
         if (right && button.ShiftPressed && AtCursor(view.Own) is { Kind:Kind.Officer } leader)

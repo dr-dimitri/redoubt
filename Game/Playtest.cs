@@ -79,16 +79,21 @@ public partial class Main
         EndPlaytest("Abbruch");
     }
 
-    private void RecordInput(int tick,string action,IEnumerable<int> ids,string feedback,Cell? target=null)
+    private void RecordInput(int tick,string action,IEnumerable<int> ids,string feedback,Cell? target=null,
+        bool training=false,bool? rejected=null)
     {
-        session.Attempt?.Input();
+        if (session.Attempt is { } run)
+        {
+            run.Input(training,rejected ?? feedback!="OK");
+            if (run.Lesson.Start.Id==LessonBook.Leader) run.ObserveQueue(session.View);
+        }
         playtest?.Record(tick,action,ids,feedback,target);
     }
 
     private string IssueOrder(IEnumerable<int> participants, OrderKind kind, int? zone = null,
-        Cell? point = null, Cell? end = null)
+        Cell? point = null, Cell? end = null,bool mini=false)
     {
-        var result = session.Order(participants,kind,zone,point,end);
+        var result = session.Order(participants,kind,zone,point,end,mini);
         playtest?.Record(view.Tick,zone is int i ? $"{kind} {Letter(i)}" : kind.ToString(),
             participants,result,point,end);
         return result;

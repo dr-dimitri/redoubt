@@ -1,10 +1,80 @@
 using Godot;
 using Redoubt;
 using System;
+using System.Linq;
 
 public partial class Main
 {
     private bool slow;
+    private LessonResult? comparison;
+
+    private void FocusExercise()
+    {
+        if (session.Attempt?.Lesson is not { Plan:not null } lesson) return;
+        var origin=lesson.Units[2].Cell;
+        var (at,size)=lesson.Start.Id switch
+        {
+            LessonBook.Line => (new Cell(34,28),21),
+            LessonBook.Hide => (origin,10),
+            LessonBook.Leader => (origin,15),
+            LessonBook.Release => (new Cell(origin.X,19),16),
+            LessonBook.Aid => (origin,8),
+            LessonBook.Route => (origin,23),
+            LessonBook.Mass => (new Cell(40,21),29),
+            LessonBook.Race => (new Cell(41,19),32),
+            _ => (new Cell(37,18),48)
+        };
+        camera.Size=Math.Min(size,overview);
+        focus=new(at.X,0,at.Y);
+        Aim();
+    }
+
+    private void ExerciseMarkers(bool mini)
+    {
+        if (session.Attempt?.Lesson is not { Plan: { } plan } lesson || Player!=lesson.Start.Side) return;
+        void Pin(Cell cell,string label)
+        {
+            var p=mini ? MiniPoint(cell) : Screen(cell);
+            if (!mini && !OnMap(p)) return;
+            if (!mini) Tile(cell,Brass,true);
+            var badge=p-Vector2.Down*(mini ? 11 : Math.Max(26,Pixels*.55f));
+            Line(p,badge,Brass,2);
+            hud.DrawCircle(badge,mini ? 7 : 12,Brass);
+            Text(label,badge.X,badge.Y+(mini ? 4 : 5),mini ? 11 : 15,Ink,true);
+        }
+        switch (lesson.Start.Id)
+        {
+            case LessonBook.Line: Pin(plan.First,"1"); Pin(plan.Second!.Value,"2"); break;
+            case LessonBook.Hide: Pin(plan.First,"◆"); break;
+            case LessonBook.Drum when lesson.Start.Mode==LessonMode.Guided: Pin(plan.First,"◆"); break;
+        }
+    }
+
+    private void CompareRoutes(Attempt run,Vector2 c)
+    {
+        var lesson=run.Lesson;
+        var origin=lesson.Units[2].Cell;
+        for (int i=0;i<2;i++)
+        {
+            var target=Location.Zones[i].Cell;
+            var route=run.PreviewPath(target);
+            int dx=target.X-origin.X,dy=target.Y-origin.Y;
+            float x=c.X-205+410*i;
+            var tint=i==0 ? Mine : Brass;
+            Text($"{Letter(i)}    ·    Luftlinie {Math.Sqrt(dx*dx+dy*dy):0.0}    ·    "+
+                (route==null ? "gesperrt" : $"{route.Length} Wegfelder"),x,c.Y+2,16,tint,true);
+            if (route==null) continue;
+            Vector2 Point(Cell p) => new(x-6*(p.Y-origin.Y)*Math.Sign(dy)+3*Math.Abs(dy),c.Y+60+5*(p.X-origin.X-dx*.5f));
+            Vector2 previous=Point(origin);
+            foreach (var cell in route)
+            {
+                var next=Point(cell);
+                Line(previous,next,tint,2);
+                hud.DrawCircle(next,2.4f,tint);
+                previous=next;
+            }
+        }
+    }
     private string recordMessage = "";
     internal Rect2 SlowButton => new(Size.X-(CanSwitch ? 370 : 166),66,149,44);
 
@@ -20,12 +90,24 @@ public partial class Main
             session.Match.Paused = true;
             ShowActions();
         }
+        if (start.Id==LessonBook.Mass || start.Id==LessonBook.Aid && start.Mode==LessonMode.Independent)
+        {
+            var other=start.Id==LessonBook.Mass ? start with { Unbound=!start.Unbound } :
+                start with { Level=start.Level==Autonomy.Manual ? Autonomy.Support : Autonomy.Manual };
+            string label=start.Id==LessonBook.Mass ? other.Unbound ? "Ohne Züge" : "Mit Zügen" : $"F2 Stufe {(int)other.Level+1}";
+            ActionButton(label,()=>{ comparison=run.Ended ? session.Result : null; Repeat(other); });
+        }
         if (start.Part>0)
             ActionButton("Gesamtaufgabe",()=>Repeat(start with {Part=0}));
-        else if (run.Current>0)
+        else if (run.Current>0 && run.Lesson.Plan==null)
             ActionButton($"Nur Ziel {run.Current+1}",()=>Repeat(start with {Part=run.Current}));
         if (start.Mode==LessonMode.Challenge)
-            ActionButton("Neue Lage",()=>Repeat(start with {Seed=LessonBook.NextVariant(start.Seed),Part=0}));
+            ActionButton("Neue Lage",()=>{
+                int seed=LessonBook.NextVariant(start.Seed);
+                comparison=null;
+                if (start.Id==LessonBook.Route) NewLayout?.Invoke(seed);
+                else Repeat(start with {Seed=seed,Part=0});
+            });
     }
 
     private void DrawLessonStrip(Attempt run)
@@ -33,14 +115,16 @@ public partial class Main
         var lesson = run.Lesson;
         bool own = run.Ended || Player==lesson.Start.Side;
         Line(new(0,59),new(Size.X,59),Hairline);
-        Text(lesson.Title,22,82,16,Brass,false,193);
+        Text(lesson.Title,22,82,lesson.Title.Length>19 ? 14 : 16,Brass,false,193);
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
         string hint = run.Hint(Player);
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :
             $"Ziel {run.Completed+1} von {run.Required}    ·    {lesson.Goals[run.Current].Title}";
-        Text(own ? goal : "Perspektive der Gegenseite",229,82,16,Ivory,false,SlowButton.Position.X-245);
+        if (run.Status!="" && !run.Ended) goal+="    ·    "+run.Status;
+        Text(own ? goal : "Perspektive der Gegenseite",229,82,16,
+            run.Lesson.Start.Id==LessonBook.Drum && run.Completed==2 ? Brass : Ivory,false,SlowButton.Position.X-245);
         Text(!own ? "Mit F3 zurück zur Aufgabe" : hint.Length>0 ? hint :
-            $"{lesson.Assignment}    ·    {lesson.Profile}",229,104,15,Muted,false,SlowButton.Position.X-245);
+            lesson.Plan?.Brief ?? $"{lesson.Assignment}    ·    {lesson.Profile}",229,104,15,Muted,false,SlowButton.Position.X-245);
         Fill(SlowButton,SlowButton.HasPoint(cursor) ? Hover : Slate);
         Frame(SlowButton,slow ? Brass : Hairline);
         Text(slow ? "Tempo   × 0,5" : "Zeitlupe   × 0,5",SlowButton.GetCenter().X,93,15,slow ? Brass : Ivory,true);
@@ -59,16 +143,26 @@ public partial class Main
         void Row(string s,float y,int size,Color tone) => Text(s,c.X,c.Y+y,size,tone,true);
         Row($"{Location.Name}   /   {Location.Date}   /   {lesson.ModeName}   /   Startwert {start.Seed}",-163,15,Brass);
         string title = run.State switch {
+            _ when run.AwaitingPrediction && start.Id==LessonBook.Hide => "Deine Einschätzung",
             AttemptState.Solved => "Aufgabe gelöst",
+            AttemptState.Failed when run.Failure!="" => "Aufgabe verfehlt",
             AttemptState.Failed => view.Finished ? "Partie beendet" : "Zeit abgelaufen",
             _ => briefing ? lesson.Title : "Pause"
         };
         Row(title,-122,28,Ivory);
         Row($"{Location.Unit(start.Side)}     ·     {lesson.Profile}     ·     Startstufe   {start.Level.Title()}",-93,16,Muted);
         Line(c+new Vector2(-411,-73),c+new Vector2(411,-73),Hairline);
+        if (run.AwaitingPrediction && start.Id==LessonBook.Hide)
+        {
+            Row("Was sieht die Gegenseite auf Karte und Minikarte?",-15,21,Ivory);
+            Row(start.Opponent==null ? "Speichere deine Einschätzung vor F3." :
+                "Die Gegensicht wird in der Auswertung aufgelöst.",34,17,Brass);
+            return;
+        }
         if (briefing)
         {
-            Row(lesson.Assignment,-34,22,Ivory);
+            Row(lesson.Plan?.Brief ?? lesson.Assignment,-34,lesson.Plan==null ? 22 : 19,Ivory);
+            if (start.Id==LessonBook.Route) { CompareRoutes(run,c); return; }
             Row($"Erreiche alle angezeigten Ziele in {lesson.Limit/Battle.TicksPerSecond} Spielsekunden.",2,17,Ivory);
             Row(lesson.Start.Mode==LessonMode.Guided ? run.Hint(Player) :
                 "Die Anzeige oben zeigt den Fortschritt und die verbleibende Zeit.",40,16,Brass);
@@ -79,6 +173,32 @@ public partial class Main
         {
             Row("Perspektive der Gegenseite",0,20,Ivory);
             Row("Nach dem Fortsetzen bringt dich F3 zurück zur Aufgabe.",40,16,Brass);
+            return;
+        }
+        if (lesson.Plan!=null)
+        {
+            Row(run.Failure!="" ? run.Failure : $"{run.Completed} von {run.Required} Zielen erreicht", -43,19,
+                run.Failure!="" ? Enemy : Brass);
+            int y=-13;
+            foreach (string line in (run.Report!="" ? run.Report : run.Status).Split('\n'))
+            {
+                Row(line,y,16,Ivory);
+                y+=24;
+            }
+            Row($"{LessonRecords.Time(view.Tick)} Spielzeit   ·   Verluste {run.Losses}   ·   Eingriffe {run.Inputs}   ·   {recordMessage}",52,16,Muted);
+            if (comparison is { } earlier && run.Ended)
+            {
+                var current=session.Result!;
+                var free=start.Unbound ? current : earlier;
+                var bound=start.Unbound ? earlier : current;
+                int total=free.Counts.Single;
+                string delta=start.Id!=LessonBook.Mass ? "" :
+                    bound.State!=AttemptState.Solved || free.State!=AttemptState.Solved || free.Assisted || bound.Assisted
+                    ? " · Nicht vergleichbar" : total==0 ? " · Kein Prozentwert" :
+                    $" · Einzelbefehle gespart {1-bound.Counts.Single/(double)total:P0}";
+                Row($"Vorher {earlier.Completed}/{earlier.Required} · {LessonRecords.Time(earlier.Ticks)} · Eingriffe {earlier.Inputs} · Einzeln {earlier.Counts.Single}{delta}",88,16,Brass);
+            }
+            else Row(run.Ended ? "R   Gleiche Lage" : lesson.Goals[run.Current].Title,88,16,Brass);
             return;
         }
         for (int i=0;i<run.Required;i++)

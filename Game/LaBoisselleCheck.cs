@@ -7,30 +7,35 @@ using Side = Redoubt.Side;
 
 public partial class Lobby
 {
-    private async Task CheckLaBoisselle()
+    private async Task CheckPracticeMaps()
     {
         try
         {
-            await InitialFullscreen();
+            await CheckStartSize();
+            if (OS.GetCmdlineUserArgs().Contains("--macbook")) await TestWindow(true);
             var args = OS.GetCmdlineUserArgs();
             if (args.Contains("--klein")) await TestWindow();
             string? output = args.FirstOrDefault(a=>a.StartsWith("--aufnahme="))?.Split('=',2)[1];
             void Pick(Button b) => Click(b.GetGlobalRect().GetCenter());
+            int[] indices = args.Contains("--uebungskarten") ? [3,4] : [2];
+            foreach (int index in indices)
             foreach (var player in Enum.GetValues<Side>())
             {
                 Pick(exercise);
-                Pick(places[2]);
+                Pick(places[index]);
+                var expected = Somme.PracticeMaps[index];
+                string file = expected.Name.Replace(" ","");
                 Pick(sides[(int)player]);
                 await Frame();
-                if (Map!=Somme.LaBoisselle || start.Disabled || !places[2].Visible)
-                    throw new Exception("La Boisselle fehlt in der freien Übung");
+                if (Map!=expected || start.Disabled || !places[index].Visible)
+                    throw new Exception("Karte fehlt in der freien Übung");
                 Pick(practiceModes[1]);
                 await Frame();
-                if (!book || places[2].Visible) throw new Exception("Kartenwahl im Übungsheft");
+                if (!book || places[index].Visible) throw new Exception("Kartenwahl im Übungsheft");
                 Pick(practiceModes[0]);
                 await Frame();
-                if (book || Map!=Somme.LaBoisselle) throw new Exception("Kartenwahl verloren");
-                await Capture($"Menü-{player}");
+                if (book || Map!=expected) throw new Exception("Kartenwahl verloren");
+                await Capture(index==2 ? $"Menü-{player}" : $"{file}-Menü-{player}");
                 Pick(start);
                 await Frame();
                 var active = game ?? throw new Exception("Freie Übung fehlt");
@@ -38,9 +43,9 @@ public partial class Lobby
                 Press(Key.Enter);
                 if (active.Player!=player || active.Current.Match.Paused || !active.Practice)
                     throw new Exception("Falscher Übungsstart");
-                await active.CheckCrater(output);
+                await active.CheckPracticeTerrain(output,file);
                 await active.CheckDetour(p=>Click(p,MouseButton.Right));
-                await Capture($"Weg-{player}");
+                await Capture(index==2 ? $"Weg-{player}" : $"{file}-Weg-{player}");
                 Press(Key.F3);
                 if (active.Player==player) throw new Exception("Seitenwechsel fehlt");
                 Press(Key.Escape);
@@ -48,10 +53,10 @@ public partial class Lobby
                 Click(active.DialogButton("Zur Auswahl"));
                 await Frame();
                 Pick(modes[(int)player]);
-                if (game!=null || places[2].Visible || Map==Somme.LaBoisselle || start.Disabled)
+                if (game!=null || places[index].Visible || Map==expected || start.Disabled)
                     throw new Exception("Übungskarte im regulären Spiel");
             }
-            GD.Print("LA BOISSELLE OK");
+            GD.Print(indices.Length==1 ? "LA BOISSELLE OK" : "ÜBUNGSKARTEN OK");
             GetTree().Quit();
         }
         catch (Exception error)
@@ -74,10 +79,11 @@ internal sealed partial class Landscape
 
 public partial class Main
 {
-    internal async Task CheckCrater(string? output)
+    internal async Task CheckPracticeTerrain(string? output,string file)
     {
         if (Player==Side.Blue) CheckWorkshop();
-        var center = Location.Landmark!.Center;
+        bool wood = Location==Somme.Longueval;
+        var center = Location.Landmark?.Center ?? (wood ? new Cell(44,17) : new Cell(19,19));
         var unit = view.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(center))!;
         if (view.Own.Length!=34 || view.Platoons.Length!=3) throw new Exception("Unvollständige Belegung");
 
@@ -86,7 +92,7 @@ public partial class Main
             camera.Size = span;
             focus = new(at.X,0,at.Y);
             Aim();
-            landscape.CheckRim(span);
+            if (Location.Landmark!=null) landscape.CheckRim(span);
             troops.Update(view,false,0,span);
             hud.QueueRedraw();
         }
@@ -94,8 +100,8 @@ public partial class Main
         if (output!=null && Player==Side.Blue)
         {
             hud.Hide();
-            Look(center with { Y=center.Y-2 },17);
-            await SavePreview(output,"LaBoisselle");
+            Look(wood ? new(45,12) : center with { Y=center.Y-2 },wood ? 20 : 17);
+            await SavePreview(output,file);
             hud.Show();
         }
         CheckRelief();
@@ -112,13 +118,13 @@ public partial class Main
         }
         if (output!=null)
         {
-            await SaveFigures(output,$"Kreide-{Player}");
-            Look(new(44,4),7);
-            await SaveFigures(output,$"Ortsrand-{Player}");
+            await SaveFigures(output,Location.Landmark!=null ? $"Kreide-{Player}" : $"{file}-Rand-{Player}");
+            Look(wood ? new(33,14) : Location==Somme.Serre ? new(17,12) : new(44,4),7);
+            await SaveFigures(output,Location.Landmark!=null ? $"Ortsrand-{Player}" : $"{file}-Detail-{Player}");
         }
         foreach (float span in new[]{2f,10f,overview})
         {
-            Look(span==2 ? unit.Cell : center,span);
+            Look(span==2 || span==10 && Location.HasTracks ? unit.Cell : center,span);
             var times = new double[120];
             ulong last = Time.GetTicksUsec();
             for (int i=-20;i<times.Length;i++)
@@ -130,17 +136,18 @@ public partial class Main
                 last = now;
             }
             Array.Sort(times);
-            GD.Print($"La Boisselle {Player} {GetWindow().Size}, Zoom {span:F1} · " +
+            GD.Print($"{Location.Name} {Player} {GetWindow().Size}, Zoom {span:F1}, sichtbar {view.Own.Count(p=>OnMap(Marker(p)))}/{view.Own.Length} · " +
                 $"Median {times[60]:F2} ms · P95 {times[113]:F2} ms");
-            if (output!=null) await SaveFigures(output,$"LaBoisselle-{Player}-{span:0.#}");
+            if (output!=null) await SaveFigures(output,$"{file}-{Player}-{span:0.#}");
         }
     }
 
     internal async Task CheckDetour(Action<Vector2> order)
     {
-        var crater = Location.Landmark!;
-        var target = crater.Center with { X=crater.Center.X+(Player==Side.Blue ? 6 : -6) };
-        var unit = view.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(crater.Center))!;
+        var crater = Location.Landmark;
+        var target = crater==null ? new Cell(38,18) :
+            crater.Center with { X=crater.Center.X+(Player==Side.Blue ? 6 : -6) };
+        var unit = view.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(crater?.Center ?? target))!;
         session.Select([unit.Id],false);
         var occupied = view.Own.Concat(view.Contacts).OccupiedCells();
         var expected = view.Board.Route(unit.Cell,target,occupied,view.Breaches);
@@ -155,7 +162,7 @@ public partial class Main
             await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
             if (session.View.Own.Single(p=>p.Id==unit.Id).Target!=target || expected==null ||
                 !routes.TryGetValue((unit.Cell,target,0),out var path) || !path.SequenceEqual(expected) ||
-                path.Any(crater.Basin) || !path.Any(crater.Contains))
+                crater!=null && (path.Any(crater.Basin) || !path.Any(crater.Contains)))
                 throw new Exception($"Wegvorschau {Player} von {unit.Cell} nach {target} bei {position}");
         }
         GD.Print($"FELDWAHL UND WEG OK · {Player}");

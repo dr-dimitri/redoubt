@@ -208,7 +208,7 @@ internal sealed partial class Landscape(Scenario map)
             switch (map.Terrain(cell))
             {
                 case 'T' or 'O' or '~' or 'L': break;
-                case '=' or 'r': Rubble(position, 3); break;
+                case '=' or 'p' or 'r': Rubble(position, 3); break;
                 default:
                     Rubble(position, 5);
                     Grass(position, cell);
@@ -237,14 +237,16 @@ internal sealed partial class Landscape(Scenario map)
         float gx = Math.Clamp(x, 0, maxX), gz = Math.Clamp(z, 0, maxZ);
         float grade = map.Grade(gx, gz);
         char tile = map.Board.Contains(cell) ? map.Terrain(cell) : '.';
-        float avenue = village ? z + Scenario.RoadAxis(x)*.515f - 24.25f : 2;
-        float street = village ? SideRoad(x,z) : 2;
+        float avenue = map.HasTracks ? TrackDistance(x,z,cell) : village ? z + Scenario.RoadAxis(x)*.515f - 24.25f : 2;
+        float street = village && !map.HasTracks ? SideRoad(x,z) : 2;
         float distance = Mathf.Min(Mathf.Abs(avenue),street);
         float road = Mathf.Max(1 - Mathf.SmoothStep(.29f,.72f,distance),tile == '=' ? .29f : 0);
         float rut = 1 - Mathf.SmoothStep(.018f,.108f,
             Mathf.Min(Mathf.Abs(Mathf.Abs(avenue)-.194f),Mathf.Abs(street-.194f)));
         float roughness = Mathf.Sin(14 * x - 5 * z) * Mathf.Cos(12 * z + 4 * x);
         float growth = Growth(x,z);
+        if (map.HasTracks && village)
+            growth = Mathf.Lerp(growth,1,.46f*Mathf.SmoothStep(43,51,x)*(1-road));
         float height = grade + (roughness * .017f + (growth-.5f) * .068f +
             Mathf.Sin(z * 8 + x * 5) * .011f) * (1-.76f*road) - .032f*rut;
         float mud = map.ValleyWeight(x, z), pool = 0;
@@ -353,6 +355,31 @@ internal sealed partial class Landscape(Scenario map)
                 CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
             });
         }
+    }
+
+    // Follow the same cells that carry the reduced walking time, including
+    // diagonal junctions. The older village keeps its continuous road axis.
+    private static readonly Cell[] TrackDirections=[new(1,0),new(0,1),new(1,1),new(1,-1)];
+
+    private float TrackDistance(float x,float z,Cell nearest)
+    {
+        float distance = 2;
+        var point = new Vector2(x,z);
+        for (int j=nearest.Y-1;j<=nearest.Y+1;j++)
+        for (int i=nearest.X-1;i<=nearest.X+1;i++)
+        {
+            var c = new Cell(i,j);
+            if (!map.Board.Contains(c) || map.Terrain(c)!='p') continue;
+            var at = new Vector2(i,j);
+            distance = Math.Min(distance,at.DistanceTo(point));
+            foreach (var offset in TrackDirections)
+            {
+                var d=new Cell(i+offset.X,j+offset.Y);
+                if (map.Board.Contains(d) && map.Terrain(d)=='p')
+                    distance = Math.Min(distance,Geometry2D.GetClosestPointToSegment(point,at,new(d.X,d.Y)).DistanceTo(point));
+            }
+        }
+        return distance;
     }
 
     private static float SideRoad(float x, float z)
