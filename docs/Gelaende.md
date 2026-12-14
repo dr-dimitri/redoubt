@@ -2,7 +2,7 @@
 
 [Game/Soil.png](../Game/Soil.png) wurde am 13. Dezember 2026 mit dem integrierten ImageGen-Werkzeug für Redoubt erzeugt. Die Datei enthält eine generierte Bodenoberfläche mit 1254 × 1254 Pixeln. Es wurden keine fremden Bilder oder Texturen als Eingabe verwendet. Die Datei wird mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
 
-Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026 mit ImageGen aus dem unten dokumentierten Text ohne Bildvorlage. Die Datei enthält 1254 × 1254 Pixel. Beide Texturen, die in C# erzeugten Pflanzen und die Vorschaubilder aus dem Spiel werden mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
+Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026 mit ImageGen aus dem unten dokumentierten Text ohne Bildvorlage. Die Datei enthält 1254 × 1254 Pixel. Beide Texturen, die selbst modellierten Pflanzen und die Vorschaubilder aus dem Spiel werden mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
 
 ## Modelle und Oberflächen aus Blender
 
@@ -25,10 +25,20 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   Artillerieklassen, das MG-Nest und beide Doppeldecker. Die
   [Flaggen](Somme-1916.md#flaggen-der-hauptquartiere) entstehen aus
   Farbflächen und Sternen im [Shader](../Game/Field.gdshader).
+* [landscape.py](../art/landscape.py) erzeugt 28 Modelle in
+  [Landscape.glb](../Game/Workshop/Landscape.glb). Vier Baumformen
+  und drei Varianten des Trichterrandes haben jeweils drei Detailstufen.
+  Hinzu kommen drei Höhenraster, ein Stein und drei Pflanzengruppen.
+  Alle Formen und Materialien sind eigene Entwürfe. Der beschädigte
+  Baumbestand und einzelne belaubte Bäume in Pozières folgen den
+  [Kartenbeschreibungen](Somme-1916.md). Die Anordnung einzelner Äste,
+  Erdbrocken und Pfützen ist gestalterisch gewählt.
 * [bake.py](../art/bake.py) erzeugt Reliefs und überträgt sie mit
   Cycles auf flache Texturen. [Timber](../Game/Workshop/Timber.png)
   liefert Holzmaserung für Baracke und Graben, [Loam](../Game/Workshop/Loam.png)
-  modelliert die Oberfläche der Erde. Beide haben 1024 × 1024 Pixel.
+  modelliert die Oberfläche der Erde. [Sward](../Game/Workshop/Sward.png)
+  gibt dem liegenden Gras Struktur, [Bark](../Game/Workshop/Bark.png)
+  bildet die Furchen in der Rinde ab. Alle vier haben 1024 × 1024 Pixel.
   [Linen](../Game/Workshop/Linen.png) ergänzt Gewebestruktur auf
   Sandsäcken und Kleidung mit 512 × 512 Pixeln. Rot und Grün speichern
   die beiden seitlichen Komponenten der Normalen, Blau die Höhe.
@@ -49,13 +59,32 @@ entscheidet die sichtbare Rasterfläche.
 
 Das Gelände besteht aus Kacheln mit höchstens 12 × 12 Spielfeldern. So kann Godot beim Heranzoomen ganze Abschnitte außerhalb des Bildes auslassen. Benachbarte Kacheln lesen Höhe und Oberflächennormale am gemeinsamen Rand aus demselben Höhenfeld. Die Dreiecke verlaufen entlang derselben Diagonale, die auch `FloorAt` für die Position der Figuren verwendet.
 
-Die Farbkanäle der Geländepunkte halten in der Reihenfolge RGBA Weg, aufgewühlten Boden, Wasser und Bewuchs fest. Die UV-Koordinaten speichern den vorzeichenbehafteten Abstand zur Hauptstraße und die Stärke des Aushubs.
+Die Farbkanäle der Geländepunkte halten in der Reihenfolge RGBA Weg, aufgewühlten Boden, Wasser und Bewuchs fest. Die UV-Koordinaten speichern den Abstand zur nächsten Straßenachse und die Stärke des Aushubs. Damit folgen die Fahrspuren auch auf den Nebenstraßen dem Gelände.
+
+[TerrainModels.cs](../Game/TerrainModels.cs) liest die drei Mulden als
+Raster mit je 33 × 33 Punkten aus Blender. Die Höhe beschreibt die Form
+relativ zur Trichtertiefe im Spielkern. Rot, Grün und Blau markieren
+Schlamm, Auswurf und Wasser. Lage, Drehung und Größe jedes Trichters
+bestimmen zugleich die Verteilung der Erdbrocken am Rand.
+[Rim.gdshader](../Game/Rim.gdshader) legt diese auf dieselben
+Bodendreiecke, auf denen die Trupps stehen. So liegen die Ränder auch
+bei benachbarten Trichtern am Hang auf. Die Höhenprofile, Feldmitten,
+Deckung und Ausstiegszeiten bleiben erhalten.
 
 [Scars.cs](../Game/Scars.cs) schreibt Spuren in eine Textur mit acht Bildpunkten pro Feld und Achse. Rot steht für beobachtete Einschläge. Im grünen Kanal summieren sich die Schritte der Trupps. Wiederholte Märsche treten das Gras nieder und legen den Boden frei. Ein Wegstück erscheint nur, wenn der Spieler denselben Trupp in zwei unmittelbar aufeinanderfolgenden Schritten sehen konnte. Dadurch hinterlässt ein im Nebel verschwundener Trupp keinen verräterischen Weg bis zu seinem nächsten Auftauchen. Beim Neustart verschwinden alle Spuren. Sie verleihen keine Deckung.
 
-[Meadow.gdshader](../Game/Meadow.gdshader) bewegt die Grashalme von der Wurzel zur Spitze stärker. Bei Zoom 2 und 5 hat jeder Büschel neun Halme. Zwischen 5,5 und 10 schrumpfen fünf Halme und die Fruchtstände bis auf ihren Ursprung. Die übrigen vier folgen zwischen 13,75 und 25. Erst am Ende dieser Übergänge blendet Godot die ganze Gruppe aus. Das Flächenmuster bleibt sichtbar. Nahaufnahmen zeigen auch Astgabeln und vereinzeltes Laub in Pozières.
+Gras und Figuren teilen sich den Zentimetermaßstab
+`Troops.Centimetre`. Als Obergrenzen für die Darstellung gelten 20 cm
+für Halme und 28 cm für einzelne Ähren. An Böschungen wachsen die
+Büschel kürzer. An steilen Kanten lässt das Spiel sie weg.
+[Meadow.gdshader](../Game/Meadow.gdshader) bewegt die Spitzen seitlich
+im Wind. Bei Zoom 2 und 5 besteht jedes Büschel aus 14 Halmen.
+Zwischen 5,5 und 10 schrumpfen neun Halme und die Ähren bis auf ihren
+Ursprung. Die übrigen fünf folgen zwischen 13,75 und 25. Erst am Ende
+dieser Übergänge blendet Godot die ganze Gruppe aus. Das Flächenmuster
+bleibt sichtbar.
 
-Für Erde, Staub und Rauch erzeugt das Spiel pro Karte ein gemeinsames Raster mit 512 × 512 Zufallswerten. [Grain.gdshaderinc](../Game/Grain.gdshaderinc) interpoliert die vier Nachbarwerte über den Texturfilter. Der feste Startwert 1916 gehört einer eigenen Zufallsfolge. Gebäude, Bewuchs und Spielverlauf behalten ihre bisherigen Folgen. Für die breiteren Muster der Straßen, Erdflächen und Wolkenschatten genügen die Geländepunkte als Stützstellen.
+Für Erde, Staub und Rauch erzeugt das Spiel pro Karte ein gemeinsames Raster mit 512 × 512 Zufallswerten. [Grain.gdshaderinc](../Game/Grain.gdshaderinc) interpoliert die vier Nachbarwerte über den Texturfilter. Das Zufallsraster hat den festen Startwert 1916. Für Bäume und Trichter leitet das Spiel separate Startwerte aus den Feldkoordinaten ab. Damit bleiben ihre Formen beim Wechsel der Spielart erhalten. Für die breiteren Muster der Straßen, Erdflächen und Wolkenschatten genügen die Geländepunkte als Stützstellen.
 
 [Explosions.cs](../Game/Explosions.cs) blendet bei Rauch zwischen Zoom 6 und 10 drei der elf überlagerten Schichten aus, zwischen 14 und 20 zwei weitere. Sechs Schichten bleiben in allen Ansichten sichtbar. Kleine Erdklumpen schrumpfen zwischen 14 und 22. Die Sichtprüfung im Spielkern verwendet über alle Detailstufen denselben Radius und dieselbe Dauer.
 
@@ -63,7 +92,7 @@ Unter den undurchsichtigen Bedienleisten spart der Bodenshader die Materialberec
 
 Ab vier Millionen Bildpunkten nutzt die 3D-Ansicht FXAA und eine niedrigere Stufe der Umgebungsverdeckung mit einem Glättungsdurchgang. Kleinere Fenster nutzen weiterhin zweifaches MSAA und zwei Durchgänge. Maßgeblich ist die Fenstergröße. Beim Zoomen bleibt die Einstellung konstant. Alle Stufen rendern die volle Bildfläche. Die Bedienoberfläche liegt über dem 3D-Bild und behält ihre eigene Skalierung.
 
-Die zwei Beleuchtungen, vorbeiziehende Wolkenschatten, Wind und Bodennässe sind gestalterische Entscheidungen. [Weather.gdshaderinc](../Game/Weather.gdshaderinc) berechnet die Wolkenschatten aus den Weltkoordinaten. Boden, Bäume, Gräben, Gebäude und Trupps werden unter derselben Wolke gemeinsam dunkler. Die Borke und die Bruchflächen in [Bark.gdshader](../Game/Bark.gdshader) entstehen aus der Geometrie der Äste.
+Die zwei Beleuchtungen, vorbeiziehende Wolkenschatten, Wind und Bodennässe sind gestalterische Entscheidungen. [Weather.gdshaderinc](../Game/Weather.gdshaderinc) berechnet die Wolkenschatten aus den Weltkoordinaten. Boden, Bäume, Gräben, Gebäude und Trupps werden unter derselben Wolke gemeinsam dunkler. Die Rindenstruktur in [Bark.gdshader](../Game/Bark.gdshader) folgt der Biegung der Äste. Bruchflächen und Blätter erhalten eigene Farben.
 
 In der Kartenübersicht blendet [`DrawFog`](../Game/Hud.cs) das Gelände jenseits der bespielbaren Fläche in den Hintergrund aus. Bei Änderungen an Kontrast, Sättigung oder Hintergrundfarbe in [Main.cs](../Game/Main.cs) die Randfarbe der Sichtmaske erneut mit dem gerenderten Hintergrund abgleichen. Die Sichtprüfung auf den Spielfeldern bleibt davon unabhängig.
 

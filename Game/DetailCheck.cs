@@ -40,7 +40,9 @@ public partial class Main
             new[]{"Cabin","Staff","Hangar","House0L","House1L","House2L","House3L"}
                 .Select(model=>model+"{0}_"+(int)c))
             .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
-                "Light{0}","Field{0}","Heavy{0}","Nest{0}"]);
+                "Light{0}","Field{0}","Heavy{0}","Nest{0}"])
+            .Concat(Enumerable.Range(0,4).Select(i=>"Tree"+i+"L{0}"))
+            .Concat(Enumerable.Range(0,3).Select(i=>"Rim"+i+"L{0}"));
         foreach (var asset in assets)
         {
             int previous = 0;
@@ -51,7 +53,9 @@ public partial class Main
                 previous = count;
             }
         }
-        foreach (string name in new[]{"Loam","Timber","Linen"})
+        foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2"})
+            Check(name);
+        foreach (string name in new[]{"Loam","Timber","Linen","Sward","Bark"})
         {
             using var image = Workshop.Bake(name).GetImage();
             int width = name=="Linen" ? 512 : 1024;

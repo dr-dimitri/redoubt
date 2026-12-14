@@ -52,6 +52,39 @@ def relief(name, size):
              .21*np.sin(TAU*(9*y+3*x+.24*noise(5, 7))) +
              .085*(weave+np.sin(TAU*37*(x-y))) + .06*noise(185, 185))
         scale = .0032
+    elif name == "Bark":
+        # Deep furrows between long plates, with shorter scales within each one.
+        x = u + .012*noise(5, 6) + .0034*noise(14, 14)
+        y = v + .027*noise(11, 4)
+        cracks = noise(32, 6, x, y) + .41*noise(64, 13, x, y)
+        split = np.exp(-14*cracks**2)
+        coarse = np.tanh(1.7*noise(17, 4, x, v))
+        chips = noise(72, 18, x, y) + .4*noise(122, 33, x, y)
+        h = (.44*coarse + .22*np.tanh(chips*1.6) - .81*split
+             - .34*np.exp(-7*chips**2) + .083*noise(242, 89, x, v)
+             + .076*noise(463, 384))
+        scale = .0031
+    elif name == "Sward":
+        # Matted, overlapping leaves. Each stroke has a central fold, an
+        # arched spine and a tapered tip. Evaluate across the tile boundary.
+        h = .32*noise(14, 14) + .27*noise(49, 49) + .123*noise(267, 267)
+        for _ in range(7700):
+            x0, y0 = rng.random(2)
+            half = rng.uniform(.009, .038)
+            width = rng.uniform(.0014, .0034)
+            a = 1.8*np.sin(TAU*(x0+2*y0)) + rng.normal(0, .87)
+            x, y = (p-x0+.5) % 1-.5, (p-y0+.5) % 1-.5
+            i = np.flatnonzero(abs(x)<half+.009)
+            j = np.flatnonzero(abs(y)<half+.009)
+            dx, dy = x[i][None,:], y[j][:,None]
+            t = (dx*np.cos(a)+dy*np.sin(a))/half
+            bend = rng.uniform(-.005, .005)*(1-t*t)
+            cross = (dy*np.cos(a)-dx*np.sin(a)-bend)/width
+            leaf = np.maximum(0, 1-t*t-cross*cross*(1+.54*np.clip(t, -1, 1)))
+            crown = .67*np.sqrt(leaf) + .29*leaf*np.minimum(abs(cross)*4, 1)
+            area = np.ix_(j,i)
+            h[area] = np.maximum(h[area], h[area]*(1-.52*leaf) + crown*rng.uniform(.36, 1.14))
+        scale = .00168
     else:
         # Clay clods separated by channels, scattered grit and pebble crowns.
         clods = noise(27, 27) + .41*noise(68, 68) + .18*noise(131, 131)
@@ -122,7 +155,7 @@ def bake(name, size):
     rgb = pixels.reshape(-1,4)[:,:3]
     print("BAKE", name, len(grid.polygons), size, rgb.mean(0), rgb.std(0), flush=True)
     assert np.isfinite(rgb).all() and (abs(rgb.mean(0)-.5)<.055).all()
-    # Grain runs along X. Its slope across the plank is much stronger.
+    # Reject flat surfaces and holes left by a missed projection ray.
     assert rgb[:, :2].std()>.015 and rgb[:, 2].std()>.05 and not (rgb.max(1)==0).any()
     img.file_format = 'PNG'
     img.filepath_raw = str(OUT / (name+".png"))
@@ -130,5 +163,6 @@ def bake(name, size):
 
 
 if __name__ == "__main__":
-    for tile, width in [('Linen',512), ('Timber',1024), ('Loam',1024)]:
+    for tile, width in [('Linen',512), ('Timber',1024), ('Loam',1024),
+                        ('Bark',1024), ('Sward',1024)]:
         bake(tile, width)

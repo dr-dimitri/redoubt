@@ -11,8 +11,7 @@ internal sealed partial class Landscape(Scenario map)
     private readonly List<(Transform3D Transform, Color Color)> rocks = [];
     private readonly List<(Transform3D Transform, Color Color)> grasses = [];
     private readonly List<(Transform3D Transform, Color Color)> seedHeads = [];
-    private readonly List<(Transform3D Transform, Color Color)> leaves = [];
-    private readonly List<(Transform3D Transform, Color Color)> branches = [];
+    private ImageTexture? heightField;
     internal readonly Node3D Ground = new();
     internal readonly Node3D Vegetation = new();
     private readonly ImageTexture grain = Grain();
@@ -36,6 +35,7 @@ internal sealed partial class Landscape(Scenario map)
         meadow.Visible = span < FarGrassEnd;
         herbs.Visible = span < NearGrassEnd;
         DetailBags(span);
+        DetailScenery(span);
     }
 
     internal void ShadeGround(Vector4 bounds)
@@ -47,10 +47,14 @@ internal sealed partial class Landscape(Scenario map)
 
     internal void BindHeights(ShaderMaterial material)
     {
-        var data = new byte[heights.Length * sizeof(float)];
-        Buffer.BlockCopy(heights, 0, data, 0, data.Length);
-        using var field = Image.CreateFromData(columns + 1, rows + 1, false, Image.Format.Rf, data);
-        material.SetShaderParameter("terrain", ImageTexture.CreateFromImage(field));
+        if (heightField == null)
+        {
+            var data = new byte[heights.Length * sizeof(float)];
+            Buffer.BlockCopy(heights, 0, data, 0, data.Length);
+            using var field = Image.CreateFromData(columns + 1, rows + 1, false, Image.Format.Rf, data);
+            heightField = ImageTexture.CreateFromImage(field);
+        }
+        material.SetShaderParameter("terrain", heightField);
         material.SetShaderParameter("grid", new Vector2(Subdivisions, 6 * Subdivisions + .5f));
     }
 
@@ -183,6 +187,7 @@ internal sealed partial class Landscape(Scenario map)
     public void Build(Node3D root)
     {
         PrepareTrenches(map);
+        PrepareCraters();
         soil = GrainMaterial("res://Ground.gdshader");
         marks.Fill(Colors.Black);
         scorch = ImageTexture.CreateFromImage(marks);
@@ -190,6 +195,7 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("soil_scan", GD.Load<Texture2D>("res://Soil.png"));
         soil.SetShaderParameter("meadow_scan", GD.Load<Texture2D>("res://Meadow.png"));
         soil.SetShaderParameter("loam",Workshop.Bake("Loam"));
+        soil.SetShaderParameter("sward",Workshop.Bake("Sward"));
         soil.SetShaderParameter("chalk", village ? .94f : .45f);
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
@@ -202,9 +208,7 @@ internal sealed partial class Landscape(Scenario map)
             var position = new Vector3(x, map.Elevation(cell), y);
             switch (map.Terrain(cell))
             {
-                case 'T': Tree(position); break;
-                case '~' or 'L': break;
-                case 'O': Crater(position); break;
+                case 'T' or 'O' or '~' or 'L': break;
                 case '=': Rubble(position, 3); break;
                 default:
                     Rubble(position, 5);
@@ -212,30 +216,18 @@ internal sealed partial class Landscape(Scenario map)
                     break;
             }
         }
-        var matte = new ShaderMaterial { Shader = GD.Load<Shader>("res://Surface.gdshader") };
-        Batch(root, blocks, new BoxMesh { Material = matte });
         var stone = new ShaderMaterial { Shader = GD.Load<Shader>("res://Surface.gdshader") };
         stone.SetShaderParameter("rubble", true);
-        Batch(root, rocks, new SphereMesh { RadialSegments = 7, Rings = 3, Material = stone });
+        Batch(root, rocks, Workshop.WithMaterial("Flint",stone));
         root.AddChild(Vegetation);
         Vegetation.AddChild(meadow);
         meadow.AddChild(herbs);
-        // Generate the same nine blades in the same order. Only four need
-        // to survive at tactical zoom. Keep all seed heads in the near set.
-        Batch(meadow, grasses, Tuft(4,FarGrassEnd), false, region:6);
-        Batch(herbs, grasses, Tuft(5,NearGrassEnd), false, region:6);
-        Batch(herbs, seedHeads, SeedHead(), false, region:6);
-        Batch(Vegetation, leaves, Foliage());
-        Batch(Vegetation, branches, new CylinderMesh
-        {
-            RadialSegments = 9, Rings = 2, BottomRadius = .58f, TopRadius = .33f, Height = 1,
-            Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Bark.gdshader") }
-        });
-        branches.Clear();
-        blocks.Clear();
+        Batch(meadow, grasses, Plants("Turf",FarGrassEnd), false, region:6);
+        Batch(herbs, grasses, Plants("Blades",NearGrassEnd), false, region:6);
+        Batch(herbs, seedHeads, Plants("Ears",NearGrassEnd), false, region:6);
+        BuildScenery(root);
         rocks.Clear();
         grasses.Clear();
-        leaves.Clear();
         seedHeads.Clear();
         BuildBanks(map, root);
     }
@@ -266,27 +258,20 @@ internal sealed partial class Landscape(Scenario map)
             if (!map.Board.Contains(c))
                 continue;
             char t = map.Terrain(c);
-            if (t is not ('O' or '#'))
-                continue;
+            if (t is not ('O' or '#')) continue;
             float dx = x - i, dz = z - j;
-            float r = Mathf.Sqrt(dx * dx + dz * dz) + .057f * roughness;
-            if (t=='O')
-                r += (dx*dz*.43f + (dx*dx-dz*dz)*.19f) * Mathf.Sin(i*2.35f+j*3.1f);
-            if (r > 1.05f)
-                continue;
-            float weight = 1 - Mathf.SmoothStep(.31f, .86f, r);
-            mud = Math.Max(mud, weight);
-            if (t == 'O')
+            if (t=='#')
             {
-                float radius = Radius(i, j);
-                float bottom = 1 - Mathf.SmoothStep(.2f, radius, r);
-                float rim = 1 - Mathf.SmoothStep(0, .19f, Mathf.Abs(r - radius));
-                height = Mathf.Lerp(height, map.Elevation(c), bottom);
-                height += (.079f + .052f * roughness) * rim;
-                spoil = Math.Max(spoil,rim);
-                if ((i + j * 3) % 4 != 0)
-                    pool = Math.Max(pool, 1 - Mathf.SmoothStep(.06f,.205f + .085f*Mathf.Sin(i+j),r));
+                float r = Mathf.Sqrt(dx*dx+dz*dz) + .057f*roughness;
+                mud = Math.Max(mud,1-Mathf.SmoothStep(.31f,.86f,r));
+                continue;
             }
+            var stamp = craters[c].Sample(dx,dz);
+            height = Mathf.Lerp(height,map.Elevation(c),Math.Max(-stamp.X,0)) +
+                Scenario.CraterDepth*Math.Max(stamp.X,0);
+            mud = Math.Max(mud,stamp.Y);
+            spoil = Math.Max(spoil,stamp.Z);
+            if ((i + j*3)%4!=0) pool = Math.Max(pool,stamp.W);
         }
         if (segments.TryGetValue(cell, out var samples))
         {
@@ -311,7 +296,7 @@ internal sealed partial class Landscape(Scenario map)
             if (blend<1) height = Mathf.Lerp(map.Elevation(cell),height,blend);
         }
         surface = new Color(road, mud, pool, growth);
-        tracks = new(Mathf.Clamp(avenue,-2,2),spoil);
+        tracks = new(distance,spoil);
         return height;
     }
 
@@ -328,7 +313,8 @@ internal sealed partial class Landscape(Scenario map)
     // Godot culls a MultiMesh as a whole. Group nearby props so a close
     // view doesn't submit grass, rubble and trench walls across the map.
     private static void Batch(Node3D root, List<(Transform3D Transform, Color Color)> instances,
-        Mesh mesh, bool shadows = true, Slot[]? slots = null, int region = 12)
+        Mesh mesh, bool shadows = true, Slot[]? slots = null, int region = 12,
+        List<MultiMesh>? levels = null, float margin = 0)
     {
         var groups = Enumerable.Range(0, instances.Count).GroupBy(i =>
         {
@@ -353,9 +339,10 @@ internal sealed partial class Landscape(Scenario map)
                     slots[i] = new(batch, index);
                 index++;
             }
+            levels?.Add(batch);
             root.AddChild(new MultiMeshInstance3D
             {
-                Multimesh = batch,
+                Multimesh = batch, ExtraCullMargin = margin,
                 CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
             });
         }
@@ -394,50 +381,19 @@ internal sealed partial class Landscape(Scenario map)
             .14f*Mathf.Cos(u*3.4f + v*1.8f)*Mathf.Sin(v*4.7f - u*2.4f),0,1);
     }
 
-    private SurfaceTool Plants(float fadeEnd=NearGrassEnd, bool seeds=false, bool crown=false)
+    private Mesh Plants(string name, float fadeEnd)
     {
-        var tool = new SurfaceTool();
-        tool.Begin(Mesh.PrimitiveType.Triangles);
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://Meadow.gdshader") };
-        material.SetShaderParameter("seeds",seeds);
+        material.SetShaderParameter("seeds",name=="Ears");
         material.SetShaderParameter("fade_end",fadeEnd);
-        material.SetShaderParameter("crown",crown);
         material.SetShaderParameter("scorch",scorch);
         material.SetShaderParameter("extent",new Vector2(map.Board.Width,map.Board.Height));
-        tool.SetMaterial(material);
-        tool.SetNormal(Vector3.Up);
-        return tool;
-    }
-
-    private Mesh Tuft(int blades, float fadeEnd)
-    {
-        var grass = Plants(fadeEnd);
-        for (int i = 0; i < blades; i++)
-        {
-            float angle = Random(0, Mathf.Tau);
-            var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
-            var bottom = side * Random(.006f, .089f);
-            var tip = bottom + side * Random(.013f, .10f) + Vector3.Up * Random(.046f, .115f);
-            var width = new Vector3(-side.Z, 0, side.X) * Random(.0014f, .0043f);
-            var bend = bottom.Lerp(tip, .54f) + Vector3.Up * .018f + width*Mathf.Sin(3*angle)*1.8f;
-            var middle = width*.62f + side*width.Length()*.44f;
-            grass.AddVertex(bottom - width);
-            grass.AddVertex(bottom + width);
-            grass.AddVertex(bend - middle);
-            grass.AddVertex(bend - middle);
-            grass.AddVertex(bottom + width);
-            grass.AddVertex(bend + middle);
-            grass.AddVertex(bend - middle);
-            grass.AddVertex(bend + middle);
-            grass.AddVertex(tip);
-        }
-        grass.Index();
-        return grass.Commit();
+        return Workshop.WithMaterial(name,material);
     }
 
     private void Grass(Vector3 p, Cell cell)
     {
-        int count = 9 + (int)(15*Growth(p.X,p.Z));
+        int count = 12 + (int)(21*Growth(p.X,p.Z));
         for (int i = 0; i < count; i++)
         {
             float x = p.X + Random(-.5f, .5f), z = p.Z + Random(-.5f, .5f);
@@ -445,140 +401,37 @@ internal sealed partial class Landscape(Scenario map)
             float patch = ground.A;
             if (ground.R > .3f || ground.G > .49f || patch < Random(.09f,.38f))
                 continue;
-            float scale = Random(.59f, 1.31f) * (.46f + patch);
-            float h = FloorAt(new(x, 0, z));
-            var basis = Basis.FromEuler(new Vector3(0, Random(0, Mathf.Tau), 0)).ScaledLocal(Vector3.One * scale);
-            var color = new Color("c6aa69").Lerp(new Color("6b733e"),patch).SrgbToLinear() * Random(.78f,1.24f);
-            var transform = new Transform3D(basis,new Vector3(x,h-.014f,z));
+            // All three Blender meshes use the same centimetres as the figures.
+            // Keep the entire footprint off steep banks and sink the roots slightly.
+            var foot = new Vector3(x,0,z);
+            float h = FloorAt(foot);
+            float drop = 0;
+            for (int j=-1;j<=1;j++)
+            for (int k=-1;k<=1;k++)
+                drop = Math.Max(drop,Math.Abs(h-FloorAt(new(x+j*.04f,0,z+k*.04f))));
+            if (drop>.025f) continue;
+            float size = Random(.65f,1) * (.58f+.42f*patch);
+            float height = Math.Min(size, 1-(drop-.003f)/(19*Troops.Centimetre));
+            float width = Random(.78f,1.04f);
+            var basis = new Basis(Vector3.Up,Random(0,Mathf.Tau))
+                .ScaledLocal(new Vector3(width,height,width)*Troops.Centimetre);
+            var color = new Color("c6aa69").Lerp(new Color("657633"),patch).SrgbToLinear()*Random(.77f,1.28f);
+            var transform = new Transform3D(basis,new Vector3(x,h-.003f,z));
             grasses.Add((transform,color));
-            if (patch>.46f && rng.Next(7)==0)
+            if (patch>.46f && rng.Next(6)==0)
                 seedHeads.Add((transform,new Color("c0a463").SrgbToLinear()*Random(.63f,1.22f)));
         }
     }
 
-    private Mesh SeedHead()
-    {
-        var stems = Plants(seeds:true);
-        for (int i=0; i<3; i++)
-        {
-            var side = Vector3.Right.Rotated(Vector3.Up,Mathf.Tau*i/3);
-            var baseAt = side*.026f;
-            var stem = Vector3.Up*Random(.112f,.168f) + side*Random(.013f,.058f);
-            var width = side.Cross(Vector3.Up)*.0019f;
-            stems.AddVertex(baseAt-width);
-            stems.AddVertex(baseAt+width);
-            stems.AddVertex(baseAt+stem*1.22f);
-            for (int k=0; k<7; k++)
-            {
-                var at = baseAt+stem*(.84f+.042f*k);
-                var edge = width.Rotated(Vector3.Up,2.4f*k);
-                stems.AddVertex(at-edge);
-                stems.AddVertex(at+edge);
-                stems.AddVertex(at+edge*2+stem*.098f);
-            }
-        }
-        return stems.Commit();
-    }
-
-    private void Twig(Vector3 tip,Vector3 along,bool leafy)
-    {
-        int forks = rng.Next(2,5);
-        for (int i=0; i<forks; i++)
-        {
-            var dir = along.Rotated(Vector3.Up,Random(-1.3f,1.3f));
-            var end = tip + dir*Random(.049f,.17f) + Vector3.Up*Random(-.057f,.17f);
-            Branch(tip,end,.017f,"43392e");
-            Branch(end,end+dir*.06f+Vector3.Up*Random(.02f,.11f),.009f,"4e4031");
-            if (!leafy) continue;
-            var basis = Basis.FromEuler(new(Random(-.32f,.32f),Random(0,Mathf.Tau),Random(-.5f,.5f)))
-                .ScaledLocal(Vector3.One*Random(.69f,1.39f));
-            var tint = new Color(i%2==0 ? "576730" : "848239").SrgbToLinear();
-            leaves.Add((new(basis,end),tint*Random(.57f,1.25f)));
-        }
-    }
-
-    private Mesh Foliage()
-    {
-        var crown = Plants(crown:true);
-        for (int i=0; i<110; i++)
-        {
-            var dir = Vector3.Right.Rotated(Vector3.Up,Random(0,Mathf.Tau));
-            var at = dir*Random(.005f,.156f) + Vector3.Up*Random(-.093f,.106f);
-            var width = dir.Cross(Vector3.Up)*Random(.009f,.026f);
-            var axis = dir*Random(.023f,.066f)+Vector3.Up*Random(-.043f,.038f);
-            crown.SetNormal((Vector3.Up*.076f+at+dir*.078f).Normalized());
-            crown.AddVertex(at);
-            crown.AddVertex(at+axis*.46f+width);
-            crown.AddVertex(at+axis);
-            crown.AddVertex(at);
-            crown.AddVertex(at+axis);
-            crown.AddVertex(at+axis*.46f-width);
-        }
-        return crown.Commit();
-    }
-
-    private static float Radius(int x, int z) => .539f + .086f * Mathf.Cos(x * 13.42f + z * 7.12f);
-
     private Vector3 Surface(Vector3 p, float lift = 0) => new(p.X, FloorAt(p) + lift, p.Z);
-
-    private void Crater(Vector3 p)
-    {
-        float radius = Radius((int)p.X, (int)p.Z);
-        float scatter = Random(0, Mathf.Tau);
-        for (int i = 0; i < 53; i++)
-        {
-            float a = Random(0, Mathf.Tau);
-            float r = radius + Random(-.09f, .25f);
-            var at = Surface(p + Point(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r));
-            float size = Random(.022f, .094f) * (1 + .38f * Mathf.Cos(a - scatter));
-            Stone(at, new(1.38f * size, size * Random(.54f, 1.24f), size), i % 8 == 0 ? "978572" :
-                i % 3 == 0 ? "654a36" : "41332a", -a);
-            if (i % 9 == 0)
-                Block(at, new(Random(.1f, .37f), .023f, Random(.017f, .045f)),
-                    i % 2 == 0 ? "463729" : "88664a", a, Random(-.48f, .48f));
-        }
-    }
 
     private void Rubble(Vector3 p, int count)
     {
         for (int i = 0; i < count; i++)
         {
-            float scale = Random(.016f, .064f);
-            Stone(Surface(p + Point(Random(-.48f, .48f), 0, Random(-.48f, .48f)), .006f),
-                new(scale, scale * .6f, scale), i % 2 == 0 ? "514239" : "998062", Random(0, 3));
-        }
-    }
-
-    private void Branch(Vector3 start, Vector3 end, float diameter, string tone)
-    {
-        var axis = end - start;
-        var basis = new Basis(new Quaternion(Vector3.Up, axis.Normalized()))
-            .ScaledLocal(new(diameter, axis.Length(), diameter));
-        branches.Add((new Transform3D(basis, (start + end) / 2), new Color(tone).SrgbToLinear()));
-    }
-
-    private void Tree(Vector3 p)
-    {
-        bool leafy = village && rng.Next(4) == 0;
-        float height = Random(.57f, 1.54f);
-        var middle = p + Point(Random(-.13f, .13f), height * .53f, Random(-.13f, .13f));
-        var top = middle + Point(Random(-.19f, .19f), height * .47f, Random(-.19f, .19f));
-        Branch(p - Vector3.Up * .07f, middle, .194f, "41352e");
-        Branch(middle - Vector3.Up * .039f, top, .124f, "514239");
-        for (int i = 0; i < 7; i++)
-        {
-            float yaw = i * 2.4f + Random(-.66f, .66f);
-            var along = Point(Mathf.Cos(yaw), 0, Mathf.Sin(yaw));
-            Branch(p + Vector3.Up * .15f, Surface(p + along * Random(.22f, .51f)), .073f, "46372c");
-            Branch(top - Vector3.Up * .05f + along * .021f,
-                top + Vector3.Up * Random(.014f, .174f) + along * .04f, .024f, "937252");
-            var start = middle.Lerp(top, Random(-.45f, .87f));
-            var tip = start + along * Random(.16f, .48f) + Vector3.Up * Random(.12f, .39f);
-            Branch(start, tip, .068f, "44352f");
-            var end = tip + along * Random(.045f, .23f) + Vector3.Up * Random(-.13f, .33f);
-            Branch(tip, end, .029f, "3d342d");
-            Branch(tip, tip + Point(.08f, Random(.12f, .27f), -.045f), .021f, "504237");
-            Twig(end,along,leafy);
+            float scale = Random(.013f, .047f);
+            Stone(Surface(p + Point(Random(-.48f, .48f), 0, Random(-.48f, .48f))),
+                new(scale, scale * .68f, scale), i % 2 == 0 ? "75644c" : "ab9475", Random(0, 3));
         }
     }
 }

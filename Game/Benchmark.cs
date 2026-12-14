@@ -264,13 +264,13 @@ public partial class Main
         GD.Print("BODENSPUREN OK");
     }
 
-    // Compare the last visible frame of each grass set with its neighbours
-    // while moving at a constant rate. Readbacks are outside all timing runs.
+    // Cross both tree/rim and grass transitions at a constant rate.
+    // Readbacks are outside all timing runs.
     private async Task CheckGrassTransitions(string? output)
     {
         SetProcess(false);
         hud.Hide();
-        foreach (float end in new[] { Landscape.NearGrassEnd, Landscape.FarGrassEnd })
+        foreach (float end in new[] { 3.8f, Landscape.NearGrassEnd, Landscape.FarGrassEnd })
         {
             var frames = new Image[17];
             try
@@ -279,7 +279,8 @@ public partial class Main
                 {
                     camera.Size = end+.05f*i;
                     yaw = InitialYaw+.002f*i;
-                    focus = new(32+.025f*i,0,15);
+                    focus = end<Landscape.NearGrassEnd ? new(TreeSample.X+.025f*i,0,TreeSample.Y)
+                        : new(32+.025f*i,0,15);
                     Aim();
                     troops.Update(view,false,0,camera.Size);
                     await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
@@ -374,6 +375,13 @@ public partial class Main
                 return;
             }
             CheckRelief();
+            if (OS.GetCmdlineUserArgs().Contains("--landschaft"))
+            {
+                if (output!=null) await CaptureLandscape(output);
+                CheckFrame();
+                GetTree().Quit();
+                return;
+            }
             if (output!=null) await CaptureRelief(output);
             if (output != null && !Location.IsVillage)
             {

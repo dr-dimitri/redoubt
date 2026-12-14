@@ -18,8 +18,8 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
-| Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
-| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
+| Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [TerrainModels.cs](../Game/TerrainModels.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
+| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [landscape.py](../art/landscape.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
 `Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
@@ -191,6 +191,12 @@ beide Spielmodi. [ReliefCheck.cs](../Game/ReliefCheck.cs) prüft in
 Mit `--aufnahme` entstehen zusätzlich drei Ansichten der Schlucht bzw.
 der Dorfstraße aus einer zweiten Kamerarichtung.
 
+`--benchmark --landschaft` prüft die importierten Modelle, die
+Höhen aller platzierten Gräser bei Windstille und in beiden Auslenkungen sowie die Projektion der Karte.
+Mit `--aufnahme` speichert der Test zusätzlich Nahansichten von Baum,
+Trichter, Böschung und Infanterie auf der Wiese sowie die Umgebung
+bei Zoom 5. Für die zweite Karte `--pozieres` ergänzen.
+
 Für eine Messung mit laufenden Entscheidungen und Wegfindung trainiert
 [`--front`](../Game/FrontCheck.cs) in der Grabenherrschaft beidseits
 Verstärkung bis zu insgesamt 46 Bodentrupps. Der Test folgt dem ersten
@@ -220,6 +226,7 @@ im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
+blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
 ```
 
@@ -231,6 +238,9 @@ In `Scenery.glb` kodieren die UV-Koordinaten die Oberfläche und die
 Bewegungsgruppe als ganze Zahlen. Am Flaggentuch speichern Rot und
 Grün den Abstand vom Mast und von der Oberkante. `Scenario.AlliedFlag`
 legt die alliierte Flagge fest und bleibt beim Wechsel der Spielart erhalten.
+In `Landscape.glb` sind nur die drei Grasgruppen in Zentimetern
+modelliert. Baumformen, Trichterränder und Steine verwenden Spielfelder.
+Die drei Trichterraster kodieren die Tiefe relativ zu `Scenario.CraterDepth`.
 Die Importdateien halten Godots automatische Detailstufen für diese
 Modelle ausgeschaltet. Die Materialbilder brauchen Mipmaps und lineare
 Farbwerte. Danach wie oben neu importieren und exportieren.
@@ -267,7 +277,8 @@ schreiben Aufnahmen außerhalb der Messzeit.
 
 ## Bildzeiten vergleichen
 
-`--zoomfahrt` schwenkt beim Zoomen über beide Übergänge der Grasstufen.
+`--zoomfahrt` schwenkt beim Zoomen über die Übergänge der Baum-,
+Trichter- und Grasmodelle bei 3,8, 10 und 25.
 Die Ausgabe vergleicht den quadratischen Mittelwert der Pixeldifferenzen
 am Wechsel mit dem Median und dem Maximum der 16 Bildpaare. Für die
 Bildprüfung werden pro Übergang drei Ansichten gespeichert. Wiederhole
