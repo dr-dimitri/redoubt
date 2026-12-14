@@ -30,6 +30,18 @@ public partial class Main
                 previous = indices.Length;
             }
         }
+        // The extra post on a free end stops short of the border. All
+        // connected edges must reach it, also at bends and junctions.
+        foreach (var kind in new[]{Kind.Wire,Kind.Sandbags})
+        foreach (var level in Enum.GetValues<FigureMesh.Quality>())
+        for (int mask=0;mask<16;mask++)
+        {
+            var box = shapes.Get(kind,Redoubt.Side.Blue,level,mask).GetAabb();
+            int edges = (box.End.X>=.497f ? 1 : 0) | (box.End.Z>=.497f ? 2 : 0) |
+                (box.Position.X<=-.497f ? 4 : 0) | (box.Position.Z<=-.497f ? 8 : 0);
+            if (edges!=mask)
+                throw new Exception($"Anschlüsse von {kind} bei {level} sind {edges}, erwartet {mask}");
+        }
         GD.Print("STELLUNGEN UND BALLONE OK");
         GD.Print("FLUGMODELLE UND BEFESTIGUNGEN OK");
     }

@@ -89,7 +89,7 @@ Auf Wunsch des Auftraggebers öffnen fertige MG-Nester und Artilleriestellungen 
 
 Beide Seiten können auf jedem regulären eigenen Bauplatz einschließlich des Pionierbereichs eine Bodenstation errichten. Die identische Verfügbarkeit, die stark verringerte Flughöhe, die Sichtweite von zwölf Feldern, die Bauzeit und die Trefferregeln sind Festlegungen für Orientierung und Spielbalance. Die Sicht endet mit dem Verlust der Station, während die Absturzanimation noch ausläuft.
 
-**Eigene Modelle.** Die drei Artillerieklassen und das MG-Nest besitzen jeweils eine eigene Silhouette. Holz, gealterte Metallflächen, Erdreich und grobes Sackleinen sind aus der Nähe unterschiedlich strukturiert. Die Modelle sind freie optische Entwürfe. Ihre Geometrie und die Ballonzeichen entstehen in `Game/FieldMesh.cs`, `Game/Emplacements.cs`, `Game/Observation.cs` und `Game/Field.gdshader`. Für diese Erweiterung wurden keine Archivdateien, Modelle oder Texturen Dritter übernommen.
+**Eigene Modelle.** Die drei Artillerieklassen und das MG-Nest besitzen jeweils eine eigene Silhouette. Holz, gealterte Metallflächen, Erdreich und grobes Sackleinen sind aus der Nähe unterschiedlich strukturiert. Die Modelle sind freie optische Entwürfe. Ihre Geometrie und die Ballonzeichen entstehen in [scenery.py](../art/scenery.py), [works.py](../art/works.py) und [Field.gdshader](../Game/Field.gdshader). Für diese Erweiterung wurden keine Archivdateien, Modelle oder Texturen Dritter übernommen.
 
 
 ## Flugplätze, Befestigungen und Pioniere · 13. Dezember 2026
@@ -104,7 +104,7 @@ Beide Seiten können auf jedem regulären eigenen Bauplatz einschließlich des P
 
 Draht und Sandsäcke verbinden sich auf Wunsch des Auftraggebers über gemeinsame Feldkanten. Die Abschnitte behalten ihre eigenen Lebenspunkte. Für den Pionier gilt die bestätigte Kombination aus automatischer Reparatur in der Nähe und einem ausdrücklichen Auftrag außerhalb des Radius. Drei Felder entsprechen dem bisherigen Baubereich. Acht Lebenspunkte je Sekunde ohne Nachschubkosten und höchstens ein arbeitender Trupp pro Ziel sind Spielwerte. Es gibt keine Reparatur zerstörter oder unfertiger Objekte.
 
-**Herkunft.** Die Modelle, Materialien und Kennzeichen entstehen in eigenem Code in `Game/Aircraft.cs`, `Game/Aerodrome.cs`, `Game/Barrier.cs` und `Game/Field.gdshader`. Für diese Erweiterung wurden keine Fotos, Texturen oder anderen Archivdateien übernommen.
+**Herkunft.** Die Modelle, Materialien und Kennzeichen entstehen in eigenem Code in [scenery.py](../art/scenery.py), [works.py](../art/works.py) und [Field.gdshader](../Game/Field.gdshader). Für diese Erweiterung wurden keine Fotos, Texturen oder anderen Archivdateien übernommen.
 
 ## Hauptquartiere und Dorfgebäude · 13. Dezember 2026
 
@@ -116,7 +116,7 @@ Draht und Sandsäcke verbinden sich auf Wunsch des Auftraggebers über gemeinsam
 
 **Spielregeln.** Der Auftraggeber hat direkte Angriffe aller kampffähigen Einheiten, Schäden durch nahe Einschläge, begehbare Ruinen mit Deckung und das Räumen durch Neubau festgelegt. Für die Spielbalance haben Dorfgebäude maximal 150 Lebenspunkte. Der erste Schaden, zwei Drittel, ein Drittel und null verbleibende Lebenspunkte markieren die vier Übergänge vom intakten Gebäude zur Ruine. Ein Artillerieeinschlag wirkt auch auf Häuser innerhalb seiner quadratischen Schadensfläche. Für Ruinen gilt wie für Trichter ein Schutz von rund 20 Prozent. Eine zerstörte Stellung hinterlässt ebenfalls Trümmer. Die Ausbildung von Trupps lässt die Deckung bestehen. Der Verlust eines Hauptquartiers beendet das Gefecht.
 
-**Herkunft.** Die Geometrie entsteht in `Game/Buildings.cs`, `Game/Roof.cs`, `Game/Rubble.cs` und `Game/Aerodrome.cs`. Der Shader `Game/Field.gdshader` erzeugt Mörtelfugen, abgeplatzten Putz, Holzmaserung, Blech und Ruß. Die Menüansicht von Pozières stammt aus dem Spiel. Die Erweiterung enthält keine übernommenen Archivbilder, Texturen oder fremden Modelle.
+**Herkunft.** Die Geometrie entsteht in [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py) und [works.py](../art/works.py). Der Shader `Game/Field.gdshader` erzeugt Mörtelfugen, abgeplatzten Putz, Holzmaserung, Blech und Ruß. Die Menüansicht von Pozières stammt aus dem Spiel. Die Erweiterung enthält keine übernommenen Archivbilder, Texturen oder fremden Modelle.
 
 ## Besetzte Dorfgebäude · 13. Dezember 2026
 
@@ -203,6 +203,11 @@ Die auf 2 × 2 Felder vergrößerten Holzgebäude, ihre Standorte
 und die gut sichtbaren Masten sind eigene Entwürfe für die Spielansicht.
 Ob an den dargestellten Stellungen der Somme eine solche Flagge wehte,
 ist für keinen der beiden Orte belegt.
+
+Die Kasernen übernehmen auf Wunsch des Auftraggebers die Flagge des
+jeweiligen Hauptquartiers. Der kleinere Mast neben dem Eingang zeigt
+die Zugehörigkeit auch bei beschädigtem Dach. Diese Kennzeichnung
+ist eine Gestaltungshilfe für das Spiel und entfällt bei Ruinen.
 
 * **Beaumont-Hamel, Newfoundland Regiment.** Der [Evening Herald vom
   24. Juni 1916, S. 5](https://dai.mun.ca/pdfs/eveherald/19160624vol27no146EveningHerald.pdf#page=5)

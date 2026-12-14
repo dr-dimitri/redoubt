@@ -19,7 +19,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [TerrainModels.cs](../Game/TerrainModels.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
-| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [landscape.py](../art/landscape.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
+| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [works.py](../art/works.py), [landscape.py](../art/landscape.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [WorksCheck.cs](../Game/WorksCheck.cs), [Bildvergleich](Abnahme.md) |
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
 `Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
@@ -218,7 +218,8 @@ und [Grabenabstände](../Checks/Trenches.cs) laufen im Standardtest.
 
 ## Modelle und Texturen aus Blender erneuern
 
-Die fertigen [Grafikdateien](../Game/Workshop) gehören zum Projekt.
+Modelliere und rendere jedes neue Spielobjekt in Blender. Die
+Blender-Quellen und die fertigen [Grafikdateien](../Game/Workshop) gehören zum Projekt.
 Der normale Export braucht kein Blender. Für Änderungen an den
 [Modellen oder Oberflächen](Gelaende.md#modelle-und-oberflächen-aus-blender)
 im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
@@ -226,18 +227,34 @@ im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
+blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape
 ```
+
+[render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert
+alle Varianten mit Cycles unter `build/blender/`. Die Übersicht zeigt Formen
+und Grundfarben. Jede Form füllt ihr eigenes Bildfeld. Prüfe Maßstab,
+Flaggenfarben, Schatten und Bewegung anschließend in Godot.
 
 In `Models.glb` hat jede Variante genau ein Mesh mit identischer
 Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt
 das Material. Kleidungsstücke sind in Zentimetern modelliert, die
 Kaserne in Spielfeldern und der Sandsack für die Skalierung je Instanz.
-In `Scenery.glb` kodieren die UV-Koordinaten die Oberfläche und die
-Bewegungsgruppe als ganze Zahlen. Am Flaggentuch speichern Rot und
-Grün den Abstand vom Mast und von der Oberkante. `Scenario.AlliedFlag`
-legt die alliierte Flagge fest und bleibt beim Wechsel der Spielart erhalten.
+In `Scenery.glb` und `Works.glb` kodieren die UV-Koordinaten die Oberfläche
+und die Bewegungsgruppe als ganze Zahlen. Die Grabenhölzer verwenden
+die Materialnummern aus [Banks.gdshader](../Game/Banks.gdshader).
+Die Verbindungsformen folgen den vier Bits von `BattleView.Links`,
+beginnend bei +X im Uhrzeigersinn.
+
+Jedes neue Gebäude einer Seite bekommt die Flagge seines HQs. Verwende
+`Model.banner` für das Tuch in allen Detailstufen bis zum Ruinenzustand.
+Rot und Grün speichern den Abstand vom Mast und von der Oberkante.
+Übergebe `Scenario.Ensign(side)` und die Bewegung pro Instanz wie in
+[Troops.cs](../Game/Troops.cs) an [Ensign.gdshaderinc](../Game/Ensign.gdshaderinc).
+Der Ruinenzustand bleibt ohne Mast und Tuch.
+
 In `Landscape.glb` sind nur die drei Grasgruppen in Zentimetern
 modelliert. Baumformen, Trichterränder und Steine verwenden Spielfelder.
 Die drei Trichterraster kodieren die Tiefe relativ zu `Scenario.CraterDepth`.
@@ -246,7 +263,13 @@ Modelle ausgeschaltet. Die Materialbilder brauchen Mipmaps und lineare
 Farbwerte. Danach wie oben neu importieren und exportieren.
 
 Der Benchmark prüft den Import aller Varianten und die Ausdehnung
-der Kasernen. Für sechs feste Ansichten in Beaumont-Hamel und die
+der Kasernen. `--benchmark --ausstattung` prüft zusätzlich die Positionen
+der Leitern, den Einsturz und Wiederaufbau der Gräben beim Zoomwechsel
+sowie die Flaggen beider Seiten. Führe die Prüfung auch mit `--pozieres`
+und jeweils mit und ohne `--graeben` aus. Mit `--aufnahme` speichert der
+Test Nahansichten zum Prüfen der Modellübergänge.
+
+Für sechs feste Ansichten in Beaumont-Hamel und die
 zehn Kontrollbilder der Schadensstufen beider Seiten verwende
 die folgenden Aufrufe. Lass für die frühere Fassung `--schaden` weg.
 

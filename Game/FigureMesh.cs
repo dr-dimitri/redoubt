@@ -56,7 +56,7 @@ internal sealed partial class FigureMesh
         {
             case Part.Torso:
                 region = Region.Coat;
-                Coat(type);
+                Coat();
                 region = Region.Head;
                 Head();
                 region = Region.Upper;

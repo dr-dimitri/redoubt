@@ -6,55 +6,64 @@ using System.Linq;
 
 internal sealed partial class Landscape
 {
-    private readonly record struct Sample(Vector2 At, Vector2 Tangent, float Radius);
+    private readonly record struct Sample(Vector2 At, Vector2 Tangent, float Radius)
+    {
+        public Vector3 Across => new(Tangent.Y,0,-Tangent.X);
+    }
     private readonly Dictionary<Cell, List<Sample>> segments = [];
     private readonly Dictionary<Cell, List<Sample>> courses = [];
-    private readonly Dictionary<Cell, (System.Range Wood, System.Range Bags, int Rubble)> parts = [];
-    private readonly List<(Transform3D Transform,Color Color)> sacks = [];
-    private Slot[] wood = [], canvas = [], earth = [];
+    private readonly record struct Fitting(Cell Cell, Transform3D Transform, Color Color);
+    private readonly Dictionary<Cell,List<(Slot Slot, Transform3D Pose, bool Fill)>> parts = [];
     private readonly Dictionary<Cell,MeshInstance3D> shelters = [];
-    private Mesh[] sackMeshes = [], doorways = [];
-    private MultiMesh[] sackBatches = [];
-    private int sackLevel;
+    private Mesh[] doorways = [];
     private readonly HashSet<Cell> ruined = [];
 
     // Blend half-edges through each cell with a quadratic curve. The height field,
     // revetments, planks and ladders all use this same centreline.
-    private void PrepareTrenches(Scenario site)
+    private static List<Sample> Course(Vector2 c,Vector2[] ends)
     {
-        foreach (var cell in site.Board.Trenches)
-        {
-            var c = new Vector2(cell.X, cell.Y);
-            var ends = site.Board.TrenchLinks(cell).Select(n => (new Vector2(n.X, n.Y) + c) / 2).ToArray();
-            courses[cell] = [];
-            if (ends.Length == 2)
-                Curve(ends[0], c, ends[1]);
-            else
-                foreach (var end in ends)
-                    Curve(c, (c + end) / 2, end);
+        var path = new List<Sample>();
+        if (ends.Length==0)
+            // A lone pit has no neighbour to supply a tangent. Give
+            // the floor and ladder the same short north-south course.
+            Curve(c-Vector2.Down*.2f,c,c+Vector2.Down*.2f);
+        else if (ends.Length==2)
+            Curve(ends[0],c,ends[1]);
+        else
+            foreach (var end in ends)
+                Curve(c,(c+end)/2,end);
+        return path;
 
-            void Curve(Vector2 a, Vector2 mid, Vector2 b)
+        void Curve(Vector2 a,Vector2 mid,Vector2 b)
+        {
+            int count = Mathf.CeilToInt((a.DistanceTo(mid)+mid.DistanceTo(b))*7);
+            for (int i=0;i<count;i++)
             {
-                int count = Mathf.CeilToInt((a.DistanceTo(mid) + mid.DistanceTo(b)) * 7);
-                for (int i = 0; i < count; i++)
-                {
-                    float t = (i + .5f) / count;
-                    var left = a.Lerp(mid, t);
-                    var right = mid.Lerp(b, t);
-                    var point = left.Lerp(right, t);
-                    float radius = .464f + .091f * Mathf.Sin(point.Y * .95f + point.X * .57f)
-                        + .058f * Mathf.Cos(point.X * 1.3f - point.Y * .56f);
-                    var sample = new Sample(point, (right - left).Normalized(), radius);
-                    courses[cell].Add(sample);
-                    for (int y = -1; y <= 1; y++)
-                    for (int x = -1; x <= 1; x++)
-                    {
-                        var key = new Cell(cell.X + x, cell.Y + y);
-                        if (!segments.TryGetValue(key, out var bucket))
-                            segments[key] = bucket = [];
-                        bucket.Add(sample);
-                    }
-                }
+                float t = (i+.5f)/count;
+                var left = a.Lerp(mid,t);
+                var right = mid.Lerp(b,t);
+                var point = left.Lerp(right,t);
+                float radius = .464f + .091f * Mathf.Sin(point.Y * .95f + point.X * .57f)
+                    + .058f * Mathf.Cos(point.X * 1.3f - point.Y * .56f);
+                path.Add(new(point,(right-left).Normalized(),radius));
+            }
+        }
+    }
+
+    private void PrepareTrenches()
+    {
+        foreach (var cell in map.Board.Trenches)
+        {
+            var c = new Vector2(cell.X,cell.Y);
+            var ends = map.Board.TrenchLinks(cell).Select(n=>(new Vector2(n.X,n.Y)+c)/2).ToArray();
+            var path = courses[cell] = Course(c,ends);
+            for (int y=-1;y<=1;y++)
+            for (int x=-1;x<=1;x++)
+            {
+                var key = new Cell(cell.X+x,cell.Y+y);
+                if (!segments.TryGetValue(key,out var bucket))
+                    segments[key] = bucket = [];
+                bucket.AddRange(path);
             }
         }
     }
@@ -73,8 +82,6 @@ internal sealed partial class Landscape
         var field = new Dictionary<Vector2I,float>();
         foreach (var cell in section)
         {
-            if (courses[cell].Count==0)
-                Add(new Vector2(cell.X,cell.Y),.5f);
             foreach (var point in courses[cell])
                 Add(point.At,point.Radius+.08f);
         }
@@ -135,154 +142,164 @@ internal sealed partial class Landscape
         return result;
     }
 
-    private void Ladder(Vector3 foot, Vector3 outward)
-    {
-        float yaw = Mathf.Atan2(-outward.Z, outward.X);
-        var along = new Vector3(-outward.Z, 0, outward.X);
-        for (int sign = -1; sign <= 1; sign += 2)
-            Block(foot + sign * .143f * along + .258f * Vector3.Up + outward * .116f,
-                new(.044f, .59f, .044f), "bb955f", yaw, -.42f);
-        for (int rung = 1; rung <= 5; rung++)
-            Block(foot + .091f * rung * Vector3.Up + outward * (.041f * rung - .012f),
-                new(.052f, .037f, .301f), "d6b77d", yaw);
-    }
+    // The local +Z axis of a Blender panel or ladder points into the bank.
+    private static Basis Facing(Vector3 outward) => new(Vector3.Up.Cross(outward),Vector3.Up,outward);
 
-    // The local front of the doorway faces the trench. The roof bags stay
-    // in the same instanced batch as the rest of the bank.
-    private void Dugout(Cell cell,Node3D root,Vector3 center,Vector3 along,Vector3 across,float radius,float yaw)
+    private void Fit(Node3D root,string asset,ShaderMaterial surface,List<Fitting> pieces,bool fill=false)
     {
-        var foot = center+across*(radius-.19f);
-        var door = new MeshInstance3D
+        var slots = new Slot[pieces.Count];
+        Place(root,asset,surface,pieces.Select(p=>(p.Transform,p.Color)).ToList(),0,slots);
+        // Keep the original pose, independent of the current level of detail.
+        for (int i=0;i<pieces.Count;i++)
         {
-            Mesh = doorways[sackLevel], Position = foot,
-            Rotation = new(0,Mathf.Atan2(-across.X,-across.Z),0)
-        };
-        shelters.Add(cell,door);
-        root.AddChild(door);
-        for (int i=0;i<9;i++)
-            Stone(foot+along*((i%3-1)*.23f)+across*(.065f+i/3*.20f)+Vector3.Up*.505f,
-                new(.34f,.134f,.32f),i%2==0 ? "7b684d" : "776143",yaw,bag:true);
+            var p = pieces[i];
+            parts[p.Cell].Add((slots[i],p.Transform,fill));
+            if (fill) slots[i].Set(p.Transform,false);
+        }
     }
 
-    private void BuildBanks(Scenario site, Node3D root)
+    private int Rear(Cell cell,Sample sample) =>
+        (cell.X < map.Board.Width/2 ? -1 : 1) * (sample.Tangent.Y >= 0 ? 1 : -1);
+
+    private Vector3 Floor(Sample sample) => Point(sample.At.X,
+        map.Grade(sample.At.X,sample.At.Y)-Scenario.TrenchDepth,sample.At.Y);
+
+    private List<Fitting> LadderLayout()
     {
+        var ladders = new List<Fitting>();
+        foreach (var cell in map.Board.Ladders)
+        {
+            var path = courses[cell];
+            var links = map.Board.TrenchLinks(cell).ToArray();
+            if (links.Length>2)
+            {
+                // Place a ladder in the widest gap between branches, clear of the junction.
+                var bearings = links.Select(n=>Mathf.Atan2(n.Y-cell.Y,n.X-cell.X)).Order().ToArray();
+                var gaps = bearings.Zip(bearings.Skip(1).Append(bearings[0]+Mathf.Tau));
+                var (a,b) = gaps.MaxBy(pair=>pair.Second-pair.First);
+                var outward = new Vector3(Mathf.Cos((a+b)/2),0,Mathf.Sin((a+b)/2));
+                var floor = Point(cell.X,map.Elevation(cell),cell.Y);
+                Add(floor,outward,path.Average(s=>s.Radius)-.13f);
+            }
+            else
+            {
+                var mid = path[path.Count/2];
+                var rear = mid.Across*Rear(cell,mid);
+                Add(Floor(mid),-rear,mid.Radius-.159f);
+                if (map.ObjectiveTrench(cell))
+                    Add(Floor(mid),rear,mid.Radius-.159f);
+            }
+
+            void Add(Vector3 floor,Vector3 direction,float offset) =>
+                ladders.Add(new(cell,new(Facing(direction),floor+direction*offset),Colors.White));
+        }
+        return ladders;
+    }
+
+    // Test the footprint of a whole panel against the inclined ladder,
+    // including panels on adjacent cells at tight bends.
+    private static bool InOpening(Vector3 bank,Basis panel,List<Fitting> ladders)
+    {
+        foreach (var ladder in ladders)
+        {
+            var delta = bank-ladder.Transform.Origin;
+            if (delta.LengthSquared()>1) continue;
+            var frame = ladder.Transform.Basis;
+            float Extent(Vector3 axis) =>
+                .142f*Math.Abs(panel.X.Dot(axis))+.083f*Math.Abs(panel.Z.Dot(axis));
+            if (Math.Abs(delta.Dot(frame.X))<.179f+Extent(frame.X) &&
+                Math.Abs(delta.Dot(frame.Z)-.115f)<.17f+Extent(frame.Z))
+                return true;
+        }
+        return false;
+    }
+
+    private void BuildBanks(Node3D root)
+    {
+        List<Fitting> sacks = [], deck = [], walls = [], fill = [];
+        var ladders = LadderLayout();
         var surface = Models.FieldMaterial();
         doorways = Enum.GetValues<FigureMesh.Quality>()
             .Select(level => Workshop.WithMaterial($"Shelter{(int)level}",surface)).ToArray();
         foreach (var (cell, path) in courses)
         {
-            int planks = blocks.Count, bags = sacks.Count;
-            bool ladder = site.Board.Ladders.Contains(cell);
-            bool twoSided = ladder && site.ObjectiveTrench(cell);
-            bool bunker = site.Bunkers.Contains(cell);
-            bool fork = site.Board.TrenchLinks(cell).Count() > 2;
-            int rear = (cell.X < site.Board.Width / 2 ? -1 : 1) *
-                (path.Count == 0 || path[path.Count / 2].Tangent.Y >= 0 ? 1 : -1);
+            parts[cell] = [];
+            void Bag(Vector3 at, Vector3 size, string colour, float yaw)
+            {
+                var (pose,tint) = Scatter(at,size,colour,yaw);
+                sacks.Add(new(cell,pose,tint));
+            }
+
+            bool bunker = map.Bunkers.Contains(cell);
+            bool fork = map.Board.TrenchLinks(cell).Count() > 2;
+            int rear = Rear(cell,path[path.Count/2]);
             for (int i = 0; i < path.Count; i++)
             {
-                var (at, tangent, radius) = path[i];
-                float yaw = Mathf.Atan2(tangent.X, tangent.Y);
-                var across = new Vector3(tangent.Y, 0, -tangent.X);
-                var center = Point(at.X, site.Grade(at.X, at.Y) - Scenario.TrenchDepth, at.Y);
-                Block(center + Vector3.Up * Random(.011f,.023f) + across*Random(-.024f,.024f),
-                    new(radius*Random(1.02f,1.17f), .034f, Random(.101f,.116f)),
-                    i % 3 == 0 ? "785d43" : "624934", yaw + Random(-.049f, .049f));
+                var sample = path[i];
+                var tangent = sample.Tangent;
+                float yaw = Mathf.Atan2(tangent.X,tangent.Y);
+                var across = sample.Across;
+                var center = Floor(sample);
+                var floor = center + Vector3.Up*Random(.011f,.023f) + across*Random(-.024f,.024f);
+                var slat = new Basis(Vector3.Up,yaw+Random(-.049f,.049f))
+                    .ScaledLocal(new(sample.Radius*Random(1.02f,1.17f)/.52f,1,Random(.92f,1.04f)));
+                var stain = new Color(i%3==0 ? "956e4e" : "846343").SrgbToLinear()*Random(.78f,1.09f);
+                deck.Add(new(cell,new(slat,floor),stain));
                 if (fork)
                     continue;
                 if (bunker && i==path.Count/2)
-                    Dugout(cell,root,center,new Vector3(tangent.X,0,tangent.Y),across*rear,radius,yaw);
-                if (ladder && i == path.Count / 2)
                 {
-                    Ladder(center - rear * across * (radius - .159f), -rear * across);
-                    if (twoSided)
-                        Ladder(center + rear * across * (radius - .159f), rear * across);
+                    var foot = center+across*rear*(sample.Radius-.19f);
+                    var door = new MeshInstance3D { Mesh = doorways[sceneryLevel], Position = foot,
+                        Basis = Facing(-rear*across) };
+                    shelters.Add(cell,door);
+                    root.AddChild(door);
+                    var along = new Vector3(tangent.X,0,tangent.Y);
+                    for (int j=0;j<9;j++)
+                        Bag(foot+along*((j%3-1)*.23f)+across*rear*(.065f+j/3*.20f)+Vector3.Up*.505f,
+                            new(.34f,.134f,.32f),j%2==0 ? "7b684d" : "776143",yaw);
                 }
-                for (int side = -1; side <= 1; side += 2)
+                if (i%2!=0) continue;
+                // Pair consecutive samples. On the inside of a bend the
+                // distance between board ends is shorter than on the outside.
+                var next = path[Math.Min(i+1,path.Count-1)];
+                var normal = (across+next.Across).Normalized();
+                float turn = Mathf.Atan2(-normal.Z,normal.X);
+                for (int side=-1;side<=1;side+=2)
                 {
                     if (bunker && side==rear && Math.Abs(i-path.Count/2)<=2)
                         continue;
-                    var bank = center + side * across * (radius - .066f);
-                    // The shared objectives have access on both banks.
-                    bool opening = ladder && (twoSided || side != rear) && Math.Abs(i - path.Count / 2) <= 1;
-                    if (!opening && i % 2 == 0)
-                    {
-                        // Split boards with uneven ends. Keep the original random
-                        // sequence so that ladders and the next cells stay aligned.
-                        float height = Random(.34f,.39f);
-                        var along = new Vector3(tangent.X,0,tangent.Y);
-                        for (int j=-1;j<=1;j++)
-                        {
-                            float wear = Mathf.Sin(at.X*17+at.Y*28+j*4);
-                            var plank = bank+Vector3.Up*(.165f+.011f*wear)+along*(j*.091f);
-                            blocks.Add((new Transform3D(Basis.FromEuler(new(0,yaw,-.19f*side))
-                                .ScaledLocal(new(.038f,height+.023f*wear,.091f)),plank),
-                                new Color("806047").SrgbToLinear()*(.83f+.21f*wear)));
-                        }
-                        Block(bank + Vector3.Up * .29f - side*across*.018f,
-                            new(.038f,.032f,.281f),"6a513e",yaw);
-                        Block(bank + Vector3.Up * .183f - side * across * .044f, new(.055f, Random(.37f,.426f), .052f),
-                            "48382c", yaw, Random(-.22f,-.09f) * side);
-                        var lip = bank + across * (side * .157f) + Vector3.Up * .438f;
-                        lip += Vector3.Up * Random(-.023f, .016f) + across * Random(-.042f, .042f);
-                        Stone(lip, new(.215f, Random(.115f, .151f), .343f),
-                            i % 3 == 0 ? "a69372" : "897754", yaw + Random(-.27f, .27f),bag:true);
-                        Stone(lip + across * (.131f * side) - Vector3.Up * .076f,
-                            new(.212f, .138f, .361f), "766044", yaw + Random(-.13f, .13f),bag:true);
-                    }
+                    var a = center + side*across*(sample.Radius-.066f);
+                    var b = Floor(next) + side*next.Across*(next.Radius-.066f);
+                    var bank = (a+b)*.5f;
+                    float width = i+1==path.Count ? .52f : Mathf.Clamp(a.DistanceTo(b)/.14f,.46f,1.56f);
+                    var basis = Facing(side*normal).ScaledLocal(new(width,Random(.94f,1.085f),1));
+                    if (InOpening(bank,basis,ladders)) continue;
+                    float tint = Random(.78f,1.12f);
+                    walls.Add(new(cell,new(basis,bank),new(tint,tint,tint)));
+                    var lip = bank + normal*(side*.157f) + Vector3.Up*.438f;
+                    lip += Vector3.Up*Random(-.023f,.016f) + normal*Random(-.036f,.036f);
+                    float length = .343f*Mathf.Clamp(width,.68f,1.3f);
+                    Bag(lip,new(.215f,Random(.115f,.151f),length),
+                        i%3==0 ? "a69372" : "897754",turn+Random(-.21f,.21f));
+                    Bag(lip + normal*(.131f*side) - Vector3.Up*.076f,
+                        new(.212f,.138f,length+.018f),"766044",turn+Random(-.13f,.13f));
                 }
             }
-            if (fork && ladder)
-            {
-                // Place a ladder in the widest gap between branches, clear of the junction.
-                var bearings = site.Board.TrenchLinks(cell).Select(n => Mathf.Atan2(n.Y - cell.Y, n.X - cell.X))
-                    .Order().ToArray();
-                var gaps = bearings.Zip(bearings.Skip(1).Append(bearings[0] + Mathf.Tau));
-                var (a, b) = gaps.MaxBy(pair => pair.Second - pair.First);
-                var outward = new Vector3(Mathf.Cos((a + b) / 2), 0, Mathf.Sin((a + b) / 2));
-                var floor = Point(cell.X, site.Elevation(cell), cell.Y);
-                Ladder(floor + outward * (path.Average(s => s.Radius) - .13f), outward);
-            }
-            int rubble = rocks.Count;
-            var ground = Point(cell.X, site.Grade(cell.X, cell.Y), cell.Y);
-            Stone(ground - Vector3.Up * .308f, new(1.47f, .49f, 1.43f), "65513b");
-            for (int i = 0; i < 16; i++)
-                Stone(ground + Point(Random(-.48f, .48f), Random(-.17f, -.102f), Random(-.48f, .48f)),
-                    new(.41f, .212f, .371f), "846849", Random(0, 3));
-            parts[cell] = (planks..blocks.Count, bags..sacks.Count, rubble);
+            var ground = Point(cell.X,map.Grade(cell.X,cell.Y),cell.Y);
+            fill.Add(new(cell,new(new Basis(Vector3.Up,Random(0,Mathf.Tau)),ground),Colors.White));
         }
         var shader = GD.Load<Shader>("res://Banks.gdshader");
         var timber = new ShaderMaterial { Shader = shader };
-        timber.SetShaderParameter("timber", true);
-        timber.SetShaderParameter("surface_map",Workshop.Bake("Timber"));
+        timber.SetShaderParameter("timber",true);
+        timber.SetShaderParameter("surface_map",Workshop.Bake("Planks"));
         var linen = new ShaderMaterial { Shader = shader };
         linen.SetShaderParameter("surface_map",Workshop.Bake("Linen"));
-        sackMeshes = Enum.GetValues<FigureMesh.Quality>()
-            .Select(level => Workshop.WithMaterial($"Sack{(int)level}", linen)).ToArray();
-        canvas = new Slot[sacks.Count];
-        Batch(root,sacks,sackMeshes[0],slots:canvas,region:5);
-        sackBatches = canvas.Select(s=>s.Batch).Distinct().ToArray();
-        wood = new Slot[blocks.Count];
-        earth = new Slot[rocks.Count];
-        Batch(root, blocks, new BoxMesh { Material = timber }, slots: wood);
-        var rubbleSurface = new ShaderMaterial { Shader = GD.Load<Shader>("res://Surface.gdshader") };
-        rubbleSurface.SetShaderParameter("rubble",true);
-        Batch(root, rocks, new SphereMesh
-        {
-            RadialSegments = 9, Rings = 5, Material = rubbleSurface
-        }, slots: earth);
-        foreach (var cell in parts.Keys)
-            SetRuined(cell, false);
-    }
-
-    private void DetailBags(float span)
-    {
-        int level = (int)FigureMesh.Detail(span);
-        if (sackLevel==level) return;
-        foreach (var batch in sackBatches)
-            batch.Mesh = sackMeshes[level];
-        foreach (var shelter in shelters.Values)
-            shelter.Mesh = doorways[level];
-        sackLevel = level;
+        Fit(root,"Sack",linen,sacks);
+        Fit(root,"Duckboard",timber,deck);
+        Fit(root,"Revetment",timber,walls);
+        Fit(root,"Ladder",timber,ladders);
+        Fit(root,"Breach",surface,fill,fill:true);
     }
 
     private void UpdateBanks(IReadOnlySet<Cell> breaches)
@@ -300,12 +317,7 @@ internal sealed partial class Landscape
     {
         if (shelters.TryGetValue(cell,out var shelter))
             shelter.Visible = !broken;
-        var (planks, bags, fill) = parts[cell];
-        for (int i = planks.Start.Value; i < planks.End.Value; i++)
-            wood[i].Set(blocks[i].Transform, !broken);
-        for (int i = bags.Start.Value; i < bags.End.Value; i++)
-            canvas[i].Set(sacks[i].Transform, !broken);
-        for (int i = fill; i < fill + 17; i++)
-            earth[i].Set(rocks[i].Transform, broken);
+        foreach (var (slot,pose,fill) in parts[cell])
+            slot.Set(pose,fill==broken);
     }
 }

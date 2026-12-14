@@ -507,6 +507,7 @@ Das **Hauptquartier belegt 2 × 2 Felder**. Auf jedem dieser Felder kannst
 du dasselbe Gebäude auswählen. Es hat einen gemeinsamen Lebensbalken.
 In Beaumont-Hamel weht am alliierten HQ der Union Jack, in Pozières die
 australische Blue Ensign. Beide deutschen HQs zeigen Schwarz-Weiß-Rot.
+Jede Kaserne trägt die Flagge ihres Hauptquartiers, bis sie zur Ruine wird.
 Die [Quellen zu den Flaggen](docs/Somme-1916.md#flaggen-der-hauptquartiere)
 erläutern die Auswahl für Juli 1916.
 

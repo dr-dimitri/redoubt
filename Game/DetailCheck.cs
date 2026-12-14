@@ -26,9 +26,16 @@ public partial class Main
                 uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>=25 || p.Y<-.001f || p.Y>8.001f) || indices.Length%3!=0 ||
                 indices.Any(i=>i<0 || i>=points.Length))
                 throw new Exception($"Ungültiger Blender-Import {name}");
-            if (name.StartsWith("Staff") && !name.EndsWith("_4") &&
-                !uv.Any(p=>p.DistanceTo(new Vector2(23,7))<.001f))
-                throw new Exception($"Flagge fehlt bei {name}");
+            if (name.StartsWith("Staff") || name.StartsWith("Cabin"))
+            {
+                var cloth = Enumerable.Range(0,points.Length)
+                    .Where(i=>uv[i].DistanceTo(new Vector2(23,7))<.01f).ToArray();
+                if (name.EndsWith("_4") ? cloth.Length!=0 :
+                    cloth.Length<44 || cloth.Any(i=>points[i].Y<(name.StartsWith("Staff") ? .89f : .56f)) ||
+                    !cloth.Any(i=>colours[i].R<.01f && colours[i].G<.01f) ||
+                    !cloth.Any(i=>colours[i].R>.99f && colours[i].G>.99f))
+                    throw new Exception($"Fehlerhaftes Flaggentuch bei {name}");
+            }
             var bounds = mesh.GetAabb();
             if (name.StartsWith("Cabin") && (bounds.Position.X<-.5f || bounds.End.X>.5f ||
                 bounds.Position.Z<-.5f || bounds.End.Z>.5f))
@@ -40,7 +47,11 @@ public partial class Main
             new[]{"Cabin","Staff","Hangar","House0L","House1L","House2L","House3L"}
                 .Select(model=>model+"{0}_"+(int)c))
             .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
-                "Light{0}","Field{0}","Heavy{0}","Nest{0}"])
+                "Light{0}","Field{0}","Heavy{0}","Nest{0}",
+                "CanvasSmall{0}","CanvasLarge{0}","LeatherSmall{0}","LeatherLarge{0}","RollLow{0}","RollHigh{0}",
+                "Duckboard{0}","Revetment{0}","Ladder{0}","Breach{0}","BalloonBlue{0}","BalloonGold{0}",
+                "BalloonRuin{0}","WireRuin{0}","SandbagsRuin{0}","OutpostRuin{0}"])
+            .Concat(Enumerable.Range(0,16).SelectMany(i=>new[]{"Wire"+i+"L{0}","Sandbags"+i+"L{0}"}))
             .Concat(Enumerable.Range(0,4).Select(i=>"Tree"+i+"L{0}"))
             .Concat(Enumerable.Range(0,3).Select(i=>"Rim"+i+"L{0}"));
         foreach (var asset in assets)
@@ -53,9 +64,9 @@ public partial class Main
                 previous = count;
             }
         }
-        foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2"})
+        foreach (string name in new[]{"Turf","Blades","Ears","Flint","Bowl0","Bowl1","Bowl2","Clod","Splinter","BrickChip"})
             Check(name);
-        foreach (string name in new[]{"Loam","Timber","Linen","Sward","Bark"})
+        foreach (string name in new[]{"Loam","Timber","Linen","Sward","Bark","Planks"})
         {
             using var image = Workshop.Bake(name).GetImage();
             int width = name=="Linen" ? 512 : 1024;

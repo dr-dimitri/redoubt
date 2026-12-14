@@ -9,8 +9,7 @@ internal sealed partial class Troops
     private readonly MultiMesh clods = new()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors=true,
-        Mesh = new SphereMesh { RadialSegments=6, Rings=3, Height=1, Radius=.5f,
-            Material=new StandardMaterial3D { VertexColorUseAsAlbedo=true, Roughness=.99f } },
+        Mesh = Workshop.Fragment("Clod"),
         InstanceCount=1024, VisibleInstanceCount=0
     };
     private readonly MultiMesh plumes = new()

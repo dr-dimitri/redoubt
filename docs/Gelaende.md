@@ -14,8 +14,9 @@ und des [Ausbaus](screenshots/ausbau)
 stehen unter der [MIT-Lizenz](../LICENSE).
 
 * [workshop.py](../art/workshop.py) baut die Kaserne in fünf
-  Schadensstufen, einen verformten Sandsack und die Uniformröcke mit
-  Gepäck und Helmen beider Infanterieseiten. Jedes Modell liegt in drei Detailstufen
+  Schadensstufen, einen verformten Sandsack und die Uniformröcke,
+  Helme und Gepäckstücke aller vier Bodentrupparten beider Seiten.
+  Jedes Modell liegt in drei Detailstufen
   in [Models.glb](../Game/Workshop/Models.glb). Bei einer Kameragröße
   unter 3,8 nutzt Godot die feinen Modelle, ab 10 die einfachsten.
   Die Kleidung folgt den bisherigen Bewegungen der Figuren.
@@ -23,8 +24,17 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   [Scenery.glb](../Game/Workshop/Scenery.glb). Dazu gehören das HQ,
   vier Haustypen, die Flugzeughalle, der Grabenunterstand, die drei
   Artillerieklassen, das MG-Nest und beide Doppeldecker. Die
-  [Flaggen](Somme-1916.md#flaggen-der-hauptquartiere) entstehen aus
-  Farbflächen und Sternen im [Shader](../Game/Field.gdshader).
+  [Flaggen](Somme-1916.md#flaggen-der-hauptquartiere) am HQ und
+  an den Kasernen teilen sich das Tuch aus Blender. Die
+  [Shaderfunktionen](../Game/Ensign.gdshaderinc) zeichnen die Farben
+  und Sterne und bewegen das Tuch im Wind.
+* [works.py](../art/works.py) erzeugt 129 Modelle in
+  [Works.glb](../Game/Workshop/Works.glb). Bohlenwege, Wandsegmente
+  und Leitern folgen der Mittellinie des Grabens. Beim Einsturz
+  ersetzt ein Haufen aus Erde und gebrochenen Brettern die Teile des
+  betroffenen Feldes. Für Stacheldraht und Sandsackwälle gibt es je
+  16 Verbindungsformen in drei Detailstufen. Hinzu kommen beide
+  Beobachtungsballone mit Bodenstation, Trümmer und einzelne Bruchstücke.
 * [landscape.py](../art/landscape.py) erzeugt 28 Modelle in
   [Landscape.glb](../Game/Workshop/Landscape.glb). Vier Baumformen
   und drei Varianten des Trichterrandes haben jeweils drei Detailstufen.
@@ -35,10 +45,12 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   Erdbrocken und Pfützen ist gestalterisch gewählt.
 * [bake.py](../art/bake.py) erzeugt Reliefs und überträgt sie mit
   Cycles auf flache Texturen. [Timber](../Game/Workshop/Timber.png)
-  liefert Holzmaserung für Baracke und Graben, [Loam](../Game/Workshop/Loam.png)
+  liefert Holzmaserung für die Baracke. [Planks](../Game/Workshop/Planks.png)
+  zeigt ausgewaschene Fasern und Risse an den Grabenwänden, Laufbrettern
+  und Leitern. [Loam](../Game/Workshop/Loam.png)
   modelliert die Oberfläche der Erde. [Sward](../Game/Workshop/Sward.png)
   gibt dem liegenden Gras Struktur, [Bark](../Game/Workshop/Bark.png)
-  bildet die Furchen in der Rinde ab. Alle vier haben 1024 × 1024 Pixel.
+  bildet die Furchen in der Rinde ab. Alle fünf haben 1024 × 1024 Pixel.
   [Linen](../Game/Workshop/Linen.png) ergänzt Gewebestruktur auf
   Sandsäcken und Kleidung mit 512 × 512 Pixeln. Rot und Grün speichern
   die beiden seitlichen Komponenten der Normalen, Blau die Höhe.

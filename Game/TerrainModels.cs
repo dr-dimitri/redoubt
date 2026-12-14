@@ -51,7 +51,7 @@ internal sealed partial class Landscape
 
     private static readonly Bowl[] Bowls = [new(0),new(1),new(2)];
     private readonly Dictionary<Cell,Crater> craters = [];
-    private readonly List<(Mesh[] Meshes, List<MultiMesh> Batches)> scenery = [];
+    private readonly List<(string Prefix, Mesh[] Meshes, List<MultiMesh> Batches)> scenery = [];
     private int sceneryLevel;
 
     private void PrepareCraters()
@@ -100,22 +100,24 @@ internal sealed partial class Landscape
     }
 
     private void Place(Node3D root,string prefix,ShaderMaterial surface,
-        List<(Transform3D Transform, Color Color)> items,float margin)
+        List<(Transform3D Transform, Color Color)> items,float margin,Slot[]? slots = null)
     {
         var meshes = Enum.GetValues<FigureMesh.Quality>()
             .Select(level=>Workshop.WithMaterial(prefix+(int)level,surface)).ToArray();
         var batches = new List<MultiMesh>();
-        Batch(root,items,meshes[0],region:8,levels:batches,margin:margin);
-        scenery.Add((meshes,batches));
+        Batch(root,items,meshes[0],slots:slots,region:slots==null ? 8 : 5,levels:batches,margin:margin);
+        scenery.Add((prefix,meshes,batches));
     }
 
     private void DetailScenery(float span)
     {
         int level = (int)FigureMesh.Detail(span);
         if (level==sceneryLevel) return;
-        foreach (var (meshes,batches) in scenery)
+        foreach (var (_,meshes,batches) in scenery)
         foreach (var batch in batches)
             batch.Mesh = meshes[level];
+        foreach (var shelter in shelters.Values)
+            shelter.Mesh = doorways[level];
         sceneryLevel = level;
     }
 }

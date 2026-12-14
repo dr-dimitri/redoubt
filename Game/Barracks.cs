@@ -13,6 +13,7 @@ internal sealed partial class Models
         {
             finish = new ShaderMaterial { Shader = GD.Load<Shader>("res://Cabin.gdshader") };
             finish.SetShaderParameter("timber",Workshop.Bake("Timber"));
+            finish.SetShaderParameter("cloth_map",Workshop.Bake("Linen"));
             finish.SetShaderParameter("allied",side==Side.Blue);
             cabinFinishes.Add(side,finish);
         }

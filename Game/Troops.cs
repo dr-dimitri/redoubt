@@ -288,7 +288,7 @@ internal sealed partial class Troops
                     {
                         body.Mesh = meshes.Get(p.Kind, p.Side, detail, links,
                             p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? state : Condition.Intact);
-                        if (p.Kind==Kind.HQ)
+                        if (p.Kind is Kind.HQ or Kind.Barracks)
                             body.SetInstanceShaderParameter("ensign",(int)view.Map.Ensign(p.Side));
                         if (!plane)
                             body.SetInstanceShaderParameter(Damage, (float)state * .25f);
@@ -338,7 +338,7 @@ internal sealed partial class Troops
                     AnimateFlight(model, flight, view, running, delta);
                 return;
             }
-            if (p.Kind == Kind.HQ)
+            if (p.Kind is Kind.HQ or Kind.Barracks)
                 model.Bodies[0].SetInstanceShaderParameter(Drift,
                     new Vector3(clock*2.7f, clock*3.1f, .036f*Mathf.Sin(2.6f*clock)));
             if (p.Kind == Kind.Airfield)

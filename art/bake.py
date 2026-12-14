@@ -43,6 +43,22 @@ def relief(name, size):
              .16*np.sin(rings) - .45*np.maximum(0, noise(6, 185, u, y)-.4) -
              knots + .092*noise(62, 303))
         scale = .00135
+    elif name == "Planks":
+        # Split, water-stained timber. Deflect the fibres near knots and
+        # break up the longitudinal cracks with short eroded lips.
+        y = v + .005*noise(4, 9) + .002*noise(13, 30)
+        h = .14*noise(8, 21) + .16*noise(3, 5)
+        for x0,y0 in ((.35,.72),(.13,.21),(.79,.48)):
+            dy = np.sin(TAU*(v-y0))
+            r = .55*np.sin(np.pi*(u-x0))**2 + 2.8*np.sin(np.pi*(v-y0))**2
+            y += dy*.22*np.exp(-r*22)
+            h -= (.39+.28*np.cos(316*r))*np.exp(-r*51)
+        grain = noise(9, 165, u, y) + .31*noise(33, 248, u, y)
+        fissure = noise(6, 36, u, y) + .14*noise(14, 102, u, y)
+        split = np.exp(-48*fissure**2) * np.clip(.46+.62*noise(6,16),0,1)
+        h += (.18*np.tanh(grain) + .16*noise(4, 64, u, y) - .85*split
+              + .052*noise(413, 448) + .069*noise(101, 311, u, y))
+        scale = .0019
     elif name == "Linen":
         # Broad slack folds carry a smaller diagonal twill.
         x = u+.012*noise(4, 6)
@@ -164,5 +180,5 @@ def bake(name, size):
 
 if __name__ == "__main__":
     for tile, width in [('Linen',512), ('Timber',1024), ('Loam',1024),
-                        ('Bark',1024), ('Sward',1024)]:
+                        ('Bark',1024), ('Sward',1024), ('Planks',1024)]:
         bake(tile, width)
