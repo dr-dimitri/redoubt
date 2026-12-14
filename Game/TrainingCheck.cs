@@ -59,6 +59,40 @@ public partial class Lobby
         GD.Print($"KASERNE OK {active.Location.Name} {match.Player}");
     }
 
+    private async Task CheckPlatoon(Main active, Cell site)
+    {
+        var match = active.Current;
+        Press(Key.H);
+        Press(Key.N);
+        Click(active.Screen(site));
+        active._Process(8);
+        Press(Key.O);
+        Press(Key.Y);
+        Press(Key.Key1);
+        await Frame();
+        await Capture("Ausbildung-Zug");
+        Press(Key.Escape);
+        active._Process(22);
+        Press(Key.Q);
+        void Menu() => Click(active.ListButton(Main.UnitList.Platoon).GetCenter());
+        Menu();
+        Click(active.Entry(0).GetCenter());
+        if (match.View.Platoons.Length!=1 || match.View.Members(1).Count()!=6)
+            throw new Exception("Zugbildung per Menü");
+        Click(active.UnitRow(0).GetCenter());
+        Press(Key.Z);
+        active._Process(3);
+        if (match.View.Platoons[0].Order?.Task!=Mission.Capture)
+            throw new Exception("Zugauftrag per Z");
+        Menu();
+        await Frame();
+        await Capture("Zug");
+        Click(active.Entry(6).GetCenter());
+        if (match.View.Platoons.Length!=0 || match.View.Own.Any(p=>p.PlatoonNumber!=null))
+            throw new Exception("Zug auflösen");
+        GD.Print("ZUGMENÜ OK");
+    }
+
     private async Task CheckForwardBarracks(Main active)
     {
         var match = active.Current;

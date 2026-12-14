@@ -96,8 +96,8 @@ public sealed class Board
         !occupied.Contains(new(from.X,to.Y)) && !occupied.Contains(new(to.X,from.Y));
 
     internal Cell[]? WeightedRoute(Cell start, Cell goal, IReadOnlySet<Cell> occupied,
-        IReadOnlySet<Cell> breaches, Func<Cell,int> penalty) =>
-        Search(start,goal,occupied,breaches,0,!Open(start),false,null,penalty);
+        IReadOnlySet<Cell> breaches, Func<Cell,int> penalty, Func<Cell,bool>? allowed = null) =>
+        Search(start,goal,occupied,breaches,0,!Open(start),false,null,penalty,allowed);
 
     // A* for a known destination, Dijkstra for the nearest of several goals.
     // A straight step costs 20, a diagonal 28. Prefer the line between the

@@ -12,6 +12,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
+| Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs) |
@@ -52,6 +53,38 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
    der Einheitenliste. Aktualisiere [Tasten.txt](../Game/Tasten.txt)
    sowie die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
    Prüfe Mindestgröße, F1, F2, Neustart und einen ungültigen Gegenbefehl.
+
+## Züge und Sanitätsdienst
+
+- `Battle.Enlist` prüft die komplette Auswahl. Ein Zug besteht aus einem
+  Offizier und bis zu zehn weiteren Einheiten. Die Nummer ist je Seite
+  eindeutig und wird innerhalb einer Partie nicht erneut vergeben. Das
+  unveränderliche Soll und die Zugnummer der Bestellungen verhindern,
+  dass eine laufende Lieferung zweimal angefordert wird.
+- `SelectedPlatoon` erkennt die Auswahl des Offiziers oder genau des
+  ganzen Zuges. Einzelauftrag vor Zugauftrag vor örtlicher Unterstützung
+  vor freier Zielwahl. Der Zug besitzt einen Auftrag, jedes Mitglied ein
+  eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für
+  Einzelbefehle frei. Bei Führungsverlust entfallen die Zugziele der
+  Mitglieder. Der Zug selbst behält seinen letzten Auftrag für die Übergabe.
+- Wiederanschluss und Vorschau verwenden `FormationRoute`. Die Suche
+  beschränkt jeden Schritt anhand der eigenen `BattleView`. Bei einem
+  gesperrten Weg darf kein zweiter Versuch diese Beschränkung aufheben.
+  Ein Ersatzoffizier schließt zu einem überlebenden Mitglied auf.
+- `PrepareAid` reserviert Patienten vor der Bewegung. `Heal` kontrolliert
+  die tatsächliche Entfernung danach. Die Entscheidung je Sichtkontakt
+  und der kosmetische Rang verbrauchen keine Zufallswerte der bestehenden
+  Gefechtsregeln. Der Schutz bei der Zielwahl hat keine Wirkung auf
+  bereits ausgelösten Flächenschaden.
+- **Schnittstelle zur geplanten KI.** Für #24 bis #26 bleiben zulässige
+  Entscheidungen, Simulation und Beobachtung in C# reproduzierbar.
+  `Strategy.CanDirect` schließt gebundene Trupps und freie Unterstützer
+  aus der allgemeinen Zielvergabe aus. Das gilt auch für eine spätere
+  Bewertung freier Trupps auf Stufe 4 in #27. #28 muss die klassische
+  Entscheidung weiterhin ohne Modell erlauben. #29 und #31 betreffen
+  die spätere Laufzeit. Für #30 beide Teilnehmer mit derselben Spielregel
+  und demselben Startwert messen. Der jetzige Gegner verwendet allein
+  `BattlePlanner` und `Strategy`.
 
 ## Autonomie und Gegner trennen
 
@@ -120,6 +153,7 @@ die ausführbare Datei der .NET-Ausgabe.
 
 ```sh
 dotnet run -c Release --project Checks -- 1916
+dotnet run -c Release --project Checks -- --zuege
 dotnet run -c Release --project Checks -- --kasernen
 dotnet run -c Release --project Checks -- --wechsel 12
 dotnet run -c Release --project Checks -- --liga 10
@@ -137,6 +171,8 @@ app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --fullscreen -- --abnahme
 "$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
+"$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege
+"$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege --pozieres
 "$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --anzeigetest --aufnahme="$PWD/build/abnahme"
 python3 -B -m unittest Checks/test_front.py
@@ -226,17 +262,25 @@ im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
+blender --background --factory-startup --python-exit-code 1 --python art/service.py
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
 blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
-blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Service
 ```
 
 [render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert
 alle Varianten mit Cycles unter `build/blender/`. Die Übersicht zeigt Formen
 und Grundfarben. Jede Form füllt ihr eigenes Bildfeld. Prüfe Maßstab,
 Flaggenfarben, Schatten und Bewegung anschließend in Godot.
+
+[service.py](../art/service.py) erzeugt für `Service.glb` in drei
+Detailstufen die sechs Uniformvarianten, Tasche, Armbinde und die
+Requisite des Offiziers. `--benchmark --ausstattung` zeigt die Varianten
+beider Seiten. `--front --vergleich --zuege` ersetzt bei unverändert
+46 Bodeneinheiten je zwei Rekruten beider Seiten durch einen Offizier
+und einen Sanitäter und erteilt zwei vollen Zügen einen Auftrag.
 
 In `Models.glb` hat jede Variante genau ein Mesh mit identischer
 Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt

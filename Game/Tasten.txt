@@ -26,6 +26,7 @@ G|Verhalten beim Ausrücken
 2|Scharfschütze
 3|Flammenwerfer
 P|Pionier
+O / Y|Offizier / Sanitäter
 Rechtsklick|Im Auftrag einen Trupp streichen
 
 Bauten und Flugzeuge

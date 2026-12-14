@@ -11,7 +11,7 @@ internal static class Workshop
     private static Dictionary<string,Mesh> ReadModels()
     {
         var result = new Dictionary<string,Mesh>();
-        foreach (var library in new[]{"Models","Scenery","Landscape","Works"})
+        foreach (var library in new[]{"Models","Scenery","Landscape","Works","Service"})
         {
             var scene = GD.Load<PackedScene>($"res://Workshop/{library}.glb").Instantiate();
             try

@@ -1,0 +1,245 @@
+namespace Redoubt;
+
+public sealed partial class Battle
+{
+    // Commands addressed to an officer or to exactly his whole platoon are
+    // missions. A subset, a mixed selection or an ordinary group stays manual.
+    internal static Platoon? SelectedPlatoon(BattleView view, IReadOnlySet<int> ids)
+    {
+        if (ids.Count==0 || view.Platoons.Length==0) return null;
+        return view.Platoons.FirstOrDefault(g=>g.Leader is int id && ids.Contains(id) &&
+            (ids.Count==1 || ids.SetEquals(view.Members(g.Number).Select(p=>p.Id))));
+    }
+
+    private static bool Available(Piece p) => !p.Directed && !p.CanRelease && !p.Garrisoned &&
+        p.Response==null && p.Repairing==null;
+
+    public string? DirectPlatoon(Side side, int number, Mission task, Cell? point=null,
+        Cell? end=null, int? zone=null)
+    {
+        if (Paused || Finished) return "Partie angehalten";
+        var groups = platoons[(int)side];
+        if (!groups.TryGetValue(number,out var group) || group.Leader is not int id)
+            return "Einsatzbereiten Offizier wählen";
+        var officer = pieces[id];
+        var view = Observe(side);
+        var members = view.Members(number).ToArray();
+        if (officer.Garrisoned || officer.Entering) return "Zuerst das Gebäude verlassen";
+        if (!Enum.IsDefined(task)) return "Unbekannter Zugauftrag";
+        if (task==Mission.Retreat)
+        {
+            if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
+            foreach (var member in members.Where(p=>p.Id!=id && Available(p)))
+                Withdraw(member,view);
+            groups[number] = group with { Order=new(task,Map.Base(side)) };
+            return null;
+        }
+        if (task==Mission.Capture)
+        {
+            zone ??= NearestZone(members.Where(p=>p.Id==id || Available(p)).ToArray(),view);
+            if (zone is not int i || i<0 || i>=Map.Zones.Count)
+                return "Keine erreichbare Kontrollzone";
+            point = Map.Zones[i].Cell;
+        }
+        if (point is not Cell goal) return "Ziel wählen";
+        if (PointError(view,goal) is string error) return error;
+        if (task==Mission.Patrol && (end is not Cell turn || PatrolPath(view,goal,turn)==null))
+            return "Kein begehbarer Hin- und Rückweg";
+        if (board.Route(officer.Cell,goal,FixedSites(view),breaches)==null)
+            return "Ziel unerreichbar";
+        // Only the officer receives the explicit command. Orders given directly
+        // to individual members, including indefinite ones, are never cleared.
+        ApplyCommand(side,[id],null);
+        groups[number] = group with { Order=new(task,goal,end,zone ?? -1) };
+        return null;
+    }
+
+    private void ArrangeFormations()
+    {
+        if (platoons[0].Count+platoons[1].Count==0) return;
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            var groups = platoons[(int)side];
+            if (groups.Count==0) continue;
+            var view = Observe(side);
+            var occupied = view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
+            var reserved = view.Own.Where(p=>p.Target!=null).Select(p=>p.Target!.Value).ToHashSet();
+            foreach (var group in view.Platoons)
+            {
+                var members = view.Members(group.Number).OrderBy(p=>p.Id).ToArray();
+                var current = group;
+                if (group.Leader==null)
+                {
+                    if (group.Replacement is not int next || !Available(pieces[next])) continue;
+                    var replacement = pieces[next];
+                    var near = members.Where(p=>p.Id!=next && !p.Underground(Tick))
+                        .MinBy(p=>(p.Cell.Distance(group.Rally),p.Id));
+                    if (near==null) continue;
+                    if (!replacement.Cell.Within(near.Cell,3))
+                    {
+                        Assemble(replacement,near.Cell,view,reserved);
+                        continue;
+                    }
+                    current = group with { Leader=next, Replacement=null };
+                }
+                var officer = pieces[current.Leader!.Value];
+                var order = current.Order;
+                if (order?.Task==Mission.Retreat && !officer.CanRelease && !officer.Directed)
+                    order = null;
+                if (order is { Task:Mission.Patrol, Return:Cell back } && officer.Cell==order.Goal)
+                    order = order with { Goal=back, Return=order.Goal };
+                current = current with { Rally=officer.Cell, Order=order };
+                groups[current.Number] = current;
+                bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
+                var centre = officer.Cell;
+                Cell? destination = conducting ? order?.Goal : null;
+                Zone? section = order?.Task==Mission.Capture ? Map.Zones[order.Zone] : null;
+                // Keep one non-support squad on the scoring area. Leave the
+                // officer in cover nearby once a guard can take over.
+                var guard = section==null || !section.Cell.Within(centre,Platoon.Radius) ? null : members.Where(p=>!p.Kind.SupportRole() &&
+                    p.Cell.Within(centre,Platoon.Radius) && Available(p))
+                    .MinBy(p=>(!section.Contains(p.Cell),p.Cell.Distance(section.Cell),p.Id));
+                // An escort takes the exposed place nearest a contact. The officer
+                // has ordinary health and protection from the terrain, like his men.
+                var contact = view.Contacts.Where(p=>p.Kind.Captures() || p.Kind==Kind.Nest)
+                    .Where(p=>p.Cell.Within(centre,Platoon.Radius))
+                    .MinBy(p=>(p.Cell.Distance(centre),p.Id));
+                var escort = contact==null ? null : members.Where(p=>p.Id!=guard?.Id && !p.Kind.SupportRole() &&
+                    p.Cell.Within(centre,Platoon.Radius) && Available(p))
+                    .MinBy(p=>(p.Cell.Distance(contact.Cell),p.Id));
+                if (destination is Cell target && centre.Within(target,3) &&
+                    (guard!=null || order?.Task==Mission.Defend))
+                    destination = centre;
+                if (destination is Cell forward && contact!=null && (escort!=null || guard!=null) &&
+                    forward.Distance(contact.Cell)<centre.Distance(contact.Cell) &&
+                    centre.Within(contact.Cell,contact.Stats.Range+1))
+                    destination = centre;
+                if (destination is Cell march && march!=centre && !march.Within(centre,1))
+                {
+                    var route = board.Route(centre,march,FixedSites(view),breaches);
+                    if (route is { Length:>0 }) centre = route[Math.Min(1,route.Length-1)];
+                }
+                SetStation(officer,destination,false);
+                reserved.Add(destination ?? officer.Cell);
+                var assigned = new List<(Cell Cell,Kind Kind)> { (centre,Kind.Officer) };
+                foreach (var member in members.Where(p=>p.Id!=officer.Id).OrderBy(p=>p.Id!=guard?.Id))
+                {
+                    if (!Available(member) || !conducting || member.Treating!=null && member.Cell.Within(officer.Cell,AidRadius))
+                    {
+                        SetStation(member,null,false);
+                        continue;
+                    }
+                    if (!member.Cell.Within(officer.Cell,Platoon.Radius) ||
+                        member.Joining && !member.Cell.Within(officer.Cell,4))
+                    {
+                        Assemble(member,officer.Cell,view,reserved);
+                        continue;
+                    }
+                    bool scoring = member.Id==guard?.Id;
+                    var places = scoring ? section!.Sites() : Nearby(centre,4);
+                    bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) &&
+                        (c==member.Cell || !occupied.Contains(c));
+                    bool guarding = order?.Task==Mission.Defend;
+                    int Cost(Cell c)
+                    {
+                        int crowd = 0;
+                        foreach (var other in assigned)
+                            crowd += Crowding(member.Kind,c,other.Kind,other.Cell);
+                        int gap = Math.Abs(c.Distance(centre)-(member.Kind==Kind.Medic ? 2 : 3));
+                        int shield = member.Id==escort?.Id ? 5*c.Distance(contact!.Cell) : 0;
+                        return 8*crowd + 2*gap + c.Distance(member.Cell) + shield -
+                            (member.Station==c ? 3 : 0) - (view.Cover(c) && guarding ? 5 : 0);
+                    }
+                    var best = places.Where(Free).OrderBy(Cost).FirstOrDefault(member.Cell);
+                    reserved.Add(best);
+                    assigned.Add((best,member.Kind));
+                    SetStation(member,best,false);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<Cell> Nearby(Cell centre,int radius)
+    {
+        for (int y=centre.Y-radius;y<=centre.Y+radius;y++)
+        for (int x=centre.X-radius;x<=centre.X+radius;x++)
+        {
+            var cell = new Cell(x,y);
+            if (cell.Within(centre,radius)) yield return cell;
+        }
+    }
+
+    private void SetStation(Piece unit, Cell? goal, bool joining)
+    {
+        pieces[unit.Id] = unit with
+        {
+            Station=goal, Joining=joining, Waiting=joining && goal==null ||
+                unit.Waiting && goal!=null && goal!=unit.Cell && goal==unit.Station
+        };
+    }
+
+    private void Assemble(Piece unit,Cell centre,BattleView view,HashSet<Cell> reserved)
+    {
+        var blocked = Blocked(unit,view);
+        var allies = view.Own.Where(p=>p.Kind.GroundTroop() && p.Id!=unit.Id).ToArray();
+        var threats = Threats(view);
+        bool Clear(Cell c) => !threats.Any(t=>t.Stats.Reaches(t.Cell,c));
+        var goals = Nearby(centre,3).Where(c=>board.Open(c) && !reserved.Contains(c) &&
+            !blocked.Contains(c) && Clear(c)).ToHashSet();
+        var spaced = goals.Where(c=>!allies.Any(p=>Crowding(unit.Kind,c,p.Kind,p.Cell)>=3) &&
+            !reserved.Any(p=>Crowding(unit.Kind,c,Kind.Infantry,p)>=3)).ToHashSet();
+        Cell? Find(HashSet<Cell> candidates) => board.Closest(unit.Cell,candidates,blocked,breaches,false,Clear);
+        var place = Find(spaced) ?? Find(goals);
+        bool waiting = place==null;
+        if (waiting && !view.Cover(unit.Cell))
+        {
+            // Wait nearby, without committing to a second long journey.
+            bool Local(Cell c) => c.Within(unit.Cell,2) && Clear(c);
+            var shelter = Nearby(unit.Cell,2).Where(c=>board.Open(c) && view.Cover(c) &&
+                !blocked.Contains(c) && !reserved.Contains(c)).ToHashSet();
+            place = board.Closest(unit.Cell,shelter,blocked,breaches,false,Local);
+        }
+        if (place is Cell stop) reserved.Add(stop);
+        SetStation(unit,place,true);
+        if (waiting) pieces[unit.Id] = pieces[unit.Id] with { Waiting=true };
+    }
+
+    private static Piece[] Threats(BattleView view) => view.Contacts.Where(p=>p.Ready(view.Tick) &&
+        (p.Kind==Kind.Nest || p.Kind.Captures())).ToArray();
+
+    // Shared by movement and the player's route preview. No unrestricted
+    // fallback through a known danger area when a reunion is blocked.
+    public static Cell[]? FormationRoute(BattleView view, Piece unit, Cell goal)
+    {
+        var occupied = Blocked(unit,view);
+        if (occupied.Contains(goal)) return null;
+        var threats = Threats(view);
+        var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop() && p.Cell.Within(unit.Cell,7)).ToArray();
+        bool Allowed(Cell c) => !threats.Any(p=>p.Stats.Reaches(p.Cell,c));
+        int Cost(Cell c)
+        {
+            int cost = 0;
+            foreach (var ally in friends)
+                cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
+            return cost;
+        }
+        Func<Cell,bool>? limit = unit.Joining ? Allowed : null;
+        if (!unit.Joining && unit.Kind==Kind.Medic && unit.PatientOrder==null &&
+            unit.AidBase is Cell home && (unit.Treating!=null || unit.PlatoonNumber==null ||
+                view.Platoons.Any(g=>g.Number==unit.PlatoonNumber && g.Leader==null)))
+            limit = c=>c.Within(home,AidRadius) && Allowed(c);
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit);
+    }
+
+    private void MoveInFormation(Piece unit, Cell goal, BattleView view, HashSet<Cell> occupied)
+    {
+        if (unit.Cell==goal) return;
+        var path = FormationRoute(view,unit,goal);
+        if (path is not {Length:>0} || occupied.Contains(path[0]) || !board.CornerClear(unit.Cell,path[0],occupied))
+        {
+            pieces[unit.Id] = unit with { Waiting=true };
+            return;
+        }
+        StepTroop(unit with { Waiting=false },path[0],occupied,false);
+    }
+}

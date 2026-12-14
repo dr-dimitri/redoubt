@@ -85,7 +85,7 @@ public partial class Lobby
                 for (int i=1;i<block.Length;i++)
                 {
                     var pair = block[i].Split('|');
-                    y+=col==2 ? 28 : 30;
+                    y+=col==0 ? 30 : 28;
                     Text(pair[0],x,y+3,14,light,true);
                     Text(pair[1],x+(col==2 ? 146 : 134),y+3,14,muted);
                 }

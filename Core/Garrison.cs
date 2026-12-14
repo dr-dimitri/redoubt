@@ -37,6 +37,7 @@ public sealed partial class Battle
                 pieces[other.Id] = other with { Target = null, Entering = false };
         pieces[candidate.Id] = candidate with
         {
+            Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
             Response = null, Duty = null, Halted = false,
             Target = site, Assignment = null, Automatic = null, Entering = true, WindowOrder = false, Repairing = null, RepairOrder = null
         };

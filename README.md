@@ -74,7 +74,8 @@ Gegners.*
 Auf beiden Karten ersetzen drei zusätzliche Gräben im Mittelfeld die
 bisherigen Zonen. Jeder hat sieben zusammenhängende Felder und drei
 Ausstiege mit Leitern an beiden Wänden. Nur Bodentrupps **im markierten
-Abschnitt** zählen. Ein Trupp genügt. Weitere Trupps verkürzen die Zeit
+Abschnitt** zählen. Sanitäter nehmen keine Gebiete ein und verhindern
+auch keine gegnerische Einnahme. Ein anderer Trupp genügt. Weitere Trupps verkürzen die Zeit
 zur Einnahme nicht.
 
 1. Wähle deine Trupps. **Rechtsklick auf A, B oder C** oben, auf dem
@@ -109,7 +110,7 @@ Eine kleine runde Zahl am Truppsymbol links zeigt eine eigene Stufe an.
 | --- | --- |
 | 1 · Manuell | Die Trupps verteidigen sich am Platz. Du befiehlst Ortswechsel selbst. |
 | 2 · Schutz | Bei Gefahr suchen sie erreichbare Deckung oder einen Unterstand. |
-| 3 · Unterstützt | Zusätzlich verteilen sich neue Trupps, achten auf Abstand und Pioniere reparieren in der Nähe. Dies ist die Startvorgabe. |
+| 3 · Unterstützt | Neue Trupps verteilen sich und achten auf Abstand. Pioniere reparieren und Sanitäter suchen in der Nähe nach Verwundeten. Dies ist die Startvorgabe. |
 | 4 · Eigenständig | Freie Bodentrupps wählen erreichbare Ziele, verstärken umkämpfte Abschnitte und verteidigen im HQ-Gefecht bei Bedarf die Basis. |
 
 Auf den Stufen 1 bis 3 brauchen auch neu ausgebildete Trupps deinen
@@ -250,6 +251,73 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
 | C | Zentrieren | Richtet die Kamera auf die Auswahl und passt bei Bedarf den Zoom an. |
 
+### Einen Zug führen lassen
+
+1. Bilde in einer Kaserne einen **Offizier** aus. Markiere ihn und wähle
+   mit **Umschalt** bis zu **zehn weitere Einheiten** aus. Infanterie, Scharfschützen,
+   Flammenwerfer, Pioniere und Sanitäter lassen sich frei kombinieren.
+2. Wähle **Zug → Zug bilden / unterstellen**. Später kannst du so weitere
+   Trupps aufnehmen. Jeder gehört höchstens einem Zug an. Die sechs
+   Auswahlgruppen bleiben unabhängig davon verwendbar.
+3. Klicke links auf die Zugzeile oder wähle den Offizier allein. Mit **Z**
+   lässt du den Zug ein Gebiet einnehmen und sichern. Mit **Rechtsklick**
+   auf den Boden oder **M** bezieht er eine Position. **U** startet eine
+   Patrouille zwischen zwei Punkten. **Zug → Gebiet verteidigen** sichert
+   die Umgebung des Offiziers. **T** befiehlt den Rückzug.
+4. Der Pfeil links klappt die Mitgliederliste ein und aus. Ein Doppelklick
+   auf die Zugzeile zentriert die Kamera. Wähle einzelne Mitglieder für
+   eigene Befehle oder **Zug → Herauslösen**.
+
+Ein Zugauftrag gilt auf allen vier Autonomiestufen. Ein direkter Auftrag
+an ein Mitglied hat Vorrang. Nach Abschluss kehrt es zum Zug zurück.
+**S** und **V** binden es bis **J** oder zu einem neuen Einzelbefehl.
+Nach dem Rückzug bleibt die Verteilung an der eigenen Linie bis zur
+Freigabe erhalten. Hausbesatzungen und laufende Reparaturen bleiben vor Ort.
+
+Der Offizier hat 85 Lebenspunkte und nur eine Pistole. Seine Leute
+schirmen ihn ab und suchen getrennte Plätze. Der Dienstgrad ist Zufall
+und verändert keine Fähigkeit. Wer mehr als sechs Felder vom Offizier
+getrennt ist, sucht selbst einen Weg zum aktuellen Standort. Dabei meidet
+er die Reichweite sichtbarer gegnerischer Fußtrupps und MG-Nester. Gibt
+es keinen solchen Weg, wartet er nach Möglichkeit in Deckung. Die Liste
+zeigt **Weg blockiert**. Ändert sich die Lage, prüft er den Weg erneut.
+
+**Wenn der Offizier fällt**, bleiben die Mitglieder zusammen auswählbar.
+Sie sichern ihre Positionen, versorgen Verwundete und behalten persönliche
+Aufträge. Wähle den Zug und mit Umschalt einen freien Offizier. Mit
+**Offizier zuweisen** übernimmt er, sobald er den Zug erreicht. Alternativ
+kannst du einen **Ersatzoffizier bestellen** oder den **Zug auflösen**.
+Der neue Offizier setzt den letzten Zugauftrag fort.
+
+Im Zugmenü siehst du den aktuellen Bestand, das Soll, laufende Bestellungen
+und die Kosten. **Verluste ersetzen** bestellt die fehlenden Mitglieder
+einmalig in einer Kaserne. Herausgelöste Trupps senken das Soll. Nachschub
+wird erst bei Ausbildungsbeginn fällig. Löst du den Zug auf, bleiben die
+Bestellungen erhalten und die neuen Trupps sind anschließend frei.
+
+### Sanitätsdienst
+
+Den unbewaffneten Sanitäter erkennst du an der hellen Armbinde mit einem
+dunklen **S** und der Tasche. Er hat 80 Lebenspunkte. In einem Feld
+Entfernung heilt er auf jeder Stufe einen eigenen verwundeten Fußtrupp
+um **sechs Lebenspunkte je Sekunde**. Zwei Sanitäter können gleichzeitig
+zwei verschiedene Trupps behandeln. Offiziere und andere Sanitäter zählen
+dazu. Ein Rechtsklick mit einem einzelnen Sanitäter auf einen Verwundeten
+erteilt einen direkten Auftrag.
+
+Ab Stufe 3 sucht er in einem Umkreis von vier Feldern um seinen Ausgangsort
+oder den Offizier nach Patienten. Bei der Auswahl zählt zuerst der niedrigste
+verbliebene Anteil an Lebenspunkten. Er beendet eine laufende Behandlung
+und kehrt nach dem Einsatz zurück. **V** erlaubt Versorgung am Platz,
+**S** hält auch die Behandlung an.
+
+Im eigenen Hinterland und im Niemandsland einschließlich der Zielgräben
+ignoriert die Gegenseite den Sanitäter mit **50 Prozent Wahrscheinlichkeit**
+bei der direkten Zielwahl. Die Entscheidung gilt bis zum Sichtverlust.
+Ab dem ursprünglichen gegnerischen Frontgraben gilt die normale Zielwahl.
+Flächenschaden trifft ihn überall wie andere Fußtrupps. Das sind
+[Spielregeln für beide Schauplätze](docs/Somme-1916.md#offiziere-und-sanitätsdienst).
+
 ### Grabenangriff und Trommelfeuer
 
 Wähle Infanterie, Flammenwerfer und Artillerie einzeln oder als Gruppe.
@@ -350,7 +418,9 @@ einer Karte erscheint die Aufgabe der Einheit.
 | W | Stacheldraht | Sperrt ein Feld für Bodentruppen beider Seiten, kostet 20 Nachschub und dauert 2 Sekunden |
 | P | Pionier | Ermöglicht den Bau vor Ort und repariert eigene Stellungen und Ballone |
 | B | Beobachtungsballon | Erweitert die Sicht auf 12 Felder um den Standort, kostet 100 Nachschub und dauert 8 Sekunden |
-| N | Kaserne | Bildet alle vier Bodentruppentypen aus, kostet 120 Nachschub und dauert 8 Sekunden |
+| O | Offizier | Führt bis zu zehn weitere Einheiten, kostet 100 Nachschub und dauert 8 Sekunden |
+| Y | Sanitäter | Versorgt je einen verwundeten Fußtrupp, kostet 70 Nachschub und dauert 5 Sekunden |
+| N | Kaserne | Bildet alle sechs Bodentruppentypen aus, kostet 120 Nachschub und dauert 8 Sekunden |
 
 Im Gefecht kostet jeder Bau sofort Nachschub und kann schon beim Aufbau
 zerstört werden. Wähle eine Baustelle und drücke die Löschtaste, um die
@@ -377,7 +447,7 @@ Die Ausbildung läuft weiter.
   Möglichkeit den Ausgang frei. Sind alle vier Nachbarfelder belegt, wartet
   er ohne weitere Kosten. Bei Zerstörung oder Rückbau entfällt die dortige
   Warteschlange. Bereits ausgerückte Trupps bleiben im Spiel.
-- **1**, **2**, **3** und **P** bestellen je einen Trupp in der gewählten Kaserne.
+- **1**, **2**, **3**, **P**, **O** und **Y** bestellen je einen Trupp in der gewählten Kaserne.
   Ohne Auswahl geht der Auftrag an die Kaserne mit den wenigsten offenen
   Trupps. Ohne fertige Kaserne öffnen diese Tasten die Bauvorschau dafür.
   Auch neue Scharfschützen kommen ausschließlich aus der Kaserne. Du kannst
@@ -451,7 +521,7 @@ zufällig aus einem Quadrat von **5 × 5 Feldern** rund um das Ziel.
 Am Kartenrand zählen nur Felder auf der Karte. Nach dem Abschuss bleibt
 der Einschlagort fest, auch wenn der anvisierte Trupp weiterläuft.
 
-Ein Pfeifton und ein **!** warnen vor einem Einschlag. Alle vier
+Ein Pfeifton und ein **!** warnen vor einem Einschlag. Alle sechs
 Bodentruppentypen beider Seiten können ab Stufe 2 reagieren, sofern
 sie keinen direkten Auftrag haben. In den
 **1,5 Sekunden** bis zum Einschlag suchen sie einen freien Graben,
@@ -518,12 +588,11 @@ Wenn du die Maus über ein Haus bewegst, siehst du die verbleibenden Lebenspunkt
 
 **Besetzen.** Wähle einen Bodentrupp und klicke mit rechts auf ein freies
 Haus oder eine Scheune. Solange das Gebäude steht, kann ein Trupp hinein.
-Das gilt für Infanterie, Scharfschützen, Flammenwerfer und Pioniere beider
-Seiten. Bei einer Gruppenauswahl geht der Trupp mit dem kürzesten Weg hinein.
+Das gilt für alle sechs Bodentruppentypen beider Seiten. Bei einer Gruppenauswahl geht der Trupp mit dem kürzesten Weg hinein.
 Die anderen behalten ihre Aufträge. Hauptquartiere und Flugplätze bleiben
 ihren bisherigen Aufgaben vorbehalten.
 
-**Im Haus.** Die Soldaten gehen in Deckung und schießen selbstständig
+**Im Haus.** Bewaffnete Soldaten gehen in Deckung und schießen selbstständig
 aus den Fenstern. Der obere Balken am Haussymbol zeigt die Gesundheit des
 Trupps, der untere den Gebäudezustand. Ein intaktes Haus verringert den
 Schaden durch Treffer um 50 Prozent. Mit zunehmenden Schäden sinkt der
@@ -724,6 +793,7 @@ von Godot als `godot` im Suchpfad.
 
 ```sh
 dotnet run --project Checks -- 1916
+dotnet run -c Release --project Checks -- --zuege
 dotnet run -c Release --project Checks -- --wechsel 12
 dotnet run -c Release --project Checks -- --liga 10
 dotnet run -c Release --project Checks -- --spiegel 40

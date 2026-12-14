@@ -7,7 +7,7 @@ public partial class Main
 {
     // One entry supplies the button, keyboard binding, and help text.
     private sealed record OrderButton(OrderKind? Kind, string Caption, Key Key, string Hint,
-        string? SecondLine = null);
+        string? SecondLine = null, Management? Action = null);
     private static readonly Color ShelterTint = new("abe3ab");
     private static readonly Color AdvanceTint = new("ffc179"), PatrolTint = new("c9b8ff");
     private static readonly OrderButton[] Orders =
@@ -94,7 +94,7 @@ public partial class Main
     internal Rect2 BarrageStop => new(8,BottomEdge+4,104,Bar-8);
     private int BarrageCount => view.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage);
 
-    internal enum UnitList { Infantry, Artillery, Other }
+    internal enum UnitList { Infantry, Artillery, Other, Platoon }
     private UnitList? expanded;
     private static UnitList Category(Piece p) => p.Kind.GroundTroop() ? UnitList.Infantry :
         p.Kind.Artillery() ? UnitList.Artillery : UnitList.Other;
@@ -112,12 +112,13 @@ public partial class Main
     private static readonly OrderButton[] general = [ButtonFor(OrderKind.Stop),ButtonFor(null)];
     private OrderButton[] OpenList => expanded switch
     {
-        UnitList.Infantry => infantry, UnitList.Artillery => artillery, UnitList.Other => others, _ => []
+        UnitList.Infantry => infantry, UnitList.Artillery => artillery, UnitList.Other => others, UnitList.Platoon => administration, _ => []
     };
     internal Rect2 ListButton(UnitList list) => new(124+(int)list*209,BottomEdge+5,203,Bar-10);
+    private int MenuHeight => OpenList.Length*37+8+(expanded==UnitList.Platoon ? StrengthHeight : 0);
     private Rect2 MenuArea => expanded is UnitList list
-        ? new(ListButton(list).Position.X,BottomEdge-OpenList.Length*37-8,316,OpenList.Length*37+8) : default;
-    private Rect2 Entry(int index) => new(MenuArea.Position+new Vector2(4,4+index*37),new Vector2(MenuArea.Size.X-8,36));
+        ? new(ListButton(list).Position.X,BottomEdge-MenuHeight,316,MenuHeight) : default;
+    internal Rect2 Entry(int index) => new(MenuArea.Position+new Vector2(4,4+index*37),new Vector2(MenuArea.Size.X-8,36));
     internal Rect2 OrderRect(OrderKind? kind) => kind==null ? new(Size.X-160,BottomEdge+5,151,Bar-10)
         : kind==OrderKind.Stop && expanded==null ? new(Size.X-276,BottomEdge+5,110,Bar-10)
         : Entry(Array.FindIndex(OpenList,o=>o.Kind==kind));
@@ -128,7 +129,7 @@ public partial class Main
     }
 
     private int[] Participants(UnitList? list) => view.Own.Where(p=>session.Selection.Contains(p.Id) &&
-        p.Commandable(view.Tick) && (list==null || Category(p)==list)).Select(p=>p.Id).ToArray();
+        p.Commandable(view.Tick) && (list==null || Category(p)==list || list==UnitList.Platoon && p.Kind.GroundTroop())).Select(p=>p.Id).ToArray();
 
     private void DrawOrders()
     {
@@ -151,9 +152,9 @@ public partial class Main
             Frame(r,open ? Brass : Trim);
             var mid = r.GetCenter();
             var badge = mid-Vector2.Right*81;
-            PanelIcon(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,_=>Kind.Biplane},
+            PanelIcon(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,UnitList.Platoon=>Kind.Officer,_=>Kind.Biplane},
                 badge,.54f,count==0 ? Patina : Brass);
-            string label = list switch {UnitList.Infantry=>"Infanterie",UnitList.Artillery=>"Artillerie",_=>"Weitere"};
+            string label = list switch {UnitList.Infantry=>"Infanterie",UnitList.Artillery=>"Artillerie",UnitList.Platoon=>"Zug",_=>"Weitere"};
             Text(label,mid.X-58,mid.Y+5,15,color);
             Text(count.ToString(),mid.X+51,mid.Y+5,14,count>0 ? Mine : Patina,true);
             var arrow = mid+Vector2.Right*81;
@@ -161,15 +162,15 @@ public partial class Main
             Line(arrow-Vector2.Right*5,peak,color,1.4f);
             Line(peak,arrow+Vector2.Right*5,color,1.4f);
         }
-        float x = 766;
+        float x = 969;
         var guns = view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Kind.Artillery()).ToArray();
-        if (guns.Length>0)
+        if (guns.Length>0 && Size.X>1460)
         {
             int secs = Mathf.CeilToInt((guns.Min(p=>p.FireAt)-view.Tick)/(float)Battle.TicksPerSecond);
             Text(secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit",x,BottomEdge+27,14,Brass);
         }
-        else
-            Text("Befehle nach Truppentyp",x,BottomEdge+27,14,Muted);
+        else if (Size.X>1460 && FocusedPlatoon() is Platoon focus)
+            Text($"{focus.Number}. Zug · {focus.Status(view)}",x,BottomEdge+27,14,Muted);
         foreach (var common in general)
         {
             var r = common.Kind==null ? OrderRect(null) : new Rect2(Size.X-276,BottomEdge+5,110,Bar-10);
@@ -184,6 +185,7 @@ public partial class Main
             return;
         Fill(MenuArea,Ink);
         Frame(MenuArea,Brass);
+        if (expanded==UnitList.Platoon) DrawStrength();
         var members = Participants(expanded);
         for (int i=0;i<OpenList.Length;i++)
         {
@@ -191,14 +193,17 @@ public partial class Main
             var r = Entry(i);
             var c = r.GetCenter();
             var kind = order.Kind;
-            bool active = view.Own.Any(p=>members.Contains(p.Id) && p.Assignment?.Kind==kind);
+            bool active = kind!=null && view.Own.Any(p=>members.Contains(p.Id) && p.Assignment?.Kind==kind);
             var tint = kind switch
             {
                 OrderKind.Advance=>AdvanceTint, OrderKind.Patrol=>PatrolTint, OrderKind.Cover=>ShelterTint,
                 OrderKind.Attack or OrderKind.Assault or OrderKind.Barrage=>Enemy, _=>Brass
             };
             Fill(r,r.HasPoint(cursor) ? Hover : active ? Active : Slate);
-            OrderIcon(kind,new(r.Position.X+20,c.Y),tint);
+            if (order.Action==null)
+                OrderIcon(kind,new(r.Position.X+20,c.Y),tint);
+            else
+                Arrow(new(r.Position.X+20,c.Y),1,order.Action==Management.Disband ? Enemy : Brass);
             string caption = kind==OrderKind.Capture && Location.TrenchVictory
                 ? "Graben einnehmen" : order.Caption+(order.SecondLine==null ? "" : " "+order.SecondLine);
             Text(caption,r.Position.X+42,c.Y+5,14,Ivory);
@@ -229,6 +234,11 @@ public partial class Main
     private void Issue(OrderButton order, int? zone = null, UnitList? list = null)
     {
         Choose(null);
+        if (order.Action is Management action)
+        {
+            Manage(action);
+            return;
+        }
         int[] participants = Participants(list);
         if (order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Barrage or OrderKind.Assault)
         {
@@ -352,6 +362,7 @@ public partial class Main
                 {
                     UnitList.Infantry=>"Für alle markierten Fußtrupps, einschließlich Scharfschützen und Pionieren",
                     UnitList.Artillery=>"Für die markierte Artillerie   ·   Rechtsklick auf ein Feld startet Dauerfeuer",
+                    UnitList.Platoon=>"Offizier und bis zu zehn Trupps auswählen · Zug bilden, führen oder ergänzen",
                     _=>"Befehle für markierte MG-Nester und Doppeldecker"
                 };
         if (OrderRect(null).HasPoint(cursor)) return ButtonFor(null).Hint;
@@ -372,16 +383,18 @@ public partial class Main
         }
         if (AllButton.HasPoint(cursor))
             return "Alle einsatzbereiten mobilen Einheiten auswählen";
-        var rows = RosterRows();
+        var rows = Rows();
         for (int i=0; i<RowCount && firstRow+i<rows.Length; i++)
             if (UnitRow(i).HasPoint(cursor))
             {
-                var p = rows[firstRow+i];
+                if (rows[firstRow+i].Group is Platoon group)
+                    return $"{group.Number}. Zug · {group.Status(view)} · Pfeil klappt auf · Klick wählt alle · Doppelklick zentriert";
+                var p = rows[firstRow+i].Unit!;
                 var groups = Memberships(p.Id);
                 string assigned = groups.Length==0 ? "" : $"   ·   Gruppen {string.Join(", ",groups)}";
                 string autonomy = p.Kind.GroundTroop()
                     ? $"   ·   {(p.Override==null ? "Vorgabe" : "Eigene Stufe")}   {view.Level(p).Title()}" : "";
-                return $"{p.Stats.Name}   ·   {p.Health}/{p.Stats.Health}{assigned}{autonomy}   ·   Umschalt für Mehrfachauswahl   ·   Doppelklick zentriert";
+                return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}{assigned}{autonomy}   ·   Umschalt für Mehrfachauswahl   ·   Doppelklick zentriert";
             }
         return null;
     }

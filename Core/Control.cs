@@ -18,7 +18,7 @@ public sealed partial class Battle
             bool blue = false, gold = false;
             foreach (var unit in pieces.Values)
             {
-                if (!unit.Kind.GroundTroop() || !unit.Ready(Tick) || unit.Underground(Tick) ||
+                if (!unit.Kind.Captures() || !unit.Ready(Tick) || unit.Underground(Tick) ||
                     !zone.Contains(unit.Cell))
                     continue;
                 if (unit.Side == Side.Blue) blue = true;

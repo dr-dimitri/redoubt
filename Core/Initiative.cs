@@ -15,7 +15,7 @@ public sealed partial class Battle
             NearbyCover(unit,Tick+1,attacker) is Cell nearby)
             return new(nearby,Tick+1,false);
 
-        if (Level(unit) < Autonomy.Support || unit.Target != null ||
+        if (unit.Joining || unit.Station!=null || unit.Treating!=null || Level(unit) < Autonomy.Support || unit.Target != null ||
             unit.Automatic!=null || unit.Entering)
             return null;
         var enemy = pieces.Values.Where(p=>p.Side!=unit.Side && (p.Kind.GroundTroop() || p.Kind==Kind.Nest) &&

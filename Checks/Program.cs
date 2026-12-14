@@ -1,5 +1,11 @@
 using Redoubt;
 
+if (args.FirstOrDefault() == "--zuege")
+{
+    PlatoonChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault() == "--kasernen")
 {
     PostingChecks.CheckExits();
@@ -33,6 +39,7 @@ Planning.Check();
 Play.Check();
 Profiles.Check(TestField);
 TrainingChecks.Check();
+PlatoonChecks.Run();
 PostingChecks.Run();
 ExplosionChecks.Check();
 Reaction.Run();

@@ -26,7 +26,7 @@ public sealed partial class Battle
             return;
         foreach (var side in Enum.GetValues<Side>())
         {
-            if (!pieces.Values.Any(p => p.Side == side && p.Kind.GroundTroop() &&
+            if (!pieces.Values.Any(p => p.Side == side && p.PlatoonNumber==null && p.Kind.GroundTroop() && !p.Kind.SupportRole() &&
                 Level(p) == Autonomy.Independent && !p.Directed))
                 continue;
             var strategy = new Strategy(Observe(side),Difficulty.Schwer,true);

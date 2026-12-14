@@ -46,6 +46,8 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
                 view.Occupant(site)?.Side != Computer)
                 return Match.Command(Player, Selection, site, occupy:true) ?? "Gebäude besetzen";
         }
+        if (target is Cell where && !attackBuilding && Battle.SelectedPlatoon(View,Selection) is Platoon group)
+            return Match.DirectPlatoon(Player,group.Number,Mission.Position,where) ?? $"{group.Number}. Zug · Position";
         // In mixed selections a fixed position must not veto an ordinary move.
         IEnumerable<int> participants = Selection;
         if (target is Cell goal && Selection.Count > 1)

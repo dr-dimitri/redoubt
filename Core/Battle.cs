@@ -37,6 +37,7 @@ public sealed partial class Battle
         Seed = seed;
         earlySpecialists = (seed & 1)==0;
         incidents = new Random(seed);
+        medicalRoll = new Random(seed ^ 0x741d);
         grenadeRoll = new Random(seed ^ 0x37A1);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
@@ -54,11 +55,12 @@ public sealed partial class Battle
         UpdateControl();
     }
 
-    internal void Add(Side side, Kind kind, Cell cell, int readyAt)
+    internal void Add(Side side, Kind kind, Cell cell, int readyAt, int? health = null)
     {
-        pieces.Add(nextId, new Piece(nextId, side, kind, cell, kind.Info().Health, readyAt)
+        pieces.Add(nextId, new Piece(nextId, side, kind, cell, health ?? kind.Info().Health, readyAt)
         {
             Stats = Map.Info(kind),
+            Grade = kind == Kind.Officer ? new Random(unchecked(Seed + nextId * 7919)).Next(3) : 0,
             Opposite = kind==Kind.HQ && Map.Headquarters(side).Opposite!=cell
                 ? Map.Headquarters(side).Opposite : null,
             Rally = kind == Kind.Barracks ? Map.DefaultRally(side,cell) : null,
@@ -75,6 +77,8 @@ public sealed partial class Battle
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
             .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
+                PlatoonNumber = null, Station = null, Joining = false, Waiting = false,
+                PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
         bool OriginVisible(Cell from, Kind kind) => kind.GroundTroop()
@@ -86,6 +90,7 @@ public sealed partial class Battle
         return new BattleView(Map, side, Tick, supply[(int)side], Income(side), own, contacts,
             [.. control], effects, new HashSet<Cell>(breaches), Finished, result)
         {
+            Platoons = [..platoons[(int)side].Values.OrderBy(g=>g.Number)],
             DefaultAutonomy = defaults[(int)side],
             EarlySpecialists = earlySpecialists,
             Captures = [.. captures],
@@ -105,7 +110,7 @@ public sealed partial class Battle
 
     public static string? PlacementError(BattleView view, Kind kind, Cell cell)
     {
-        if (!Roster.Menu.Contains(kind))
+        if (!kind.Trained() && !Roster.Menu.Contains(kind))
             return "Nicht baubar";
         if (view.Finished)
             return "Partie beendet";
@@ -239,6 +244,10 @@ public sealed partial class Battle
         var group = ids.Distinct().ToArray();
         if (group.Length == 0)
             return "Zuerst eine Einheit wählen";
+        if (target is Cell at && group.Length==1 && pieces.TryGetValue(group[0],out var medic) &&
+            medic.Side==side && medic.Kind==Kind.Medic &&
+            pieces.Values.FirstOrDefault(p=>p.Cell==at && Patient(p,medic)) is Piece patient)
+            return Treat(medic,patient);
         if (occupy && target is Cell siteToEnter)
             return EnterHouse(side, group, siteToEnter);
         if (target is Cell building && houses.GetValueOrDefault(building) > 0 &&
@@ -288,6 +297,7 @@ public sealed partial class Battle
                 p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));
             pieces[id] = unit with
             {
+                Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
                 Response = null, Duty = null, Halted = halt && unit.Kind.GroundTroop(),
                 Target = recall ? null : target, Automatic = null, Entering = false,
                 Assignment = unit.Kind.Artillery() && target is Cell land
@@ -308,7 +318,10 @@ public sealed partial class Battle
         DelegateOrders();
         Tick++;
         impacts.Clear();
+        ArrangeFormations();
+        PrepareAid();
         Move();
+        Heal();
         LeaveShelters();
         Repair();
         ResolveCombat();
@@ -331,6 +344,7 @@ public sealed partial class Battle
 
     private void Move()
     {
+        BattleView? blue=null, gold=null;
         var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
         foreach (int id in pieces.Keys.ToArray())
         {
@@ -348,7 +362,14 @@ public sealed partial class Battle
                 continue;
             }
             if (piece.Target is not Cell goal)
+            {
+                if (piece.Station is Cell station && station!=piece.Cell && (Available(piece) || piece.PatientOrder!=null))
+                {
+                    var view = piece.Side==Side.Blue ? blue ??= Observe(Side.Blue) : gold ??= Observe(Side.Gold);
+                    MoveInFormation(piece,station,view,occupied);
+                }
                 continue;
+            }
             // Keep the destination through contact and cooldowns. Ordinary
             // combat picks targets again every tick, including after a loss.
             if (piece.Assignment?.Kind == OrderKind.Advance && pieces.Values.Any(other =>
@@ -507,7 +528,7 @@ public sealed partial class Battle
     }
 
     private bool CanEngage(Piece actor, Piece other) =>
-        other.Side != actor.Side && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
+        other.Side != actor.Side && !Ignored(other) && !(other.Kind==Kind.HQ && (Map.TrenchVictory || actor.Kind==Kind.Heavy)) &&
         !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.AimFrom(actor)) && ClearSight(actor,other) &&
         other.Flight?.OnGround != true && (!other.Kind.Airborne() || actor.Kind.CanEngageAir() &&
             (other.Kind == Kind.Balloon || other.Ready(Tick)));
@@ -519,6 +540,7 @@ public sealed partial class Battle
         var masonry = new Dictionary<Cell, int>();
         var units = pieces.Values.ToArray();
         var visible = units.Where(p=>units.Any(o=>o.Side!=p.Side && Spots(o,p))).ToArray();
+        ObserveMedics(visible);
         foreach (var actor in units)
         {
             if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.FireAt > Tick ||
@@ -685,6 +707,11 @@ public sealed partial class Battle
         {
             training.Remove(victim.Id);
             pieces.Remove(victim.Id);
+            LostMember(victim);
+            medicalContacts.Remove(victim.Id);
+            foreach (var medic in pieces.Values)
+                if (medic.Treating==victim.Id || medic.PatientOrder==victim.Id)
+                    pieces[medic.Id] = medic with { Treating=null, PatientOrder=null, Station=null };
             if (!victim.Kind.Mobile())
                 wrecks[victim.Cell] = new(victim.Side, victim.Kind);
             impacts.Add(new Impact(victim.Cell, victim.Cell, victim.Kind, true, victim.Kind, victim.Side));

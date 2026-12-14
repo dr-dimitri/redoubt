@@ -189,6 +189,7 @@ public partial class Main : Node3D
         heardUntil = -1;
         CancelPlot();
         firstRow = 0;
+        collapsedPlatoons.Clear();
         routes.Clear();
         view = session.View;
         BeginPlaytest();
@@ -310,6 +311,9 @@ public partial class Main : Node3D
                 session.Step();
                 var previous = view;
                 view = session.View;
+                foreach (var group in view.Platoons)
+                    if (group.Leader==null && previous.Platoons.Any(p=>p.Number==group.Number && p.Leader!=null))
+                        Notify($"{group.Number}. Zug · Offizier gefallen · Ersatz im Menü Zug");
                 if (Location.TrenchVictory)
                     for (int i=0; i<view.Control.Length; i++)
                         if (view.Control[i] is Side owner && owner!=previous.Control[i])
@@ -523,6 +527,8 @@ public partial class Main : Node3D
                 BuildCard(Kind.Barracks);
             if (key.Keycode == Key.B)
                 BuildCard(Kind.Balloon);
+            if (key.Keycode is Key.O or Key.Y)
+                BuildCard(key.Keycode==Key.O ? Kind.Officer : Kind.Medic);
             if (key.Keycode == Key.P)
                 BuildCard(Kind.Pioneer);
             if (key.Keycode is Key.K or Key.L or Key.A)

@@ -86,7 +86,7 @@ internal sealed partial class FigureMesh
         return Mathf.Lerp(upper, 1 + lower, Smooth(.72f, 1, upper));
     }
 
-    private void Arms()
+    private void Arms(bool medic)
     {
         foreach (int side in new[] { -1, 1 })
         {
@@ -95,6 +95,8 @@ internal sealed partial class FigureMesh
             elbow = new Vector3(24.67f * side, side < 0 ? 114.71f : 113.18f, side < 0 ? 1.61f : -4.01f);
             var wrist = palm.Lerp(elbow, .233f);
             shoulder = new Vector3(side * 19.52f, 138.53f, -.61f);
+            if (medic && side<0)
+                Garment("Armband");
             Vector3 Upper(float t) => shoulder.Lerp(elbow, t);
             Vector3 Lower(float t) => elbow.Lerp(wrist, t);
             Sweep(wool, Vector3.Right, [

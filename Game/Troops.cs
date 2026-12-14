@@ -281,7 +281,7 @@ internal sealed partial class Troops
                     var body = model.Bodies[i];
                     if (p.Kind.GroundTroop())
                     {
-                        body.Mesh = soldiers.Get(p.Kind, p.Side, detail);
+                        body.Mesh = soldiers.Get(p.Kind, p.Side, detail, grade:p.Grade);
                         body.SetInstanceShaderParameter(Portrait, (float)((i + p.Id) % 3));
                     }
                     else
@@ -483,7 +483,7 @@ internal sealed partial class Troops
                     + model.Walk * ((trench ? .34f : .12f) + Mathf.Sin(2 * swing) * .026f)
                     + kneel * (trench ? .58f - raise * .41f : .23f - raise * .09f) + .068f * raise;
                 lean = Mathf.Lerp(lean, 1.29f, prone);
-                if (p.Repairing != null)
+                if (p.Repairing != null || p.Treating!=null && p.Station==null)
                     lean += .24f + .11f * Mathf.Sin(time*5);
                 float drop = 42 * kneel + 80 * prone - bob;
                 var local = body.Position;

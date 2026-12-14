@@ -178,7 +178,8 @@ public partial class Main
     {
         var shapes = new FigureMesh();
         foreach (var side in Enum.GetValues<Redoubt.Side>())
-        foreach (var kind in Roster.Menu.Where(k => k.GroundTroop()))
+        foreach (var kind in Roster.Menu.Where(k => k.GroundTroop()).Concat(new[]{Kind.Medic,Kind.Officer}))
+        for (int grade=0;grade<(kind==Kind.Officer ? 3 : 1);grade++)
         {
             int previous = 0;
             foreach (var level in Enum.GetValues<FigureMesh.Quality>())
@@ -186,7 +187,7 @@ public partial class Main
                 int triangles = 0;
                 foreach (var part in Enum.GetValues<FigureMesh.Part>())
                 {
-                    var mesh = shapes.Get(kind, side, level, part);
+                    var mesh = shapes.Get(kind, side, level, part,grade);
                     var arrays = mesh.SurfaceGetArrays(0);
                     var positions = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                     var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();

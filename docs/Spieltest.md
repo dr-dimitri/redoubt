@@ -69,3 +69,30 @@ Trupp, Ziel, Bestätigung und den ersten abweichenden Folgeschritt festhalten.
 Die Eingabefolge mit demselben Startwert in einem gezielten Test unter
 `Checks` nachstellen. Ein abgelehnter Versuch, ein abgeschlossener Auftrag
 und ein gültiger Gegenbefehl sind getrennt zu untersuchen.
+
+## Vergleich mit und ohne Zugführung für #41
+
+Die Entlastung wird mit Personen geprüft. Für jedes Paar bleiben Karte,
+Seite, Startwert, Gegnerprofil, F2-Vorgabe, Ausbildung und Aufgabe gleich.
+Abwechselnd zuerst mit oder ohne Zugführung spielen. In beiden Durchläufen
+bleiben die vorhandenen Auswahlgruppen und Sammelbefehle erlaubt.
+
+1. Dieselben Trupps einschließlich eines Offiziers und eines Sanitäters
+   ausbilden. In einem Durchlauf einen Zug bilden, im anderen die Trupps
+   frei lassen. Graben B einnehmen, 30 Sekunden halten und danach eine
+   zweite vorab festgelegte Position erreichen.
+2. Falls der Offizier fällt, auf die Reaktion, die Verständlichkeit der
+   Meldung und eine mögliche Ersatzbestellung achten. Den Fall im Protokoll
+   markieren. Die Person selbst entscheiden lassen, wie sie weiterspielt.
+3. Je Versuch die erfolgreich abgeschlossenen Teilaufgaben, die Zeit bis
+   zum Abschluss und die Verluste erfassen. Unter `Inputs` direkte
+   Befehle an einzelne Mitglieder zählen. Aufträge an den führenden
+   Offizier als Zugbefehle erfassen. Gruppenbefehle, Ausbildung, Verwaltung,
+   Fehlversuche und gesamte Eingriffszahl jeweils getrennt ausweisen.
+
+Bei vergleichbarer Aufgabenerfüllung gilt als Prüfziel eine Verringerung
+der Einzelbefehle um mindestens 40 Prozent. Dazu die Differenz der Summen
+durch die Summe ohne Zugführung teilen. Bei null Einzelbefehlen in der
+Vergleichsgruppe ist keine Prozentangabe möglich. Unterschiede bei Erfolg,
+Zeit und Gesamtzahl der Eingriffe mit angeben. Automatische Testläufe und
+von Menschen gespielte Partien bleiben getrennt.

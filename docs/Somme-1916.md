@@ -244,3 +244,57 @@ Berechnung der Spielreichweiten ergibt nun 15 und 25 Felder für die
 leichte und die Feldartillerie in Beaumont-Hamel, 17 und 27 in Pozières.
 Die vier Felder eines HQ teilen Lebenspunkte und Schadensstufe. Jedes
 Ereignis zählt am Gebäude höchstens einmal.
+
+## Offiziere und Sanitätsdienst
+
+**Beaumont-Hamel, 1. Juli.** Das [Regimentsmuseum von Neufundland](https://rnfldrmuseum.ca/history/regimental-history/first-world-war-1914-1918/beaumont-hamel-july-1-1916/)
+beschreibt den Vormarsch und nennt im Abschnitt zum Appell am 2. Juli
+14 gefallene oder an ihren Verwundungen gestorbene und zwölf verwundete
+Offiziere. Der mögliche Verlust der Führung gehört deshalb zum Spiel.
+Ein Zug behält seine Mitglieder und der Spieler kann einen Nachfolger
+bestimmen. Diese vereinfachte Übergabe und die Grenze von zehn
+unterstellten Spieleinheiten sind Entscheidungen für die Bedienbarkeit.
+
+**Pozières, 23. Juli.** Der [Bericht von Roger Morgan, 2nd Battalion](https://www.awm.gov.au/visit/exhibitions/anzac-voices/medical-evacuation)
+beim Australian War Memorial (AWM) veranschaulicht die große Zahl an
+Verwundeten an diesem Tag. Ergänzend verzeichnet das AWM das
+[Tagebuch von T. J. Richards, 1st Field Ambulance, ab 23. Juli](https://www.awm.gov.au/collection/RCDIG0001484).
+Die Spielfigur fasst mehrere Aufgaben der Versorgung zusammen. Die
+Wiederherstellung von Lebenspunkten vor Ort ersetzt im Spiel den Transport
+und die mehrstufige Behandlung.
+
+**Uniformen.** Die drei Dienstgrade Leutnant, Oberleutnant und Hauptmann
+entsprechen im Spiel Second Lieutenant, Lieutenant und Captain. Siehe die
+[britischen Dienstgradbezeichnungen des National Army Museum](https://www.nam.ac.uk/explore/british-army-ranks)
+und den [AWM-Abschnitt „Rank insignia“](https://www.awm.gov.au/articles/blog/australian-imperial-force-aif-badges-1914-1918)
+mit den beiden Abzeichen eines australischen Lieutenant. Der
+[Schulterbesatz eines deutschen Leutnants, AWM RELAWM00914.002](https://www.awm.gov.au/collection/C980864)
+stammt vom Füsilier-Regiment 39 und dient ausschließlich als Formvergleich.
+Für die beiden deutschen Regimenter sowie die genaue Ausführung bei
+Neufundländern am 1. Juli ist hier keine individuelle Montur belegt.
+Die hellen Schulterstücke mit null bis zwei Zeichen auf deutscher Seite,
+ein bis drei Zeichen auf alliierter Seite, Lederriemen und Kartentasche
+erleichtern die Unterscheidung im Nahzoom. Gleiche Häufigkeit der Ränge,
+einheitliche Ausrüstung und geringe Kampfkraft sind Spielentscheidungen.
+
+**Armbinde.** [Artikel 20 des Genfer Abkommens von 1906](https://ihl-databases.icrc.org/en/ihl-treaties/gc-1906/article-20)
+beschreibt die Kennzeichnung am linken Arm. Ein anderes Beispiel ist die
+[helle Armbinde mit „SB“ von A. Kennedy, AWM C138983](https://www.awm.gov.au/collection/C138983).
+Kennedy gehörte zum 52. australischen Bataillon und wurde im September
+bei Mouquet Farm verwundet. Das Stück belegt keine identische Binde an
+den beiden Spielorten im Juli. Redoubt zeigt auf beiden Seiten ein eigens
+entworfenes dunkles **S** auf hellem Stoff. Die Verwendung des geschützten
+Rotkreuzzeichens ist für die Weitergabe des Spiels ungeklärt, siehe
+[§ 125 OWiG](https://www.gesetze-im-internet.de/owig_1968/__125.html).
+Alle neuen Formen sind eigene Blender-Arbeiten. Es wurden keine fremden
+Abbildungen oder Modelle übernommen.
+
+**Spielregel.** Einmal je Sichtkontakt entscheidet der Zufall mit gleicher
+Wahrscheinlichkeit, ob die Gegenseite den Sanitäter als direktes Ziel
+berücksichtigt. Im eigenen Hinterland und im Niemandsland einschließlich
+A, B und C gilt dieses Ergebnis. Im ursprünglichen feindlichen Graben
+und dahinter entfällt die Ausnahme. Flächenschaden bleibt überall gleich.
+Die Wahrscheinlichkeit und die Geländegrenze dienen der Spielbalance.
+Aus dem historischen Schutz von Sanitätspersonal nach
+[Artikel 9 des Genfer Abkommens von 1906](https://ihl-databases.icrc.org/en/ihl-treaties/gc-1906/article-9)
+lassen sich solche Grenzen nicht ableiten.

@@ -100,6 +100,21 @@ public partial class Main
         foreach (var side in Enum.GetValues<Side>())
         {
             troops.Reset();
+            var service = new[]{Item(20,Kind.Officer,sample,side),
+                Item(21,Kind.Officer,new(17,12),side) with { Grade=1 },
+                Item(22,Kind.Officer,new(19,12),side) with { Grade=2 },
+                Item(23,Kind.Medic,new(18,13),side)};
+            view = side==Player ? start with { Own=service } : start with { Contacts=service };
+            foreach (float span in new[]{10f,5f,2f})
+            {
+                troops.Update(view,false,0,span);
+                if (service.Select(p=>troops.InspectionModel(p.Id).Mesh).Distinct().Count()!=4)
+                    throw new Exception($"Dienstgrade bei Zoom {span} nicht getrennt");
+                await Shot($"Zug-{side}-{span}",sample,.22f,span,new(3,5,7));
+            }
+            await Shot($"Sanitaeter-{side}",new(18,13),.27f,.87f,side==Side.Blue ? new(-2,3,-7) : new(-2,3,7));
+            await Shot($"Offizier-{side}",sample,.27f,.87f,new(3,4,7));
+            troops.Reset();
             var buildings = new[]{ Item(17,Kind.Barracks,sample,side),Item(18,Kind.HQ,new(16,12),side) };
             foreach (int percent in new[]{20,50,80,100})
             foreach (float span in new[]{12f,6f,2f})
