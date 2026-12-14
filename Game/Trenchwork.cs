@@ -12,7 +12,8 @@ internal sealed partial class Landscape
     private readonly Dictionary<Cell, (System.Range Wood, System.Range Bags, int Rubble)> parts = [];
     private readonly List<(Transform3D Transform,Color Color)> sacks = [];
     private Slot[] wood = [], canvas = [], earth = [];
-    private Mesh[] sackMeshes = [];
+    private readonly Dictionary<Cell,MeshInstance3D> shelters = [];
+    private Mesh[] sackMeshes = [], doorways = [];
     private MultiMesh[] sackBatches = [];
     private int sackLevel;
     private readonly HashSet<Cell> ruined = [];
@@ -146,33 +147,28 @@ internal sealed partial class Landscape
                 new(.052f, .037f, .301f), "d6b77d", yaw);
     }
 
-    // Timber doorway in the rear wall, with a low earth-covered roof.
-    // These parts use the same instance ranges as the surrounding bank.
-    private void Dugout(Vector3 center,Vector3 along,Vector3 across,float radius,float yaw)
+    // The local front of the doorway faces the trench. The roof bags stay
+    // in the same instanced batch as the rest of the bank.
+    private void Dugout(Cell cell,Node3D root,Vector3 center,Vector3 along,Vector3 across,float radius,float yaw)
     {
         var foot = center+across*(radius-.19f);
-        void Timber(float x,float y,float z,float w,float h,float depth,string color) =>
-            Block(foot+along*x+Vector3.Up*y+across*z,new(w,h,depth),color,yaw);
-        Timber(0,.15f,.055f,.48f,.37f,.09f,"181612");
-        for (int i=0;i<4;i++)
-            Timber(0,.022f-i*.018f,-.2f+i*.066f,.42f,.031f,.062f,"836540");
-        foreach (int side in new[]{-1,1})
+        var door = new MeshInstance3D
         {
-            Timber(side*.246f,.205f,0,.066f,.436f,.16f,"795635");
-            Timber(side*.246f,.23f,-.08f,.021f,.23f,.025f,"c2945a");
-        }
-        Timber(0,.413f,-.02f,.62f,.09f,.18f,"a17c51");
-        for (int i=-4;i<=4;i++)
-            Timber(i*.082f,.455f,.19f,.079f,.062f,.6f,"654c32");
+            Mesh = doorways[sackLevel], Position = foot,
+            Rotation = new(0,Mathf.Atan2(-across.X,-across.Z),0)
+        };
+        shelters.Add(cell,door);
+        root.AddChild(door);
         for (int i=0;i<9;i++)
             Stone(foot+along*((i%3-1)*.23f)+across*(.065f+i/3*.20f)+Vector3.Up*.505f,
                 new(.34f,.134f,.32f),i%2==0 ? "7b684d" : "776143",yaw,bag:true);
-        Timber(0,.413f,-.119f,.187f,.067f,.018f,"dec597");
-        Timber(0,.416f,-.131f,.054f,.034f,.009f,"473826");
     }
 
     private void BuildBanks(Scenario site, Node3D root)
     {
+        var surface = Models.FieldMaterial();
+        doorways = Enum.GetValues<FigureMesh.Quality>()
+            .Select(level => Workshop.WithMaterial($"Shelter{(int)level}",surface)).ToArray();
         foreach (var (cell, path) in courses)
         {
             int planks = blocks.Count, bags = sacks.Count;
@@ -194,7 +190,7 @@ internal sealed partial class Landscape
                 if (fork)
                     continue;
                 if (bunker && i==path.Count/2)
-                    Dugout(center,new Vector3(tangent.X,0,tangent.Y),across*rear,radius,yaw);
+                    Dugout(cell,root,center,new Vector3(tangent.X,0,tangent.Y),across*rear,radius,yaw);
                 if (ladder && i == path.Count / 2)
                 {
                     Ladder(center - rear * across * (radius - .159f), -rear * across);
@@ -284,6 +280,8 @@ internal sealed partial class Landscape
         if (sackLevel==level) return;
         foreach (var batch in sackBatches)
             batch.Mesh = sackMeshes[level];
+        foreach (var shelter in shelters.Values)
+            shelter.Mesh = doorways[level];
         sackLevel = level;
     }
 
@@ -300,6 +298,8 @@ internal sealed partial class Landscape
 
     private void SetRuined(Cell cell, bool broken)
     {
+        if (shelters.TryGetValue(cell,out var shelter))
+            shelter.Visible = !broken;
         var (planks, bags, fill) = parts[cell];
         for (int i = planks.Start.Value; i < planks.End.Value; i++)
             wood[i].Set(blocks[i].Transform, !broken);

@@ -33,9 +33,9 @@ internal static class PostingChecks
             foreach (var map in Somme.Maps.Concat(Somme.TrenchMaps))
                 ForwardBarracks(map,side);
             // Corners, trench bends and a narrow passage next to objective A.
-            NarrowExit(Somme.Beaumont,side,side==Side.Blue ? new(13,1) : new(68,31));
-            NarrowExit(Somme.Pozieres,side,side==Side.Blue ? new(9,9) : new(69,12));
-            NarrowExit(Somme.TrenchMaps[1],side,new(38,6));
+            NarrowExit(Somme.Beaumont,side,side==Side.Blue ? new(13,1) : new(63,31));
+            NarrowExit(Somme.Pozieres,side,side==Side.Blue ? new(9,9) : new(63,12));
+            NarrowExit(Somme.TrenchMaps[1],side,new(35,6));
             RallyOrders(side);
             LongQueue(side);
             Capacity(side);
@@ -103,7 +103,7 @@ internal static class PostingChecks
                 bool nearFront = front.Contains(site with { X=site.X-step }) || front.Contains(site with { X=site.X-2*step });
                 if (!nearFront && !map.Zones.Any(z=>site.Within(z.Cell,Battle.ZoneRadius)))
                     continue;
-                if (site.Within(map.Base(side),Battle.BaseRadius))
+                if (map.Headquarters(side).Within(site,Battle.BaseRadius))
                     continue;
                 NarrowExit(map,side,site,5);
                 NarrowExit(map,side,site,10);

@@ -3,6 +3,11 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://Weather.gdshaderinc"
 
 // Per-instance motion leaves the earthwork, timber and ground winch stationary.
+uniform sampler2D wood_map : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D cloth_map : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform bool gold_team;
+uniform bool open_windows;
+instance uniform int ensign = 0;
 instance uniform float damage = 0.;
 instance uniform float swivel = 0.;
 instance uniform float collapse = 0.;
@@ -21,10 +26,14 @@ void vertex() {
     int group = int(UV.y + .5);
     airframe = group == 4 || group == 5 ? 1. : 0.;
     if (group == 7) {
-        float hem = clamp((local.x + .401) / .31, 0., 1.);
-        VERTEX.z += hem * (.027 * sin(27. * local.x + drift.x) + drift.z);
-        VERTEX.y += hem * .011 * cos(18. * local.x + drift.y);
+        float hem = dye.r;
+        if (ensign == 2) VERTEX.x -= .21 * hem;
+        float phase = 19. * hem + drift.x - 1.8 * dye.g;
+        VERTEX.z += hem * (.018 * sin(phase) + drift.z);
+        VERTEX.y += hem * .013 * cos(12. * hem + drift.y);
+        NORMAL.x -= hem * .32 * cos(phase) * NORMAL.z;
     }
+    if (group == 8 && open_windows) VERTEX = vec3(0.);
     if (group == 5) {
         mat2 spin = mat2(vec2(cos(swivel), sin(swivel)), vec2(-sin(swivel), cos(swivel)));
         VERTEX.xy = spin * VERTEX.xy;
@@ -83,6 +92,45 @@ vec3 insignia(vec3 cloth, bool british, vec2 uv, float aa, float wear) {
     return mix(cloth, badge, wear * stripe(edge - .018, aa));
 }
 
+// Front of the cloth, measured from the top corner next to the pole.
+// Counterchanged diagonals leave more white above the red at the hoist.
+vec3 union_flag(vec2 uv, float aa) {
+    vec2 p = (uv - .5) * vec2(2.,1.);
+    vec3 white = vec3(.97,.939,.852), red = vec3(.689,.009,.034);
+    float d = (abs(p.y) - abs(p.x) * .5) * .894427;
+    vec3 col = mix(vec3(.008,.025,.165), white, stripe(abs(d) - .10, aa));
+    col = mix(col, red, stripe(abs(d - sign(p.x)/30.) - 1./30., aa));
+    float cross_d = min(abs(p.x),abs(p.y));
+    col = mix(col, white, stripe(cross_d - 1./6., aa));
+    return mix(col, red, stripe(cross_d - .1, aa));
+}
+
+float star(vec2 p, float radius, float points, float aa) {
+    float a = PI / points;
+    float t = abs(mod(atan(p.x,-p.y+.000001) + a, 2.*a) - a);
+    // Each half point is a straight line from the tip to an inner vertex.
+    float w = sin(a)*.44444;
+    float r = radius*w/(w*cos(t) + (1.-.44444*cos(a))*sin(t));
+    return stripe(length(p)-r,aa);
+}
+
+vec3 flag_colour(vec2 uv, float aa) {
+    if (ensign == 2) {
+        vec3 col = mix(vec3(.009),vec3(.973,.957,.92),smoothstep(1./3.-aa,1./3.+aa,uv.y));
+        return mix(col,vec3(.723,.014,.017),smoothstep(2./3.-aa,2./3.+aa,uv.y));
+    }
+    if (ensign == 0) return union_flag(uv,aa);
+    vec2 p = uv*vec2(2.,1.);
+    if (p.x < 1. && p.y < .5) return union_flag(uv*2.,aa*2.);
+    float k = star(p-vec2(.5,.75),.15,7.,aa);
+    k += star(p-vec2(1.5,5./6.),1./14.,7.,aa);
+    k += star(p-vec2(1.25,7./16.),1./14.,7.,aa);
+    k += star(p-vec2(1.5,1./6.),1./14.,7.,aa);
+    k += star(p-vec2(1.72222,.37292),1./14.,7.,aa);
+    k += star(p-vec2(1.6,.54167),1./24.,5.,aa);
+    return mix(vec3(.006,.019,.152),vec3(.97,.939,.852),clamp(k,0.,1.));
+}
+
 void fragment() {
     int m = int(finish + .5);
     float px = max(.0001, length(fwidth(local)));
@@ -95,9 +143,19 @@ void fragment() {
     float metal = 0.;
     float relief = (grit - .5) * .61 + (thread - .5) * .23;
     float fade = .74 + .28 * broad + .21 * grit + .12 * thread;
-    if (m == 0) {
+    if (m == 23) {
+        base = flag_colour(dye.rg, min(.038,px*1.12));
+        float cloth = texture(cloth_map,dye.rg*vec2(3.,1.5)).b - .5;
+        fade = .99 + .43*cloth + .06*(thread-.5);
+        relief = .5*cloth;
+        EMISSION = .106*base;
+    } else if (m == 24) {
+        base = gold_team ? vec3(.65,.231,.036) : vec3(.067,.321,.544);
+    } else if (m == 0) {
         float grain = noise(vec3(local.x * 26., local.y * 359., local.z * 148.) + broad * 1.6);
-        fade *= .63 + .73 * grain;
+        float wood = texture(wood_map,vec2(local.x+.28*local.y,local.z+local.y)*1.57).b - .5;
+        fade *= .65 + .72 * grain + wood * close;
+        relief += wood*.91;
         relief += grain * .36;
         rough = .73;
     } else if (m == 1) {
@@ -113,7 +171,9 @@ void fragment() {
             relief += .24 * hem;
         }
         base = mix(base, vec3(.092, .058, .026), stain * .41);
-        relief += folds * .18 + .12 * fiber * detail;
+        float linen = texture(cloth_map,vec2(local.x+local.y,local.z-local.y)*4.7).b - .5;
+        fade += .61*linen*close;
+        relief += folds * .18 + .12 * fiber * detail + .56*linen;
     } else if (m == 2 || m == 3) {
         float chip = smoothstep(.71,.95, grit * .54 + thread * .32 + broad * .14);
         vec3 oxide = vec3(.203, .098, .049);
@@ -160,7 +220,12 @@ void fragment() {
             rough = .54;
         } else {
             base = mix(base, vec3(.134,.147,.059), moss * .39);
-            fade *= .81 + .16 * streak + .21 * grit;
+            vec2 tile = vec2(local.x*16.,(abs(local.z)+local.y*.21)*24.);
+            tile.x += .5*mod(floor(tile.y),2.);
+            vec2 edge = abs(fract(tile)-.5);
+            float joint = smoothstep(.429,.492,max(edge.x,edge.y))*close;
+            fade *= .71 + .21*hash(vec3(floor(tile),.37)) + .16*streak + .21*grit - .34*joint;
+            relief -= joint*.32;
             rough = .73;
         }
     } else if (m == 19) {

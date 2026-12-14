@@ -20,7 +20,7 @@ public sealed partial class Battle
 
     private static HashSet<Cell> Blocked(Piece unit, BattleView view) =>
         view.Own.Concat(view.Contacts).Where(p => p.Id != unit.Id && p.Kind != Kind.Biplane)
-            .Select(p => p.Cell).ToHashSet();
+            .OccupiedCells();
 
     // Include orders already issued to earlier members of this selection.
     // Reservations affect destination choice only. Troops can pass through.
@@ -72,7 +72,7 @@ public sealed partial class Battle
         if (path != null)
             return path;
         var fixedSites = view.Own.Concat(view.Contacts).Where(p=>!p.Kind.Mobile())
-            .Select(p=>p.Cell).ToHashSet();
+            .OccupiedCells();
         if (board.Closest(unit.Cell,entries,fixedSites,breaches,unit.Garrisoned)==null)
             return null;
         return Route(entries.SelectMany(Board.Cardinal));
@@ -130,7 +130,7 @@ public sealed partial class Battle
             var reserved = Reserved(unit);
             next = board.TrenchLinks(unit.Cell).Where(c=>area.Contains(c) && !reserved.Contains(c) &&
                 Math.Abs(c.Y-focus.Y)<Math.Abs(unit.Cell.Y-focus.Y) &&
-                !view.Own.Concat(view.Contacts).Any(p=>p.Cell==c && p.Kind!=Kind.Biplane))
+                !view.Own.Concat(view.Contacts).Any(p=>p.Occupies(c) && p.Kind!=Kind.Biplane))
                 .Cast<Cell?>().FirstOrDefault();
         }
         if (next!=unit.Target)
@@ -156,7 +156,7 @@ public sealed partial class Battle
         }
         if (unit.Target is Cell goal && unit.Cell != goal && unit.MoveAt>Tick &&
             (order.Kind != OrderKind.Cover || Shelter(goal)) &&
-            !view.Own.Concat(view.Contacts).Any(p => p.Cell == goal && p.Kind != Kind.Biplane))
+            !view.Own.Concat(view.Contacts).Any(p => p.Occupies(goal) && p.Kind != Kind.Biplane))
             return;
         if (order.Kind == OrderKind.Capture && (unit.Target == null || unit.Target == unit.Cell) &&
             view.Control[order.ReferenceId] == unit.Side)

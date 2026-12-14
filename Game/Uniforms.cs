@@ -13,11 +13,11 @@ internal sealed partial class FigureMesh
     private void Palette(bool allied)
     {
         british = allied;
-        wool = new(british ? "77573b" : "64645d");
+        wool = new(british ? "826341" : "636c64");
         seam = new(british ? "57422f" : "494b45");
         coatEdge = new(british ? "8a6c4a" : "74746a");
-        trim = new(british ? "674d35" : "545849");
-        web = british ? new("b19369", Fabric.Canvas) : new("473329", Fabric.Hide);
+        trim = new(british ? "684c32" : "4c554a");
+        web = british ? new("c3a475", Fabric.Canvas) : new("473329", Fabric.Hide);
         buttons = new(british ? "b3985c" : "928a74", Fabric.Metal);
     }
 
@@ -46,7 +46,7 @@ internal sealed partial class FigureMesh
         float hem = british ? 86 : 45;
         float w = british ? 21.8f : 26.4f, depth = british ? 14.8f : 17.7f;
         if (type == Kind.Infantry)
-            InfantryCoat();
+            Garment(british ? "Khaki" : "Grey");
         else
             Loft(wool, [new(hem, w - .77f, depth - .9f), new(hem + .39f, w, depth),
                 new(hem + 1.46f, w - .04f, depth), new(british ? 91 : 61, british ? 21.4f : 25.6f, british ? 14.5f : 16.8f),
@@ -164,7 +164,7 @@ internal sealed partial class FigureMesh
                 new(new(20, 149, 25), 4.12f, .53f), new(new(21, 150, 25), .31f, .14f)], 12, .48f);
             Strap(web, 3.21f, 1, Vector3.Up, new(-8, 118, 23), new(-3, 118, 27.1f), new(4, 118, 23));
         }
-        bool blanket = !british || type == Kind.Sniper;
+        bool blanket = !british || type is Kind.Sniper or Kind.Infantry;
         if (blanket && type != Kind.Infantry)
         {
             var roll = type == Kind.Sniper ? new Dye("515844") : wool;

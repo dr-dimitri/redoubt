@@ -116,7 +116,7 @@ public sealed partial class Battle
 
     private bool Deploy(Piece post, Kind kind)
     {
-        var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).Select(p=>p.Cell).ToHashSet();
+        var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
         var home = post.Cell;
         Cell[] exits = [home with { Y=home.Y+1 },home with { X=home.X-1 },
             home with { X=home.X+1 },home with { Y=home.Y-1 }];

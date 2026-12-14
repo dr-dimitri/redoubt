@@ -365,9 +365,9 @@ internal sealed partial class Landscape(Scenario map)
     {
         float distance = 2;
         if (z > 3.65f && z < 13.15f)
-            distance = Mathf.Min(distance, Mathf.Abs(x - 40));
+            distance = Mathf.Min(distance, Mathf.Abs(x - 37));
         if (z > 9.7f)
-            distance = Mathf.Min(distance, Mathf.Abs(x - 48));
+            distance = Mathf.Min(distance, Mathf.Abs(x - 45));
         return distance;
     }
 

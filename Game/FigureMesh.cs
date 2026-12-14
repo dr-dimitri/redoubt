@@ -71,11 +71,11 @@ internal sealed partial class FigureMesh
         return cache[key] = tool.Commit();
     }
 
-    // Merge the Blender clothing into the same animated torso. The shader
-    // still receives centimetres, the garment region and the original pivot.
-    private void InfantryCoat()
+    // Imported clothing and helmets share the figure's current animation
+    // region and use centimetres, like the rest of the articulated torso.
+    private void Garment(string style)
     {
-        string name = (british ? "Khaki" : "Grey")+(int)quality;
+        string name = style+(int)quality;
         using var arrays = Workshop.Get(name).SurfaceGetArrays(0);
         var points = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
@@ -86,7 +86,7 @@ internal sealed partial class FigureMesh
         for (int i=0;i<points.Length;i++)
         {
             tool.SetNormal(normals[i]);
-            tool.SetUV(new(Mathf.Floor(finishes[i].X),(float)Region.Coat));
+            tool.SetUV(new(Mathf.Floor(finishes[i].X),(float)region));
             tool.SetColor(colours[i]);
             tool.AddVertex(points[i]*Scale);
         }

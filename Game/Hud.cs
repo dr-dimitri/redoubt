@@ -460,7 +460,7 @@ public partial class Main
                     if (!routes.TryGetValue(key, out var path))
                     {
                         var occupied = view.Own.Concat(view.Contacts).Where(x => x.Kind != Kind.Biplane)
-                            .Select(x => x.Cell).ToHashSet();
+                            .OccupiedCells();
                         path = (p.Assignment is TrenchOrder && p.Response==null
                             ? Battle.AssaultPath(view,p,target,occupied)
                             : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
@@ -497,7 +497,7 @@ public partial class Main
             return;
         }
         bool compact = ready && !hq && !selected && camera.Size >= 10;
-        float offset = airBuild || hq ? -1.02f : -.61f;
+        float offset = hq ? -1.39f : airBuild ? -1.02f : -.61f;
         var origin = at + new Vector2(0, balloon ? -Pixels * .49f - 9 :
             compact ? Pixels * .28f : Pixels * offset - 9);
         if (hq && Location.TrenchVictory)
@@ -725,7 +725,7 @@ public partial class Main
             info = hp == 0 ? "Hausruine   ·   20 % Deckung   ·   Neubau räumt die Trümmer" :
                 HouseHint(house,hp);
         }
-        else if (view.Wrecks.TryGetValue(hover,out var wreck))
+        else if (view.WreckAt(hover) is Wreck wreck)
             info = $"Trümmer   ·   {wreck.Kind.Info().Name}   ·   20 % Deckung   ·   Neubau räumt die Trümmer";
         else if (Location.Crater(hover))
             info = "Granattrichter   ·   20 % Deckung   ·   Ausstieg dauert 0,5 s länger";
@@ -870,7 +870,7 @@ public partial class Main
             if (p.Underground(view.Tick)) continue;
             var c = p.Side == Player ? Mine : Enemy;
             if (p.Kind == Kind.HQ)
-                Diamond(At(p.Cell), 7, c);
+                Diamond((At(p.Cell)+At(p.Area.Opposite))*.5f, 7, c);
             else if (p.Kind == Kind.Balloon)
             {
                 hud.DrawCircle(At(p.Cell), 4, Ink);

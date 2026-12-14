@@ -51,7 +51,7 @@ Beide Seiten beginnen mit denselben drei Truppentypen. Die identische Verfügbar
 
 Die zwei Zonen, die Positionen der Hauptquartiere, die Nachschubwerte und die kurzen Bauzeiten sind frei festgelegt. Entfernungen und Zeit sind verdichtet. Das Raster hat keinen festen Metermaßstab. Flaggen, Auswahlringe und farbige Abzeichen erleichtern die Auswahl. Bäume und Trichter sind festes Gelände. Häuser versperren den Weg bis zum Einsturz. Die von den Spielern errichteten Stellungen und ihre Truppen sind zerstörbar.
 
-Gelände, Oberflächen, Figuren, Bauten, Flugzeuge und Symbole entstehen in Godot aus eigenem Code. Die Menübilder `Game/Beaumont.png` und `Game/Pozieres.png` sind Ausschnitte eigener Godot-Renderings. Die UI verwendet die Godot-Standardschrift. Die Lizenzansicht nennt die mitgelieferten Komponenten.
+Gelände, Oberflächen, Figuren, Bauten, Flugzeuge und Symbole entstehen aus eigenem Code in Blender und Godot. Die Menübilder `Game/Beaumont.png` und `Game/Pozieres.png` sind Ausschnitte eigener Godot-Renderings. Die UI verwendet die Godot-Standardschrift. Die Lizenzansicht nennt die mitgelieferten Komponenten.
 
 ## Erweiterte Karten und freigegebene Figuren · 13. Dezember 2026
 
@@ -160,11 +160,11 @@ Die vier Bodentruppentypen suchen ab der Stufe „Schutz“ bei Gefahr erreichba
 
 ## Breitere Karten, Bunker und Befehlslisten · 13. Dezember 2026
 
-**Gelände.** Nach der Erweiterung von 48 auf 96 Spalten sollte der Raum zwischen den vordersten Gräben auf Wunsch des Auftraggebers um 20 Prozent schrumpfen. Dafür zählt pro Zeile der Zwischenraum ohne die beiden Grabenfelder. Auf ganze Spalten gerundet entfallen in Beaumont-Hamel 13 und in Pozières 14 Spalten. Die Karten sind jetzt 83 beziehungsweise 82 Felder breit und weiterhin 32 Felder hoch. Die kürzeren Wege sollen die Zeit bis zur Begegnung der Trupps verkürzen.
+**Gelände.** Nach der Erweiterung von 48 auf 96 Spalten sollte der Raum zwischen den vordersten Gräben auf Wunsch des Auftraggebers um 20 Prozent schrumpfen. Dafür zählt pro Zeile der Zwischenraum ohne die beiden Grabenfelder. Auf ganze Spalten gerundet entfallen in Beaumont-Hamel 13 und in Pozières 14 Spalten. Die Karten waren danach 83 beziehungsweise 82 Felder breit und weiterhin 32 Felder hoch. Die kürzeren Wege sollen die Zeit bis zur Begegnung der Trupps verkürzen.
 
 Die Grabenverläufe, die Lage der Leitern im jeweiligen Graben und der Abstand der Hauptquartiere zum Kartenrand bleiben erhalten. Pro Ausstieg steht eine Leiter. Die Kontrollzonen bleiben im mittleren Teil der Karte. In Beaumont-Hamel bleiben die Trichter und Baumreste erhalten, in Pozières die Häusergruppen und Straßenanschlüsse. Einzelne Bäume und Trichter wurden auf freie Nachbarfelder versetzt. Die Abstände sind spielerische Rekonstruktionen innerhalb der oben beschriebenen Schauplätze.
 
-**Spielbalance nach der Verkürzung.** Auf Wunsch des Auftraggebers ist der Bezugspunkt eine Stellung direkt hinter dem eigenen vorderen Graben. Ab der Grabenlinie soll die leichte Artillerie etwa 30 Prozent des Niemandslands erreichen und die Feldartillerie etwa die Hälfte. Zum gerundeten Anteil der mittleren Lücke kommt ein Feld bis zur Grabenlinie. Das ergibt auf beiden Seiten in Beaumont-Hamel Radien von 17 und 28 Feldern, in Pozières 18 und 30 Felder. Diese Spielwerte sind unabhängig von historischen Entfernungsangaben.
+**Spielbalance nach der Verkürzung.** Auf Wunsch des Auftraggebers ist der Bezugspunkt eine Stellung direkt hinter dem eigenen vorderen Graben. Ab der Grabenlinie soll die leichte Artillerie etwa 30 Prozent des Niemandslands erreichen und die Feldartillerie etwa die Hälfte. Zum gerundeten Anteil der mittleren Lücke kommt ein Feld bis zur Grabenlinie. Das ergab zunächst in Beaumont-Hamel Radien von 17 und 28 Feldern, in Pozières 18 und 30 Felder. Diese Spielwerte sind unabhängig von historischen Entfernungsangaben.
 
 **Quellen für Unterstände.** Für Beaumont-Hamel beschreibt das [Royal Newfoundland Regiment Museum, Bericht zum 1. Juli, Absätze über die Arbeiten in den Gräben und den Zustand der deutschen Linien](https://rnfldrmuseum.ca/history/regimental-history/first-world-war-1914-1918/beaumont-hamel-july-1-1916/) tiefe Unterstände. Für Pozières nennt der [Katalog des Australian War Memorial, LIB100000730, Feld „Note“](https://www.awm.gov.au/collection/LIB100000730) deutsche Unterstände auf der Lagekarte der Royal Engineers für den 23. und 24. Juli. Die Quellen belegen keine gleichmäßige Verteilung auf beiden Seiten. Die hölzernen Eingänge, Abstände und Schutzwerte sind eigene Entwürfe für die Spielbarkeit.
 
@@ -192,6 +192,50 @@ Als Spielregel zählt der Zeitpunkt des Ausrückens. Die örtliche Verteidigung 
 
 ## Grafikprototyp · 14. Dezember 2026
 
-Der Auftraggeber hat für das HQ bis zu 3 × 3 und für die Kaserne bis zu 2 × 2 Felder freigegeben. Für den [Vergleich](Abnahme.md) belegen beide weiterhin je ein Feld. Bauplätze, Ausgänge und Wege sind damit in beiden Fassungen gleich. Das HQ behält sein bisheriges Modell.
+Der Auftraggeber hat für das HQ bis zu 3 × 3 und für die Kaserne bis zu 2 × 2 Felder freigegeben. Für den [ersten Vergleich](Abnahme.md#blender-prototyp--14-dezember-2026) belegten beide je ein Feld. Bauplätze, Ausgänge und Wege waren damit in beiden Fassungen gleich. Das HQ behielt zunächst sein bisheriges Modell.
 
 Die neue Baracke mit verwittertem Blechdach, Vordach und farbigem Schild ist eine frei gestaltete Spielmarkierung. Ihre Ausstattung und die Anordnung der Bretter und Sandsäcke folgen der bisherigen Darstellung beider Karten. Sie belegen keinen konkreten Bau an diesen Orten. Der Schnitt der beiden Uniformen orientiert sich an den oben dokumentierten Figuren. Falten, Gepäck und Nähte sind für die Nahansicht modelliert.
+
+## Flaggen der Hauptquartiere
+
+Die Flaggen zeigen die Zugehörigkeit des jeweiligen Verbands im Juli 1916.
+Die auf 2 × 2 Felder vergrößerten Holzgebäude, ihre Standorte
+und die gut sichtbaren Masten sind eigene Entwürfe für die Spielansicht.
+Ob an den dargestellten Stellungen der Somme eine solche Flagge wehte,
+ist für keinen der beiden Orte belegt.
+
+* **Beaumont-Hamel, Newfoundland Regiment.** Der [Evening Herald vom
+  24. Juni 1916, S. 5](https://dai.mun.ca/pdfs/eveherald/19160624vol27no146EveningHerald.pdf#page=5)
+  berichtet vom Union Jack am Hauptquartier des Regiments in St. John’s.
+  Die [Memorial University, *Pre-Confederation Flags*, Abschnitt „The Union Jack“](https://www.heritage.nf.ca/articles/society/pre-confederation-flags.php)
+  beschreibt seine Verwendung an Land und die erst 1931 erfolgte
+  gesetzliche Festlegung für Neufundland.
+* **Pozières, australische Truppen.** Die [Chronik der australischen
+  Regierung](https://www.pmc.gov.au/resources/australian-flags-booklet/timeline)
+  nennt zum 20. Februar 1903 die Blue Ensign, zum 23. Februar 1908 den
+  siebenzackigen Bundesstern und für 1908 die Heeresanordnung 58/08 zur
+  Flagge an militärischen Einrichtungen. Neben dem Union Jack und dem
+  Bundesstern zeigt die Flagge das Kreuz des Südens.
+* **Beide deutschen Hauptquartiere.** Die drei waagerechten Streifen
+  folgen den Nationalfarben des Kaiserreichs, von oben Schwarz, Weiß und
+  Rot. Siehe [Deutscher Bundestag, „Schwarz-Weiß-Rot im Kaiserreich“](https://www.bundestag.de/services/glossar/bundesflagge-247354).
+
+## Kürzeres Niemandsland · 14. Dezember 2026
+
+Die zweite Verkürzung soll die erste Begegnung der Trupps beschleunigen.
+Für die gewünschte Verringerung um rund zehn Prozent zählt der mittlere
+freie Abstand der vordersten Heimatgräben über alle 32 Zeilen. Die drei
+zusätzlichen Zielgräben der zweiten Spielart bleiben bei der Rechnung außen vor.
+
+| Karte | Bisher | Jetzt | Spalten weniger | Änderung | Kartengröße |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 53,19 | 48,19 | 5 | −9,4 % | 78 × 32 |
+| Pozières | 57,88 | 51,88 | 6 | −10,4 % | 76 × 32 |
+
+Die [Höhenprofile](Hoehenprofile.md) decken die gleichen Ausschnitte ab.
+Häusergruppen, Straßen, Kontrollpunkte und Zielgräben rücken zusammen.
+Einzelne Bäume und Trichter weichen auf freie Plätze aus. Die bisherige
+Berechnung der Spielreichweiten ergibt nun 15 und 25 Felder für die
+leichte und die Feldartillerie in Beaumont-Hamel, 17 und 27 in Pozières.
+Die vier Felder eines HQ teilen Lebenspunkte und Schadensstufe. Jedes
+Ereignis zählt am Gebäude höchstens einmal.

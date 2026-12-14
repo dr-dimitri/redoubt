@@ -86,7 +86,9 @@ internal sealed partial class Troops
             var mesh = meshes.Get(type,side,quality,style,state,open);
             if (!structures.TryGetValue(cell,out var item))
             {
-                item = (new MeshInstance3D { Position = Point(view,cell) },state);
+                var area = view.Map.Headquarters(side);
+                var center = type==Kind.HQ && cell==area.Anchor ? Foundation(view,area) : Point(view,cell);
+                item = (new MeshInstance3D { Position = center },state);
                 holder.AddChild(item.Node);
             }
             if (item.Node.Mesh == mesh)
@@ -98,8 +100,7 @@ internal sealed partial class Troops
             }
             var node = item.Node;
             node.Mesh = mesh;
-            node.Rotation = new(0,type == Kind.HQ ? -.16f :
-                type == null ? HouseAngle(cell) : 0,0);
+            node.Rotation = new(0,type == null ? HouseAngle(cell) : 0,0);
             node.SetInstanceShaderParameter(Damage,state == Condition.Ruin ? .73f : .25f*(float)state);
             structures[cell] = (node,state);
         }

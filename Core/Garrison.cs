@@ -50,9 +50,15 @@ public sealed partial class Battle
             if (p.Garrisoned && p.Cell == site)
             {
                 damage[p.Id] = damage.GetValueOrDefault(p.Id) + Buildings.CollapseDamage(p.Stats.Health);
-                pieces[p.Id] = p with { Garrisoned = false, Target = null, Entering = false, WindowOrder = false,
-                    Assignment = p.Assignment?.Kind == OrderKind.Hold ? p.Assignment : null,
-                    Repairing = null, RepairOrder = null };
+                // A squad may already have a confirmed march out of the
+                // house while its next movement step is still pending.
+                pieces[p.Id] = p with
+                {
+                    Garrisoned = false, Entering = false, WindowOrder = false,
+                    Target = p.Assignment is MarchOrder ? p.Target : null,
+                    Assignment = p.Assignment is MarchOrder or { Kind: OrderKind.Hold } ? p.Assignment : null,
+                    Repairing = null, RepairOrder = null
+                };
             }
             else if (p.Assignment?.Kind!=OrderKind.Barrage)
                 pieces[p.Id] = p with { Target = null, Entering = false,

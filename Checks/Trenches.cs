@@ -20,13 +20,13 @@ internal static class Trenches
         {
             var board = map.Board;
             // Count only the cells strictly between the two front lines.
-            // The previous 96-column layouts had these totals over 32 rows.
-            int previous = map.IsVillage ? 2300 : 2118;
-            int removed = (int)Math.Round(previous * .20 / 32);
+            // Totals across the previous 32-row scenario layouts.
+            int previous = map.IsVillage ? 1852 : 1702;
+            int removed = (int)Math.Round(previous * .10 / 32);
             int gap = board.Trenches.GroupBy(c => c.Y).Sum(row =>
                 row.Where(c => c.X >= board.Width / 2).Min(c => c.X) -
                 row.Where(c => c.X < board.Width / 2).Max(c => c.X) - 1);
-            Require(board.Height == 32 && board.Width == 96 - removed && gap == previous - removed * 32,
+            Require(board.Height == 32 && board.Width == (map.IsVillage ? 82 : 83) - removed && gap == previous - removed * 32,
                 $"Abstand der Fronten in {map.Name}");
             Require(board.Ladders.Count > 1 && board.Ladders.IsSubsetOf(board.Trenches), "Leitern fehlen");
             Require(board.Ladders.All(c => board.TrenchLinks(c).Count() >= 2),

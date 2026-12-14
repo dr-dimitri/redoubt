@@ -23,7 +23,7 @@ public sealed partial class Battle
         bool quiet = enemy==null && attacker==null && unit.AlertUntil<=Tick;
         if (quiet && ((unit.Id+Tick)%TicksPerSecond!=0 || Map.Zones.Any(z=>z.Contains(unit.Cell))))
             return null;
-        bool engaged = enemy!=null && unit.Stats.Reaches(unit.Cell,enemy.Cell);
+        bool engaged = enemy!=null && unit.Stats.Reaches(unit.Cell,enemy.AimFrom(unit));
         bool sniper = unit.Kind==Kind.Sniper && enemy!=null;
         var allies = pieces.Values.Where(p=>p.Side==unit.Side && p.Id!=unit.Id && p.Kind.GroundTroop() &&
             (!quiet || p.Target==null)).ToArray();
@@ -40,7 +40,7 @@ public sealed partial class Battle
             return (Protected(c) ? 7 : 0) + separation - Crowd(c);
         }
         var blocked = pieces.Values.Where(p=>p.Kind!=Kind.Biplane && p.Id!=unit.Id &&
-            (p.Side==unit.Side || Spots(unit,p))).Select(p=>p.Cell).ToHashSet();
+            (p.Side==unit.Side || Spots(unit,p))).OccupiedCells();
         var reserved = Reserved(unit);
         foreach (var friend in allies)
             if (friend.Response?.Destination is Cell spot)

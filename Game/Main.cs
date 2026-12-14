@@ -420,7 +420,7 @@ public partial class Main : Node3D
         foreach (var cell in new[] { site with { Y=site.Y+1 }, site with { X=site.X-1 },
             site with { X=site.X+1 }, site with { Y=site.Y-1 } })
         {
-            if (!view.Board.Open(cell) || view.Own.Concat(view.Contacts).Any(p=>p.Cell==cell && p.Kind!=Kind.Biplane))
+            if (!view.Board.Open(cell) || view.Own.Concat(view.Contacts).Any(p=>p.Occupies(cell) && p.Kind!=Kind.Biplane))
                 continue;
             GiveOrder(cell);
             return;
@@ -710,7 +710,7 @@ public partial class Main : Node3D
             if (friendly == null && view.Own.Any(p => p.Flight != null && session.Selection.Contains(p.Id)))
                 friendly = AtCursor(view.Own.Where(p => p.Kind == Kind.Airfield && p.Ready(view.Tick)));
             Cell? house = CanAttackHouses ? HouseAtCursor() : null;
-            GiveOrder(friendly?.Cell ?? AtCursor(view.Contacts)?.Cell ?? house ?? hover,button.AltPressed);
+            GiveOrder(friendly?.Cell ?? AtCursor(view.Contacts)?.Nearest(hover) ?? house ?? hover,button.AltPressed);
         }
         else
             drag = cursor;
@@ -801,7 +801,7 @@ public partial class Main : Node3D
         return units.Where(p => !p.Underground(view.Tick) && (p.Flight == null || p.Ready(view.Tick) && !view.InHangar(p)))
             .Select(p => (Unit: p, Distance: Distance(p)))
             .Where(item => item.Distance < Pixels * (item.Unit.Flight is { OnGround: true } ? .296f : .59f)
-                || item.Unit.Cell == hover && item.Unit.Flight == null && item.Unit.Kind != Kind.Balloon)
+                || item.Unit.Occupies(hover) && item.Unit.Flight == null && item.Unit.Kind != Kind.Balloon)
             .OrderBy(item => item.Distance).FirstOrDefault().Unit;
     }
 

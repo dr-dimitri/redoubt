@@ -68,6 +68,21 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
     int ReadyAt = 0, Cell? Target = null, int MoveAt = 0, int FireAt = 0, Posture Preference = Posture.Auto,
     int LastAttack = -100, int AlertUntil = 0)
 {
+    public Cell? Opposite { get; init; }
+    public Footprint Area => new(Cell,Opposite ?? Cell);
+    public bool Occupies(Cell at) => Cell==at || Opposite!=null && Area.Contains(at);
+    public Cell Nearest(Cell to) => Opposite==null ? Cell : Area.Nearest(to);
+    internal Cell AimFrom(Piece actor)
+    {
+        if (Opposite==null)
+            return Cell;
+        if (actor.Target is Cell at && Occupies(at) && actor.Stats.Reaches(actor.Cell,at))
+            return at;
+        var nearest = Nearest(actor.Cell);
+        return actor.Stats.MinimumRange>0 && !actor.Stats.Reaches(actor.Cell,nearest)
+            ? Area.Cells().FirstOrDefault(c=>actor.Stats.Reaches(actor.Cell,c),nearest) : nearest;
+    }
+
     public CoverResponse? Response { get; init; }
     public int WarningUntil { get; init; }
     public Autonomy? Override { get; init; }
@@ -95,7 +110,7 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
     public bool Firing(int tick) => Ready(tick) && tick - LastAttack < Battle.TicksPerSecond;
     public bool PioneerActive(int tick) => Kind == Kind.Pioneer && !Underground(tick) && Ready(tick) && MoveAt <= tick;
     public bool Underground(int tick) => Response?.Visit is { } visit && tick>=visit.InsideAt;
-    public bool Sees(Cell cell, int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true && Cell.Within(cell, Stats.Sight);
+    public bool Sees(Cell cell, int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true && Nearest(cell).Within(cell, Stats.Sight);
 }
 
 public record Impact(Cell From, Cell At, Kind Kind, bool Destroyed, Kind? Victim = null, Side? Loss = null)
@@ -152,7 +167,17 @@ public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Inco
         return mask;
     }
 
-    public bool Ruin(Cell cell) => Houses.GetValueOrDefault(cell, -1) == 0 || Wrecks.ContainsKey(cell);
+    // The renderer keeps one wreck at the anchor even for a four-cell HQ.
+    public Wreck? WreckAt(Cell cell)
+    {
+        if (Wrecks.TryGetValue(cell,out var wreck)) return wreck;
+        if (Finished)
+            foreach (var (anchor,site) in Wrecks)
+                if (site.Kind==Kind.HQ && anchor==Map.Base(site.Side) && Map.Headquarters(site.Side).Contains(cell))
+                    return site;
+        return null;
+    }
+    public bool Ruin(Cell cell) => Houses.GetValueOrDefault(cell, -1) == 0 || WreckAt(cell)!=null;
     public bool StandingHouse(Cell cell) => Houses.GetValueOrDefault(cell) > 0;
     public Piece? Occupant(Cell cell) => Own.FirstOrDefault(p => p.Garrisoned && p.Cell == cell)
         ?? Contacts.FirstOrDefault(p => p.Garrisoned && p.Cell == cell);
@@ -185,7 +210,7 @@ public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Inco
 
     public bool InTerritory(Cell cell)
     {
-        if (cell.Within(Map.Base(Side), Battle.BaseRadius))
+        if (Map.Headquarters(Side).Within(cell, Battle.BaseRadius))
             return true;
         for (int i = 0; i < Control.Length; i++)
             if (Control[i] == Side && cell.Within(Map.Zones[i].Cell, Battle.ZoneRadius))
@@ -212,5 +237,6 @@ public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Inco
 
     public float Ground(Cell cell) => Breaches.Contains(cell) ? Map.Grade(cell.X, cell.Y) - .07f : Map.Elevation(cell);
 
+    public bool SeesAnyTile(Piece target) => Own.Any(p => p.Sees(target.Nearest(p.Cell),Tick));
     public bool Visible(Cell cell) => Own.Any(s => s.Sees(cell, Tick));
 }

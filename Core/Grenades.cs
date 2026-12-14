@@ -20,7 +20,7 @@ public sealed partial class Battle
 
         Explosion At(Cell c) => Explosion.Create(c,actor.Cell,Kind.Infantry,Tick+Toss.FlightTicks,explosionId+1);
         bool Clear(Explosion blast) => !units.Any(p=>p.Side==actor.Side && !p.Kind.Airborne() &&
-            (blast.Contains(p.Cell) || p.Id!=actor.Id && p.Kind.GroundTroop() &&
+            (blast.Intersects(p) || p.Id!=actor.Id && p.Kind.GroundTroop() &&
                 (p.Response?.Destination ?? p.Target) is Cell goal && blast.Contains(goal)));
         var hit = At(target.Cell);
         if (!Clear(hit))

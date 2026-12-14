@@ -147,13 +147,13 @@ internal static class AutonomyChecks
     private static void Protection(Side side)
     {
         var map = Somme.Beaumont;
-        var crater = new Cell(34,8);
-        var here = new Cell(34,7);
+        var crater = new Cell(32,8);
+        var here = crater with { Y=crater.Y-1 };
         foreach (var level in new[] { Autonomy.Manual, Autonomy.Protection, Autonomy.Support })
         {
             var game = map.Create();
             int id = Place(game,side,here,Kind.Infantry);
-            int gun = Place(game,side.Other(),new(29,7),Kind.Field);
+            int gun = Place(game,side.Other(),here with { X=here.X-5 },Kind.Field);
             Piece Unit() => game.Observe(side).Own.Single(p=>p.Id==id);
             game.SetAutonomy(side,level);
             game.Command(side.Other(),[gun],here);
@@ -162,10 +162,10 @@ internal static class AutonomyChecks
                 "Schutzstufe oder Warnung");
             if (level==Autonomy.Support)
             {
-                var goal = new Cell(34,3);
+                var goal = here with { Y=here.Y-4 };
                 Check(game.Command(side,[id],goal)==null && Unit().Response==null,"Neuer Auftrag während Warnung");
                 game.Advance();
-                Check(Unit().Target==goal && Unit().Cell==new Cell(34,6) && Unit().Response==null,
+                Check(Unit().Target==goal && Unit().Cell==here with { Y=here.Y-1 } && Unit().Response==null,
                     "Ausweichen trotz neuem Befehl");
                 continue;
             }

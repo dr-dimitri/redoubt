@@ -10,7 +10,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     private readonly Cell home = view.Map.Base(view.Side);
     private readonly Cell rival = view.Map.Base(view.Side.Other());
     private readonly HashSet<Cell> fixedSites = view.Own.Concat(view.Contacts)
-        .Where(p => !p.Kind.Mobile()).Select(p => p.Cell).ToHashSet();
+        .Where(p => !p.Kind.Mobile()).OccupiedCells();
     private readonly HashSet<Cell> reserved = [];
     private readonly List<Directive> orders = [];
     private readonly List<Piece> available = [];
@@ -62,21 +62,21 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     {
         var hq = view.Own.Single(p => p.Kind == Kind.HQ);
         var threats = view.Contacts.Where(p => p.Kind.GroundTroop() &&
-            p.Cell.Within(home, difficulty == Difficulty.Schwer ? 9 : 6)).ToArray();
+            hq.Area.Within(p.Cell, difficulty == Difficulty.Schwer ? 9 : 6)).ToArray();
         // Damage without a visible attacker justifies a guard, but tells us
         // nothing about the unseen attacker's location.
         if (threats.Length == 0 && (hq.AlertUntil <= view.Tick ||
-            view.Contacts.Any(p => p.Kind == Kind.Biplane && p.Cell.Within(home,8))))
+            view.Contacts.Any(p => p.Kind == Kind.Biplane && hq.Area.Within(p.Cell,8))))
             return;
         int guards = difficulty == Difficulty.Leicht ? 1 :
             Math.Min(4, Math.Max(1,threats.Length) + (hq.Health * 2 < hq.Stats.Health ? 1 : 0));
         if (difficulty == Difficulty.Schwer && threats.Length > 0 &&
-            threats.Any(p => p.Stats.Reaches(p.Cell,home)))
+            threats.Any(p => p.Stats.Reaches(p.Cell,hq.Nearest(p.Cell))))
             guards++;
         int onSite = view.Own.Count(p => p.Kind.GroundTroop() && !available.Contains(p) &&
-            p.Ready(view.Tick) && !p.Underground(view.Tick) && p.Cell.Within(home,4));
+            p.Ready(view.Tick) && !p.Underground(view.Tick) && hq.Area.Within(p.Cell,4));
         var approach = threats.MinBy(p => (p.Cell.Distance(home),p.Id))?.Cell ?? rival;
-        var posts = Board.Cardinal(home).SelectMany(c => Board.Cardinal(c).Append(c)).Distinct()
+        var posts = hq.Area.Cells().SelectMany(Board.Cardinal).SelectMany(c => Board.Cardinal(c).Append(c)).Distinct()
             .Where(c => view.Board.Open(c) && !fixedSites.Contains(c)).ToArray();
         foreach (var guard in available.OrderBy(p => p.Cell.Distance(home) -
             (p.Duty?.Kind == DutyKind.Defence ? 4 : 0)).ThenByDescending(p => p.Health).ToArray())
@@ -84,7 +84,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
             if (onSite >= guards)
                 break;
             // Do not recall the only squad already completing a winning push.
-            if (!delegated && guard.Cell.Within(rival,guard.Stats.Range) &&
+            if (!delegated && view.Map.Headquarters(view.Side.Other()).Within(guard.Cell,guard.Stats.Range) &&
                 view.Contacts.Any(p => p.Kind == Kind.HQ && p.Health * 4 < p.Stats.Health))
                 continue;
             var candidates = posts.OrderBy(c => c.Distance(approach) + c.Distance(guard.Cell) / 3 -
@@ -105,7 +105,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
             Difficulty.Leicht => 40, Difficulty.Normal => 28, _ => 20
         });
         // Keep anyone already close to the winning objective on task.
-        foreach (var unit in available.Where(p => p.Cell.Within(rival,8) ||
+        foreach (var unit in available.Where(p => view.Map.Headquarters(view.Side.Other()).Within(p.Cell,8) ||
             p.Duty?.Kind == DutyKind.Headquarters && p.Cell.Distance(rival) < p.Cell.Distance(home)).ToArray())
             if (CanReachHeadquarters(unit))
                 Issue(unit,rival,new(DutyKind.Headquarters));
@@ -132,7 +132,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     }
 
     private bool CanReachHeadquarters(Piece unit) =>
-        view.Board.Route(unit.Cell,rival,fixedSites,view.Breaches,leaveHouse:unit.Garrisoned) != null;
+        view.Board.Route(unit.Cell,rival,fixedSites,view.Breaches,unit.Stats.Range,leaveHouse:unit.Garrisoned) != null;
 
     private int Priority(int i)
     {
@@ -222,7 +222,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
         foreach (var cell in candidates)
         {
             if (reserved.Contains(cell) || fixedSites.Contains(cell) || !view.Board.Open(cell) ||
-                view.Own.Any(p => p.Id != unit.Id && !p.Kind.Airborne() && p.Cell == cell))
+                view.Own.Any(p => p.Id != unit.Id && !p.Kind.Airborne() && p.Occupies(cell)))
                 continue;
             if (unit.Cell == cell || view.Board.Route(unit.Cell,cell,fixedSites,view.Breaches,
                 leaveHouse:unit.Garrisoned) != null)

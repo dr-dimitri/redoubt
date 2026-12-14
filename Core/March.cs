@@ -13,9 +13,9 @@ public sealed partial class Battle
             return "Punkt außerhalb der Karte";
         if (!view.Board.Open(point))
             return "Begehbares Feld wählen";
-        if (view.Map.TrenchVictory && point==view.Map.Base(view.Side.Other()))
+        if (view.Map.TrenchVictory && view.Map.Headquarters(view.Side.Other()).Contains(point))
             return ProtectedHeadquarters;
-        if (view.Own.Any(p => p.Cell == point && !p.Kind.Mobile()))
+        if (view.Own.Any(p => p.Occupies(point) && !p.Kind.Mobile()))
             return "Punkt durch eigenen Bau belegt";
         return null;
     }
@@ -33,9 +33,9 @@ public sealed partial class Battle
 
     private static HashSet<Cell> FixedSites(BattleView view)
     {
-        var sites = view.Own.Where(p => !p.Kind.Mobile()).Select(p => p.Cell).ToHashSet();
+        var sites = view.Own.Where(p => !p.Kind.Mobile()).OccupiedCells();
         if (view.Map.TrenchVictory)
-            sites.Add(view.Map.Base(view.Side.Other()));
+            sites.UnionWith(view.Map.Headquarters(view.Side.Other()).Cells());
         return sites;
     }
 
@@ -57,7 +57,7 @@ public sealed partial class Battle
         if (second is Cell other && PatrolPath(view,first,other)==null)
             return "Kein begehbarer Hin- und Rückweg";
 
-        var taken = view.Own.Where(p => p.Kind != Kind.Biplane && !units.Contains(p)).Select(p=>p.Cell).ToHashSet();
+        var taken = view.Own.Where(p => p.Kind != Kind.Biplane && !units.Contains(p)).OccupiedCells();
         taken.UnionWith(fixedSites);
         int given = 0;
         foreach (var unit in units)

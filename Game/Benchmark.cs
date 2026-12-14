@@ -516,7 +516,7 @@ public partial class Main
                 }
                 else
                 {
-                    focus = Location.IsVillage ? new Vector3(40.7f,.5f,14.3f) : new Vector3(10.75f,.5f,19.8f);
+                    focus = Location.IsVillage ? new Vector3(37.7f,.5f,14.3f) : new Vector3(10.75f,.5f,19.8f);
                     camera.Size = 7.5f;
                 }
                 Aim();

@@ -11,7 +11,6 @@ from mathutils import Vector, Matrix
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "Game" / "Workshop"
 OUT.mkdir(exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def linear(hex_colour):
@@ -99,6 +98,13 @@ class Model:
         uv = mesh.uv_layers.new(name="Surface")
         for face, (material,smooth) in zip(mesh.polygons,self.styles,strict=True):
             face.use_smooth = smooth
+            if isinstance(material, tuple):
+                # Field.gdshader reads the finish and animation group as integers.
+                # glTF reverses Blender's V coordinate on export.
+                finish, group = material
+                for loop in face.loop_indices:
+                    uv.data[loop].uv = (finish, 1-group)
+                continue
             if not self.name.startswith("Cabin"):
                 # Cloth uses local coordinates in the game. Keep shared vertices
                 # on the smooth parts instead of splitting every quad at a UV seam.
@@ -327,6 +333,55 @@ def stores(m, level):
 
 
 
+def helmet(level, blue):
+    """Two distinct silhouettes. A low swept brim and a deeper flared skirt.
+    All dimensions use the head joint's centimetre coordinates.
+    """
+    m = Model(("Brim" if blue else "Skirt")+str(level))
+    n = (12,28,56)[level]
+    if blue:
+        profile = [(166,8.9,10.7),(165.6,12.4,13.7),(164.8,15.7,16.9),(165.4,15.9,17.1),
+                   (166.2,12.7,14),(167.1,10.8,11.9),(169.9,10.1,11.6),(173.4,9.1,10.4),
+                   (176,7.3,8.3),(177.6,5.1,6.1),(178.4,3.2,3.9),(178.8,.72,.74)]
+    else:
+        profile = [(158.3,9.8,11.6),(157.6,11.7,13.8),(158.3,12,14),(161.3,11.1,13.6),
+                   (164.5,10.4,12.8),(168.7,10.25,12.1),(172,9.7,11.5),(175,8.4,10.3),
+                   (177,6.7,8),(178.8,4.1,4.96),(179.5,1.3,1.9)]
+    def ring(y,w,d):
+        points = []
+        for i in range(n):
+            t = i*tau/n
+            f = cos(t)
+            lift = 2.96*f if blue else 1.18+8.57*min(1,max(0,(f-.04)/.738))
+            k = min(1,max(0,(y-(165 if blue else 157.6))/(10.6 if blue else 15.9)))
+            lift *= 1-k*k*(3-2*k)
+            light = .81+.17*k+.063*sin(t*3)+.038*sin(7*t-y)
+            points.append(((w*sin(t),y+lift+.083*sin(3*t),-2-d*f),light))
+        return points
+    m.loft([ring(*p) for p in profile],linear('776d48' if blue else '56645b'),5)
+    if level:
+        y,w,d = profile[2]
+        rim = [ring(y+rise,w+extra,d+extra) for rise,extra in
+               ((-.71,-.28),(-.58,.08),(-.28,.21),(.081,.16),(.15,-.21))]
+        m.loft(rim,linear('635232' if blue else '414638'),4)
+        if blue:
+            m.bar((0,178.97,-2),(1.85,.64,1.82),'574938',4,roundness=n)
+            band = [(167.1,10.94,12.1),(167.6,10.81,12.08),(169.4,10.52,11.94)]
+            m.loft([ring(*p) for p in band],linear('978052'),1)
+        for s in (-1,1):
+            x,y,z = (10.4,168.3,-4.1) if blue else (9.63,170.8,-5.7)
+            for i,(r,c) in enumerate(((1.04,'51483a'),(.77,'716d54'),(.43,'25251e'))):
+                m.bar((s*(x+.27*i),y,z),(2*r,.51,2*r),c,4,roll=pi/2,roundness=n//2)
+            if not blue:
+                m.bar((8.37*s,168.54,-8.79),(1.37,.96,1.37),'564d3a',4,roll=pi/2,roundness=n//2)
+    if level==2 and blue:
+        for i in range(32):
+            a = tau*i/32
+            m.bar((10.61*sin(a),168+2.42*cos(a),-2-12.15*cos(a)),
+                  (.32,1.08,.24),'594832',2,yaw=-a)
+    m.finish()
+
+
 def infantry(level, blue):
     """Fitted coat and field pack in centimetres. Use the existing rig's
     belt line, shoulder width and attachment points for the webbing.
@@ -386,13 +441,28 @@ def infantry(level, blue):
     m.bar((0,top-3.1,22.58),(2*half,8.12,2.52),'8f7650',1,edge=.8)
     m.bar((0,top+.12,18.43),(2*half-1,2.3,10.6),'8f7650',1,edge=.65)
     m.bar((0,top-6.86,23.95),(2*half-.8,.57,.53),'53402b',2)
-    if not blue:
-        roll = []
-        for x in (-17.6,-16.3,-13,-9,0,9,13,16.3,17.6):
-            r = 5.61-.8*exp(-((abs(x)-9)/2)**2)
-            roll.append([((x,top+5+sin(a)*r,16+cos(a)*r),.93+.09*cos(5*a))
-                         for a in (i*tau/n for i in range(n))])
-        m.loft(roll,dye,0)
+    # A rolled wool blanket, slightly gathered under the webbing.
+    roll = []
+    for x in (-17.6,-16.3,-13,-9,0,9,13,16.3,17.6):
+        bind = 6.46 if blue else 9.09
+        r = 5.61-.8*exp(-((abs(x)-bind)/2)**2)
+        roll.append([((x,top+5+sin(a)*r,16+cos(a)*r),.93+.09*cos(5*a))
+                     for a in (i*tau/n for i in range(n))])
+    m.loft(roll,linear('71664c' if blue else '515b54'),0)
+    # A rounded canteen, leather cradle and cork, visible from the back.
+    x = 16.7
+    m.loft([[((x+w*power(cos(t),.67),y,11.44+d*power(sin(t),.73)),.88+.09*cos(5*t))
+             for t in (tau*i/n for i in range(n))]
+            for y,w,d in ((92,3.8,2.4),(94,5.9,3.94),(105,5.42,3.75),(108,2.2,2.2))],
+           linear('5c654c' if blue else '766046'),0)
+    if level:
+        m.bar((x,109,11.4),(3.72,3.9,3.71),'47301c',2,roundness=10)
+        m.bar((x,100,15.3),(2.3,15.7,1.14),strap,2,edge=.26)
+        m.bar((x,99,15.6),(10.9,2.36,.98),'583624',2,edge=.21)
+        m.bar((x,99,16.3),(1.38,1.38,.58),'b49a5d',4)
+        m.bar((16,110,14.4),(2.5,12.76,.94),strap,2,roll=.16)
+        m.bar((.1,base+6.6,24.04),(7.22,5.54,.81),'524631',2,edge=.48)
+        m.bar((.1,base+6.6,24.61),(6.02,4.35,.49),'a79671',1,edge=.28)
     for s in (-1,1):
         # A pair of small webbing satchels, curved around the belt. The
         # attachment sits above the hip pivot for both kneeling and walking.
@@ -415,26 +485,31 @@ def infantry(level, blue):
     if level==2:
         for i in range(-10,11):
             m.bar((i*1.1,top-6.2,23.94),(.69,.17,.19),'dbc399',1)
-        if not blue:
-            for s in (-1,1):
-                for i in reversed(range(3)):
-                    r = 1.15+1.65*i
-                    m.bar((s*(17.84-i*.09),top+5,16),(2*r,.42,2*r),
-                          ('635d49','403e32','514d3b')[i],0,roll=pi/2,roundness=16)
+        for s in (-1,1):
+            for i in reversed(range(3)):
+                r = 1.15+1.65*i
+                m.bar((s*(17.84-i*.09),top+5,16),(2*r,.42,2*r),
+                      ('84775e','403e32','645f49')[i],0,roll=pi/2,roundness=16)
     m.finish()
 
 
-for lod in range(3):
-    for state in range(5):
-        cabin(lod,state)
-    sack(lod)
-    for allied in (False,True):
-        infantry(lod,allied)
+def export(name):
+    result = bpy.ops.export_scene.gltf(
+        filepath=str(OUT/name), export_format='GLB', export_yup=True,
+        export_materials='NONE', export_vertex_color='ACTIVE',
+        export_active_vertex_color_when_no_material=True, export_animations=False,
+        export_cameras=False, export_lights=False)
+    assert 'FINISHED' in result
+    print(name,len(bpy.context.scene.objects),"meshes")
 
-result = bpy.ops.export_scene.gltf(
-    filepath=str(OUT/"Models.glb"), export_format='GLB', export_yup=True,
-    export_materials='NONE', export_vertex_color='ACTIVE',
-    export_active_vertex_color_when_no_material=True, export_animations=False,
-    export_cameras=False, export_lights=False)
-assert 'FINISHED' in result
-print("WORKSHOP",len(bpy.context.scene.objects),"meshes")
+
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for lod in range(3):
+        for state in range(5):
+            cabin(lod,state)
+        sack(lod)
+        for allied in (False,True):
+            helmet(lod,allied)
+            infantry(lod,allied)
+    export("Models.glb")

@@ -56,7 +56,7 @@ public sealed partial class Battle
                 continue;
             }
             bool lost = response?.Destination is Cell assigned && assigned!=unit.Cell &&
-                (!Shelter(assigned) || pieces.Values.Any(p=>p.Cell==assigned && p.Kind!=Kind.Biplane));
+                (!Shelter(assigned) || pieces.Values.Any(p=>p.Occupies(assigned) && p.Kind!=Kind.Biplane));
             if (until>0 && (response is not {Shell:true} || response.Until<until || lost))
             {
                 until = Math.Max(until,response?.Until ?? 0);
@@ -90,7 +90,7 @@ public sealed partial class Battle
         // interval an unencumbered squad can reach a second tile.
         int reach = opponent!=null || start+3>deadline ? 1 : 2;
         var blocked = pieces.Values.Where(p=>p.Id!=unit.Id && p.Kind!=Kind.Biplane)
-            .Select(p=>p.Cell).ToHashSet();
+            .OccupiedCells();
         var reserved = Reserved(unit);
         foreach (var ally in pieces.Values)
             if (ally.Side==unit.Side && ally.Id!=unit.Id && ally.Response?.Destination is Cell destination)

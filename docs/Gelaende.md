@@ -7,17 +7,24 @@ Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026
 ## Modelle und Oberflächen aus Blender
 
 Für den [Grafikvergleich](Abnahme.md) vom 14. Dezember 2026 entstanden
-alle neuen Formen und Texturen im Projekt. Die beiden Python-Skripte
+alle neuen Formen und Texturen im Projekt. Die Python-Skripte
 verwenden keine externen Modelle oder Bildvorlagen. Die Skripte, ihre
-[Ergebnisse](../Game/Workshop) und die [Spielaufnahmen](screenshots/blender)
+[Ergebnisse](../Game/Workshop) und die Spielaufnahmen des [Prototyps](screenshots/blender)
+und des [Ausbaus](screenshots/ausbau)
 stehen unter der [MIT-Lizenz](../LICENSE).
 
 * [workshop.py](../art/workshop.py) baut die Kaserne in fünf
   Schadensstufen, einen verformten Sandsack und die Uniformröcke mit
-  Gepäck beider Infanterieseiten. Jedes Modell liegt in drei Detailstufen
+  Gepäck und Helmen beider Infanterieseiten. Jedes Modell liegt in drei Detailstufen
   in [Models.glb](../Game/Workshop/Models.glb). Bei einer Kameragröße
   unter 3,8 nutzt Godot die feinen Modelle, ab 10 die einfachsten.
   Die Kleidung folgt den bisherigen Bewegungen der Figuren.
+* [scenery.py](../art/scenery.py) erzeugt 111 Varianten in
+  [Scenery.glb](../Game/Workshop/Scenery.glb). Dazu gehören das HQ,
+  vier Haustypen, die Flugzeughalle, der Grabenunterstand, die drei
+  Artillerieklassen, das MG-Nest und beide Doppeldecker. Die
+  [Flaggen](Somme-1916.md#flaggen-der-hauptquartiere) entstehen aus
+  Farbflächen und Sternen im [Shader](../Game/Field.gdshader).
 * [bake.py](../art/bake.py) erzeugt Reliefs und überträgt sie mit
   Cycles auf flache Texturen. [Timber](../Game/Workshop/Timber.png)
   liefert Holzmaserung für Baracke und Graben, [Loam](../Game/Workshop/Loam.png)

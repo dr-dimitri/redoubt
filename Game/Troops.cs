@@ -111,9 +111,12 @@ internal sealed partial class Troops
             type == Kind.Balloon || view.Side == Side.Blue ? -1.571f : 1.571f, 0);
     }
 
+    private static Vector3 Foundation(BattleView view, Footprint area) =>
+        new(area.CenterX, view.Map.Grade(area.CenterX, area.CenterY)+.002f, area.CenterY);
+
     public Vector3 Position(Piece piece, BattleView view) => figures.TryGetValue(piece.Id, out var model)
         ? model.Balloon ? model.Envelope : piece.Kind == Kind.Biplane ? model.Bodies[0].GlobalPosition :
-            model.Root.Position : Point(view, piece.Cell);
+            model.Root.Position : piece.Opposite!=null ? Foundation(view,piece.Area) : Point(view, piece.Cell);
 
     internal Vector3 AirPosition(BattleView view, Cell cell, Kind kind)
     {
@@ -160,7 +163,7 @@ internal sealed partial class Troops
         var model = new Model { Cell = p.Cell, Balloon = p.Kind == Kind.Balloon };
         holder.AddChild(model.Root);
         model.Root.Position = position;
-        model.Root.Rotation = new(0, p.Kind == Kind.HQ ? -.16f : p.Kind.Barrier() || p.Kind is Kind.Airfield or Kind.Barracks ? 0 :
+        model.Root.Rotation = new(0, p.Kind.Barrier() || p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? 0 :
             model.Balloon || p.Side == Side.Blue ? -1.571f : 1.571f, 0);
         model.Yaw = model.Root.Rotation.Y;
         int count = p.Kind switch { Kind.Infantry => 3, Kind.Sniper or Kind.Flame or Kind.Pioneer => 2, _ => 1 };
@@ -223,7 +226,8 @@ internal sealed partial class Troops
             foreach (var hit in view.Impacts)
             {
                 if (hit.Destroyed && hit.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks)
-                    BreakApart(Point(view,hit.At),Condition.Ruin,true,detail);
+                    BreakApart(hit.Kind==Kind.HQ && hit.Loss is Side lostSide ?
+                        Foundation(view,view.Map.Headquarters(lostSide)) : Point(view,hit.At),Condition.Ruin,true,detail);
                 if (hit.Destroyed ? hit.Loss != null && hit.Kind is not (Kind.Balloon or Kind.Flame) : hit.Kind == Kind.Flame)
                     Emit(Point(view, hit.At), hit.Destroyed ? .59f : .29f);
                 if (hit.Kind.Artillery() || hit.Kind == Kind.Biplane || hit.From == hit.At)
@@ -254,7 +258,7 @@ internal sealed partial class Troops
         {
             bool plane = p.Kind == Kind.Biplane;
             bool ready = p.Ready(view.Tick);
-            var position = Point(view, p.Cell);
+            var position = p.Opposite!=null ? Foundation(view,p.Area) : Point(view,p.Cell);
             float clock = (float)phase + p.Id;
             if (!figures.TryGetValue(p.Id, out var model))
                 figures[p.Id] = model = Create(p, position);
@@ -283,6 +287,8 @@ internal sealed partial class Troops
                     {
                         body.Mesh = meshes.Get(p.Kind, p.Side, detail, links,
                             p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks ? state : Condition.Intact);
+                        if (p.Kind==Kind.HQ)
+                            body.SetInstanceShaderParameter("ensign",(int)view.Map.Ensign(p.Side));
                         if (!plane)
                             body.SetInstanceShaderParameter(Damage, (float)state * .25f);
                     }

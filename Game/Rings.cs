@@ -46,6 +46,8 @@ internal sealed partial class Troops
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
             };
             model.Root.AddChild(model.Ring);
+            if (piece.Opposite!=null)
+                model.Ring.SetInstanceShaderParameter("footprint",2f);
         }
         var ring = model.Ring;
         if (!ring.Visible)
