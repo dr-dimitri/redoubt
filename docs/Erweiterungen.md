@@ -127,6 +127,11 @@ app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --fullscreen -- --abnahme
 "$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
+"$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$PWD/build/bilder"
+"$app" --fullscreen -- --anzeigetest --aufnahme="$PWD/build/abnahme"
+python3 -B -m unittest Checks/test_front.py
+python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
+python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
 
 `--wechsel 12` löst in 96 Durchläufen gemischte Befehle und Stufenwechsel
@@ -177,11 +182,46 @@ umkämpften Abschnitt und protokolliert die Bildzeiten für 480 Bilder.
 Erfasst werden auch die Anzahl der gleichzeitig sichtbaren Trupps und
 die Bildzeiten beim Fortschalten der Simulation. Mit `--aufnahme` entstehen
 eine Spielansicht und eine Nahaufnahme ohne Bedienleiste.
-Lasse für die Messung im nativen Vollbild `--macbook --kompakt` weg.
-Prüfe für jeden Lauf die tatsächlich gemeldete Größe in der Zeile
-`FRONT`. Beim Start unter macOS kann sie vorübergehend von der erwarteten
-Größe abweichen. Vergleiche nur Läufe mit derselben Auflösung.
 
-## Nächste Schritte
+## Bildzeiten vergleichen
 
-- [#14 · Vollbildleistung](https://github.com/dr-dimitri/redoubt/issues/14) enthält die Bildzeiten größerer Gefechte und die noch offenen Fragen zum Start der Messung unter macOS.
+`--zoomfahrt` schwenkt beim Zoomen über beide Übergänge der Grasstufen.
+Die Ausgabe vergleicht den quadratischen Mittelwert der Pixeldifferenzen
+am Wechsel mit dem Median und dem Maximum der 16 Bildpaare. Für die
+Bildprüfung werden pro Übergang drei Ansichten gespeichert. Wiederhole
+den Test mit `--pozieres`. `--anzeigetest` prüft F11 im Menü sowie in
+einer pausierten Partie, die Kantenglättung und den Takt nach dem Fortsetzen.
+
+Lasse für einen einzelnen Lauf im nativen Vollbild `--macbook --kompakt`
+weg. Ohne weitere Optionen läuft die Spieluhr in Echtzeit. Für einen
+Vergleich mit identischem Verlauf führt `--vergleich` pro Bild genau
+1/60 Spielsekunde durch die normale Aktualisierung. Nach 55 Bildern
+Vorlauf folgen 480 Bilder mit 32 Simulationsschritten. Die Zeit zwischen
+den fertigen Bildern misst der Test weiterhin an der realen Uhr.
+Die beiden Aufnahmen liegen außerhalb des Messintervalls.
+
+Verwende für Serien [front.py](front.py) mit Python 3. Das Skript startet
+den Export einzeln für beide Orte im Fenster mit 2880 × 1800 und im
+Vollbild, standardmäßig dreimal pro Kombination. Gib bei `--nativ` die
+tatsächliche Bildfläche des Zielgeräts an. Auf dem Testgerät sind das
+3456 × 2168 bei 3456 × 2234 Displaypixeln. Die App prüft vorab Modus,
+stabile Fenstergröße und das ausgelesene Bild. Das Skript prüft zusätzlich
+die Zeile `FRONT`, die maschinenlesbaren Messwerte und die Szene.
+
+Bleibt beim Start vier Sekunden lang die erwartete Vollbildfläche aus,
+fordert die App einmal ein Fenster an. Manchmal schließt macOS dadurch
+bereits den Wechsel ins Vollbild ab. Öffnet sich das Fenster, geht es
+mit F11 zurück. Der Test meldet den Versuch als `ANZEIGE WIEDERHOLUNG`.
+Für jeden Wechsel bleiben höchstens 12 Sekunden. Die App bricht den Fronttest nach
+60 Sekunden ab. Falls schon der Start der Engine oder die
+Bildausgabe blockiert, beendet das Skript den betreffenden Prozess nach
+70 Sekunden (`--zeitlimit`). Ein Fehler beendet die Serie mit Fehlercode.
+Verwirf eine unvollständige CSV und wiederhole die Serie nach der Korrektur.
+
+Für `--profil` startet das Skript die Vollbildszene vollständig und dann
+jeweils mit genau einer Änderung. `--ohne=vegetation` blendet Gräser und
+Bäume aus. `--ohne=boden` ersetzt das Bodenmaterial bei unveränderter
+Geometrie durch ein einfaches Material. `--ohne=schatten`, `--ohne=ssao`
+und `--ohne=aa` schalten die jeweilige Funktion ab. Diese Schalter
+gelten ausschließlich für die Messszene. Wegen gemeinsamer Renderpässe
+und gegenseitiger Verdeckung sind die Zeitunterschiede nicht additiv.

@@ -16,8 +16,6 @@ internal sealed partial class Troops
     private readonly MultiMesh plumes = new()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData=true,
-        Mesh = new QuadMesh { Size=Vector2.One, Material=new ShaderMaterial {
-            Shader=GD.Load<Shader>("res://Blast.gdshader") } },
         InstanceCount=1024, VisibleInstanceCount=0
     };
     private readonly OmniLight3D burstLight = new() {
@@ -27,6 +25,7 @@ internal sealed partial class Troops
 
     private void PrepareBlasts()
     {
+        plumes.Mesh = new QuadMesh { Size=Vector2.One, Material=landscape.GrainMaterial("res://Blast.gdshader") };
         holder.AddChild(new MultiMeshInstance3D { Multimesh=clods });
         holder.AddChild(new MultiMeshInstance3D { Multimesh=plumes, ExtraCullMargin=4,
             CastShadow=GeometryInstance3D.ShadowCastingSetting.Off });
@@ -90,7 +89,8 @@ internal sealed partial class Troops
 
                 // Ballistic paths share a launch point. The floor is sampled
                 // at the landing cell, so fragments can fall into trenches.
-                int count=t<.035f ? 0 : zoom>22 ? 18 : (int)(48*size);
+                float small = 1-Mathf.SmoothStep(14,22,zoom);
+                int count=t<.035f ? 0 : small==0 ? 18 : (int)(48*size);
                 for (int i=0;i<count && stones<1024;i++)
                 {
                     float seed=phase+31.115f*i;
@@ -103,6 +103,7 @@ internal sealed partial class Troops
                     if (!view.Board.Contains(cell) || p.Y<view.Ground(cell))
                         continue;
                     float s=(.052f+.028f*MathF.Sin(seed*1.7f))*size;
+                    if (i>=18) s*=small;
                     var basis=Basis.FromEuler(new Vector3(t*7,seed,t*11)).ScaledLocal(new Vector3(s,s*1.64f,s*.78f));
                     clods.SetInstanceTransform(stones,new Transform3D(basis,p));
                     clods.SetInstanceColor(stones++,i%3==0 ? new Color("5b402a") : new Color("33261d"));
@@ -112,15 +113,20 @@ internal sealed partial class Troops
             // The broadening low cloud follows the same drift, footprint
             // and lifetime that the visibility rule samples in Core.
             float rise=1-MathF.Exp(-3.1f*t);
-            int lobes=zoom>20 ? 6 : 11;
-            for (int i=0;i<lobes;i++)
+            // Thin the overlapping layers smoothly. The six persistent
+            // layers keep the same drift, lifetime and visible footprint.
+            float medium = Mathf.SmoothStep(6,10,zoom);
+            float far = Mathf.SmoothStep(14,20,zoom);
+            for (int i=0;i<11;i++)
             {
+                float detail = i<6 ? 1 : i<8 ? 1-far : 1-medium;
+                if (detail==0) break;
                 float a=phase+i*2.4f+.058f*t;
                 float scale=.66f+.18f*MathF.Sin(i+phase);
                 var p=at+drift+new Vector3(MathF.Cos(a),0,MathF.Sin(a))*(radius*rise*scale*.86f);
                 p.Y+=.12f+rise*(.21f+.22f*MathF.Cos(a*.87f))+.016f*t;
                 float w=radius*(.37f+1.31f*rise);
-                Puff(p,w,w*.81f,rise*strength*(zoom>20?.52f:.34f),0,i+61);
+                Puff(p,w,w*.81f,rise*strength*detail*(.34f+.10f*medium+.08f*far),0,i+61);
             }
 
             void Puff(Vector3 center,float w,float h,float opacity,float heat,int salt)

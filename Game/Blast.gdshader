@@ -13,17 +13,7 @@ void vertex() {
         INV_VIEW_MATRIX[2], vec4(origin,1.0));
 }
 
-float hash(vec2 p) {
-    vec3 v = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-    v += dot(v,v.yzx + 33.33);
-    return fract((v.x+v.y)*v.z);
-}
-float noise(vec2 p) {
-    vec2 g = floor(p);
-    vec2 f = smoothstep(vec2(0.), vec2(1.),fract(p));
-    return mix(mix(hash(g),hash(g+vec2(1,0)),f.x),
-               mix(hash(g+vec2(0,1)),hash(g+vec2(1,1)),f.x),f.y);
-}
+#include "res://Grain.gdshaderinc"
 
 void fragment() {
     vec2 uv = UV - .5;
@@ -32,10 +22,10 @@ void fragment() {
     vec2 seed = vec2(puff.x*79.7, puff.x*33.8);
     vec2 p = uv*3.6 + seed + vec2(-.076,.22)*puff.w;
     mat2 turn = mat2(vec2(1.63,1.24),vec2(-1.24,1.63));
-    float big = noise(p);
+    float big = surface_noise(p);
     p = turn*p + vec2(big,.27*puff.w);
-    float n = .47*big + .27*noise(p) + .16*noise(turn*p)
-              + .07*noise(turn*turn*p) + .03*noise(p*15.);
+    float n = .47*big + .27*surface_noise(p) + .16*surface_noise(turn*p)
+              + .07*surface_noise(turn*turn*p) + .03*surface_noise(p*15.);
     float edge = r + .31*(.5-n);
     float alpha = (1.-smoothstep(.078,.488,edge)) * (1.-smoothstep(.42,.5,r));
     float lit = smoothstep(.1,.94,n-.45*uv.y-.18*uv.x);

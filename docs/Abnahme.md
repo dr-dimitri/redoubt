@@ -1,3 +1,192 @@
+# Große Gefechte im Vollbild · 14. Dezember 2026
+
+Auf dem M2 Pro sank die Bildzeit bei **3456 × 2168** in Beaumont-Hamel
+von **22,94 auf 15,05 ms** und in Pozières von **20,99 auf 13,85 ms**
+(Median der drei Mediane). Das P99 lag nach der Änderung in allen sechs
+Vollbildläufen unter dem Budget von 16,67 ms für 60 Bilder pro Sekunde.
+Das höchste P99 erreichte Beaumont-Hamel im zweiten Lauf mit 16,11 ms.
+Das sind Stichproben auf einem Gerät bei fester Kamera. Einzelne längere
+Bilder, andere Ansichten und Last durch weitere Programme bleiben möglich.
+
+Die vier Startbefehle aus dem Issue liefen zusätzlich einmal mit
+normaler Spieluhr. Im Vollbild ergaben sich **15,10 / 15,90 / 16,11 ms**
+in Beaumont-Hamel und **13,77 / 14,43 / 15,38 ms** in Pozières
+(Median / P95 / P99). Im Fenster mit 2880 × 1800 waren es
+10,89 / 11,44 / 11,92 und 9,95 / 10,32 / 10,54 ms. Wegen des
+unterschiedlichen Durchsatzes fallen bei 480 Bildern im Vollbild 29 bzw. 27
+und im Fenster 20 bzw. 19 Simulationsschritte an.
+
+## Messaufbau für [#14](https://github.com/dr-dimitri/redoubt/issues/14)
+
+Mac mit Apple M2 Pro, Godot 4.8 .NET, Metal 4.0, Forward+, macOS-Release.
+Der [Vergleichsstand](https://github.com/dr-dimitri/redoubt/commit/7421f2a090c12775a472ede30bb3dbe9fa281ebf8ad471e50e8a761028db095d)
+enthält das Relief aus #13, die Startkontrolle und die Messinstrumente.
+Die [Testbefehle](Erweiterungen.md#bildzeiten-vergleichen) starten die
+App für jede Probe neu. Die Bildrate ist für den Durchsatztest unbegrenzt.
+
+Die Kamera bleibt bei Zoom 10 auf dem ersten umkämpften Abschnitt.
+Startwert 1916, Grabenherrschaft, Spielerseite Blau mit Autonomiestufe 4,
+Gegner Schwer. Beide Seiten stellen zusammen 46 Bodentrupps auf. Nach
+55 Bildern Vorlauf folgen in Beaumont-Hamel die Schritte 911 bis 943
+über Graben A, in Pozières 902 bis 934 über Graben C. Höchstens 13 bzw.
+12 Trupps sind gleichzeitig im Bild. `--vergleich` spielt in 480 Bildern
+immer acht Spielsekunden ab. Damit decken langsamere und schnellere
+Durchläufe die gleiche Phase des Gefechts ab. Die Bildzeiten stammen
+aus den Abständen zwischen den `FramePostDraw`-Signalen.
+
+**Median / P95 / P99 pro Lauf in ms**. Die Perzentile beziehen sich
+auf die Positionen 456 und 476 der 480 sortierten Bildzeiten. Der
+Median ist das Mittel der beiden mittleren Werte.
+
+| Karte und Ausgabe | Stand | Lauf 1 | Lauf 2 | Lauf 3 |
+| --- | --- | --- | --- | --- |
+| Beaumont-Hamel · 2880 × 1800 | vorher | 17,09 / 18,02 / 18,38 | 17,14 / 17,88 / 18,23 | 17,15 / 17,92 / 18,17 |
+| Beaumont-Hamel · 2880 × 1800 | nachher | 11,05 / 11,67 / 11,92 | 11,02 / 11,57 / 11,72 | 11,04 / 11,57 / 11,76 |
+| Pozières · 2880 × 1800 | vorher | 15,59 / 16,43 / 17,06 | 15,62 / 16,34 / 16,65 | 15,73 / 16,36 / 16,93 |
+| Pozières · 2880 × 1800 | nachher | 10,22 / 10,98 / 11,47 | 10,08 / 10,53 / 10,84 | 10,11 / 10,57 / 10,84 |
+| Beaumont-Hamel · 3456 × 2168 | vorher | 22,97 / 24,12 / 24,53 | 22,93 / 24,11 / 24,52 | 22,94 / 24,25 / 24,82 |
+| Beaumont-Hamel · 3456 × 2168 | nachher | 15,05 / 15,78 / 16,06 | 15,08 / 15,76 / 16,11 | 15,05 / 15,84 / 16,09 |
+| Pozières · 3456 × 2168 | vorher | 20,98 / 22,05 / 22,24 | 21,00 / 22,07 / 22,25 | 20,99 / 22,05 / 22,25 |
+| Pozières · 3456 × 2168 | nachher | 13,83 / 14,56 / 14,71 | 13,92 / 14,64 / 14,88 | 13,85 / 14,59 / 14,88 |
+
+### CPU, GPU und Simulation
+
+Für jede Spalte steht der mittlere der drei Laufwerte in ms pro Bild,
+**vorher → nachher**. Die Prozesszeit zählt alle CPU-Threads der App.
+Die Rendererzeit auf der CPU und die GPU-Zeit sind die von Godot
+gemeldeten Mittelwerte für den Spiel-Viewport. Die Zeiten überlappen
+sich. Die letzte Spalte betrachtet nur die 32 Bilder je Lauf, in denen
+die Simulation fortschaltet.
+
+| Karte und Ausgabe | CPU Prozess | CPU Renderer | GPU | P95 mit Schritt |
+| --- | --- | --- | --- | --- |
+| Beaumont-Hamel · 2880 × 1800 | 5,52 → 5,57 | 0,43 → 0,40 | 16,81 → 10,82 | 17,78 → 11,57 |
+| Pozières · 2880 × 1800 | 5,40 → 5,42 | 0,43 → 0,39 | 15,40 → 9,89 | 16,21 → 10,53 |
+| Beaumont-Hamel · 3456 × 2168 | 6,80 → 5,15 | 0,43 → 0,38 | 22,47 → 14,71 | 23,79 → 15,61 |
+| Pozières · 3456 × 2168 | 6,40 → 4,81 | 0,42 → 0,35 | 20,70 → 13,56 | 21,94 → 14,60 |
+
+### Anteil der Effekte
+
+Für beide Stände je ein zusätzlicher Lauf pro Variante bei 3456 × 2168.
+Die Skripte und Schalter gehören jeweils zum getesteten Stand.
+Die Variante ohne Kantenglättung heißt im alten Stand `--ohne=msaa`
+und im neuen `--ohne=aa`.
+Die erste Zeile zeigt die vollständige Szene. Jede weitere Zeile
+verändert gegenüber diesem Aufbau genau einen Teil der Darstellung.
+Pro Spalte stehen **Bildzeit im Median / CPU im Mittel / GPU im Mittel**
+in ms. Die Differenzen hängen von Verdeckung und gemeinsamen Renderpässen
+ab und lassen sich nicht summieren.
+
+| Darstellung | Beaumont-Hamel alt | Beaumont-Hamel neu | Pozières alt | Pozières neu |
+| --- | --- | --- | --- | --- |
+| Alle Effekte aktiv | 22,94 / 6,59 / 22,50 | 15,07 / 5,18 / 14,73 | 20,98 / 6,27 / 20,68 | 13,86 / 4,78 / 13,56 |
+| Ohne Vegetation | 21,05 / 6,20 / 20,52 | 13,86 / 4,84 / 13,51 | 19,94 / 6,01 / 19,63 | 13,18 / 4,81 / 12,88 |
+| Einfaches Bodenmaterial | 15,38 / 5,22 / 14,92 | 11,61 / 4,95 / 11,29 | 13,51 / 4,77 / 13,14 | 10,59 / 4,73 / 10,32 |
+| Ohne Sonnenschatten | 20,51 / 6,11 / 20,08 | 13,26 / 5,02 / 12,88 | 18,78 / 5,69 / 18,47 | 12,24 / 4,73 / 11,93 |
+| Ohne Umgebungsverdeckung | 17,69 / 5,44 / 17,25 | 12,28 / 4,81 / 11,91 | 15,91 / 5,02 / 15,59 | 11,12 / 4,71 / 10,79 |
+| Ohne Kantenglättung | 18,87 / 5,69 / 18,36 | 14,04 / 4,98 / 13,68 | 17,07 / 5,38 / 16,77 | 13,00 / 4,81 / 12,66 |
+
+Im alten Stand spart das einfache Bodenmaterial bei gleichem Höhenfeld rund 7,5 ms
+GPU-Zeit. Die Umgebungsverdeckung kostet hier etwa 5 ms, die zweifache
+Kantenglättung etwa 4 ms. Die Unterschiede bei den Sonnenschatten liegen
+bei etwa 2,2 bis 2,4 ms und bei der Vegetation bei 1 bis 2 ms.
+
+Mit dem neuen Stand beträgt der Unterschied beim Bodenmaterial noch
+3,2 bis 3,4 ms GPU-Zeit, bei der Umgebungsverdeckung rund 2,8 ms und
+bei der Kantenglättung rund 1 ms.
+
+Die hohe GPU-Zeit gab den Ausschlag, zuerst das Bodenmaterial und
+die bildschirmfüllenden Effekte zu überarbeiten. Die [Dokumentation zum Gelände](Gelaende.md)
+beschreibt die verwendeten Detailstufen. Das Höhenfeld, die Texturauflösung
+und die Sonnenschatten bleiben erhalten. Breite Muster entstehen an den
+Geländepunkten, feinere Muster aus einem gemeinsamen Rauschfeld. Unter
+den blickdichten Leisten entfallen teure Materialabfragen. Gräser und
+Rauch wechseln ihre Detailstufen mit fließenden Übergängen. Ab vier
+Millionen Bildpunkten nutzt die App FXAA und eine niedrigere Stufe
+der Umgebungsverdeckung.
+Bei allen geprüften Größen blieb der 3D-Auflösungsfaktor bei 1.
+
+## Vollbild und Bedienung
+
+Bei einem wiederholten Start blieb das Fenster trotz Vollbildmeldung
+zwölf Sekunden bei 1280 × 800. Eine Anforderung des Fenstermodus
+brachte es in einem zweiten Versuch direkt auf 3456 × 2168. Bleibt
+es dagegen im Fenster, schaltet der Test mit F11 zurück. In beiden
+Fällen muss die Größe eine Sekunde stabil bleiben. Warum macOS den ersten Wechsel
+gelegentlich verzögert, bleibt offen. Der Bildschirm meldet 3456 × 2234,
+die sichere Fläche 3456 × 2170. Die tatsächlich ausgelesenen Bilder
+messen 3456 × 2168 im Vollbild und 2880 × 1800 im Fenster.
+
+Von je 24 Starts für Vergleich und Effekte brauchten im alten Stand vier
+und im neuen Stand 14 den zweiten Anlauf. Die Verzögerung trat
+vor Beginn der Zeitmessung auf. Jede Messung bestätigte die
+vorgesehene Ausgabegröße. Ein separater Fotolauf in Pozières erreichte
+die interne Grenze von 60 Sekunden. Seine gepufferte Messzeile wurde
+verworfen und die Aufnahme wiederholt. Die App meldet den Erfolg jetzt
+erst nach der letzten Aufnahme und Bildprüfung. Auch der Auswerter lehnt
+die Ausgabe eines abgebrochenen Laufs ab.
+
+Mit `--zeitlimit 1` beendete das Skript einen echten Testprozess nach einer
+Sekunde mit einer Fehlermeldung. Sechs [Regressionstests](../Checks/test_front.py)
+prüfen u. a. ausbleibende Messungen, eine Zeitüberschreitung mit gepufferter
+Ausgabe sowie 1280 × 800 und 3456 × 1922. Die zweite falsche Größe war in
+dieser Serie nur als synthetischer Testfall nötig.
+
+- Der macOS-Release bestand `codesign --verify --deep --strict`.
+  Die Bedienprüfung lief bei 1024 × 640, 2880 × 1800 und 3456 × 2168
+  durch. Jeweils 24 Partien ergaben identische Ausgänge. Geprüft wurden
+  unter anderem Übung, Gruppen, Marsch, Stellungen, Autonomie mit
+  F2, 0 und J, Kameradrehung sowie die Auswahl auf der Karte.
+  Mit eingeklappter Liste blieb der linke Bildstreifen auf beiden
+  Karten vollständig sichtbar.
+- F11 wechselte im Menü und in der Pause zwischen 1024 × 640 und
+  Vollbild. Die Pause hielt die Spieluhr an, nach dem Fortsetzen ergab
+  eine Spielsekunde wieder vier Schritte. Die App ließ sich im Vollbild
+  sowohl aus dem Menü als auch aus der Pause beenden.
+- In der Übung mit ruhender Kamera bei 2880 × 1800 lag die Bildrate in
+  beiden Übersichten bei 29,9 Bildern/s, bei Zoom 10 über den HQs bei
+  30,2 bzw. 30,0 und in der Pause jeweils bei 12,2. Hier war die
+  Bildratenbegrenzung des normalen Spiels aktiv.
+- Die Protokolle von `1916`, `--wechsel 12`, `--eingriffe 10`, `--liga 25`,
+  `--autonomie 20` und `--spiegel 50` stimmen bytegenau mit den früheren
+  Ausgaben aus #13 bzw. #12 überein. Das schließt die Prüfungen von
+  Befehlsvorrang, Sichtregeln und 16.787 Eingaben im Wechseltest ein.
+
+## Bildvergleich bei 3456 × 2168
+
+Die Links zeigen verkleinerte Aufnahmen der Grabenherrschaft. In der
+Übersicht beträgt die vertikale Bildspanne 64,1 bzw. 63,4 Felder.
+Die letzte Spalte zeigt das größere Gefecht bei Zoom 10 mit den Bedienleisten.
+
+| Karte | Zoom 2 | Zoom 5 | Zoom 10 | Übersicht | Gefecht |
+| --- | --- | --- | --- | --- | --- |
+| Beaumont-Hamel | [alt](screenshots/vollbild/beaumont-vorher-2.jpg) → [neu](screenshots/vollbild/beaumont-nachher-2.jpg) | [alt](screenshots/vollbild/beaumont-vorher-5.jpg) → [neu](screenshots/vollbild/beaumont-nachher-5.jpg) | [alt](screenshots/vollbild/beaumont-vorher-10.jpg) → [neu](screenshots/vollbild/beaumont-nachher-10.jpg) | [alt](screenshots/vollbild/beaumont-vorher-karte.jpg) → [neu](screenshots/vollbild/beaumont-nachher-karte.jpg) | [alt](screenshots/vollbild/beaumont-vorher-front.jpg) → [neu](screenshots/vollbild/beaumont-nachher-front.jpg) |
+| Pozières | [alt](screenshots/vollbild/pozieres-vorher-2.jpg) → [neu](screenshots/vollbild/pozieres-nachher-2.jpg) | [alt](screenshots/vollbild/pozieres-vorher-5.jpg) → [neu](screenshots/vollbild/pozieres-nachher-5.jpg) | [alt](screenshots/vollbild/pozieres-vorher-10.jpg) → [neu](screenshots/vollbild/pozieres-nachher-10.jpg) | [alt](screenshots/vollbild/pozieres-vorher-karte.jpg) → [neu](screenshots/vollbild/pozieres-nachher-karte.jpg) | [alt](screenshots/vollbild/pozieres-vorher-front.jpg) → [neu](screenshots/vollbild/pozieres-nachher-front.jpg) |
+
+Bei Zoom 2 und 5 bleiben Oberflächen und einzelne Grashalme erkennbar.
+Bei Zoom 10 ist das Gras dünner. Die weichen Schatten an Bodenkontakten
+sind dezenter. FXAA glättet auf den großen Flächen auch einzelne feine
+Kanten der Modelle. Auswahlringe, Markierungen, Grabenränder und die
+Kartenkontur bleiben lesbar. Die Schrift wird separat gezeichnet.
+
+Beim Drehen, Verschieben und Zoomen über die beiden Grasgrenzen
+zeichnete `--zoomfahrt` je 17 Bilder auf. Der quadratische Mittelwert
+der Pixeldifferenzen des Bildpaars am Übergang lag nahe beim Median
+aller 16 benachbarten Paare. Die Differenzen beziehen sich auf die
+auf 960 Pixel Breite verkleinerten Bilder und enthalten auch die
+Kamerabewegung. In den drei Aufnahmen je Wechsel war kein abrupter
+Wechsel der Grasfläche erkennbar.
+
+| Übergang | Beaumont-Hamel am Wechsel / Median | Pozières am Wechsel / Median |
+| --- | --- | --- |
+| Zoom 10 | 12,40 / 12,41 | 13,53 / 13,29 |
+| Zoom 25 | 7,98 / 7,98 | 8,88 / 8,87 |
+
+Bei 2880 × 1800 deckte die kürzere Stichprobe zusätzlich das HQ-Gefecht
+ab. Über beide Orte und Spielweisen lag das P95 im Marsch bei Zoom 10
+vorher zwischen 14,95 und 15,85 ms und nachher zwischen 10,42 und
+10,85 ms (jeweils 180 Bilder).
+
 # Höhenprofile · 14. Dezember 2026
 
 [Belege, Messwerte, Rechte und Grenzen der Rekonstruktion](Hoehenprofile.md)

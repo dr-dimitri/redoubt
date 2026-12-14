@@ -98,6 +98,7 @@ public partial class Main : Node3D
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         hud.Draw += DrawHud;
+        hud.VisibilityChanged += UpdateGroundArea;
         hud.Resized += ResizeCamera;
         hud.AddChild(actions);
         actions.Alignment = BoxContainer.AlignmentMode.Center;
