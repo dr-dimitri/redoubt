@@ -18,7 +18,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
 
     private bool CanDirect(Piece p) => p.PlatoonNumber==null && p.Kind.GroundTroop() &&
         !p.Kind.SupportRole() && p.Ready(view.Tick) && p.Response==null &&
-        p.Repairing==null && p.RepairOrder==null &&
+        p.Repairing==null && p.RepairOrder==null && p.Assignment is not AmbushOrder &&
         (!delegated || view.Level(p)==Autonomy.Independent && !p.Directed && !p.Garrisoned && !p.CanRelease);
 
     internal IReadOnlyList<Directive> Plan(IReadOnlySet<int>? busy = null)

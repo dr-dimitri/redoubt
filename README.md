@@ -427,9 +427,18 @@ Erleidet der verborgene Trupp Flächenschaden oder stürzt sein Haus ein,
 endet der Hinterhalt. Für einen weiteren Versuch ist ein neuer Befehl
 nötig. **S** oder ein gültiger Folgebefehl bricht den Auftrag ab.
 
-Die Sichtregeln gelten auch für den Computergegner. Er erteilt den Befehl
-derzeit nicht selbst. In der **Übung** kannst du mit **F3** die Gegenseite
-übernehmen und die Wirkung aus beiden Perspektiven prüfen.
+Der **Computergegner** kann auf allen drei Schwierigkeitsstufen einen
+Hinterhalt an einer eigenen, unbestrittenen Zone einrichten. Er wählt
+höchstens einen freien Infanterietrupp und prüft, welche Felder der Zone
+oder ihres Zugangs neben dem Versteck liegen. Auf „Schwer“ berücksichtigt
+er auch längere Wege. Für ihn gelten dieselben Sicht- und Tarnregeln.
+
+Bei Gefahr für sein HQ oder einem drohenden Rückstand im Rennen um
+die Siegpunkte gibt der Computer anderen Aufgaben Vorrang. Bleibt ein
+Hinterhalt ohne Wirkung, endet der KI-Auftrag spätestens nach 32
+Spielsekunden. Deine Trupps warten weiterhin auf deinen Befehl oder einen
+Auslöser, auch auf Autonomiestufe 4. In der **Übung** kannst du mit **F3**
+die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 
 ### Grabenangriff und Trommelfeuer
 

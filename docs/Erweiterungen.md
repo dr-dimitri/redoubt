@@ -20,7 +20,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
-| Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs) |
+| Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs), [Hinterhalt](../Core/AmbushPlanner.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs), [Hinterhalt](../Checks/AmbushPlanner.cs) |
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
@@ -74,6 +74,29 @@ Kollisionen und Flächenschaden. Für die Auslösung verwenden Anzeige und
 Simulation `AmbushFields`. Der einmalige Angriff hat einen eigenen
 Zufallsstrom und geht in die gemeinsame Schadensliste ein.
 `AfterAmbush` ist ein Haltebefehl mit Zeitstempel für die kurze Meldung.
+
+Nur `BattlePlanner.Play` ruft `PlanAmbush` auf. Die Auswahl liest die
+eigene `BattleView` und berücksichtigt die im selben Durchlauf bereits
+vergebenen Aufgaben. Ein Trupp auf einem Zielfeld oder auf dem Weg zu
+einer noch zu erobernden Zone bleibt bei seiner Aufgabe. Dasselbe gilt
+für Zugmitglieder und Aufträge an beiden Hauptquartieren.
+
+Für jede gesicherte Zone schätzt `AmbushPlan.Choose` den Zugang aus den
+letzten sechs Wegfeldern eines nahen sichtbaren Kontakts zur Zonenmitte.
+Fehlt ein solcher Kontakt, dient das bekannte gegnerische HQ als Start.
+Jedes benachbarte Zonenfeld zählt sechs, jedes Wegfeld vier gerade
+Schritte. Davon gehen die tatsächlichen Wegkosten des Trupps ab.
+`Battle.AmbushCosts` teilt die Regeln für Belegung und Reservierungen
+mit der Spielervorschau. Das Wegbudget entspricht auf Leicht, Normal
+und Schwer vier, sechs und acht geraden Schritten.
+
+Die KI erteilt den normalen Befehl `OrderKind.Ambush`. Sie merkt sich pro
+Partie und Seite höchstens einen Plan. Ab Auftragserteilung hat der Trupp
+zwölf Spielsekunden für Weg und Tarnung, insgesamt höchstens 32 Sekunden.
+Ein neuer Versuch ist frühestens 48 Sekunden nach dem letzten Befehl
+möglich. Die Grenzen gelten nur für die KI. Die [Planungsprüfung](../Checks/AmbushPlanner.cs)
+deckt auch blockierte Ziele, Beobachtung, den Vorrang anderer Aufgaben
+und Eröffnungen mit den regulären Starttrupps ab.
 
 ## Feueraufträge
 

@@ -26,18 +26,27 @@ public sealed partial class Battle
         foreach (var unit in view.Own.Where(p=>selected.Contains(p.Id) && p.Kind==Kind.Infantry &&
                      p.Ready(view.Tick)).OrderBy(p=>p.Id))
         {
-            var blocked = Blocked(unit,view);
-            var reserved = Reservations(view.Own,unit);
-            AllowPassage(unit,view,blocked,reserved);
-            foreach (var (site,cost) in view.Board.CostsTo(unit.Cell,sites,blocked,view.Breaches,unit.Garrisoned))
+            foreach (var (site,cost) in AmbushCosts(view,unit,sites))
             {
-                if (reserved.Contains(site) || cost>=costs.GetValueOrDefault(site,int.MaxValue))
+                if (cost>=costs.GetValueOrDefault(site,int.MaxValue))
                     continue;
                 closest[site] = unit.Id;
                 costs[site] = cost;
             }
         }
         return closest;
+    }
+
+    internal static Dictionary<Cell,int> AmbushCosts(BattleView view, Piece unit,
+        IReadOnlySet<Cell> sites, int budget = int.MaxValue)
+    {
+        var blocked = Blocked(unit,view);
+        var reserved = Reservations(view.Own,unit);
+        AllowPassage(unit,view,blocked,reserved);
+        var costs = view.Board.CostsTo(unit.Cell,sites,blocked,view.Breaches,unit.Garrisoned,budget);
+        foreach (var site in reserved)
+            costs.Remove(site);
+        return costs;
     }
 
     public static IEnumerable<Cell> AmbushFields(Board board, Cell centre)

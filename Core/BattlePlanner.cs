@@ -23,10 +23,11 @@ public static class BattlePlanner
         var engaged = view.Map.TrenchVictory ? [] : TrenchOrders(game,view);
         if (!view.Map.TrenchVictory && difficulty != Difficulty.Leicht && view.Houses.Count > 0)
             foreach (var troop in view.Own.Where(p => p.Kind == Kind.Infantry && p.PlatoonNumber==null && p.Ready(view.Tick) &&
-                p.Response == null && !engaged.Contains(p.Id)))
+                p.Response == null && p.Assignment is not AmbushOrder && !engaged.Contains(p.Id)))
                 if (UseHouse(game,view,troop))
                     engaged.Add(troop.Id);
 
+        view = game.PlanAmbush(view,difficulty,engaged);
         foreach (var action in new Strategy(view,difficulty,false).Plan(engaged))
             game.AssignDuty(side,action);
         foreach (var (id,goal) in FlightOrders(view))
@@ -102,7 +103,8 @@ public static class BattlePlanner
         var fresh = new List<int>();
         foreach (var unit in view.Own)
         {
-            if (unit.PlatoonNumber!=null || !Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
+            if (unit.PlatoonNumber!=null || unit.Assignment is AmbushOrder ||
+                !Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
                 !unit.Kind.Artillery() && !unit.Cell.Within(contact.Cell,7))
                 continue;
             if (unit.Assignment is TrenchOrder or FireOrder || view.Board.Trenches.Contains(unit.Cell) &&

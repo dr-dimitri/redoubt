@@ -1,3 +1,40 @@
+# Hinterhalt beim Computergegner · 14. Dezember 2026
+
+Die [Planungsprüfung](../Checks/AmbushPlanner.cs) spielt 48 Aufstellungen
+mit beiden Seiten, Karten, Siegmodi und Eröffnungen auf allen drei Stufen.
+In jeder Aufstellung erreichte ein Infanterietrupp das Versteck,
+tarnte sich und löste den Hinterhalt aus.
+In sechs regulären Eröffnungen der Grabenherrschaft in Beaumont-Hamel
+stellte der Computer auf jeder Stufe und Seite selbst einen Hinterhalt
+auf. Die Spielerseite gab dabei keine Befehle.
+
+Die Gegenproben betreffen fehlende Reserven, Aufträge an anderen Zonen,
+Zugmitglieder, reservierte Felder, blockierte Wege und Sichtgrenzen.
+Ein unsichtbarer Ballon änderte die Zielwahl nicht. Verhinderte er die
+Tarnung, beendete der Computer den Versuch nach zwölf Spielsekunden.
+Die Prüfung erfasst auch die Rückkehr zur normalen Planung nach Zeitablauf,
+Verlust der Zone oder Gefahr für das HQ.
+
+Die Serien `--liga 10`, `--spiegel 40`, `--autonomie 20` und
+`--eingriffe 10` endeten in allen 1.680 Partien innerhalb des Zeitlimits.
+Die 96 Durchläufe von `--wechsel 12` umfassten 16.720 Eingaben und 83.533
+Schritte. Die bekannten Seitenunterschiede blieben bestehen. Bei gleichen
+Profilen gewannen die Alliierten in der Grabenherrschaft in Beaumont-Hamel
+auf Leicht, Normal und Schwer 17, 0 und 0 von jeweils 40 Partien, in
+Pozières 31, 37 und 22.
+
+Ein zusätzlicher Durchlauf der 240 Ligapartien erfasste nach jedem
+Simulationsschritt auf beiden Seiten den Übergang zu `AfterAmbush`.
+Von 26 Auslösungen entfielen 19 auf Trichter und sieben auf Häuser.
+Auf Normal waren es sechs, auf Schwer 20. Leicht löste in dieser Serie
+keinen Hinterhalt aus. Die Zahl der Auslösungen sagt nichts über die
+Trefferquote aus.
+
+Der signierte macOS-Export bestand die Abnahme bei 1024 × 640 mit
+Metal und Forward+ auf dem M2 Pro. Die 24 Gefechte umfassten beide
+Karten, Seiten und Siegmodi auf allen drei Stufen. Die Übung mit
+Seitenwechsel und manuellem Hinterhalt bestand auf beiden Karten.
+
 # Hinterhalt · 14. Dezember 2026
 
 [Die Kernprüfung](../Checks/Ambush.cs) prüft beide Seiten auf beiden
@@ -10,8 +47,8 @@ Ziel ergab der einmalige Schuss 448 vollständige Truppverluste und
 
 Der Wechseltest mit `--wechsel 12` umfasste 96 Durchläufe, 16.656
 Eingaben und 83.212 Schritte. Die jeweils 240 Partien von `--liga 10`
-und `--autonomie 20` endeten innerhalb des Testzeitraums. Der
-Computergegner erteilt den neuen Befehl selbst noch nicht.
+und `--autonomie 20` endeten innerhalb des Testzeitraums. In dieser
+ersten Fassung erteilte nur der Spieler den neuen Befehl.
 
 Die macOS-Abnahme mit Godot 4.8 .NET lief bei 1024 × 640, 2880 × 1800
 und 3456 × 2168 mit jeweils 24 Gefechten und der beidseitigen Übung.
