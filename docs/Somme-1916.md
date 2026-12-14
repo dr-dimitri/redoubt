@@ -189,3 +189,9 @@ Auf Wunsch des Auftraggebers lässt sich das Verhalten nach der Ausbildung für 
 Die Vorgabe folgt auf beiden Karten dem Verlauf der ursprünglichen eigenen Grabenlinie. Hinter ihr und im Baubereich des eigenen HQ gilt „Gehe in den Graben“. Vor der Linie außerhalb des HQ-Bereichs gilt „Verteile dich und verteidige die Stellung“. So bleiben die Trupps auch an einem eroberten Punkt im Niemandsland. Die zusätzlichen Zielgräben A, B und C und spätere Einstürze verschieben diese Grenze nicht.
 
 Als Spielregel zählt der Zeitpunkt des Ausrückens. Die örtliche Verteidigung sucht freie Plätze in zwei bis sechs Feldern Entfernung, hält nach Möglichkeit die Ausgänge frei und bleibt bei Verlust des Gebäudes am Ort. Die Verteilung beginnt wie bisher ab Stufe 3. Direkte Befehle und die Verteilung nach dem Rückzug behalten Vorrang.
+
+## Grafikprototyp · 14. Dezember 2026
+
+Der Auftraggeber hat für das HQ bis zu 3 × 3 und für die Kaserne bis zu 2 × 2 Felder freigegeben. Für den [Vergleich](Abnahme.md) belegen beide weiterhin je ein Feld. Bauplätze, Ausgänge und Wege sind damit in beiden Fassungen gleich. Das HQ behält sein bisheriges Modell.
+
+Die neue Baracke mit verwittertem Blechdach, Vordach und farbigem Schild ist eine frei gestaltete Spielmarkierung. Ihre Ausstattung und die Anordnung der Bretter und Sandsäcke folgen der bisherigen Darstellung beider Karten. Sie belegen keinen konkreten Bau an diesen Orten. Der Schnitt der beiden Uniformen orientiert sich an den oben dokumentierten Figuren. Falten, Gepäck und Nähte sind für die Nahansicht modelliert.

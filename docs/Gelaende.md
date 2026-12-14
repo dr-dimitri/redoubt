@@ -4,6 +4,30 @@
 
 Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026 mit ImageGen aus dem unten dokumentierten Text ohne Bildvorlage. Die Datei enthält 1254 × 1254 Pixel. Beide Texturen, die in C# erzeugten Pflanzen und die Vorschaubilder aus dem Spiel werden mit Redoubt unter der [MIT-Lizenz](../LICENSE) weitergegeben.
 
+## Modelle und Oberflächen aus Blender
+
+Für den [Grafikvergleich](Abnahme.md) vom 14. Dezember 2026 entstanden
+alle neuen Formen und Texturen im Projekt. Die beiden Python-Skripte
+verwenden keine externen Modelle oder Bildvorlagen. Die Skripte, ihre
+[Ergebnisse](../Game/Workshop) und die [Spielaufnahmen](screenshots/blender)
+stehen unter der [MIT-Lizenz](../LICENSE).
+
+* [workshop.py](../art/workshop.py) baut die Kaserne in fünf
+  Schadensstufen, einen verformten Sandsack und die Uniformröcke mit
+  Gepäck beider Infanterieseiten. Jedes Modell liegt in drei Detailstufen
+  in [Models.glb](../Game/Workshop/Models.glb). Bei einer Kameragröße
+  unter 3,8 nutzt Godot die feinen Modelle, ab 10 die einfachsten.
+  Die Kleidung folgt den bisherigen Bewegungen der Figuren.
+* [bake.py](../art/bake.py) erzeugt Reliefs und überträgt sie mit
+  Cycles auf flache Texturen. [Timber](../Game/Workshop/Timber.png)
+  liefert Holzmaserung für Baracke und Graben, [Loam](../Game/Workshop/Loam.png)
+  modelliert die Oberfläche der Erde. Beide haben 1024 × 1024 Pixel.
+  [Linen](../Game/Workshop/Linen.png) ergänzt Gewebestruktur auf
+  Sandsäcken und Kleidung mit 512 × 512 Pixeln. Rot und Grün speichern
+  die beiden seitlichen Komponenten der Normalen, Blau die Höhe.
+  Die Bilder enthalten keine feste Beleuchtung. Godot berechnet Licht,
+  Feuchtigkeit und Schatten für die aktuelle Ansicht.
+
 ## Vom Höhenfeld zum Spielbild
 
 [Relief.cs](../Core/Relief.cs) interpoliert die [Höhenprofile des IGN](Hoehenprofile.md).

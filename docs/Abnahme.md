@@ -1,3 +1,96 @@
+# Blender-Prototyp · 14. Dezember 2026
+
+Die Bildrate im Vollbild erreichte mit dem Prototyp **66,8 FPS
+in Beaumont-Hamel** und **72,4 FPS in Pozières**. In der näheren
+Spielansicht bei Zoom 5 sank der Durchsatz um 4,6 Prozent.
+Am sichtbarsten sind die Fenster und das Blechdach der Kaserne sowie
+die Bohlen und Sandsäcke im Graben. Bei den Figuren fallen vor allem die
+zusätzlichen Taschen auf. Das HQ hat sein bisheriges Modell behalten.
+
+Die verlinkten FPS öffnen das zugehörige Bild. Für den direkten Vergleich
+mit Schieberegler die [Galerie](Blendervergleich.html) lokal im Browser öffnen.
+Die [CSV](screenshots/blender/werte.csv) enthält alle 72 Einzelmessungen.
+
+| Szene | Zoom | Vorher (FPS) | Nachher (FPS) | Differenz (FPS) |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 10 | [67,8](screenshots/blender/beaumont-vorher.jpg) | [66,8](screenshots/blender/beaumont-nachher.jpg) | -1,1 |
+| Pozières | 10 | [73,6](screenshots/blender/pozieres-vorher.jpg) | [72,4](screenshots/blender/pozieres-nachher.jpg) | -1,2 |
+| Kaserne | 1,08 | [110,2](screenshots/blender/kaserne-vorher.jpg) | [118,5](screenshots/blender/kaserne-nachher.jpg) | +8,4 |
+| Schützengraben | 2,45 | [109,6](screenshots/blender/graben-vorher.jpg) | [110,5](screenshots/blender/graben-nachher.jpg) | +0,8 |
+| Infanterie | 0,74 | [109,8](screenshots/blender/infanterie-vorher.jpg) | [108,6](screenshots/blender/infanterie-nachher.jpg) | -1,2 |
+| Gepäck | 0,73 | [118,1](screenshots/blender/gepaeck-vorher.jpg) | [116,7](screenshots/blender/gepaeck-nachher.jpg) | -1,4 |
+| Boden | 2,55 | [111,0](screenshots/blender/boden-vorher.jpg) | [109,6](screenshots/blender/boden-nachher.jpg) | -1,3 |
+| Spielansicht | 5 | [102,6](screenshots/blender/spielansicht-vorher.jpg) | [97,9](screenshots/blender/spielansicht-nachher.jpg) | -4,7 |
+
+## Messung auf dem M2 Pro
+
+Beide Fassungen liefen als macOS-Release in Godot 4.8 .NET mit Metal 4.0,
+Forward+, FXAA und voller 3D-Auflösung. Der [Vergleichsstand](https://github.com/dr-dimitri/redoubt/commit/b616968eb18be53c6d557fd523a46a40135977b5590ffd9cb6e8f6b475196818)
+ergänzt die Messung am bisherigen Renderer. Die
+[Startbefehle](Erweiterungen.md#modelle-und-texturen-aus-blender)
+schalten die Bildbegrenzung für den Test aus. Ein reguläres laufendes
+Gefecht im Vordergrund ist auf 60 FPS begrenzt.
+
+* **Vollbild mit 3456 × 2168 Pixeln.** Die ersten beiden Zeilen zeigen
+  den ersten umkämpften Graben in der Grabenherrschaft. In beiden
+  Fassungen starteten 46 Bodentrupps. In Beaumont-Hamel waren bis zu 13
+  gleichzeitig im Bild, in Pozières bis zu 12. Je Lauf wurden über
+  acht Spielsekunden 480 Bilder mit 32 Simulationsschritten gemessen.
+  Das höchste P99 der drei Läufe mit der neuen Grafik lag bei
+  16,02 bzw. 14,78 ms.
+* **Fenster mit 2880 × 1800 Pixeln.** Die übrigen sechs Zeilen zeigen
+  feste Kameras in Beaumont-Hamel mit drei Infanterietrupps, einer
+  Kaserne und ausgeblendeter Bedienleiste. Die Figuren sind animiert.
+  Die Schlachtsimulation steht. Jede Ansicht hat 60 Bilder Vorlauf
+  und 240 gemessene Bilder.
+* **Auswertung.** Die reale Zeit zwischen fertigen Bildern bestimmt
+  den Durchsatz. Die Tabelle zeigt je Motiv den Median der jeweils gemessenen
+  Durchsätze. Die Differenzen sind vor dem Runden berechnet.
+  Die beiden Fassungen liefen abwechselnd zuerst. Die Gefechte wurden
+  dreimal pro Fassung gemessen, die kleineren Ansichten fünfmal.
+  Die verkleinerten Aufnahmen stammen aus dem ersten Durchgang.
+  Speichern und Verkleinern der Bilder fließen nicht in die Messung ein.
+  Andere Kamerapositionen und Last auf dem Mac können die Werte ändern.
+
+Im dritten Durchlauf fielen mehrere Werte der neuen Fassung ab. Die
+Spielansicht bei Zoom 5 erreichte einmal nur 80,9 FPS. Deshalb liefen
+für alle sechs festen Ansichten zwei zusätzliche Vergleiche je Fassung.
+Die Spielansicht erreichte dabei 97,8 und 98,3 FPS. Die Ursache des
+Einbruchs ist offen. Der Median berücksichtigt alle fünf Durchläufe.
+
+Die Prüfung im Export umfasst alle 24 Modellvarianten und die drei
+Materialbilder mit ihren verkleinerten Auflösungen. Die intakte Kaserne
+hat je nach Zoom 2.788, 5.800 oder 11.940 Dreiecke. Alle Schadensstufen
+bleiben innerhalb eines Feldes. Beim Bildreview war das Seitenzeichen
+der Kaserne durch das Vordach verdeckt. Es sitzt jetzt an der Vorderkante.
+Die Kontrollbilder zeigen beide Seiten und alle fünf Schadensstufen.
+
+Die automatische Abnahme bei 1024 × 640, 2880 × 1800 und 3456 × 2168
+lieferte identische Protokolle wie vor dem Grafikumbau. Beide Karten
+bestanden die Zoomfahrten bei 10 und 25. Auch die Standardprüfung,
+`--kasernen`, `--wechsel 12` und `--eingriffe 10` blieben unverändert.
+
+## Aufnahmen aus dem Spiel
+
+| Vorher | Mit Blender-Modellen und Texturen |
+| --- | --- |
+| ![Kaserne vorher](screenshots/blender/kaserne-vorher.jpg) | ![Kaserne nachher](screenshots/blender/kaserne-nachher.jpg) |
+| Kaserne · 110,2 FPS | Kaserne · 118,5 FPS |
+| ![Schützengraben vorher](screenshots/blender/graben-vorher.jpg) | ![Schützengraben nachher](screenshots/blender/graben-nachher.jpg) |
+| Schützengraben · 109,6 FPS | Schützengraben · 110,5 FPS |
+| ![Infanterie vorher](screenshots/blender/infanterie-vorher.jpg) | ![Infanterie nachher](screenshots/blender/infanterie-nachher.jpg) |
+| Infanterie · 109,8 FPS | Infanterie · 108,6 FPS |
+| ![Gepäck vorher](screenshots/blender/gepaeck-vorher.jpg) | ![Gepäck nachher](screenshots/blender/gepaeck-nachher.jpg) |
+| Gepäck · 118,1 FPS | Gepäck · 116,7 FPS |
+| ![Boden vorher](screenshots/blender/boden-vorher.jpg) | ![Boden nachher](screenshots/blender/boden-nachher.jpg) |
+| Boden · 111,0 FPS | Boden · 109,6 FPS |
+| ![Spielansicht vorher](screenshots/blender/spielansicht-vorher.jpg) | ![Spielansicht nachher](screenshots/blender/spielansicht-nachher.jpg) |
+| Spielansicht · 102,6 FPS | Spielansicht · 97,9 FPS |
+| ![Beaumont-Hamel vorher](screenshots/blender/beaumont-vorher.jpg) | ![Beaumont-Hamel nachher](screenshots/blender/beaumont-nachher.jpg) |
+| Beaumont-Hamel · 67,8 FPS | Beaumont-Hamel · 66,8 FPS |
+| ![Pozières vorher](screenshots/blender/pozieres-vorher.jpg) | ![Pozières nachher](screenshots/blender/pozieres-nachher.jpg) |
+| Pozières · 73,6 FPS | Pozières · 72,4 FPS |
+
 # Ausrücken aus der Kaserne · 14. Dezember 2026
 
 Auf dem M2 Pro bestand der signierte macOS-Export die automatische

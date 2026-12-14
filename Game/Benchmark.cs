@@ -347,6 +347,7 @@ public partial class Main
             CheckFigures();
             CheckModels();
             CheckBuildings();
+            CheckWorkshop();
             CheckTrails();
             // Assemble a representative force via the same build rules, without AI orders.
             var match = session.Match;

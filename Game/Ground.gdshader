@@ -6,6 +6,7 @@ render_mode cull_disabled;
 uniform vec2 extent;
 uniform sampler2D soil_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D meadow_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D loam : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D scorch : repeat_disable, filter_linear;
 uniform float chalk;
 uniform vec4 field_area = vec4(0.,0.,1.,1.);
@@ -28,8 +29,10 @@ void fragment() {
     } else {
         vec2 p = world.xz;
         float fine = 1.0 - smoothstep(0.008, 0.044, length(fwidth(p)));
-        float grain = surface_noise(p * 54.0);
-        if (fine > 0.) grain = mix(grain, surface_noise(p * 151.0), fine * 0.65);
+        // Signed slopes baked from clay clods. One material lookup also
+        // provides the fine grain and the depth of water collecting in cracks.
+        vec3 clay = texture(loam,p*.54 + pattern.xy*.089).rgb;
+        float grain = clay.b;
         float earth = pattern.z * 0.44 + surface_noise(p * 10.0) * 0.28 + surface_noise(p * 28.0) * 0.18 + grain * 0.10;
         float mud = smoothstep(0.13, 0.89, COLOR.g + (earth - 0.5) * 1.07);
         float grass = smoothstep(.21,.71, COLOR.a + (earth-.5)*1.12) * (1.0 - mud);
@@ -71,15 +74,21 @@ void fragment() {
         float border = max(margin.x, margin.y);
         float light = 1.0 - 0.77 * smoothstep(0.0, 1.28, border);
         float flecks = smoothstep(.56, .93, grain) * .38;
-        soil *= .63 + .59 * earth + .13 * grain + flecks * .56;
+        float exposed = (1.-grass*.81)*fine;
+        float low = smoothstep(.54,.91,1.-grain)*exposed;
+        soil *= .61 + .59 * earth + .17 * grain + flecks * .56;
+        soil *= 1.+(grain-.5)*exposed*1.15;
+        soil = mix(soil,vec3(.039,.032,.027),low*.73);
         // Keep broad slopes legible under the moving clouds. A subtle change
         // from damp low ground to lighter crests follows the mesh in every view.
         soil *= mix(vec3(.81,.85,.89), vec3(1.11,1.08,1.03), smoothstep(.15,2.8,world.y));
         ALBEDO = mix(soil * sky,water,puddle) * light;
-        ROUGHNESS = mix(.95 - .33 * mud - .18 * road * rut + .13 * (grain - .5), .14, puddle);
+        ROUGHNESS = mix(clamp(.93-.31*mud-.18*road*rut-.42*low,.25,.98),.14,puddle);
         // Screen-space slope of continuous world detail, fading before subpixel aliasing.
         float grit = mix(grain*.47 + earth*1.1 + luma*2.7 + .25*spoil - .19*road*rut - .35*trail - 1.37*mark,
             .18*ripple,puddle);
-        NORMAL = normalize(NORMAL + vec3(-dFdx(grit), dFdy(grit), .0) * mix(.09, .43, fine));
+        vec2 slope = (clay.rg*2.-1.) * exposed * (1.-puddle);
+        vec3 detail = mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y);
+        NORMAL = normalize(NORMAL + detail*.91 + vec3(-dFdx(grit), dFdy(grit), .0) * mix(.09, .43, fine));
     }
 }

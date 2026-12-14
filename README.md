@@ -749,6 +749,7 @@ Tastenkürzel, Schaltflächenbreite und Bedienhinweis. Klick und Tastatur
 rufen dieselbe Funktion auf. Gruppenzuordnungen und Auswahl bleiben in
 `Core/Groups.cs` und `Core/Session.cs` unabhängig vom Szenenbaum.
 
+[Blender-Prototyp im Bildvergleich](docs/Abnahme.md#blender-prototyp--14-dezember-2026) ·
 [Abnahme und Grafikmessungen](docs/Abnahme.md) ·
 [Historische Quellen, gestalterische Freiheiten und Bildrechte](docs/Somme-1916.md) ·
 [MIT-Lizenz](LICENSE)

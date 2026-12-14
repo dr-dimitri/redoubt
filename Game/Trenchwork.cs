@@ -9,8 +9,12 @@ internal sealed partial class Landscape
     private readonly record struct Sample(Vector2 At, Vector2 Tangent, float Radius);
     private readonly Dictionary<Cell, List<Sample>> segments = [];
     private readonly Dictionary<Cell, List<Sample>> courses = [];
-    private readonly Dictionary<Cell, (System.Range Wood, System.Range Earth, int Rubble)> parts = [];
-    private Slot[] wood = [], earth = [];
+    private readonly Dictionary<Cell, (System.Range Wood, System.Range Bags, int Rubble)> parts = [];
+    private readonly List<(Transform3D Transform,Color Color)> sacks = [];
+    private Slot[] wood = [], canvas = [], earth = [];
+    private Mesh[] sackMeshes = [];
+    private MultiMesh[] sackBatches = [];
+    private int sackLevel;
     private readonly HashSet<Cell> ruined = [];
 
     // Blend half-edges through each cell with a quadratic curve. The height field,
@@ -162,7 +166,7 @@ internal sealed partial class Landscape
             Timber(i*.082f,.455f,.19f,.079f,.062f,.6f,"654c32");
         for (int i=0;i<9;i++)
             Stone(foot+along*((i%3-1)*.23f)+across*(.065f+i/3*.20f)+Vector3.Up*.505f,
-                new(.34f,.134f,.32f),i%2==0 ? "7b684d" : "776143",yaw);
+                new(.34f,.134f,.32f),i%2==0 ? "7b684d" : "776143",yaw,bag:true);
         Timber(0,.413f,-.119f,.187f,.067f,.018f,"dec597");
         Timber(0,.416f,-.131f,.054f,.034f,.009f,"473826");
     }
@@ -171,7 +175,7 @@ internal sealed partial class Landscape
     {
         foreach (var (cell, path) in courses)
         {
-            int planks = blocks.Count, bags = rocks.Count;
+            int planks = blocks.Count, bags = sacks.Count;
             bool ladder = site.Board.Ladders.Contains(cell);
             bool twoSided = ladder && site.ObjectiveTrench(cell);
             bool bunker = site.Bunkers.Contains(cell);
@@ -206,15 +210,28 @@ internal sealed partial class Landscape
                     bool opening = ladder && (twoSided || side != rear) && Math.Abs(i - path.Count / 2) <= 1;
                     if (!opening && i % 2 == 0)
                     {
-                        Block(bank + Vector3.Up * .165f, new(.038f, Random(.34f,.39f), .241f), "70513a", yaw, -.19f * side);
+                        // Split boards with uneven ends. Keep the original random
+                        // sequence so that ladders and the next cells stay aligned.
+                        float height = Random(.34f,.39f);
+                        var along = new Vector3(tangent.X,0,tangent.Y);
+                        for (int j=-1;j<=1;j++)
+                        {
+                            float wear = Mathf.Sin(at.X*17+at.Y*28+j*4);
+                            var plank = bank+Vector3.Up*(.165f+.011f*wear)+along*(j*.091f);
+                            blocks.Add((new Transform3D(Basis.FromEuler(new(0,yaw,-.19f*side))
+                                .ScaledLocal(new(.038f,height+.023f*wear,.091f)),plank),
+                                new Color("806047").SrgbToLinear()*(.83f+.21f*wear)));
+                        }
+                        Block(bank + Vector3.Up * .29f - side*across*.018f,
+                            new(.038f,.032f,.281f),"6a513e",yaw);
                         Block(bank + Vector3.Up * .183f - side * across * .044f, new(.055f, Random(.37f,.426f), .052f),
                             "48382c", yaw, Random(-.22f,-.09f) * side);
                         var lip = bank + across * (side * .157f) + Vector3.Up * .438f;
                         lip += Vector3.Up * Random(-.023f, .016f) + across * Random(-.042f, .042f);
-                        Stone(lip, new(.216f, Random(.101f, .148f), .312f),
-                            i % 3 == 0 ? "958469" : "887458", yaw + Random(-.27f, .27f));
+                        Stone(lip, new(.215f, Random(.115f, .151f), .343f),
+                            i % 3 == 0 ? "a69372" : "897754", yaw + Random(-.27f, .27f),bag:true);
                         Stone(lip + across * (.131f * side) - Vector3.Up * .076f,
-                            new(.212f, .138f, .361f), "70583f", yaw + Random(-.13f, .13f));
+                            new(.212f, .138f, .361f), "766044", yaw + Random(-.13f, .13f),bag:true);
                     }
                 }
             }
@@ -235,20 +252,39 @@ internal sealed partial class Landscape
             for (int i = 0; i < 16; i++)
                 Stone(ground + Point(Random(-.48f, .48f), Random(-.17f, -.102f), Random(-.48f, .48f)),
                     new(.41f, .212f, .371f), "846849", Random(0, 3));
-            parts[cell] = (planks..blocks.Count, bags..rubble, rubble);
+            parts[cell] = (planks..blocks.Count, bags..sacks.Count, rubble);
         }
         var shader = GD.Load<Shader>("res://Banks.gdshader");
         var timber = new ShaderMaterial { Shader = shader };
         timber.SetShaderParameter("timber", true);
+        timber.SetShaderParameter("surface_map",Workshop.Bake("Timber"));
+        var linen = new ShaderMaterial { Shader = shader };
+        linen.SetShaderParameter("surface_map",Workshop.Bake("Linen"));
+        sackMeshes = Enum.GetValues<FigureMesh.Quality>()
+            .Select(level => Workshop.WithMaterial($"Sack{(int)level}", linen)).ToArray();
+        canvas = new Slot[sacks.Count];
+        Batch(root,sacks,sackMeshes[0],slots:canvas,region:5);
+        sackBatches = canvas.Select(s=>s.Batch).Distinct().ToArray();
         wood = new Slot[blocks.Count];
         earth = new Slot[rocks.Count];
         Batch(root, blocks, new BoxMesh { Material = timber }, slots: wood);
+        var rubbleSurface = new ShaderMaterial { Shader = GD.Load<Shader>("res://Surface.gdshader") };
+        rubbleSurface.SetShaderParameter("rubble",true);
         Batch(root, rocks, new SphereMesh
         {
-            RadialSegments = 9, Rings = 5, Material = new ShaderMaterial { Shader = shader }
+            RadialSegments = 9, Rings = 5, Material = rubbleSurface
         }, slots: earth);
         foreach (var cell in parts.Keys)
             SetRuined(cell, false);
+    }
+
+    private void DetailBags(float span)
+    {
+        int level = (int)FigureMesh.Detail(span);
+        if (sackLevel==level) return;
+        foreach (var batch in sackBatches)
+            batch.Mesh = sackMeshes[level];
+        sackLevel = level;
     }
 
     private void UpdateBanks(IReadOnlySet<Cell> breaches)
@@ -268,7 +304,7 @@ internal sealed partial class Landscape
         for (int i = planks.Start.Value; i < planks.End.Value; i++)
             wood[i].Set(blocks[i].Transform, !broken);
         for (int i = bags.Start.Value; i < bags.End.Value; i++)
-            earth[i].Set(rocks[i].Transform, !broken);
+            canvas[i].Set(sacks[i].Transform, !broken);
         for (int i = fill; i < fill + 17; i++)
             earth[i].Set(rocks[i].Transform, broken);
     }

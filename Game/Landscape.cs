@@ -35,6 +35,7 @@ internal sealed partial class Landscape(Scenario map)
     {
         meadow.Visible = span < FarGrassEnd;
         herbs.Visible = span < NearGrassEnd;
+        DetailBags(span);
     }
 
     internal void ShadeGround(Vector4 bounds)
@@ -188,6 +189,7 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("scorch",scorch);
         soil.SetShaderParameter("soil_scan", GD.Load<Texture2D>("res://Soil.png"));
         soil.SetShaderParameter("meadow_scan", GD.Load<Texture2D>("res://Meadow.png"));
+        soil.SetShaderParameter("loam",Workshop.Bake("Loam"));
         soil.SetShaderParameter("chalk", village ? .94f : .45f);
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
@@ -375,10 +377,10 @@ internal sealed partial class Landscape(Scenario map)
         blocks.Add((new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.7f, 1.05f)));
     }
 
-    private void Stone(Vector3 at, Vector3 size, string color, float yaw = 0)
+    private void Stone(Vector3 at, Vector3 size, string color, float yaw = 0, bool bag = false)
     {
         var basis = Basis.FromEuler(new Vector3(Random(-.11f, .11f), yaw, Random(-.13f, .13f))).ScaledLocal(size);
-        rocks.Add((new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.68f, 1.12f)));
+        (bag ? sacks : rocks).Add((new Transform3D(basis, at), new Color(color).SrgbToLinear() * Random(.68f, 1.12f)));
     }
 
     // Broad swathes of dry grass, bare patches and pockets of greener growth.
@@ -416,16 +418,17 @@ internal sealed partial class Landscape(Scenario map)
             var side = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle));
             var bottom = side * Random(.006f, .089f);
             var tip = bottom + side * Random(.013f, .10f) + Vector3.Up * Random(.046f, .115f);
-            var width = new Vector3(-side.Z, 0, side.X) * Random(.002f, .0065f);
-            var bend = bottom.Lerp(tip, .54f) + Vector3.Up * .019f;
+            var width = new Vector3(-side.Z, 0, side.X) * Random(.0014f, .0043f);
+            var bend = bottom.Lerp(tip, .54f) + Vector3.Up * .018f + width*Mathf.Sin(3*angle)*1.8f;
+            var middle = width*.62f + side*width.Length()*.44f;
             grass.AddVertex(bottom - width);
             grass.AddVertex(bottom + width);
-            grass.AddVertex(bend - width * .74f);
-            grass.AddVertex(bend - width * .74f);
+            grass.AddVertex(bend - middle);
+            grass.AddVertex(bend - middle);
             grass.AddVertex(bottom + width);
-            grass.AddVertex(bend + width * .74f);
-            grass.AddVertex(bend - width * .74f);
-            grass.AddVertex(bend + width * .74f);
+            grass.AddVertex(bend + middle);
+            grass.AddVertex(bend - middle);
+            grass.AddVertex(bend + middle);
             grass.AddVertex(tip);
         }
         grass.Index();

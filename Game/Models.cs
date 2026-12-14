@@ -38,6 +38,8 @@ internal sealed partial class Models
         var key = (type, type?.Barrier() == true || type == null ? Side.Blue : side, quality, variant, damage, occupied);
         if (cache.TryGetValue(key, out var existing))
             return existing;
+        if (type==Kind.Barracks)
+            return cache[key] = Barracks(side,quality,damage);
         british = side == Side.Blue;
         detail = quality != FigureMesh.Quality.Distant;
         fine = quality == FigureMesh.Quality.Fine;
@@ -54,7 +56,6 @@ internal sealed partial class Models
         switch (type)
         {
             case null: Building(false, variant, damage, occupied); break;
-            case Kind.Barracks: Barracks(damage); break;
             case Kind.HQ: Building(true, british ? 0 : 1, damage); break;
             case Kind kind when damage == Condition.Ruin: Remains(kind); break;
             case Kind.Balloon: Balloon(); break;

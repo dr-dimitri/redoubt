@@ -41,21 +41,24 @@ internal sealed partial class FigureMesh
         return p;
     }
 
-    private void Coat()
+    private void Coat(Kind type)
     {
         float hem = british ? 86 : 45;
         float w = british ? 21.8f : 26.4f, depth = british ? 14.8f : 17.7f;
-        Loft(wool, [new(hem, w - .77f, depth - .9f), new(hem + .39f, w, depth),
-            new(hem + 1.46f, w - .04f, depth), new(british ? 91 : 61, british ? 21.4f : 25.6f, british ? 14.5f : 16.8f),
-            new(british ? 95 : 81, british ? 21.03f : 23.2f, 14.9f), new(99, 20.43f, 14.1f),
-            new(105, 18.6f, 13.26f), new(110, 17.05f, 12.02f), new(113, 16.6f, 11.84f),
-            new(115.3f, 17.28f, 12.37f), new(117, 18.43f, 13.02f),
-            new(118, 18.56f, 13.49f), new(119.1f, 18.22f, 12.97f),
-            new(120.3f, 18.34f, 13.34f), new(125, 19.04f, 13.51f),
-            new(132, 20.4f, 14.32f, -.57f), new(137, 21.38f, 13.18f, -.9f),
-            new(141, 21.32f, 11.32f, -.9f), new(143.8f, 19.53f, 9.84f, -.61f),
-            new(146, 14.46f, 8.44f, -.51f), new(148, 8.64f, 7.18f, -.7f),
-            new(148.6f, 4.12f, 4.32f, -.5f)], .85f, Drape, Fine ? 48 : Sides);
+        if (type == Kind.Infantry)
+            InfantryCoat();
+        else
+            Loft(wool, [new(hem, w - .77f, depth - .9f), new(hem + .39f, w, depth),
+                new(hem + 1.46f, w - .04f, depth), new(british ? 91 : 61, british ? 21.4f : 25.6f, british ? 14.5f : 16.8f),
+                new(british ? 95 : 81, british ? 21.03f : 23.2f, 14.9f), new(99, 20.43f, 14.1f),
+                new(105, 18.6f, 13.26f), new(110, 17.05f, 12.02f), new(113, 16.6f, 11.84f),
+                new(115.3f, 17.28f, 12.37f), new(117, 18.43f, 13.02f),
+                new(118, 18.56f, 13.49f), new(119.1f, 18.22f, 12.97f),
+                new(120.3f, 18.34f, 13.34f), new(125, 19.04f, 13.51f),
+                new(132, 20.4f, 14.32f, -.57f), new(137, 21.38f, 13.18f, -.9f),
+                new(141, 21.32f, 11.32f, -.9f), new(143.8f, 19.53f, 9.84f, -.61f),
+                new(146, 14.46f, 8.44f, -.51f), new(148, 8.64f, 7.18f, -.7f),
+                new(148.6f, 4.12f, 4.32f, -.5f)], .85f, Drape, Fine ? 48 : Sides);
         Loft(trim, [new(145, 9.92f, 8.64f, -.84f), new(150.7f, 7.96f, 7.57f, -.83f),
             new(151.3f, 7.27f, 7.22f, -.77f), new(151.26f, 5.39f, 5.58f, -.72f)]);
         Loft(web, [new(110, 17.49f, 12.45f), new(110.3f, 18.03f, 13.14f),
@@ -144,9 +147,10 @@ internal sealed partial class FigureMesh
         float top = british ? 131 : 137;
         float half = british ? 12.27f : 15.18f;
         var pack = type == Kind.Flame ? new Dye("634838", Fabric.Hide) : Bag;
-        Loft(pack, [new(height, half - 2.48f, 3.32f, 17), new(height + 1.41f, half, 5.49f, 17.16f),
-            new(top - 3, half, 5.36f, 17.48f), new(top, half - .5f, 4.27f, 17.31f),
-            new(top + .37f, half - 1.7f, .01f, 17.01f)], .32f);
+        if (type != Kind.Infantry)
+            Loft(pack, [new(height, half - 2.48f, 3.32f, 17), new(height + 1.41f, half, 5.49f, 17.16f),
+                new(top - 3, half, 5.36f, 17.48f), new(top, half - .5f, 4.27f, 17.31f),
+                new(top + .37f, half - 1.7f, .01f, 17.01f)], .32f);
         if (type == Kind.Pioneer)
         {
             // A worn spade strapped diagonally across the pack, visible from the game camera.
@@ -161,7 +165,7 @@ internal sealed partial class FigureMesh
             Strap(web, 3.21f, 1, Vector3.Up, new(-8, 118, 23), new(-3, 118, 27.1f), new(4, 118, 23));
         }
         bool blanket = !british || type == Kind.Sniper;
-        if (blanket)
+        if (blanket && type != Kind.Infantry)
         {
             var roll = type == Kind.Sniper ? new Dye("515844") : wool;
             Sweep(roll, Vector3.Up, [new(new(-17.5f, top + 5, 16), .07f, .07f),
@@ -186,9 +190,10 @@ internal sealed partial class FigureMesh
             new(104.37f, .15f, 7.18f, 2.1f, -21.1f)], .46f);
         if (Near)
         {
-            Loft(Bag, [new(top - 8.21f, half - 1.74f, .91f, 22.83f),
-                new(top - 6, half, .91f, 22.71f), new(top, half, 1.23f, 21.47f),
-                new(top + .42f, half - .43f, 3.32f, 19.24f)], .29f);
+            if (type != Kind.Infantry)
+                Loft(Bag, [new(top - 8.21f, half - 1.74f, .91f, 22.83f),
+                    new(top - 6, half, .91f, 22.71f), new(top, half, 1.23f, 21.47f),
+                    new(top + .42f, half - .43f, 3.32f, 19.24f)], .29f);
             Strap(web, 3.15f, .69f, Vector3.Back, new(-19.89f, 112, 6), new(-23.3f, 104.22f, 1),
                 new(-26.11f, 99.46f, .62f), new(-26.98f, 91.14f, .44f));
             Stud(buttons, new(-27.01f, 93.88f, .44f), .72f, Vector3.Left);
@@ -210,7 +215,7 @@ internal sealed partial class FigureMesh
             Buckle(new(side * 11.75f, 118.07f, -12.31f), width + .6f, 2.83f, Edge);
             float backX = (british ? 6.46f : 9.09f) * side;
             Strap(web, british ? 2.52f : 2.95f, .86f, Vector3.Right,
-                new(backX, height, 22.52f), new(backX, top - 7, 24.17f), new(backX, top, 23.03f),
+                new(backX, height, 22.52f), new(backX, top - 7, 24.17f), new(backX, top, type == Kind.Infantry ? 24.19f : 23.03f),
                 new(backX, top + .92f, 21.74f), new(backX, top + 1.1f, 17.3f));
             if (blanket)
             {
