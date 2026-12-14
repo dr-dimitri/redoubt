@@ -38,13 +38,14 @@ public sealed partial class Battle
         var threat = Threats(view).MinBy(p=>(p.Cell.Distance(centre),p.Id));
         var from = threat?.Cell ?? Map.Base(view.Side.Other());
         var barriers = view.Own.Where(p=>p.Kind==Kind.Sandbags && p.Ready(Tick)).ToArray();
+        const int covered = 0, provisional = 1, exposed = 2;
         int Exposure(Cell at)
         {
-            if (view.Cover(at)) return 0;
-            if (board.Trenches.Contains(at)) return 2;
-            if (barriers.Any(p=>p.Cell.Within(at,2))) return 0;
+            if (view.Cover(at)) return covered;
+            if (board.Trenches.Contains(at)) return exposed;
+            if (barriers.Any(p=>p.Cell.Within(at,2))) return covered;
             // Without a contact the tree only covers the expected direction.
-            return BehindTree(at,from) ? (threat==null ? 1 : 0) : 2;
+            return BehindTree(at,from) ? (threat==null ? provisional : covered) : exposed;
         }
         var area = Nearby(centre,Platoon.Radius).Where(c=>board.Open(c) || view.StandingHouse(c))
             .ToDictionary(c=>c,Exposure);
@@ -56,38 +57,62 @@ public sealed partial class Battle
             SetStation(member,null,false);
         }
 
-        // Retain settled positions before allocating the other reachable
-        // places. Each house has exactly one door order and one occupant.
-        foreach (var member in members.Where(Posted).OrderByDescending(p=>p.DefenceHouse)
-            .ThenBy(p=>area.GetValueOrDefault(p.Cell,2)).ThenByDescending(p=>p.Id==officer.Id)
-            .ThenBy(p=>p.Station is Cell c ? area.GetValueOrDefault(c,2) : 2))
+        bool Free(Piece p, Cell c) => !reserved.Contains(c) && (c==p.Cell || !occupied.Contains(c));
+        bool Reachable(Piece p, Cell c) => c==p.Cell || board.Route(p.Cell,c,occupied,breaches,
+            leaveHouse:p.Garrisoned,enterHouse:view.StandingHouse(c),allowed:area.ContainsKey)!=null;
+        int Crowd(Piece p, Cell c)
+        {
+            int crowd = 0;
+            foreach (var other in assigned)
+                crowd += Crowding(p.Kind,c,other.Kind,other.Cell);
+            return crowd;
+        }
+        void Assign(Piece p, Cell c)
+        {
+            reserved.Add(c);
+            assigned.Add((c,p.Kind));
+            SetStation(p,c,false);
+        }
+
+        // Reserve confirmed cover first. A provisional post behind a tree
+        // can still be exchanged for a newly available crater.
+        var pending = new List<Piece>();
+        foreach (var member in members.Where(Posted))
+        {
+            if (!member.Joining && member.Cell.Within(centre,Platoon.Radius) &&
+                member.Station is Cell post && area.GetValueOrDefault(post,exposed)==covered &&
+                Free(member,post) && Crowd(member,post)<3 && Reachable(member,post))
+                Assign(member,post);
+            else
+                pending.Add(member);
+        }
+
+        foreach (var member in pending.OrderByDescending(p=>p.DefenceHouse)
+            .ThenBy(p=>area.GetValueOrDefault(p.Cell,exposed))
+            .ThenBy(p=>p.Station is Cell c ? area.GetValueOrDefault(c,exposed) : exposed)
+            .ThenByDescending(p=>p.Id==officer.Id))
         {
             if (!member.Cell.Within(centre,member.Joining ? 4 : Platoon.Radius))
             {
                 Assemble(member,centre,view,reserved);
                 continue;
             }
-            bool Free(Cell c) => !reserved.Contains(c) && (c==member.Cell || !occupied.Contains(c));
-            // Use an otherwise exposed post to retain the objective, without
-            // giving up a spaced shelter or sending two squads to the flag.
             bool guard = zone!=null && member.Kind.Captures() &&
                 !assigned.Any(p=>p.Kind.Captures() && zone.Contains(p.Cell));
-            (bool Crowded,int Exposure,bool Outside,int Cost) Rank(Cell c)
+            // Without cover, hold the current tile. Only move across open
+            // ground to restore spacing or keep the objective occupied.
+            (int Exposure,bool Outside,bool Move,int Cost) Rank((Cell Cell,int Crowd) place)
             {
-                int crowd = 0;
-                foreach (var other in assigned)
-                    crowd += Crowding(member.Kind,c,other.Kind,other.Cell);
-                int distance = c.Distance(centre);
-                int walk = c.Distance(member.Cell);
-                int gap = member.Id==officer.Id ? distance : Math.Abs(distance-3);
-                return (crowd>=3,area[c],guard && !zone!.Contains(c),8*crowd + 2*gap + walk - (member.Station==c ? 5 : 0));
+                var (c,crowd) = place;
+                int gap = Math.Abs(c.Distance(centre)-(member.Id==officer.Id ? 0 : 3));
+                int cost = c==member.Station ? 0 :
+                    c.Distance(member.Cell)+8*crowd+(area[c]==exposed ? 0 : 2*gap);
+                return (area[c],guard && !zone!.Contains(c),c!=member.Cell,cost);
             }
-            bool Reachable(Cell c) => c==member.Cell || board.Route(member.Cell,c,occupied,breaches,
-                leaveHouse:member.Garrisoned,enterHouse:view.StandingHouse(c))!=null;
-            var best = area.Keys.Where(Free).OrderBy(Rank).FirstOrDefault(Reachable,member.Cell);
-            reserved.Add(best);
-            assigned.Add((best,member.Kind));
-            SetStation(member,best,false);
+            var best = area.Keys.Where(c=>Free(member,c)).Select(c=>(Cell:c,Crowd:Crowd(member,c)))
+                .Where(p=>p.Crowd<3).OrderBy(Rank).Select(p=>p.Cell)
+                .FirstOrDefault(c=>Reachable(member,c),member.Cell);
+            Assign(member,best);
         }
     }
 }

@@ -69,6 +69,12 @@ verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
   Es gelten die bekannten Hindernisse aus der eigenen `BattleView`.
   `DefenceHouse` unterscheidet den automatischen Einzug vom Einzelbefehl.
   Die Routenvorschau nutzt dieselbe Türregel wie der Bewegungsschritt.
+  Reserviere erreichbare Deckung vor der Vergabe freier Plätze. Für
+  Standortwahl, Bewegung und Vorschau gilt derselbe Kreis. Ein Umweg
+  außerhalb würde den Wiederanschluss auslösen und den Platz freigeben.
+  Bei kreuzenden Wegen berücksichtigt jeder Trupp die bereits ausgeführten
+  Schritte der eigenen Seite. Ohne freie Deckung bleiben ausreichend
+  getrennte Trupps an Ort und Stelle, sofern die Zone gesichert ist.
 - `ProtectedFrom` prüft die Deckung pro direktem Angriff vor `Hit`. Der
   eigene Zufallsstrom lässt Flächeneffekte und Sanitätskontakte unabhängig.
   Auf der Karte zählt der Abstand zwischen den Zellmitten. Zwei Felder

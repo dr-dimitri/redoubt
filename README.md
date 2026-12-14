@@ -288,11 +288,15 @@ gebunden.
 Der Zug sucht im Umkreis von sechs Feldern erreichbare Stellungen mit
 Abstand. Er nutzt Trichter, intakte Gräben, Ruinen, eigene Sandsäcke,
 Bäume und freie Dorfhäuser. Pro Haus zieht ein Trupp ein. Beim nächsten
-Zugauftrag verlassen diese Besatzungen das Haus wieder. Fehlen getrennte
-Deckungsplätze, verteilt sich der Rest im Freien und kniet in automatischer
-Haltung. Liegt die Kreismitte in einer Kontrollzone, sichert möglichst
-ein Trupp das Wertungsfeld. Die Liste zeigt unter anderem **Im Trichter**,
-**Im Graben** und **Im Haus**.
+Zugauftrag verlassen diese Besatzungen das Haus wieder.
+
+Ein Trupp behält seinen erreichbaren Deckungsplatz schon auf dem Weg
+dorthin. Der Weg zur Stellung bleibt im Kreis. Fehlt passende Deckung,
+bleibt der Trupp an seinem Standort und kniet in automatischer Haltung.
+Im Freien rückt er nur nach, wenn es der Abstand zu anderen Trupps oder
+die Sicherung einer Kontrollzone erfordert. Wird später ein geeigneter
+Platz frei, kann er ihn beziehen. Die Liste zeigt unter anderem
+**Im Trichter**, **Im Graben** und **Im Haus**.
 
 Der Offizier hat 85 Lebenspunkte und nur eine Pistole. Seine Leute
 schirmen ihn ab und suchen getrennte Plätze. Der Dienstgrad ist Zufall

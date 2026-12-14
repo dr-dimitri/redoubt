@@ -367,6 +367,10 @@ public sealed partial class Battle
                 if (piece.Station is Cell station && station!=piece.Cell && (Available(piece) || piece.PatientOrder!=null))
                 {
                     var view = piece.Side==Side.Blue ? blue ??= Observe(Side.Blue) : gold ??= Observe(Side.Gold);
+                    // Within one movement step the previous squad may already
+                    // have moved aside. Use its new position when routing the next.
+                    if (piece.PlatoonNumber is int n && platoons[(int)piece.Side][n].Order?.Task==Mission.Defend)
+                        view = view with { Own=view.Own.Select(p=>pieces[p.Id]).ToArray() };
                     MoveInFormation(piece,station,view,occupied);
                 }
                 continue;

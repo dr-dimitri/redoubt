@@ -10,6 +10,20 @@ besetzten Trichtern. Alle elf Einheiten stehen getrennt und A bleibt
 unter eigener Kontrolle. Der Test läuft im Übungsmodus ohne Gegner.
 Die Aufnahmen heißen `Offiziersauftrag`, `Verteidigung` und `Verteidigung-A`.
 
+**Stellungen am südlichen Kartenrand.** Nach dem Marsch von A zum Feld
+(37, 29) und dem erneuten Verteidigungsbefehl besetzt der Zug alle vier
+Trichter im Kreis. Die macOS-Abnahme prüft in jedem der folgenden 80
+Schritte (20 Spielsekunden), dass alle elf Einheiten ihren Platz halten.
+Die Aufnahme heißt `Verteidigung-Kartenrand`.
+
+`--zuege` prüft drei Startaufstellungen am Kartenrand und einen Fall mit
+zwei Trupps und nur einem freien Trichter. Ein Trupp bezieht den Trichter,
+der andere kniet an Ort und Stelle. Erst als der erste Trupp auf
+Einzelbefehl abzieht, übernimmt der zweite den Platz. Eine zusätzliche
+Stichprobe ohne Gegner umfasste 1.000 Aufstellungen am Kartenrand und
+1.500 an wechselnden Punkten auf beiden Karten. Vom 101. bis zum 160.
+Schritt wechselte kein Trupp seinen Standort oder sein Ziel.
+
 **Simulation.** `1916` und `--zuege` prüfen zusätzlich den Abstand auch
 diagonal, die Rückkehr eines Sanitäters nach der Behandlung, manuelle
 und automatische Hausbesetzung, die Abrechnung von Ersatzplätzen und

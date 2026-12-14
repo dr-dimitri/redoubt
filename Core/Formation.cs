@@ -220,7 +220,13 @@ public sealed partial class Battle
         var occupied = Blocked(unit,view);
         if (occupied.Contains(goal)) return null;
         var threats = Threats(view);
-        var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop() && p.Cell.Within(unit.Cell,7)).ToArray();
+        var defence = !unit.Joining && unit.Treating==null && unit.PatientOrder==null && unit.PlatoonNumber is int n
+            ? view.Platoons.FirstOrDefault(g=>g.Number==n && g.Order?.Task==Mission.Defend)?.Order
+            : null;
+        // A moving search window can alternate the costs of two routes on
+        // every step. Include the whole defensive circle and its neighbours.
+        var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop() &&
+            (defence==null ? p.Cell.Within(unit.Cell,7) : p.Cell.Within(defence.Goal,Platoon.Radius+3))).ToArray();
         bool Allowed(Cell c) => !threats.Any(p=>p.Stats.Reaches(p.Cell,c));
         int Cost(Cell c)
         {
@@ -234,6 +240,10 @@ public sealed partial class Battle
             unit.AidBase is Cell home && (unit.Treating!=null || unit.PlatoonNumber==null ||
                 view.Platoons.Any(g=>g.Number==unit.PlatoonNumber && g.Leader==null)))
             limit = c=>c.Within(home,AidRadius) && Allowed(c);
+        // A detour outside the defended circle would trigger reunion and
+        // release the post. Use the same boundary for movement and preview.
+        else if (defence!=null)
+            limit = c=>c.Within(defence.Goal,Platoon.Radius);
         return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,enterHouse:view.StandingHouse(goal));
     }
 
