@@ -4,14 +4,14 @@ public sealed partial class Battle
 {
     // Commands addressed to an officer or to exactly his whole platoon are
     // missions. A subset, a mixed selection or an ordinary group stays manual.
-    internal static Platoon? SelectedPlatoon(BattleView view, IReadOnlySet<int> ids)
+    public static Platoon? SelectedPlatoon(BattleView view, IReadOnlySet<int> ids)
     {
         if (ids.Count==0 || view.Platoons.Length==0) return null;
         return view.Platoons.FirstOrDefault(g=>g.Leader is int id && ids.Contains(id) &&
             (ids.Count==1 || ids.SetEquals(view.Members(g.Number).Select(p=>p.Id))));
     }
 
-    private static bool Available(Piece p) => !p.Directed && !p.CanRelease && !p.Garrisoned &&
+    private static bool Available(Piece p) => !p.Directed && !p.CanRelease && !p.BoundToHouse &&
         p.Response==null && p.Repairing==null;
 
     public string? DirectPlatoon(Side side, int number, Mission task, Cell? point=null,
@@ -24,7 +24,7 @@ public sealed partial class Battle
         var officer = pieces[id];
         var view = Observe(side);
         var members = view.Members(number).ToArray();
-        if (officer.Garrisoned || officer.Entering) return "Zuerst das Gebäude verlassen";
+        if (officer.BoundToHouse || officer.Entering) return "Zuerst das Gebäude verlassen";
         if (!Enum.IsDefined(task)) return "Unbekannter Zugauftrag";
         if (task==Mission.Retreat)
         {
@@ -42,10 +42,12 @@ public sealed partial class Battle
             point = Map.Zones[i].Cell;
         }
         if (point is not Cell goal) return "Ziel wählen";
+        if (task==Mission.Defend && officer.DefenceHouse && goal==officer.Cell &&
+            group.Order?.Task==Mission.Defend) goal = group.Order.Goal;
         if (PointError(view,goal) is string error) return error;
         if (task==Mission.Patrol && (end is not Cell turn || PatrolPath(view,goal,turn)==null))
             return "Kein begehbarer Hin- und Rückweg";
-        if (board.Route(officer.Cell,goal,FixedSites(view),breaches)==null)
+        if (board.Route(officer.Cell,goal,FixedSites(view),breaches,leaveHouse:officer.Garrisoned)==null)
             return "Ziel unerreichbar";
         // Only the officer receives the explicit command. Orders given directly
         // to individual members, including indefinite ones, are never cleared.
@@ -91,6 +93,11 @@ public sealed partial class Battle
                 current = current with { Rally=officer.Cell, Order=order };
                 groups[current.Number] = current;
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
+                if (conducting && order?.Task==Mission.Defend)
+                {
+                    ArrangeDefence(officer,members,order.Goal,view,occupied,reserved);
+                    continue;
+                }
                 var centre = officer.Cell;
                 Cell? destination = conducting ? order?.Goal : null;
                 Zone? section = order?.Task==Mission.Capture ? Map.Zones[order.Zone] : null;
@@ -107,16 +114,16 @@ public sealed partial class Battle
                 var escort = contact==null ? null : members.Where(p=>p.Id!=guard?.Id && !p.Kind.SupportRole() &&
                     p.Cell.Within(centre,Platoon.Radius) && Available(p))
                     .MinBy(p=>(p.Cell.Distance(contact.Cell),p.Id));
-                if (destination is Cell target && centre.Within(target,3) &&
-                    (guard!=null || order?.Task==Mission.Defend))
+                if (destination is Cell target && centre.Within(target,3) && guard!=null)
                     destination = centre;
                 if (destination is Cell forward && contact!=null && (escort!=null || guard!=null) &&
                     forward.Distance(contact.Cell)<centre.Distance(contact.Cell) &&
                     centre.Within(contact.Cell,contact.Stats.Range+1))
                     destination = centre;
+                if (officer.DefenceHouse && destination==centre) destination = order?.Goal;
                 if (destination is Cell march && march!=centre && !march.Within(centre,1))
                 {
-                    var route = board.Route(centre,march,FixedSites(view),breaches);
+                    var route = board.Route(centre,march,FixedSites(view),breaches,leaveHouse:officer.Garrisoned);
                     if (route is { Length:>0 }) centre = route[Math.Min(1,route.Length-1)];
                 }
                 SetStation(officer,destination,false);
@@ -139,7 +146,6 @@ public sealed partial class Battle
                     var places = scoring ? section!.Sites() : Nearby(centre,4);
                     bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) &&
                         (c==member.Cell || !occupied.Contains(c));
-                    bool guarding = order?.Task==Mission.Defend;
                     int Cost(Cell c)
                     {
                         int crowd = 0;
@@ -148,7 +154,7 @@ public sealed partial class Battle
                         int gap = Math.Abs(c.Distance(centre)-(member.Kind==Kind.Medic ? 2 : 3));
                         int shield = member.Id==escort?.Id ? 5*c.Distance(contact!.Cell) : 0;
                         return 8*crowd + 2*gap + c.Distance(member.Cell) + shield -
-                            (member.Station==c ? 3 : 0) - (view.Cover(c) && guarding ? 5 : 0);
+                            (member.Station==c ? 3 : 0);
                     }
                     var best = places.Where(Free).OrderBy(Cost).FirstOrDefault(member.Cell);
                     reserved.Add(best);
@@ -188,7 +194,7 @@ public sealed partial class Battle
             !blocked.Contains(c) && Clear(c)).ToHashSet();
         var spaced = goals.Where(c=>!allies.Any(p=>Crowding(unit.Kind,c,p.Kind,p.Cell)>=3) &&
             !reserved.Any(p=>Crowding(unit.Kind,c,Kind.Infantry,p)>=3)).ToHashSet();
-        Cell? Find(HashSet<Cell> candidates) => board.Closest(unit.Cell,candidates,blocked,breaches,false,Clear);
+        Cell? Find(HashSet<Cell> candidates) => board.Closest(unit.Cell,candidates,blocked,breaches,unit.Garrisoned,Clear);
         var place = Find(spaced) ?? Find(goals);
         bool waiting = place==null;
         if (waiting && !view.Cover(unit.Cell))
@@ -197,7 +203,7 @@ public sealed partial class Battle
             bool Local(Cell c) => c.Within(unit.Cell,2) && Clear(c);
             var shelter = Nearby(unit.Cell,2).Where(c=>board.Open(c) && view.Cover(c) &&
                 !blocked.Contains(c) && !reserved.Contains(c)).ToHashSet();
-            place = board.Closest(unit.Cell,shelter,blocked,breaches,false,Local);
+            place = board.Closest(unit.Cell,shelter,blocked,breaches,unit.Garrisoned,Local);
         }
         if (place is Cell stop) reserved.Add(stop);
         SetStation(unit,place,true);
@@ -228,7 +234,7 @@ public sealed partial class Battle
             unit.AidBase is Cell home && (unit.Treating!=null || unit.PlatoonNumber==null ||
                 view.Platoons.Any(g=>g.Number==unit.PlatoonNumber && g.Leader==null)))
             limit = c=>c.Within(home,AidRadius) && Allowed(c);
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit);
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,enterHouse:view.StandingHouse(goal));
     }
 
     private void MoveInFormation(Piece unit, Cell goal, BattleView view, HashSet<Cell> occupied)
@@ -240,6 +246,6 @@ public sealed partial class Battle
             pieces[unit.Id] = unit with { Waiting=true };
             return;
         }
-        StepTroop(unit with { Waiting=false },path[0],occupied,false);
+        StepTroop(unit with { Waiting=false },path[0],occupied,path[0]==goal && view.StandingHouse(goal));
     }
 }

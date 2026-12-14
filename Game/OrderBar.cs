@@ -387,9 +387,13 @@ public partial class Main
         for (int i=0; i<RowCount && firstRow+i<rows.Length; i++)
             if (UnitRow(i).HasPoint(cursor))
             {
+                if ((rows[firstRow+i].Group?.Leader!=null || rows[firstRow+i].Unit?.Kind==Kind.Officer) && CanEnlist)
+                    return "Umschalt + Rechtsklick   ·   Gewählte Trupps diesem Offizier unterstellen";
                 if (rows[firstRow+i].Group is Platoon group)
                     return $"{group.Number}. Zug · {group.Status(view)} · Pfeil klappt auf · Klick wählt alle · Doppelklick zentriert";
                 var p = rows[firstRow+i].Unit!;
+                if (p.Kind==Kind.Officer && session.Selection.Contains(p.Id))
+                    return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}   ·   Doppelklick zentriert";
                 var groups = Memberships(p.Id);
                 string assigned = groups.Length==0 ? "" : $"   ·   Gruppen {string.Join(", ",groups)}";
                 string autonomy = p.Kind.GroundTroop()

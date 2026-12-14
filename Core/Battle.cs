@@ -38,6 +38,7 @@ public sealed partial class Battle
         earlySpecialists = (seed & 1)==0;
         incidents = new Random(seed);
         medicalRoll = new Random(seed ^ 0x741d);
+        coverRoll = new Random(seed ^ 0xC0DE);
         grenadeRoll = new Random(seed ^ 0x37A1);
         scatter = new Random(seed ^ 0x564f);
         Map = map;
@@ -77,7 +78,7 @@ public sealed partial class Battle
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
         var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
             .Select(p => p with { Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false, WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
-                PlatoonNumber = null, Station = null, Joining = false, Waiting = false,
+                PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
                 PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
@@ -204,7 +205,7 @@ public sealed partial class Battle
         if (piece.Kind == Kind.Airfield && pieces.Values.Any(p => p.Kind == Kind.Biplane &&
             p.Side == side && p.Cell == piece.Cell && p.Flight!.OnGround))
             return "Zuerst den Doppeldecker starten oder den Bau abbrechen";
-        training.Remove(id);
+        RemoveTraining(piece);
         pieces.Remove(id);
         if (PracticeSide!=side && !piece.Ready(Tick))
             supply[(int)side] = Math.Min(9999, supply[(int)side] + piece.Stats.Cost / 2);
@@ -475,6 +476,8 @@ public sealed partial class Battle
         {
             Cell = next, MoveAt = Tick + Map.TravelTicks(piece.Cell,next), Repairing = null,
             Garrisoned = entered, WindowOrder = false,
+            DefenceHouse = entered && !piece.Entering && piece.PlatoonNumber is int number &&
+                platoons[(int)piece.Side][number].Order?.Task==Mission.Defend,
             Entering = piece.Entering && !(entered && arrived),
             Target = arrived && (entered || piece.Automatic != null) ? null : piece.Target
         };
@@ -578,15 +581,19 @@ public sealed partial class Battle
                     smallArms[target.Id] = actor;
                     continue;
                 }
-                int amount = actor.Stats.Power;
-                if (!target.Kind.Mobile() && actor.Kind==Kind.Flame)
-                    amount *= 2;
-                Hit(target,amount);
+                bool miss = ProtectedFrom(target,actor.Cell,units) && coverRoll.Next(5)==0;
+                if (!miss)
+                {
+                    int amount = actor.Stats.Power;
+                    if (!target.Kind.Mobile() && actor.Kind==Kind.Flame)
+                        amount *= 2;
+                    Hit(target,amount);
+                    if (target.Garrisoned)
+                        masonry[target.Cell] = masonry.GetValueOrDefault(target.Cell) + Math.Max(1, amount / 3);
+                }
                 if ((actor.Kind.GroundTroop() || actor.Kind==Kind.Nest) && target.Kind.GroundTroop())
                     smallArms[target.Id] = actor;
-                if (target.Garrisoned)
-                    masonry[target.Cell] = masonry.GetValueOrDefault(target.Cell) + Math.Max(1, amount / 3);
-                impacts.Add(new Impact(actor.Cell, target.AimFrom(actor), actor.Kind, false, target.Kind));
+                impacts.Add(new Impact(actor.Cell, target.AimFrom(actor), actor.Kind, false, miss ? null : target.Kind));
             }
             pieces[actor.Id] = actor with { FireAt = Tick + actor.Stats.Cooldown, LastAttack = Tick };
         }
@@ -697,15 +704,14 @@ public sealed partial class Battle
                     amount = (amount * 3 + 3) / 4;
             }
             if (victim.Kind != Kind.Sandbags && !victim.Kind.Airborne() &&
-                units.Any(p => p.Side == victim.Side && p.Kind == Kind.Sandbags &&
-                    p.Ready(Tick) && victim.Area.Within(p.Cell, 2)))
+                NearSandbags(victim,units))
                 amount = (amount * 2 + 2) / 3;
             damage[victim.Id] = damage.GetValueOrDefault(victim.Id) + amount;
         }
 
         void Remove(Piece victim)
         {
-            training.Remove(victim.Id);
+            RemoveTraining(victim);
             pieces.Remove(victim.Id);
             LostMember(victim);
             medicalContacts.Remove(victim.Id);

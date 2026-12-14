@@ -189,6 +189,7 @@ public partial class Main : Node3D
         heardUntil = -1;
         CancelPlot();
         firstRow = 0;
+        constructionOfficer = null;
         collapsedPlatoons.Clear();
         routes.Clear();
         view = session.View;
@@ -308,9 +309,15 @@ public partial class Main : Node3D
             {
                 updateHud = true;
                 elapsed -= Session.StepSeconds;
+                // A delivery must not turn a selected platoon into a manual
+                // subset. Keep an individual selection (including its leader)
+                // and the six saved selection slots unchanged.
+                var selected = session.Selection.Count>1 ? Battle.SelectedPlatoon(view,session.Selection) : null;
                 session.Step();
                 var previous = view;
                 view = session.View;
+                if (selected!=null)
+                    session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
                 foreach (var group in view.Platoons)
                     if (group.Leader==null && previous.Platoons.Any(p=>p.Number==group.Number && p.Leader!=null))
                         Notify($"{group.Number}. Zug · Offizier gefallen · Ersatz im Menü Zug");
@@ -646,7 +653,12 @@ public partial class Main : Node3D
             Choose(null);
             return;
         }
-        if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right))
+        if (right && button.ShiftPressed && AtCursor(view.Own) is { Kind:Kind.Officer } leader)
+        {
+            EnlistAt(leader.Id);
+            return;
+        }
+        if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right) || OfficerClick(right))
             return;
         if (!right && AutonomyButton.HasPoint(cursor))
         {

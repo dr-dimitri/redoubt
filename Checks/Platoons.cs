@@ -1,6 +1,6 @@
 using Redoubt;
 
-internal static class PlatoonChecks
+internal static partial class PlatoonChecks
 {
     private const Side Blue = Side.Blue, Gold = Side.Gold;
     private static void Require(bool ok,string detail)
@@ -8,7 +8,7 @@ internal static class PlatoonChecks
         if (!ok) throw new Exception("Zug · "+detail);
     }
 
-    private static Battle Field(int height=17,int seed=1916)
+    private static Battle Field(int height=17,int seed=1916,Action<char[][]>? terrain=null)
     {
         var rows = Enumerable.Repeat(new string('.',32),height).Select(s=>s.ToCharArray()).ToArray();
         rows[0][0]='H'; rows[0][31]='Q';
@@ -18,6 +18,7 @@ internal static class PlatoonChecks
             rows[i][0]='A';
             rows[i][31]='D';
         }
+        terrain?.Invoke(rows);
         var game = new Battle(new Scenario("Test","1916","Test","B","G",rows.Select(r=>new string(r)).ToArray()),seed);
         foreach (var side in new[]{Blue,Gold}) game.SetAutonomy(side,Autonomy.Manual);
         return game;
@@ -36,6 +37,9 @@ internal static class PlatoonChecks
 
     internal static void Run()
     {
+        DirectTraining();
+        Defence();
+        CoveredHits();
         Training();
         Membership();
         Scenarios();

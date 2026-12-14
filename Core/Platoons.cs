@@ -46,12 +46,17 @@ public partial record BattleView
     public int Pending(int number, Kind kind) => Training.Values.SelectMany(l=>l.Batches)
         .Where(b=>b.PlatoonNumber==number && b.Kind==kind).Sum(b=>b.Count);
     public IEnumerable<Piece> Members(int number) => Own.Where(p=>p.PlatoonNumber==number);
+    internal int Vacancies(Platoon group, Kind kind) => group.Strength.Count(k=>k==kind) -
+        Members(group.Number).Count(p=>p.Kind==kind) - Pending(group.Number,kind);
+    public int PlacesFor(Platoon? group, Kind kind) => group==null ? Platoon.Limit :
+        Platoon.Limit-group.Strength.Length+Vacancies(group,kind);
+
     public IEnumerable<Batch> Missing(Platoon group)
     {
-        foreach (var slot in group.Strength.GroupBy(k=>k))
+        foreach (var kind in group.Strength.Distinct())
         {
-            int need = slot.Count()-Members(group.Number).Count(p=>p.Kind==slot.Key)-Pending(group.Number,slot.Key);
-            if (need>0) yield return new(slot.Key,need,group.Number);
+            int need = Vacancies(group,kind);
+            if (need>0) yield return new(kind,need,group.Number);
         }
     }
 }
@@ -66,7 +71,7 @@ public sealed partial class Battle
         bool clear = unit.Duty!=null || unit.Automatic is {AfterRetreat:false};
         return unit with
         {
-            PlatoonNumber=number, Station=null, Joining=false, Waiting=false,
+            PlatoonNumber=number, Station=null, Joining=false, Waiting=false, DefenceHouse=false,
             Target=clear ? null : unit.Target, Duty=null, Automatic=clear ? null : unit.Automatic,
             Assignment=unit.Assignment is SecuredPosition ? null : unit.Assignment, AidBase=null
         };
@@ -102,13 +107,41 @@ public sealed partial class Battle
         }
         if (slots.Length>Platoon.Limit)
             return "Höchstens zehn Plätze plus Offizier · Ersatzplätze zählen mit";
+        AssignOfficer(officer,group with { Strength=slots });
+        foreach (var unit in recruits) pieces[unit.Id] = Attach(unit,number);
+        return null;
+    }
+
+    private void AssignOfficer(Piece officer, Platoon group)
+    {
         if (officer.PlatoonNumber==null)
         {
-            lastPlatoon[(int)side] = number;
-            pieces[officer.Id] = Attach(officer,number);
+            lastPlatoon[(int)officer.Side] = group.Number;
+            pieces[officer.Id] = Attach(officer,group.Number);
         }
-        groups[number] = group with { Strength=slots };
-        foreach (var unit in recruits) pieces[unit.Id] = Attach(unit,number);
+        platoons[(int)officer.Side][group.Number] = group;
+    }
+
+    public string? TrainForOfficer(Side side, int officerId, Kind kind, int count=1)
+    {
+        if (Paused || Finished) return "Partie angehalten";
+        if (!pieces.TryGetValue(officerId,out var officer) || officer.Side!=side ||
+            officer.Kind!=Kind.Officer || !officer.Ready(Tick))
+            return "Einsatzbereiten eigenen Offizier wählen";
+        if (!kind.Trained() || kind==Kind.Officer || count<1)
+            return "Fußtrupp und Anzahl wählen";
+        int number = officer.PlatoonNumber ?? lastPlatoon[(int)side]+1;
+        var group = platoons[(int)side].GetValueOrDefault(number) ?? new Platoon(number,officer.Id,officer.Cell,[]);
+        if (group.Leader!=officerId) return "Ersatzoffizier ist noch unterwegs";
+        var view = Observe(side);
+        int places = view.PlacesFor(group,kind);
+        if (count>places) return $"Nur noch {places} Plätze für {kind.Info().Name}";
+        var post = School(view,officer.Cell,count);
+        if (post==null) return "Zuerst eine Kaserne bereitstellen";
+        int added = Math.Max(0,count-view.Vacancies(group,kind));
+        var error = Enqueue(side,post.Id,new(kind,count,number,added));
+        if (error!=null) return error;
+        AssignOfficer(officer,group with { Strength=group.Strength.AddRange(Enumerable.Repeat(kind,added)) });
         return null;
     }
 
@@ -167,13 +200,16 @@ public sealed partial class Battle
         Batch[] jobs = officer ? [new(Kind.Officer,1,number)] : view.Missing(group).ToArray();
         if (jobs.Length==0) return "Keine offenen Plätze";
         int count = jobs.Sum(b=>b.Count);
-        var post = view.Own.Where(p=>p.Kind==Kind.Barracks && p.Ready(Tick) &&
-                (view.Training.GetValueOrDefault(p.Id)?.Count ?? 0)<=int.MaxValue-count)
-            .MinBy(p=>(view.Training.GetValueOrDefault(p.Id)?.Count ?? 0,p.Cell.Distance(group.Rally),p.Id));
+        var post = School(view,group.Rally,count);
         if (post==null) return "Zuerst eine Kaserne bereitstellen";
         foreach (var batch in jobs) Enqueue(side,post.Id,batch);
         return null;
     }
+
+    private static Piece? School(BattleView view, Cell rally, int count) =>
+        view.Own.Where(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick) &&
+                (view.Training.GetValueOrDefault(p.Id)?.Count ?? 0)<=int.MaxValue-count)
+            .MinBy(p=>(view.Training.GetValueOrDefault(p.Id)?.Count ?? 0,p.Cell.Distance(rally),p.Id));
 
     private void LostMember(Piece lost)
     {

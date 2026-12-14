@@ -298,3 +298,19 @@ Die Wahrscheinlichkeit und die Geländegrenze dienen der Spielbalance.
 Aus dem historischen Schutz von Sanitätspersonal nach
 [Artikel 9 des Genfer Abkommens von 1906](https://ihl-databases.icrc.org/en/ihl-treaties/gc-1906/article-9)
 lassen sich solche Grenzen nicht ableiten.
+
+### Gebietsverteidigung und Ausbildung · 14. Dezember 2026
+
+Der Auftraggeber hat die direkte Ausbildung für einen Offizier und die
+Zuweisung vorhandener Trupps gewählt. Die Kasernen bleiben für Kosten,
+Ausbildungszeit und Ausgänge zuständig. Bei der Verteidigung darf ein
+Trupp je freiem Dorfhaus einziehen. Diese Belegung endet mit dem nächsten
+Zugauftrag. Eine manuelle Besetzung bleibt bestehen.
+
+Für beide Seiten gilt eine zusätzliche Chance von 20 Prozent, dass ein
+direkter Angriff einen gedeckten Fußtrupp verfehlt. Im intakten Graben
+muss der Angreifer dafür mehr als zwei Felder entfernt sein. Außerhalb
+zählt die tatsächliche Deckung. Die bisherige Schadensminderung und der
+Flächenschaden bleiben erhalten. Die Werte sind Spielregeln für beide
+Schauplätze. Die [Bedienung](../README.md#einen-zug-führen-lassen) und
+[Prüfungen](Erweiterungen.md#züge-und-sanitätsdienst) beschreiben die Details.

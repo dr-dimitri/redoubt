@@ -90,7 +90,61 @@ public partial class Lobby
         Click(active.Entry(6).GetCenter());
         if (match.View.Platoons.Length!=0 || match.View.Own.Any(p=>p.PlatoonNumber!=null))
             throw new Exception("Zug auflösen");
-        GD.Print("ZUGMENÜ OK");
+        // Pick the free officer, order directly, then add an existing squad
+        // through the platoon header and another through the map.
+        var roster = match.View.Own.Where(p=>p.Commandable(match.View.Tick)).OrderBy(p=>p.Id).ToArray();
+        int row = Array.FindIndex(roster,p=>p.Kind==Kind.Officer);
+        int leader = roster[row].Id;
+        Click(active.UnitRow(row).GetCenter());
+        Press(Key.Key1);
+        Click(active.RecruitButton(3,1).GetCenter());
+        var group = match.View.Platoons.Single();
+        if (!match.Selection.SetEquals([leader]) || group.Leader!=leader ||
+            match.View.Pending(group.Number,Kind.Infantry)!=1 || match.View.Pending(group.Number,Kind.Pioneer)!=5)
+            throw new Exception("Ausbildung beim Offizier");
+        await Frame();
+        await Capture("Offiziersauftrag");
+        Click(active.SwitchDeck.GetCenter());
+        Click(active.SwitchDeck.GetCenter());
+        Click(active.UnitRow(2).GetCenter());
+        Click(active.UnitRow(0).GetCenter(),MouseButton.Right,shift:true);
+        if (match.View.Members(group.Number).Count()!=2)
+            throw new Exception("Zuweisung über Zugzeile");
+        Click(active.UnitRow(1).GetCenter(),twice:true);
+        Click(active.UnitRow(3).GetCenter());
+        var officer = match.View.Own.Single(p=>p.Id==leader);
+        Click(active.Screen(officer.Cell),MouseButton.Right,shift:true);
+        if (match.View.Members(group.Number).Count()!=3)
+            throw new Exception("Zuweisung auf der Karte");
+        Menu();
+        Click(active.Entry(2).GetCenter());
+        active._Process(32);
+        if (match.View.Platoons.Single().Order?.Task!=Mission.Defend ||
+            match.View.Members(group.Number).Count()!=9 || !match.Selection.SetEquals(match.View.Members(group.Number).Select(p=>p.Id)))
+            throw new Exception("Zugverteidigung mit Nachschub");
+        Click(active.UnitRow(1).GetCenter(),twice:true);
+        await Frame();
+        await Capture("Verteidigung");
+
+        // Two remaining slots, then the original full platoon case in area A.
+        Click(active.RecruitButton(0,1).GetCenter());
+        var zone = active.Location.Zones[0].Cell;
+        match.Command(zone);
+        active._Process(110);
+        Menu();
+        Click(active.Entry(2).GetCenter());
+        active._Process(30);
+        var defenders = match.View.Members(group.Number).ToArray();
+        int craters = defenders.Count(p=>active.Location.Crater(p.Cell));
+        if (defenders.Length!=11 || defenders.Select(p=>p.Cell).Distinct().Count()!=11 ||
+            match.View.Platoons.Single().Order is not { Task:Mission.Defend } defence || defence.Goal!=zone ||
+            match.View.Control[0]!=match.Player || craters<7)
+            throw new Exception($"Gebiet A · {craters} Trichter · "+string.Join(" ",defenders.Select(p=>$"{p.Kind}{p.Cell}>{p.Station}")));
+        Click(active.UnitRow(0).GetCenter(),twice:true);
+        Click(active.UnitRow(1).GetCenter());
+        await Frame();
+        await Capture("Verteidigung-A");
+        GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter");
     }
 
     private async Task CheckForwardBarracks(Main active)

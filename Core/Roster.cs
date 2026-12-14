@@ -119,6 +119,8 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
     public bool Entering { get; init; }
     public bool WindowOrder { get; init; }
     public bool Garrisoned { get; init; }
+    public bool DefenceHouse { get; init; }
+    public bool BoundToHouse => Garrisoned && !DefenceHouse;
     public int? RepairOrder { get; init; }
     public int? Repairing { get; init; }
     public bool Damaged(int tick) => Kind.Repairable() && Ready(tick) && Health < Stats.Health;
@@ -218,6 +220,9 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
         if (Cover(piece.Cell))
             return Map.Board.Trenches.Contains(piece.Cell) && piece.Firing(Tick) ?
                 Posture.Stand : Posture.Kneel;
+        if (piece.Station==piece.Cell && piece.PlatoonNumber is int n &&
+            Platoons.Any(g=>g.Number==n && g.Order?.Task==Mission.Defend))
+            return Posture.Kneel;
         if (piece.Assignment?.Kind == OrderKind.Hold && !piece.Firing(Tick))
             return Posture.Kneel;
         if (piece.AlertUntil > Tick || Tick - piece.LastAttack < 9)

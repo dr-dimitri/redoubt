@@ -1,3 +1,62 @@
+# Gebietsverteidigung und Ausbildung beim Offizier · 14. Dezember 2026
+
+**Gebiet A in Beaumont-Hamel.** Der Test in der macOS-App bildet einen
+Zug mit zehn Mitgliedern plus Offizier. Ein Teil der Trupps kommt per
+Bestellung, zwei vorhandene Trupps per Umschalt und Rechtsklick auf die
+Zugzeile und auf den Offizier auf der Karte. Nach dem Marsch nach A und
+dem Befehl **Gebiet verteidigen** belegt der Zug sieben der neun Trichter
+im Radius von sechs Feldern. Die beiden übrigen liegen unmittelbar neben
+besetzten Trichtern. Alle elf Einheiten stehen getrennt und A bleibt
+unter eigener Kontrolle. Der Test läuft im Übungsmodus ohne Gegner.
+Die Aufnahmen heißen `Offiziersauftrag`, `Verteidigung` und `Verteidigung-A`.
+
+**Simulation.** `1916` und `--zuege` prüfen zusätzlich den Abstand auch
+diagonal, die Rückkehr eines Sanitäters nach der Behandlung, manuelle
+und automatische Hausbesetzung, die Abrechnung von Ersatzplätzen und
+Stornos. Je 100 Startwerte pro Fall und Seite prüfen die Trefferregel
+hinter einem Baum, von der Seite, im Haus, im Trichter und im intakten
+Graben. In 25 weiteren Fällen blieb der Flächenschaden im Nachbartrichter
+erhalten. Am eingestürzten Graben entfiel der Schutz.
+
+`--wechsel 12` bestand in 96 Durchläufen mit 16.923 Eingaben und 84.568
+Schritten. `--kasernen` prüfte 962 Standorte mit je fünf und zehn Trupps.
+`--eingriffe 10` absolvierte 960 Partien mit 13.895 Eingaben. Bei elf
+Eingaben war kein Platz an der Kontrollzone frei. Der bisherige Befehl
+blieb jeweils bestehen. Auch die sechs Python-Tests für die Messauswertung
+bestanden.
+
+**Vergleich mit `d69b8f2`.** Alle 1.140 Partien der Liga, Spiegelspiele
+und Autonomievergleiche endeten im Zeitlimit. Bei `--liga 25` gewann
+Schwer gegen Normal 99 statt 97 von 100 HQ-Gefechten und 81 statt 78
+Partien in der Grabenherrschaft. In `--autonomie 20` gewannen Leicht,
+Normal und Schwer gegen Stufe 4 jeweils 0, 62 und 72 von 80 Partien.
+Die Referenzwerte waren 0, 56 und 79.
+
+Die Seitenunterschiede bleiben deutlich. Die Tabelle zeigt alliierte
+Siege in der Grabenherrschaft bei `--spiegel 50` je 50 Partien vor und
+nach der Änderung.
+
+| Karte | Leicht | Normal | Schwer |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel | 7 → 14 | 4 → 4 | 17 → 9 |
+| Pozières | 28 → 26 | 38 → 42 | 29 → 23 |
+
+**macOS.** Der Universal-Export bestand die Signaturprüfung und die
+automatisierte Bedienprüfung bei 1024 × 640 sowie 2880 × 1800 Pixeln
+auf dem M2 Pro mit Metal und Forward+. Beide Durchläufe meldeten sieben
+besetzte Trichter in A. Die gedruckte Tastenübersicht passt auf eine
+A4-Seite. Die Bildzeiten wurden bei 2880 × 1800 mit 46 Bodeneinheiten
+einschließlich zweier voller Züge über je 480 Bilder gemessen.
+
+| Karte | Maximal im Bild | FPS | Median | P95 | P99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 10 | 95,6 | 10,28 ms | 11,55 ms | 13,76 ms |
+| Pozières | 5 | 100,4 | 9,66 ms | 11,10 ms | 12,37 ms |
+
+Die automatisierten Prüfungen messen weiterhin keine Bedienzeit von
+Spielern. Der [Vergleich mit Testpersonen](Spieltest.md#vergleich-mit-und-ohne-zugführung-für-41)
+für #41 steht noch aus.
+
 # Offiziere, Züge und Sanitäter · 14. Dezember 2026
 
 **Stand für #35 bis #41.** Die klassische Simulation und die Bedienung

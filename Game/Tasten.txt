@@ -17,6 +17,7 @@ L|Liegen
 Q|Alle mobilen Einheiten
 Klick / Rahmen|Einheiten auswählen
 Umschalt + Klick|Auswahl ändern
+Shift + Rechtsklick|Trupps dem Offizier unterstellen
 Rechtsklick|Ziel oder Zonenbuchstabe
 
 Kaserne und Trupps
