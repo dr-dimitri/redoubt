@@ -17,6 +17,17 @@ public sealed partial class Battle
         var group = view.Own.Where(p => selected.Contains(p.Id) && p.Commandable(Tick)).OrderBy(p => p.Id).ToArray();
         if (group.Length == 0 || group.Length != selected.Count)
             return "Einsatzbereite Einheiten wählen";
+        if (kind is OrderKind.Capture or OrderKind.Advance or OrderKind.Patrol or OrderKind.Retreat &&
+            SelectedPlatoon(view,selected) is Platoon platoon)
+        {
+            var mission = kind switch
+            {
+                OrderKind.Capture => Mission.Capture, OrderKind.Patrol => Mission.Patrol,
+                OrderKind.Retreat => Mission.Retreat, _ => Mission.Position
+            };
+            return DirectPlatoon(side,platoon.Number,mission,point,end,zone) ??
+                $"{platoon.Number}. Zug · {platoons[(int)side][platoon.Number].Order!.Label}";
+        }
         if (kind==OrderKind.Barrage)
         {
             if (point is not Cell aim || !board.Contains(aim))
@@ -100,6 +111,7 @@ public sealed partial class Battle
         !((map.TrenchVictory || unit.Kind==Kind.Heavy) && map.Headquarters(unit.Side.Other()).Contains(aim));
 
     private bool CanAttack(Piece unit, Piece enemy, BattleView view) =>
+        unit.Stats.Power > 0 && !Ignored(enemy) &&
         // Enemy HQs stay marked on the map even when out of sight.
         (enemy.Kind != Kind.HQ || !Map.TrenchVictory && unit.Kind!=Kind.Heavy && view.SeesAnyTile(enemy)) && enemy.Flight?.OnGround != true &&
         ClearSight(unit,enemy) &&

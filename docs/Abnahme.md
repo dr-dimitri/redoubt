@@ -1,3 +1,93 @@
+# Offiziere, Züge und Sanitäter · 14. Dezember 2026
+
+**Stand für #35 bis #41.** Die klassische Simulation und die Bedienung
+laufen ohne gelerntes Modell. Als Referenz diente der vorangehende
+`main`-Stand `30d70d3`. Für den Vergleich wurden die damaligen Projekte
+`Core` und `Checks` unverändert mit .NET 10 neu gebaut. Beide Serien
+beginnen mit Startwert 1916 und wechseln die Eröffnung nach dem Startwert.
+Die Ergebnisse messen die jeweilige gesamte Spielversion.
+
+## Befehle und Versorgung
+
+- `1916` und der separat aufrufbare Test `--zuege` bestanden. Volle Züge
+  mit zehn Mitgliedern plus Offizier erreichten A auf beiden Karten, in
+  beiden Siegvarianten, für beide Seiten und auf jeder der vier Stufen.
+  Diese 32 Wege wurden in der Simulation ohne Gegenseite geprüft.
+- Weitere Fälle prüfen Abstand, Patrouille, Rückzug, Einzelauftrag, Pause,
+  Freigabe und Neustart. Bei einer sichtbaren Gefahr im Weg wartet der
+  getrennte Trupp oder läuft außen herum. Ein vollständig verdeckter
+  Kontakt änderte die ersten Schritte nicht. Bei Verlust des Offiziers
+  blieben Zugnummer, Mitglieder und letzter Auftrag erhalten. Ein
+  vorhandener Ersatz übernahm erst vor Ort. Geprüft wurden auch Storno,
+  blockierte Tür, Gebäudeverlust und Auflösung während der Ausbildung.
+- Zwei Patienten erhielten trotz dreier Sanitäter jeweils sechs Punkte
+  in einer Spielsekunde. Die Versuche prüfen auch einen Patienten,
+  der den Suchbereich verlässt, Sichtverlust, beide Kontaktentscheidungen, die ursprüngliche
+  Frontlinie, die Zonenwertung und Flächenschaden auf beiden Seiten.
+- `--wechsel 12` bestand in 96 Durchläufen mit 16.870 Eingaben und 84.293
+  Schritten. `--kasernen` prüfte 962 Standorte mit je fünf und zehn Trupps.
+  `--eingriffe 10` absolvierte 960 Partien mit festem Eingabeplan.
+
+## Vergleich der Gegnerprofile
+
+Alle 1.140 Partien aus Liga, Spiegel und Autonomie endeten innerhalb der
+15 Minuten des Tests. Die Liga zeigt Siege des zuerst genannten Profils
+aus jeweils 100 Partien. Links steht der Referenzwert, rechts der neue Wert.
+
+| `--liga 25` | HQ-Gefecht | Grabenherrschaft |
+| --- | ---: | ---: |
+| Normal gegen Leicht | 93 → 93 | 100 → 100 |
+| Schwer gegen Leicht | 100 → 97 | 100 → 100 |
+| Schwer gegen Normal | 100 → 97 | 75 → 78 |
+
+In `--spiegel 50` spielen gleiche Profile gegeneinander. Angegeben sind
+alliierte Siege je 50 Partien in der Grabenherrschaft.
+
+| Ort | Leicht | Normal | Schwer |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel | 2 → 7 | 3 → 4 | 15 → 17 |
+| Pozières | 24 → 28 | 30 → 38 | 29 → 29 |
+
+Die Startseite beeinflusst den Ausgang weiterhin stark. In einer
+Zwischenfassung mit Unterstützung ab Sekunde 40 gewannen die Alliierten
+auf Normal in Pozières alle 50 Partien. In der Grabenherrschaft bestellt
+der Computergegner die neuen Rollen deshalb frühestens ab Sekunde 90.
+Im HQ-Gefecht bleibt es bei 40 Sekunden. Bei `--autonomie 20` gegen die
+feste Eröffnung auf Stufe 4 blieben die Siege der Computerprofile in
+beiden Versionen bei 0, 56 und 79 von jeweils 80.
+
+## macOS und offene Abnahme
+
+Godot 4.8 .NET, Metal 4.0, Forward+ auf Apple M2 Pro. Die Signatur des
+Universal-Exports für arm64 und x86_64 wurde mit
+`codesign --verify --deep --strict` geprüft. Die App lief auf Apple Silicon. Im Fenster mit
+1024 × 640 prüfte `--abnahme --klein` die Übung, Hilfe, Kasernen,
+Zugbildung, Einnahmeauftrag, Auflösung, Neustart und 24 Gefechte.
+`--benchmark --ausstattung` prüfte beide Seiten an beiden Orten mit den
+drei Dienstgraden und dem Sanitäter bei Zoom 10, 5 und 2.
+
+Bei `--front --vergleich --zuege` starteten insgesamt 46 Bodeneinheiten,
+davon zwei volle Züge. Das Fenster maß 2880 × 1800 Pixel. Gemessen wurden
+je 480 Bilder mit 32 Simulationsschritten bei ausgeschalteter Bildbegrenzung.
+
+| Karte | Maximal im Bild | FPS | Median | P95 | P99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | 10 | 96,9 | 10,15 ms | 11,49 ms | 12,37 ms |
+| Pozières | 5 | 101,5 | 9,58 ms | 10,69 ms | 11,77 ms |
+
+In einem Durchlauf von `--abnahme --klein` erschien einmal die Meldung
+`Handle is not initialized` in `Godot.Bridge.ScriptManagerBridge.SetGodotObjectPtr`.
+Alle Eingabeprüfungen liefen bis zum Ende. Zwei unmittelbar wiederholte
+Durchläufe desselben Exports mit Bildschirmaufnahmen endeten jeweils mit
+`ZUGMENÜ OK` und `ABNAHME OK` ohne Warnung oder Fehler. Die Ursache der
+einzelnen Meldung ist offen.
+
+**Offen in [#41](https://github.com/dr-dimitri/redoubt/issues/41).**
+Die [paarweisen Spieltests mit Personen](Spieltest.md#vergleich-mit-und-ohne-zugführung-für-41)
+stehen aus. Aus den automatischen Befehlsfolgen lässt sich die angestrebte
+Einsparung von mindestens 40 Prozent der manuellen Einzelbefehle bei
+vergleichbarer Aufgabenerfüllung nicht ableiten.
+
 # Blender-Ausbau · 14. Dezember 2026
 
 Im laufenden Gefecht erreicht das Spiel auf dem Apple M2 Pro

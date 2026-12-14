@@ -61,6 +61,7 @@ public partial class Main
                 return unit.Firing(tick) ? "Im Gefecht" : "Rückt vor";
             return unit.Target == route.First ? "Patrouille → 1" : "Patrouille → 2";
         }
+        if (unit.Treating!=null && unit.Station==null) return "Versorgt";
         if (unit.Assignment?.Kind == OrderKind.Hold)
             return unit.Garrisoned ? "Hält Haus" : unit.Directed ? "Hält Stellung" :
                 unit.Target!=null ? "Kehrt zurück" : "Gesichert";
@@ -69,6 +70,11 @@ public partial class Main
         if (unit.Assignment?.Kind == OrderKind.Retreat) return "Rückzug";
         if (unit.Assignment?.Kind == OrderKind.Attack) return "Angriff";
         if (unit.Flight != null) return unit.Flight.Label;
+        if (unit.Waiting) return "Weg blockiert";
+        if (unit.Treating!=null) return "Zum Patienten";
+        if (unit.Joining) return "Zum Zug";
+        if (unit.Station!=null) return unit.Cell==unit.Station ? "Vor Ort" :
+            unit.PlatoonNumber==null ? "Zurück" : "Im Zug";
         if (unit.Repairing != null) return "Reparatur";
         if (unit.Entering) return "Einzug";
         if (unit.Garrisoned) return "Im Haus";
@@ -79,7 +85,7 @@ public partial class Main
             if (post.DefendAt!=null) return unit.Target!=null ? "Verteilt sich" : "Verteidigt";
             if (post.Trench) return unit.Target!=null ? "Zum Graben" : "Im Graben";
             if (unit.Target!=null) return "Zur Kaserne";
-            return unit.Kind==Kind.Pioneer ? "Bereitschaft" : "Reserve";
+            return unit.Kind==Kind.Pioneer || unit.Kind.SupportRole() ? "Bereitschaft" : "Reserve";
         }
         if (unit.Target != null) return unit.Kind.Mobile() ? "Unterwegs" : "Ziel erfasst";
         return "Bereit";
@@ -144,15 +150,16 @@ public partial class Main
                 Line(c-new Vector2(4,-4),c+new Vector2(4,-4),cross,1.6f);
                 Strip(new(x+8,y+42),rect.Size.X-16,members.Sum(p=>p.Health),members.Sum(p=>p.Stats.Health));
             }
-            firstRow = Math.Clamp(firstRow,0,Math.Max(0,units.Length-RowCount));
-            if (units.Length > RowCount)
+            var rows = Rows();
+            firstRow = Math.Clamp(firstRow,0,Math.Max(0,rows.Length-RowCount));
+            if (rows.Length > RowCount)
             {
                 for (int i=0; i<2; i++)
                 {
                     var page = PageButton(i);
                     Fill(page,page.HasPoint(cursor) ? Hover : Slate);
                     Text(i==0 ? "Zurück" : "Weiter", page.GetCenter().X,page.Position.Y+17,13,
-                        (i==0 ? firstRow>0 : firstRow+RowCount<units.Length) ? Ivory : Hairline,true);
+                        (i==0 ? firstRow>0 : firstRow+RowCount<rows.Length) ? Ivory : Hairline,true);
                 }
             }
             else
@@ -162,10 +169,16 @@ public partial class Main
             Fill(AllButton,AllButton.HasPoint(cursor) ? Hover : Slate);
             Frame(AllButton,Trim);
             Text("Mobil   Q",AllButton.GetCenter().X,ListTop-16,13,Ivory,true);
-            for (int row=0; row<RowCount && firstRow+row<units.Length; row++)
+            for (int row=0; row<RowCount && firstRow+row<rows.Length; row++)
             {
-                var unit = units[firstRow+row];
+                var entry = rows[firstRow+row];
                 var rect = UnitRow(row);
+                if (entry.Group is Platoon group)
+                {
+                    DrawPlatoon(group,rect);
+                    continue;
+                }
+                var unit = entry.Unit!;
                 bool selected = session.Selection.Contains(unit.Id);
                 float y = rect.Position.Y;
                 var tone = selected ? Mine : Muted;
@@ -192,18 +205,18 @@ public partial class Main
                     Text(((int)level+1).ToString(),42,y+37,12,Brass,true);
                 }
                 int font = 14;
-                while (font>10 && ThemeDB.FallbackFont.GetStringSize(unit.Stats.Name,fontSize:font).X>left-59)
+                while (font>10 && ThemeDB.FallbackFont.GetStringSize(unit.Name,fontSize:font).X>left-59)
                     font--;
-                Text(unit.Stats.Name,55,y+17,font,Ivory);
+                Text(unit.Name,55,y+17,font,Ivory);
                 Text(Activity(unit,view.Tick),55,y+35,12,unit.Assignment != null || unit.Halted ? Brass :
                     unit.Automatic != null || unit.Duty != null ? ShelterTint : tone);
                 Strip(new(146,y+30),48,unit.Health,unit.Stats.Health);
             }
-            if (units.Length>RowCount)
+            if (rows.Length>RowCount)
             {
                 float height = RowCount*RowStep-4;
                 Fill(new(Rail-8,ListTop,3,height),Slate);
-                Fill(new(Rail-8,ListTop+firstRow*height/units.Length,3,RowCount*height/units.Length),Brass);
+                Fill(new(Rail-8,ListTop+firstRow*height/rows.Length,3,RowCount*height/rows.Length),Brass);
             }
         }
         Fill(FoldButton,FoldButton.HasPoint(cursor) ? Hover : Slate);
@@ -246,13 +259,14 @@ public partial class Main
         }
         if (center)
             CenterSelection();
-        int at = Array.FindIndex(RosterRows(),p=>session.Selection.Contains(p.Id));
+        int at = Array.FindIndex(Rows(),r=>r.Unit!=null ? session.Selection.Contains(r.Unit.Id) :
+            view.Members(r.Group!.Number).Any(p=>session.Selection.Contains(p.Id)));
         if (at>=0 && (at<firstRow || at>=firstRow+RowCount))
             firstRow = at;
     }
 
     private void ScrollUnits(int delta) =>
-        firstRow = Math.Clamp(firstRow+delta,0,Math.Max(0,RosterRows().Length-RowCount));
+        firstRow = Math.Clamp(firstRow+delta,0,Math.Max(0,Rows().Length-RowCount));
 
     private bool InSidebar(Vector2 point) => !MenuArea.HasPoint(point) &&
         (FoldButton.HasPoint(point) || !folded && Sidebar.HasPoint(point));
@@ -287,7 +301,7 @@ public partial class Main
             return true;
         if (AllButton.HasPoint(cursor))
             SelectMobile();
-        var rows = RosterRows();
+        var rows = Rows();
         if (rows.Length>RowCount)
             for (int i=0; i<2; i++)
                 if (PageButton(i).HasPoint(cursor))
@@ -297,7 +311,12 @@ public partial class Main
             if (!UnitRow(row).HasPoint(cursor))
                 continue;
             Choose(null);
-            session.Select([rows[firstRow+row].Id],click.ShiftPressed);
+            if (rows[firstRow+row].Group is Platoon group)
+            {
+                SelectPlatoon(group,click);
+                break;
+            }
+            session.Select([rows[firstRow+row].Unit!.Id],click.ShiftPressed);
             if (click.DoubleClick)
                 CenterSelection();
             break;

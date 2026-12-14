@@ -33,7 +33,7 @@ internal sealed partial class Troops
     private static void Formation(Model model, Piece p, int i, int count)
     {
         var body = model.Bodies[i];
-        body.Position = count == 3 && i == 0 ? new(0, 0, -.206f) :
+        body.Position = count == 1 ? Vector3.Zero : count == 3 && i == 0 ? new(0, 0, -.206f) :
             new(i % 2 == 0 ? -.182f : .182f, 0, count == 2 ? .114f * i : .153f);
         float stature = 1 + .022f * (((p.Id + i) % 3) - 1);
         body.Scale = Vector3.One * ((count == 3 ? .73f : .86f) * stature);

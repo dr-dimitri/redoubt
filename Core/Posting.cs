@@ -151,7 +151,7 @@ public sealed partial class Battle
         bool Reachable(Cell c) => c==unit.Cell ||
             board.Route(unit.Cell,c,blocked,breaches,leaveHouse:unit.Garrisoned,allowed:limit)!=null;
 
-        if (order.DefendAt==null && unit.Kind!=Kind.Pioneer)
+        if (order.DefendAt==null && unit.Kind!=Kind.Pioneer && !unit.Kind.SupportRole())
         {
             // Keep a valid place unless a better line or safe spacing becomes
             // available. Do not send settled squads back and forth to even gaps.
@@ -219,7 +219,7 @@ public sealed partial class Battle
             (bool Crowded,int Passage,bool Adjacent,int Priority) Rank(Cell c)
             {
                 int distance = Distance(c);
-                bool close = defending && stationed.Any(p=>p.Kind.GroundTroop() && c.Within(p.Cell,2));
+                bool close = (defending || unit.Kind.SupportRole()) && stationed.Any(p=>p.Kind.GroundTroop() && c.Within(p.Cell,2));
                 int outsideIn = Posting.Radius-distance;
                 int priority = defending ? outsideIn+1 : 1;
                 if (!close && distance is 3 or 4)

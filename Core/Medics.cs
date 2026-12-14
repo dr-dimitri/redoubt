@@ -1,0 +1,117 @@
+namespace Redoubt;
+
+public sealed partial class Battle
+{
+    public const int AidRadius = 4;
+    private readonly Dictionary<int,bool> medicalContacts = [];
+    private readonly Random medicalRoll;
+
+    // Contact is shared by the opposing side and lasts through changes of
+    // observer. An actual loss of sight ends it. The roll never alters area damage.
+    private void ObserveMedics(Piece[] visible)
+    {
+        foreach (int id in medicalContacts.Keys.ToArray())
+            if (!visible.Any(p=>p.Id==id))
+                medicalContacts.Remove(id);
+        foreach (var medic in visible)
+            if (medic.Kind==Kind.Medic && !medicalContacts.ContainsKey(medic.Id))
+                medicalContacts[medic.Id] = medicalRoll.Next(2)==0;
+    }
+
+    internal bool Ignored(Piece unit) => unit.Kind==Kind.Medic &&
+        medicalContacts.GetValueOrDefault(unit.Id) && Map.Lines[(int)unit.Side.Other()].BeyondFront(unit.Cell);
+
+    private bool Patient(Piece p, Piece medic) => p.Id!=medic.Id && p.Side==medic.Side &&
+        p.Kind.GroundTroop() && p.Health>0 && p.Health<p.Stats.Health && p.Ready(Tick) && !p.Underground(Tick);
+
+    private string? Treat(Piece medic,Piece patient)
+    {
+        if (!medic.Ready(Tick) || medic.Garrisoned || !Patient(patient,medic))
+            return "Einen verwundeten eigenen Trupp wählen";
+        if (pieces.Values.Any(p=>p.Id!=medic.Id && p.PatientOrder==patient.Id))
+            return "Patient bereits zugewiesen";
+        if (board.Route(medic.Cell,patient.Cell,FixedSites(Observe(medic.Side)),breaches,reach:1,
+            enterHouse:patient.Garrisoned)==null)
+            return "Verwundeter nicht erreichbar";
+        ApplyCommand(medic.Side,[medic.Id],null);
+        pieces[medic.Id] = pieces[medic.Id] with { PatientOrder=patient.Id };
+        return null;
+    }
+
+    private void PrepareAid()
+    {
+        if (!pieces.Values.Any(p=>p.Kind==Kind.Medic)) return;
+        var claimed = new HashSet<int>();
+        // Orders precede ongoing treatments. Keep a patient until recovery
+        // instead of switching on every change in relative health.
+        foreach (var medic in pieces.Values.Where(p=>p.Kind==Kind.Medic && p.Ready(Tick))
+            .OrderBy(p=>p.PatientOrder==null).ThenBy(p=>p.Treating==null).ThenBy(p=>p.Id).ToArray())
+        {
+            bool direct = medic.PatientOrder!=null;
+            bool standing = medic.CanRelease;
+            var updated = medic with { Treating=null };
+            if (medic.PlatoonNumber==null || medic.Treating!=null)
+                updated = updated with { Station=null };
+            pieces[medic.Id] = updated;
+            if (medic.Halted || medic.Response!=null || medic.Garrisoned || medic.Joining ||
+                !direct && (medic.Target!=null || medic.Directed && !standing))
+                continue;
+            var group = medic.PlatoonNumber is int n ? platoons[(int)medic.Side][n] : null;
+            var origin = group?.Leader!=null ? group.Rally : medic.AidBase ?? medic.Cell;
+            bool search = !standing && (direct || Level(medic)>=Autonomy.Support);
+            var view = Observe(medic.Side);
+            var blocked = Blocked(medic,view);
+            var threats = Threats(view);
+            bool Local(Cell c) => direct || c.Within(origin,AidRadius) && !threats.Any(t=>t.Stats.Reaches(t.Cell,c));
+            Cell[]? Approach(Piece patient)
+            {
+                if (patient.Cell.Within(medic.Cell,1)) return [];
+                if (!search || !direct && !patient.Cell.Within(origin,AidRadius)) return null;
+                var goals = Board.Cardinal(patient.Cell).Where(c=>board.Open(c) &&
+                    !blocked.Contains(c) && Local(c)).ToHashSet();
+                return board.NearestRoute(medic.Cell,goals,blocked,breaches,false,allowed:Local);
+            }
+            var patients = from p in view.Own
+                where Patient(p,medic) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)
+                let path = Approach(p)
+                where path!=null
+                orderby p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
+                    p.PlatoonNumber!=medic.PlatoonNumber, path.Length, p.Id
+                select (Patient:p,Path:path);
+            if (patients.FirstOrDefault() is {Patient: not null} choice)
+            {
+                claimed.Add(choice.Patient.Id);
+                updated = updated with { Treating=choice.Patient.Id,
+                    Station=choice.Path.Length>0 ? choice.Path[^1] : null, Waiting=false,
+                    AidBase=direct ? null : origin, Automatic=standing ? medic.Automatic : null };
+            }
+            if (updated.Treating==null)
+            {
+                if (direct && (!pieces.TryGetValue(medic.PatientOrder!.Value,out var p) || !Patient(p,medic)))
+                    updated = updated with { PatientOrder=null, Waiting=false };
+                else if (direct)
+                    updated = updated with { Waiting=true };
+                if (!direct && group?.Leader==null && medic.AidBase is Cell home)
+                    updated = medic.Cell==home || !search ? updated with { AidBase=null } :
+                        updated with { Station=home };
+            }
+            pieces[medic.Id] = updated;
+        }
+    }
+
+    private void Heal()
+    {
+        foreach (var medic in pieces.Values)
+        {
+            if (medic.Treating is not int id || medic.MoveAt>Tick || medic.Underground(Tick) ||
+                !pieces.TryGetValue(id,out var patient) || !Patient(patient,medic) ||
+                !medic.Cell.Within(patient.Cell,1))
+                continue;
+            // Alternating 1 and 2 at four fixed steps per second gives 6 HP/s.
+            int health = Math.Min(patient.Stats.Health,patient.Health+1+(Tick&1));
+            pieces[id] = patient with { Health=health };
+            if (health==patient.Stats.Health)
+                pieces[medic.Id] = medic with { Treating=null, PatientOrder=null, Station=null };
+        }
+    }
+}

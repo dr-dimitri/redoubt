@@ -15,6 +15,7 @@ public partial class Main
         var battle = session.Match;
         battle.Paused = false;
         var sides = new[] { Player, Player.Other() };
+        bool platoons = OS.GetCmdlineUserArgs().Contains("--zuege");
         foreach (var side in sides)
         {
             var home = Location.Base(side);
@@ -29,9 +30,19 @@ public partial class Main
         foreach (var side in sides)
         {
             var school = battle.Observe(side).Own.Single(p=>p.Kind==Kind.Barracks);
-            for (int batch=0; batch<4; batch++)
-                if (battle.Train(side,school.Id,batch==1 ? Kind.Sniper : Kind.Infantry,5) is string error)
+            void Train(Kind kind,int count)
+            {
+                if (battle.Train(side,school.Id,kind,count) is string error)
                     throw new Exception(error);
+            }
+            if (platoons)
+            {
+                Train(Kind.Officer,1);
+                Train(Kind.Medic,1);
+            }
+            Train(Kind.Infantry,platoons ? 3 : 5);
+            Train(Kind.Sniper,5);
+            Train(Kind.Infantry,10);
         }
         for (int i=0; i<300*Battle.TicksPerSecond && !battle.Finished; i++)
         {
@@ -42,6 +53,17 @@ public partial class Main
         int force = sides.Sum(s=>battle.Observe(s).Own.Count(p=>p.Kind.GroundTroop()));
         if (force!=46 || battle.Finished)
             throw new Exception($"Belastungsprobe mit {force} statt 46 Trupps");
+        if (platoons)
+            foreach (var side in sides)
+            {
+                var own = battle.Observe(side).Own;
+                var officer = own.Single(p=>p.Kind==Kind.Officer);
+                var recruits = own.Where(p=>p.Kind.GroundTroop() && p.Id!=officer.Id)
+                    .OrderBy(p=>p.Kind!=Kind.Medic).ThenBy(p=>p.Cell.Distance(officer.Cell))
+                    .Take(Platoon.Limit).Select(p=>p.Id).Prepend(officer.Id);
+                var error = battle.Enlist(side,recruits) ?? battle.DirectPlatoon(side,1,Mission.Capture,zone:1);
+                if (error!=null) throw new Exception(error);
+            }
         battle.SetAutonomy(Player,Autonomy.Independent);
         view = session.View;
         troops.Reset();
@@ -139,6 +161,7 @@ public partial class Main
         double median = (frames[239]+frames[240])/2;
         double step95 = steps[(int)Math.Ceiling(steps.Count*.95)-1];
         string variant = omit=="nichts" ? "vollständig" : $"ohne {omit}";
+        if (platoons) variant += ", zwei volle Züge";
         string report = $"FRONT {Location.Name} {GetWindow().Size}, Graben {Letter(zone)}, {force} Trupps zu Beginn, " +
             $"bis {visible} im Bild, {tick-start} Schritte, Median {median:F2} ms, P95 {frames[455]:F2} ms, " +
             $"P99 {frames[475]:F2} ms, P95 bei Simulationsschritt {step95:F2} ms, " +
@@ -146,7 +169,7 @@ public partial class Main
         string data = System.Text.Json.JsonSerializer.Serialize(new
         {
             map = Location.Name, width = GetWindow().Size.X, height = GetWindow().Size.Y,
-            zone = Letter(zone), force, visible, zoom = camera.Size, start, tick, fixedClock, omit,
+            zone = Letter(zone), force, platoons, visible, zoom = camera.Size, start, tick, fixedClock, omit,
             images = frames.Length, fps = 1000 / frames.Average(),
             median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
         });

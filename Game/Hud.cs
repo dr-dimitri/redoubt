@@ -396,6 +396,8 @@ public partial class Main
         int radius = kind switch
         {
             Kind.Balloon => stats.Sight,
+            Kind.Officer => Platoon.Radius,
+            Kind.Medic => Battle.AidRadius,
             Kind.Sandbags => 2,
             _ => stats.Range
         };
@@ -438,7 +440,7 @@ public partial class Main
                 if (p.Ready(view.Tick) && p.Kind.Outpost() || p.PioneerActive(view.Tick))
                     Ellipse(at, Pixels * (p.Kind.Outpost() ? Battle.OutpostRadius : Battle.PioneerRadius), Brass, 1.8f);
             }
-            if ((p.Response?.Destination ?? p.Target) is Cell target && target != p.Cell)
+            if ((p.Response?.Destination ?? p.Target ?? p.Station) is Cell target && target != p.Cell)
             {
                 var shade = p.Assignment?.Kind switch
                 {
@@ -461,7 +463,8 @@ public partial class Main
                     {
                         var occupied = view.Own.Concat(view.Contacts).Where(x => x.Kind != Kind.Biplane)
                             .OccupiedCells();
-                        path = (p.Assignment is TrenchOrder && p.Response==null
+                        path = (p.Station!=null && p.Target==null && p.Response==null ? Battle.FormationRoute(view,p,target) :
+                            p.Assignment is TrenchOrder && p.Response==null
                             ? Battle.AssaultPath(view,p,target,occupied)
                             : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
                                 p.Entering || p.Response!=null && view.StandingHouse(target),
@@ -535,7 +538,7 @@ public partial class Main
             else
                 PanelIcon(Kind.Barracks,badge,.48f,Mine);
         }
-        if (own && p.Kind.Repairable() && view.Own.Any(unit => unit.Repairing == p.Id))
+        if (own && view.Own.Any(unit => unit.Repairing == p.Id || unit.Treating==p.Id && unit.Cell.Within(p.Cell,1)))
         {
             var cross = origin + new Vector2(width * .5f + 10,2);
             hud.DrawCircle(cross,8,Ink);
@@ -547,7 +550,7 @@ public partial class Main
                 origin + new Vector2(0, -3)], Enemy);
         if (hq || !ready || selected && session.Selection.Count == 1)
         {
-            string label = !ready ? $"{(p.ReadyAt - view.Tick + 3) / 4} s" : hq ? "HQ" : p.Stats.Name;
+            string label = !ready ? $"{(p.ReadyAt - view.Tick + 3) / 4} s" : hq ? "HQ" : p.Name;
             float w = ThemeDB.FallbackFont.GetStringSize(label, fontSize: 13).X + 14;
             Fill(new(origin.X - w / 2, origin.Y - 22, w, 20), Ink);
             Text(label, origin.X, origin.Y - 7, 13, ready ? tint : Brass, true);
@@ -762,7 +765,7 @@ public partial class Main
             var unit = view.Own.Single(p => session.Selection.Contains(p.Id));
             var state = unit.Response?.Visit!=null ? Activity(unit,view.Tick) :
                 unit.Response is {Shell:true} ? "Artillerie! Deckung suchen" :
-                unit.Halted || unit.Assignment != null || unit.Duty != null ? Activity(unit,view.Tick) :
+                unit.Halted || unit.Assignment != null || unit.Duty != null || unit.Station!=null || unit.Treating!=null ? Activity(unit,view.Tick) :
                 unit.Entering ? "Besetzt Gebäude" : unit.Garrisoned ?
                 $"Im Haus   ·   {Buildings.Protection(view.Houses[unit.Cell])} % Schutz" :
                 unit.Automatic != null ? $"Automatisch   ·   {Activity(unit,view.Tick)}" :
@@ -782,7 +785,8 @@ public partial class Main
                 extra = "   ·   Rechtsklick ins Freie zum Verlassen";
             else if (view.Cover(unit.Cell))
                 extra += "   ·   In Deckung";
-            info = $"{unit.Stats.Name}   ·   {unit.Health} / {unit.Stats.Health}   ·   {state}{extra}" +
+            if (unit.PlatoonNumber is int n) extra += $"   ·   {n}. Zug";
+            info = $"{unit.Name}   ·   {unit.Health} / {unit.Stats.Health}   ·   {state}{extra}" +
                 (unit.CanRelease ? "   ·   J   Freigeben" : "");
         }
         else if (AtCursor(view.Own.Concat(view.Contacts)) is Piece p)

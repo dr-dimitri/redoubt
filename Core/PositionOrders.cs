@@ -10,7 +10,7 @@ public sealed partial class Battle
     {
         if (unit.Flight != null || ApplyCommand(unit.Side,[unit.Id],null) != null)
             return false;
-        if (!completed || Level(unit)!=Autonomy.Independent)
+        if (!completed || unit.PlatoonNumber==null && Level(unit)!=Autonomy.Independent)
             pieces[unit.Id] = pieces[unit.Id] with
             {
                 Assignment = completed ? new SecuredPosition() : new Assignment(OrderKind.Hold)
@@ -90,7 +90,7 @@ public sealed partial class Battle
                 continue;
             int count = 0, length = 0;
             foreach (var unit in group)
-                if (unit.Kind.GroundTroop() && ZoneRoute(unit,view,i) is Cell[] path)
+                if (unit.Kind.Captures() && ZoneRoute(unit,view,i) is Cell[] path)
                 {
                     count++;
                     length += path.Length;
@@ -107,7 +107,7 @@ public sealed partial class Battle
 
     private bool TakeZone(Piece unit, BattleView view, int zone)
     {
-        if (!unit.Kind.GroundTroop() || ZoneRoute(unit,view,zone) is not Cell[] path)
+        if (!unit.Kind.Captures() || ZoneRoute(unit,view,zone) is not Cell[] path)
             return false;
         Cell? goal = path.Length == 0 ? null : path[^1];
         if (ApplyCommand(unit.Side,[unit.Id],goal) != null)
@@ -121,7 +121,7 @@ public sealed partial class Battle
         // Distant ends of a long trench can contest each other without
         // either occupant ever closing the gap. Stay within the objective.
         var area = Map.Zones[index];
-        var rival = view.Contacts.Where(p=>p.Kind.GroundTroop() && area.Contains(p.Cell))
+        var rival = view.Contacts.Where(p=>p.Kind.Captures() && area.Contains(p.Cell))
             .MinBy(p=>p.Cell.Distance(unit.Cell));
         Cell? next = null;
         if (rival==null || !unit.Stats.Reaches(unit.Cell,rival.Cell))

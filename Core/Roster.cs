@@ -3,7 +3,7 @@ namespace Redoubt;
 public enum Side { Blue, Gold }
 public enum Difficulty { Leicht, Normal, Schwer }
 public enum Posture { Auto, Stand, Kneel, Prone }
-public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy, Airfield, Biplane, Wire, Pioneer, Balloon, HQ, Barracks }
+public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy, Airfield, Biplane, Wire, Pioneer, Balloon, HQ, Barracks, Officer, Medic }
 
 // All values are game balance parameters. Times use the fixed simulation clock.
 public record Stats(string Name, string Description, int Cost, int Seconds, int Health,
@@ -31,6 +31,8 @@ public static class Roster
         [Kind.Sniper] = new("Scharfschütze", "Großes Sichtfeld und hohe Reichweite", 80, 6, 80, 5, 24, 9, 7),
         [Kind.Flame] = new("Flammenwerfer", "Beim Verlust zu 80 % Explosion auf 2 × 2 Feldern", 90, 6, 120, 2, 19, 5),
         [Kind.Pioneer] = new("Pionier", "Baut und repariert Stellungen und Ballone im Umkreis", 75, 5, 110, 2, 7, 5),
+        [Kind.Officer] = new("Offizier", "Führt bis zu zehn weitere Trupps vor Ort", 100, 8, 85, 1, 4, 6),
+        [Kind.Medic] = new("Sanitäter", "Unbewaffnet · Versorgt jeweils einen Verwundeten", 70, 5, 80, 0, 0, 0),
         [Kind.Wire] = new("Stacheldraht", "Verbindet sich mit Draht und sperrt das Feld", 20, 2, 95, 0, 0, 0, 2),
         [Kind.Sandbags] = new("Sandsäcke", "Bilden eine durchgehende Linie und geben Deckung", 35, 3, 200, 0, 0, 0),
         [Kind.Nest] = new("MG-Nest", "Verteidigt die Stellung auch gegen Flugzeuge", 110, 7, 240, 4, 9, 2),
@@ -41,7 +43,7 @@ public static class Roster
         [Kind.Biplane] = new("Doppeldecker", "Kehrt nach dem Auftrag zum Flugplatz zurück", 95, 6, 100, 3, 11, 4, 8),
         [Kind.Balloon] = new("Beobachtungsballon", "Fester Standort mit Sicht auf 12 Felder im Umkreis",
             100, 8, 90, 0, 0, 0, 12),
-        [Kind.Barracks] = new("Kaserne", "Bildet alle vier Bodentruppentypen aus", 120, 8, 320, 0, 0, 0),
+        [Kind.Barracks] = new("Kaserne", "Bildet alle sechs Bodentruppentypen aus", 120, 8, 320, 0, 0, 0),
         [Kind.HQ] = new("Hauptquartier", "Bei Verlust endet das Gefecht", 0, 0, 1600, 0, 0, 0, 6)
     };
 
@@ -57,7 +59,9 @@ public static class Roster
     public static Stats Info(this Kind kind) => types[kind];
     public static bool Artillery(this Kind kind) => kind is Kind.Light or Kind.Field or Kind.Heavy;
     public static bool Trained(this Kind kind) => kind.GroundTroop();
-    public static bool GroundTroop(this Kind kind) => kind is Kind.Infantry or Kind.Sniper or Kind.Flame or Kind.Pioneer;
+    public static bool GroundTroop(this Kind kind) => kind is Kind.Infantry or Kind.Sniper or Kind.Flame or Kind.Pioneer or Kind.Officer or Kind.Medic;
+    public static bool SupportRole(this Kind kind) => kind is Kind.Officer or Kind.Medic;
+    public static bool Captures(this Kind kind) => kind.GroundTroop() && kind != Kind.Medic;
     public static bool Airborne(this Kind kind) => kind is Kind.Biplane or Kind.Balloon;
     public static bool CanEngageAir(this Kind kind) => kind is Kind.Infantry or Kind.Nest or Kind.Biplane;
     public static bool Mobile(this Kind kind) => kind.GroundTroop() || kind == Kind.Biplane;
@@ -68,6 +72,13 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
     int ReadyAt = 0, Cell? Target = null, int MoveAt = 0, int FireAt = 0, Posture Preference = Posture.Auto,
     int LastAttack = -100, int AlertUntil = 0)
 {
+    // Cosmetic only. Neither ordering nor planning reads the grade.
+    public int Grade { get; init; }
+    public string Name => Kind != Kind.Officer ? Stats.Name : (Side,Grade) switch
+    {
+        (Side.Blue,0) => "Second Lieutenant", (Side.Blue,1) => "Lieutenant", (Side.Blue,_) => "Captain",
+        (_,0) => "Leutnant", (_,1) => "Oberleutnant", _ => "Hauptmann"
+    };
     public Cell? Opposite { get; init; }
     public Footprint Area => new(Cell,Opposite ?? Cell);
     public bool Occupies(Cell at) => Cell==at || Opposite!=null && Area.Contains(at);
@@ -83,13 +94,20 @@ public sealed record Piece(int Id, Side Side, Kind Kind, Cell Cell, int Health,
             ? Area.Cells().FirstOrDefault(c=>actor.Stats.Reaches(actor.Cell,c),nearest) : nearest;
     }
 
+    public int? PlatoonNumber { get; init; }
+    public Cell? Station { get; init; }
+    public bool Joining { get; init; }
+    public bool Waiting { get; init; }
+    public int? Treating { get; init; }
+    public int? PatientOrder { get; init; }
+    public Cell? AidBase { get; init; }
     public CoverResponse? Response { get; init; }
     public int WarningUntil { get; init; }
     public Autonomy? Override { get; init; }
     public Duty? Duty { get; init; }
     public bool Halted { get; init; }
     public bool CanRelease => Halted || Assignment?.Kind == OrderKind.Hold || Automatic is { AfterRetreat:true };
-    public bool Directed => Halted || Entering || RepairOrder != null ||
+    public bool Directed => Halted || Entering || RepairOrder != null || PatientOrder != null ||
         Assignment is not SecuredPosition &&
         (Assignment != null || Target != null && Automatic == null && Duty == null);
     public Posting? Automatic { get; init; }
@@ -117,7 +135,7 @@ public record Impact(Cell From, Cell At, Kind Kind, bool Destroyed, Kind? Victim
 {
     public bool Airborne => Victim?.Airborne() == true;
 }
-public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Income, Piece[] Own,
+public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Income, Piece[] Own,
     Piece[] Contacts, Side?[] Control, Impact[] Impacts, IReadOnlySet<Cell> Breaches, bool Finished, string Outcome)
 {
     public required Board Board { get; init; }
@@ -195,7 +213,7 @@ public record BattleView(Scenario Map, Side Side, int Tick, int Supply, int Inco
             return piece.Preference;
         if (piece.Response is {Shell:true} && !Cover(piece.Cell))
             return Posture.Prone;
-        if (piece.Repairing != null)
+        if (piece.Repairing != null || piece.Treating != null && piece.Station==null)
             return Posture.Kneel;
         if (Cover(piece.Cell))
             return Map.Board.Trenches.Contains(piece.Cell) && piece.Firing(Tick) ?

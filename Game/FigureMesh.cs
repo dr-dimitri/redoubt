@@ -19,7 +19,7 @@ internal sealed partial class FigureMesh
     private readonly record struct Dye(string Tint, Fabric Type = Fabric.Wool);
     private readonly record struct Ring(float Y, float Width, float Depth, float Z = 0, float X = 0);
     private readonly record struct Section(Vector3 At, float Width, float Depth);
-    private readonly Dictionary<(Kind, Side, Quality, Part), Mesh> cache = [];
+    private readonly Dictionary<(Kind, Side, Quality, Part, int), Mesh> cache = [];
     private readonly ShaderMaterial finish = new() { Shader = GD.Load<Shader>("res://Uniform.gdshader") };
     private readonly SurfaceTool tool = new();
     private enum Region { Legs, Upper, Coat, Head, LeftArm, RightArm, Prop }
@@ -37,11 +37,11 @@ internal sealed partial class FigureMesh
         finish.SetShaderParameter("cloth",Workshop.Bake("Linen"));
     }
 
-    public Mesh Get(Kind type, Side side, Quality level, Part part = Part.Torso)
+    public Mesh Get(Kind type, Side side, Quality level, Part part = Part.Torso, int grade = 0)
     {
         if (part != Part.Torso)
             type = Kind.Infantry;
-        var key = (type, side, level, part);
+        var key = (type, side, level, part, type==Kind.Officer ? grade : 0);
         if (cache.TryGetValue(key, out var existing))
             return existing;
         quality = level;
@@ -60,10 +60,16 @@ internal sealed partial class FigureMesh
                 region = Region.Head;
                 Head();
                 region = Region.Upper;
-                Equipment(type);
-                Arms();
+                if (type.SupportRole())
+                    Garment(type==Kind.Medic ? "Satchel" : $"Officer{side}G{grade}L");
+                else
+                    Equipment(type);
+                Arms(type==Kind.Medic);
                 region = Region.Prop;
-                CarriedProp(type);
+                if (type==Kind.Officer)
+                    Garment("Sidearm");
+                else if (type!=Kind.Medic)
+                    CarriedProp(type);
                 break;
             case Part.Thigh: Trousers(); break;
             case Part.Shin: Boots(); break;
@@ -82,9 +88,9 @@ internal sealed partial class FigureMesh
         var colours = arrays[(int)Mesh.ArrayType.Color].AsColorArray();
         var finishes = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
         var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
-        tool.SetUV2(Vector2.Zero);
         for (int i=0;i<points.Length;i++)
         {
+            tool.SetUV2(region==Region.LeftArm ? new Vector2(ArmWeight(points[i]),0) : Vector2.Zero);
             tool.SetNormal(normals[i]);
             tool.SetUV(new(Mathf.Floor(finishes[i].X),(float)region));
             tool.SetColor(colours[i]);

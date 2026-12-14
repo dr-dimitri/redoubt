@@ -18,9 +18,11 @@ public static class BattlePlanner
         if (game.PracticeSide!=null || game.Paused || game.Finished || decision%interval != 0)
             return;
         var view = game.Observe(side);
+        if (view.Own.Any(p=>p.Kind==Kind.Officer) || view.Platoons.Length!=0)
+            view = CoordinatePlatoons(game,view);
         var engaged = view.Map.TrenchVictory ? [] : TrenchOrders(game,view);
         if (!view.Map.TrenchVictory && difficulty != Difficulty.Leicht && view.Houses.Count > 0)
-            foreach (var troop in view.Own.Where(p => p.Kind == Kind.Infantry && p.Ready(view.Tick) &&
+            foreach (var troop in view.Own.Where(p => p.Kind == Kind.Infantry && p.PlatoonNumber==null && p.Ready(view.Tick) &&
                 p.Response == null && !engaged.Contains(p.Id)))
                 if (UseHouse(game,view,troop))
                     engaged.Add(troop.Id);
@@ -40,6 +42,52 @@ public static class BattlePlanner
             throw new InvalidOperationException(error);
     }
 
+    // The ordinary opponent uses the same public commands as the player.
+    // Keep a mobile reserve for the existing HQ and objective planner.
+    private static BattleView CoordinatePlatoons(Battle game, BattleView view)
+    {
+        var side = view.Side;
+        foreach (var group in view.Platoons.Where(p=>p.Leader==null && p.Replacement==null))
+            if (view.Pending(group.Number,Kind.Officer)==0 && view.Supply>=Kind.Officer.Info().Cost &&
+                !view.Own.Any(p=>p.Kind==Kind.Officer))
+                game.Reinforce(side,group.Number,true);
+        var officer = view.Own.FirstOrDefault(p=>p.Kind==Kind.Officer && p.Ready(view.Tick));
+        if (officer==null) return game.Observe(side);
+        var existing = view.Platoons.FirstOrDefault(p=>p.Number==officer.PlatoonNumber);
+        if (existing==null && view.Platoons.FirstOrDefault(p=>p.Leader==null) is Platoon vacant)
+        {
+            game.ReplaceOfficer(side,vacant.Number,officer.Id);
+            return game.Observe(side);
+        }
+        if (existing!=null && existing.Leader!=officer.Id) return view;
+        bool Free(Piece p) => p.PlatoonNumber==null && p.Ready(view.Tick) && !p.Directed &&
+            !p.CanRelease && !p.Garrisoned && p.Repairing==null && p.Response==null;
+        var members = existing==null ? Array.Empty<Piece>() : view.Members(existing.Number).ToArray();
+        if (members.Length<5)
+        {
+            var recruits = view.Own.Where(p=>Free(p) && p.Kind.Captures() && !p.Kind.SupportRole() &&
+                p.Cell.Within(officer.Cell,Platoon.Radius) && !view.Map.Zones.Any(z=>z.Contains(p.Cell)))
+                .OrderBy(p=>p.Cell.Distance(officer.Cell)).ThenBy(p=>p.Id).Take(2).Select(p=>p.Id).ToList();
+            bool canLead = existing!=null || recruits.Count>0;
+            if (view.Own.FirstOrDefault(p=>Free(p) && p.Kind==Kind.Medic) is Piece medic)
+                recruits.Add(medic.Id);
+            if (recruits.Count>0 && canLead &&
+                game.Enlist(side,recruits.Prepend(officer.Id))==null)
+                view = game.Observe(side);
+        }
+        var active = view.Platoons.FirstOrDefault(p=>p.Leader==officer.Id);
+        if (active!=null && active.Order==null)
+        {
+            var zones = Enumerable.Range(0,view.Control.Length)
+                .OrderBy(i=>view.Control[i]==side).ThenBy(i=>view.Map.Zones[i].Cell.Distance(officer.Cell));
+            foreach (int i in zones)
+                if (game.DirectPlatoon(side,active.Number,Mission.Capture,zone:i)==null)
+                    break;
+            view = game.Observe(side);
+        }
+        return view;
+    }
+
     private static HashSet<int> TrenchOrders(Battle game, BattleView view)
     {
         var participating = new HashSet<int>();
@@ -54,7 +102,7 @@ public static class BattlePlanner
         var fresh = new List<int>();
         foreach (var unit in view.Own)
         {
-            if (!Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
+            if (unit.PlatoonNumber!=null || !Battle.CanAssault(unit.Kind) || !unit.Ready(view.Tick) || unit.Garrisoned ||
                 !unit.Kind.Artillery() && !unit.Cell.Within(contact.Cell,7))
                 continue;
             if (unit.Assignment is TrenchOrder || view.Board.Trenches.Contains(unit.Cell) &&
@@ -123,16 +171,18 @@ public static class BattlePlanner
         var pending = view.Training.Values.SelectMany(line => line.Batches).ToArray();
         int Count(Kind kind) => view.Own.Count(p => p.Kind == kind) +
             pending.Where(b => b.Kind==kind).Sum(b=>b.Count);
-        int troops = view.Own.Count(p => p.Kind.GroundTroop()) + pending.Sum(b=>b.Count);
+        // Support roles cannot replace the ordinary squads needed for objectives.
+        int troops = view.Own.Count(p => p.Kind.GroundTroop() && !p.Kind.SupportRole()) +
+            pending.Where(b=>!b.Kind.SupportRole()).Sum(b=>b.Count);
         var home = view.Map.Base(view.Side);
         var rival = view.Map.Base(view.Side.Other());
         bool trenches = view.Map.TrenchVictory;
         bool advanced = level == Difficulty.Schwer;
-        bool danger = !trenches && view.Contacts.Any(p => p.Kind.Mobile() && view.Map.Headquarters(view.Side).Within(p.Cell,8));
+        bool danger = !trenches && view.Contacts.Any(p => p.Kind.Mobile() && p.Kind!=Kind.Medic && view.Map.Headquarters(view.Side).Within(p.Cell,8));
         bool foothold = view.Control.Contains(view.Side);
         bool trailing = trenches && (view.Control.Count(c=>c==view.Side)<2 || view.RivalScore>view.Score ||
             view.Captures.Any(c=>c.Claimant == view.Side.Other()));
-        int opponent = view.Contacts.Count(p=>p.Kind.GroundTroop());
+        int opponent = view.Contacts.Count(p=>p.Kind.Captures());
         // Two repeatable openings. A more varied first wave takes longer
         // to train. On hard, compensate by ordering replacements earlier.
         int basic = (advanced ? 6 : 5) - (view.EarlySpecialists ? 1 : 0);
@@ -160,7 +210,16 @@ public static class BattlePlanner
         if (trenches && advanced && Count(Kind.Barracks)>0 &&
             view.Training.Values.Any(line=>line.ReadyAt==null))
             return null;
-        if (troops < 3 || advanced && Count(Kind.Barracks) == 0 ||
+        // In the race for the trenches finish the opening wave first. A
+        // support purchase in its place can decide the initial scoring race.
+        int supportAt = (trenches ? 90 : 40)*Battle.TicksPerSecond;
+        bool support = view.Tick>=supportAt && troops>=4 && !danger &&
+            Count(Kind.Barracks)>0 && pending.Length==0;
+        if (support && Count(Kind.Officer)==0 && view.Platoons.Length==0 && view.Supply>=Kind.Officer.Info().Cost)
+            kind = Kind.Officer;
+        else if (support && Count(Kind.Officer)>0 && Count(Kind.Medic)==0 && view.Supply>=Kind.Medic.Info().Cost)
+            kind = Kind.Medic;
+        else if (troops < 3 || advanced && Count(Kind.Barracks) == 0 ||
             trenches && level!=Difficulty.Leicht && troops<needed)
             kind = Replacement();
         else if (trenches && advanced && trailing && view.Supply<Kind.Nest.Info().Cost+Kind.Infantry.Info().Cost)

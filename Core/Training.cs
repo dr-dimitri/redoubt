@@ -4,7 +4,7 @@ namespace Redoubt;
 
 public enum RallyMode { Trench, Defend }
 
-public readonly record struct Batch(Kind Kind, int Count);
+public readonly record struct Batch(Kind Kind, int Count, int? PlatoonNumber = null);
 public sealed record TrainingLine(ImmutableArray<Batch> Batches, int? ReadyAt = null)
 {
     public int Count => Batches.Sum(b => b.Count);
@@ -31,7 +31,11 @@ public sealed partial class Battle
     }
 
     public string? Train(Side side, int building, Kind kind, int count = 1)
+        => Enqueue(side,building,new(kind,count));
+
+    private string? Enqueue(Side side, int building, Batch job)
     {
+        var (kind,count,number) = job;
         if (Paused || Finished)
             return "Partie angehalten";
         if (!kind.Trained() || count < 1)
@@ -43,10 +47,10 @@ public sealed partial class Battle
         if (count > int.MaxValue - line.Count)
             return "Warteschlange zu lang";
         var batches = line.Batches;
-        if (batches.Length > 0 && batches[^1].Kind == kind)
-            batches = batches.SetItem(batches.Length-1,new(kind,batches[^1].Count+count));
+        if (batches.Length > 0 && batches[^1].Kind == kind && batches[^1].PlatoonNumber == number)
+            batches = batches.SetItem(batches.Length-1,job with { Count=batches[^1].Count+count });
         else
-            batches = batches.Add(new(kind,count));
+            batches = batches.Add(job);
         training[building] = line with { Batches = batches };
         StartNext(post);
         return null;
@@ -99,7 +103,7 @@ public sealed partial class Battle
                 StartNext(post);
                 continue;
             }
-            if (line.ReadyAt > Tick || !Deploy(post,line.Current))
+            if (line.ReadyAt > Tick || !Deploy(post,line.Batches[0]))
                 continue;
             var batch = line.Batches[0];
             var remaining = batch.Count == 1 ? line.Batches.RemoveAt(0) :
@@ -114,8 +118,9 @@ public sealed partial class Battle
         }
     }
 
-    private bool Deploy(Piece post, Kind kind)
+    private bool Deploy(Piece post, Batch job)
     {
+        var kind = job.Kind;
         var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
         var home = post.Cell;
         Cell[] exits = [home with { Y=home.Y+1 },home with { X=home.X-1 },
@@ -127,7 +132,7 @@ public sealed partial class Battle
         // Snapshot when the squad leaves. A later change or demolition
         // must never recall guards to a different building.
         bool automatic = defaults[(int)post.Side]>=Autonomy.Support;
-        bool defend = automatic && post.Rally==RallyMode.Defend && kind!=Kind.Pioneer;
+        bool defend = automatic && post.Rally==RallyMode.Defend && kind!=Kind.Pioneer && !kind.SupportRole();
         // A door facing a trench bend can be a cul-de-sac once the local
         // patrol area is enforced. Prefer room to spread on open ground.
         bool OpenGround(Cell c) => board.Open(c) && !board.Trenches.Contains(c) && !occupied.Contains(c);
@@ -135,7 +140,14 @@ public sealed partial class Battle
             doors.FirstOrDefault(c=>board.PassingPlace(c,occupied,breaches)!=null,doors[0]);
         int id = nextId;
         Add(post.Side,kind,door,Tick);
-        if (automatic)
+        var groups = platoons[(int)post.Side];
+        if (job.PlatoonNumber is int number && groups.TryGetValue(number,out var group))
+        {
+            pieces[id] = Attach(pieces[id],number);
+            if (kind==Kind.Officer)
+                groups[number] = group with { Replacement=id };
+        }
+        else if (automatic)
             BeginPosting(pieces[id],post.Id,defend ? home : null);
         return true;
     }

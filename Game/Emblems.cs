@@ -13,6 +13,19 @@ public partial class Main
         void Block(float x, float y, float w, float h) => Fill(new(center + new Vector2(x, y), new(w, h)), color);
         switch (kind)
         {
+            case Kind.Officer:
+                hud.DrawColoredPolygon([center+new Vector2(-19,-11),center+new Vector2(19,-11),
+                    center+new Vector2(12,1),center+new Vector2(-12,1)],color);
+                Stroke(-12,6,12,6,4);
+                Stroke(-8,11,8,11,2);
+                break;
+            case Kind.Medic:
+                Stroke(-6,-9,-6,-14,3);
+                Stroke(-6,-14,6,-14,3);
+                Stroke(6,-14,6,-9,3);
+                hud.DrawRect(new Rect2(center+new Vector2(-16,-8),new Vector2(32,21)),color,false,3);
+                Stroke(-10,5,7,-2,5);
+                break;
             case Kind.Infantry:
                 hud.DrawArc(center, 13, Mathf.Pi, Mathf.Tau, 32, color, 5, true);
                 Block(-20, -1, 40, 4);

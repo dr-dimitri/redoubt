@@ -16,9 +16,10 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     private readonly List<Piece> available = [];
     private readonly int[] assigned = new int[view.Control.Length];
 
-    private bool CanDirect(Piece p) => p.Kind.GroundTroop() && p.Ready(view.Tick) && p.Response == null &&
-        (!delegated || view.Level(p) == Autonomy.Independent && !p.Directed && !p.Garrisoned &&
-            !p.CanRelease && p.Repairing == null);
+    private bool CanDirect(Piece p) => p.PlatoonNumber==null && p.Kind.GroundTroop() &&
+        !p.Kind.SupportRole() && p.Ready(view.Tick) && p.Response==null &&
+        p.Repairing==null && p.RepairOrder==null &&
+        (!delegated || view.Level(p)==Autonomy.Independent && !p.Directed && !p.Garrisoned && !p.CanRelease);
 
     internal IReadOnlyList<Directive> Plan(IReadOnlySet<int>? busy = null)
     {
@@ -29,9 +30,9 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
                 available.Add(unit);
                 continue;
             }
-            if (!unit.Kind.GroundTroop() || !unit.Ready(view.Tick))
+            if (!unit.Kind.Captures() || !unit.Ready(view.Tick))
                 continue;
-            var at = unit.Target ?? unit.Cell;
+            var at = unit.Target ?? unit.Station ?? unit.Cell;
             reserved.Add(at);
             for (int i = 0; i < assigned.Length; i++)
                 if (view.Map.Zones[i].Contains(at))
@@ -61,7 +62,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
     private void DefendHome()
     {
         var hq = view.Own.Single(p => p.Kind == Kind.HQ);
-        var threats = view.Contacts.Where(p => p.Kind.GroundTroop() &&
+        var threats = view.Contacts.Where(p => p.Kind.Captures() &&
             hq.Area.Within(p.Cell, difficulty == Difficulty.Schwer ? 9 : 6)).ToArray();
         // Damage without a visible attacker justifies a guard, but tells us
         // nothing about the unseen attacker's location.
@@ -73,7 +74,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
         if (difficulty == Difficulty.Schwer && threats.Length > 0 &&
             threats.Any(p => p.Stats.Reaches(p.Cell,hq.Nearest(p.Cell))))
             guards++;
-        int onSite = view.Own.Count(p => p.Kind.GroundTroop() && !available.Contains(p) &&
+        int onSite = view.Own.Count(p => p.Kind.Captures() && !available.Contains(p) &&
             p.Ready(view.Tick) && !p.Underground(view.Tick) && hq.Area.Within(p.Cell,4));
         var approach = threats.MinBy(p => (p.Cell.Distance(home),p.Id))?.Cell ?? rival;
         var posts = hq.Area.Cells().SelectMany(Board.Cardinal).SelectMany(c => Board.Cardinal(c).Append(c)).Distinct()
@@ -139,7 +140,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
         var section = view.Map.Zones[i];
         var owner = view.Control[i];
         var progress = view.Captures[i];
-        int rivals = view.Contacts.Count(p => p.Kind.GroundTroop() && p.Cell.Within(section.Cell,5));
+        int rivals = view.Contacts.Count(p => p.Kind.Captures() && p.Cell.Within(section.Cell,5));
         bool losing = progress.Claimant == view.Side.Other();
         int value = owner == view.Side ? 42 : 62;
         if (difficulty != Difficulty.Leicht)
@@ -195,7 +196,7 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
             var objective = view.Map.Zones[zone];
             // A long section may be contested with the occupants too far
             // apart to interact. Close the gap within the scoring area.
-            var contact = view.Contacts.Where(p => p.Kind.GroundTroop() && objective.Contains(p.Cell))
+            var contact = view.Contacts.Where(p => p.Kind.Captures() && objective.Contains(p.Cell))
                 .MinBy(p => p.Cell.Distance(best.Cell));
             var sites = objective.Sites().OrderBy(c => contact != null && !best.Stats.Reaches(c,contact.Cell))
                 .ThenBy(c => c != best.Cell)

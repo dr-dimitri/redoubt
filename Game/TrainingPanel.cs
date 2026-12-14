@@ -6,7 +6,7 @@ using System.Linq;
 
 public partial class Main
 {
-    private static readonly Kind[] Recruits = [Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Pioneer];
+    private static readonly Kind[] Recruits = [Kind.Infantry,Kind.Sniper,Kind.Flame,Kind.Pioneer,Kind.Officer,Kind.Medic];
     private static readonly int[] Quantities = [1,5,10];
     private int firstBatch;
     private Piece? TrainingPost => blueprint == null && session.Selection.Count == 1 ?
@@ -162,7 +162,7 @@ public partial class Main
             < Autonomy.Support => "Automatische Verteilung ab Stufe 3    ·    F2",
             Autonomy.Independent => "Stufe 4    ·    Freie Trupps können andere Ziele wählen.",
             _ when line!=null => "Rechtsklick −1     ·     × Auftrag löschen",
-            _ => "Gilt für neue Trupps. Pioniere warten bei der Kaserne."
+            _ => "Pioniere, Offiziere und Sanitäter warten hier."
         };
         Text("AUSRÜCKEN",217,y+Bar+22,13,Brass);
         Frame(new Rect2(307,y+Bar+7,23,20),Hairline);
@@ -222,10 +222,11 @@ public partial class Main
             var pos = card.Position;
             Fill(card,Slate);
             Frame(card,Trim);
-            PanelIcon(kind,pos+new Vector2(33,30),1.04f,Brass);
-            Text(stats.Name,pos.X+68,pos.Y+23,17,Ivory);
+            bool narrow = card.Size.X < 227;
+            PanelIcon(kind,pos+new Vector2(narrow ? 22 : 33,narrow ? 19 : 30),narrow ? .65f : 1.04f,Brass);
+            Text(stats.Name,pos.X+(narrow ? 44 : 68),pos.Y+23,narrow ? 14 : 17,Ivory);
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
-            Text($"{cost}    ·    {stats.Seconds} s",pos.X+68,pos.Y+44,14,Muted);
+            Text($"{cost}    ·    {stats.Seconds} s",pos.X+(narrow ? 11 : 68),pos.Y+44,narrow ? 12 : 14,Muted);
             for (int j=0;j<Quantities.Length;j++)
             {
                 var r = RecruitButton(i,j);
@@ -238,6 +239,7 @@ public partial class Main
                     string destination = view.DefaultAutonomy switch
                     {
                         < Autonomy.Support => "Wartet bei der Kaserne.",
+                        _ when kind.SupportRole() => stats.Description,
                         Autonomy.Independent when Location.TrenchVictory => "Wählt selbstständig einen Graben.",
                         Autonomy.Independent when Practice => "Sichert selbstständig A oder B.",
                         Autonomy.Independent => "Sichert Ziele und das eigene HQ.",
