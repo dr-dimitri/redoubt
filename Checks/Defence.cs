@@ -53,8 +53,77 @@ internal static partial class PlatoonChecks
             "Storno löscht Ersatzplatz");
     }
 
+    private static void HoldDefence()
+    {
+        // Southern edge of Beaumont-Hamel. The only route around the tree
+        // at (32,29) leaves the circle. Also exercise crossing paths and a
+        // long detour whose two ends see different neighbours along the way.
+        var centre = new Cell(37,29);
+        void AtEdge(params Cell[] starts)
+        {
+            var game = new Battle(Somme.Beaumont,practiceSide:Blue);
+            var units = starts.Select((c,i)=>Add(game,i switch
+                { 0=>Kind.Sniper, 1=>Kind.Flame, _=>Kind.Infantry },c)).ToList();
+            units.Add(Add(game,Kind.Officer,centre));
+            Require(game.Enlist(Blue,units)==null && game.DirectPlatoon(Blue,1,Mission.Defend,centre)==null,
+                "Verteidigung am Kartenrand");
+            Piece[] Group()=>game.Observe(Blue).Members(1).ToArray();
+            Step(game,100);
+            var settled = Group();
+            Require(settled.Count(p=>game.Map.Crater(p.Cell))==4,"Freie Trichter am Kartenrand");
+            Require(Battle.FormationRoute(game.Observe(Blue),settled[0],new(31,29))==null,
+                "Umweg aus dem Verteidigungskreis");
+            // Compare every tick, as two snapshots can hide a round trip.
+            for (int i=0;i<80;i++)
+            {
+                game.Advance();
+                var now = Group();
+                Require(now.All(p=>p.Station==p.Cell && !p.Joining && !p.Waiting) &&
+                    now.Select(p=>p.Cell).SequenceEqual(settled.Select(p=>p.Cell)),
+                    $"Pendelnde Verteidiger am Kartenrand in Schritt {game.Tick} · "+
+                    string.Join(" ",now.Select(p=>$"{p.Id}{p.Cell}>{p.Station}")));
+            }
+        }
+        AtEdge(new(40,26),new(34,29),new(39,27),new(36,28),new(41,29),new(37,30),new(37,28),new(34,31));
+        AtEdge(new(39,29),new(33,28),new(40,31),new(38,25),new(34,25),new(34,28),new(38,26),new(38,31),new(36,29));
+        AtEdge(new(33,29),new(34,31),new(37,30),new(33,31),new(35,30),new(41,30),new(38,27),new(41,27),new(40,30));
+
+        // Two spaced squads, one available crater. The other squad should
+        // stay where it started, even if a different formation looks nicer.
+        var field = Field(terrain:rows=>{ rows[8][10]='O'; rows[8][15]='O'; });
+        int officer = Add(field,Kind.Officer,new(10,8));
+        int a = Add(field,Kind.Infantry,new(10,3));
+        int b = Add(field,Kind.Infantry,new(10,13));
+        Require(field.Enlist(Blue,[officer,a,b])==null && field.DirectPlatoon(Blue,1,Mission.Defend,new(10,8))==null,
+            "Letzter freier Trichter");
+        var before = field.Observe(Blue);
+        field.Advance();
+        var last = new Cell(15,8);
+        var owner = field.Observe(Blue).Members(1).Single(p=>p.Station==last);
+        var other = before.Members(1).Single(p=>p.Id!=officer && p.Id!=owner.Id);
+        for (int i=0;i<80;i++)
+        {
+            var view = field.Observe(Blue);
+            var held = view.Members(1).Single(p=>p.Id==other.Id);
+            Require(held.Station==other.Cell && held.Cell==other.Cell && view.Stance(held)==Posture.Kneel &&
+                !held.CanRelease && view.Members(1).Single(p=>p.Station==last).Id==owner.Id,
+                "Freier Trupp verlässt den Platz oder übernimmt vergebenen Trichter");
+            field.Advance();
+        }
+        Require(field.Observe(Blue).Members(1).Single(p=>p.Id==owner.Id).Cell==last,"Trichter nicht erreicht");
+        Require(field.Command(Blue,[owner.Id],new(20,8))==null,"Einzelbefehl zum Verlassen");
+        Step(field,30);
+        Require(field.Observe(Blue).Members(1).Single(p=>p.Id==other.Id).Cell==last,
+            "Neu frei gewordener Trichter bleibt leer");
+        Require(field.DirectPlatoon(Blue,1,Mission.Position,new(22,8))==null,"Folgeauftrag");
+        Step(field,85);
+        Require(field.Observe(Blue).Members(1).All(p=>p.Cell.Within(new(22,8),Platoon.Radius)),
+            "Verteidiger übergeht Folgeauftrag");
+    }
+
     private static void Defence()
     {
+        HoldDefence();
         var g = Field(terrain:rows=>
         {
             rows[5][10]='#';

@@ -144,7 +144,27 @@ public partial class Lobby
         Click(active.UnitRow(1).GetCenter());
         await Frame();
         await Capture("Verteidigung-A");
-        GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter");
+        var edge = new Cell(37,29);
+        match.Command(edge);
+        active._Process(80);
+        Menu();
+        Click(active.Entry(2).GetCenter());
+        active._Process(30);
+        var posts = match.View.Members(group.Number).ToDictionary(p=>p.Id,p=>p.Cell);
+        if (match.View.Platoons.Single().Order is not { Task:Mission.Defend } order || order.Goal!=edge ||
+            posts.Count!=11 || posts.Values.Count(active.Location.Crater)!=4)
+            throw new Exception("Stellungen am südlichen Kartenrand");
+        for (int tick=0;tick<20*Battle.TicksPerSecond;tick++)
+        {
+            active._Process(Session.StepSeconds);
+            if (match.View.Members(group.Number).Any(p=>p.Cell!=posts[p.Id] || p.Station!=p.Cell))
+                throw new Exception($"Wechsel der Verteidigungsstellung nach {tick} Schritten");
+        }
+        Click(active.UnitRow(0).GetCenter(),twice:true);
+        Click(active.UnitRow(1).GetCenter());
+        await Frame();
+        await Capture("Verteidigung-Kartenrand");
+        GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter · Kartenrand 20 s stabil");
     }
 
     private async Task CheckForwardBarracks(Main active)
