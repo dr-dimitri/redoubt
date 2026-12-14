@@ -19,6 +19,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
+| Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [Bildvergleich](Abnahme.md) |
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
 `Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
@@ -197,6 +198,47 @@ umkämpften Abschnitt und protokolliert die Bildzeiten für 480 Bilder.
 Erfasst werden auch die Anzahl der gleichzeitig sichtbaren Trupps und
 die Bildzeiten beim Fortschalten der Simulation. Mit `--aufnahme` entstehen
 eine Spielansicht und eine Nahaufnahme ohne Bedienleiste.
+
+## Modelle und Texturen aus Blender erneuern
+
+Die fertigen [Grafikdateien](../Game/Workshop) gehören zum Projekt.
+Der normale Export braucht kein Blender. Für Änderungen an den
+[Modellen oder Oberflächen](Gelaende.md#modelle-und-oberflächen-aus-blender)
+im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python art/workshop.py
+blender --background --factory-startup --python-exit-code 1 --python art/bake.py
+```
+
+In `Models.glb` hat jede Variante genau ein Mesh mit identischer
+Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt
+das Material. Kleidungsstücke sind in Zentimetern modelliert, die
+Kaserne in Spielfeldern und der Sandsack für die Skalierung je Instanz.
+Die Importdateien halten Godots automatische Detailstufen für diese
+Modelle ausgeschaltet. Die Materialbilder brauchen Mipmaps und lineare
+Farbwerte. Danach wie oben neu importieren und exportieren.
+
+Der Benchmark prüft den Import aller Varianten und die Ausdehnung
+der Kasernen. Für sechs feste Ansichten in Beaumont-Hamel und die
+zehn Kontrollbilder der Schadensstufen beider Seiten verwende
+die folgenden Aufrufe. Lass für die frühere Fassung `--schaden` weg.
+
+```sh
+app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+mkdir -p build/werkstatt
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --macbook --kompakt --schaden --aufnahme="$PWD/build/werkstatt"
+"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --aufnahme="$PWD/build/werkstatt"
+"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --pozieres --aufnahme="$PWD/build/werkstatt"
+```
+
+Die [Werkstatt](../Game/DetailCheck.cs) hält Kamera, Trupps und
+Zeitschritt fest. Nach 60 Bildern Vorlauf misst sie für jedes Motiv
+240 Bildabstände an der realen Uhr. `--fixed-fps 60` gibt den Animationen
+einen festen Zeitschritt. Die Ausgabe `DETAIL` enthält den tatsächlichen
+Durchsatz und die Bildzeiten. Für die Vollbildwerte bei Zoom 10 zählt
+der Test `--front --vergleich` mit laufender Simulation. Beide Tests
+schreiben Aufnahmen außerhalb der Messzeit.
 
 ## Bildzeiten vergleichen
 

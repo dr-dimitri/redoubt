@@ -200,8 +200,7 @@ internal sealed partial class Troops
         MarkersMoving = false;
         if (running)
             phase += delta;
-        var detail = zoom < 3.8f ? FigureMesh.Quality.Fine :
-            zoom < 10 ? FigureMesh.Quality.Standard : FigureMesh.Quality.Distant;
+        var detail = FigureMesh.Detail(zoom);
         bool changed = view.Tick != lastTick;
         UpdateBlasts(view, running, changed, delta, zoom);
         if (changed)

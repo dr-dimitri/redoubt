@@ -347,10 +347,18 @@ public partial class Main
             CheckFigures();
             CheckModels();
             CheckBuildings();
+            CheckWorkshop();
             CheckTrails();
             // Assemble a representative force via the same build rules, without AI orders.
             var match = session.Match;
             var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
+            if (OS.GetCmdlineUserArgs().Contains("--werkstatt"))
+            {
+                await MeasureDetails(output,CheckOutput);
+                CheckFrame();
+                GetTree().Quit();
+                return;
+            }
             if (OS.GetCmdlineUserArgs().Contains("--zoomfahrt"))
             {
                 await CheckGrassTransitions(output);

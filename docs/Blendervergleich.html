@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redoubt · Grafikvergleich</title>
+<style>
+  :root { color-scheme:dark; --paper:#f5efdd; --quiet:#b8c2bb; --gold:#f3c980; --line:#3a4541 }
+  * { box-sizing:border-box }
+  body { margin:0 auto; max-width:1600px; padding:24px clamp(12px,3vw,54px);
+    font:16px/1.45 system-ui,sans-serif; background:#101715; color:var(--paper) }
+  header, #caption, .rates, .rates div, footer, nav, #controls { display:flex; align-items:center;
+    justify-content:space-between; gap:12px; flex-wrap:wrap }
+  small, p, a { color:var(--quiet) }
+  header small, .rates span { letter-spacing:.14em; font-weight:650; text-transform:uppercase; font-size:.8rem }
+  header small { color:var(--gold) }
+  h1 { margin:.12em 0; font:normal clamp(27px,4vw,48px)/1.1 Georgia,serif }
+  nav { justify-content:flex-start; margin:20px 0; gap:6px }
+  button { font:inherit; font-size:.88rem; padding:.55em .86em; cursor:pointer; color:inherit;
+    border:1px solid var(--line); background:transparent; border-radius:4px }
+  button:hover { border-color:var(--gold) }
+  button[aria-pressed=true] { background:var(--paper); color:#17201d; border-color:var(--paper) }
+  :focus-visible { outline:3px solid #85dde2; outline-offset:3px }
+  #pair { background:#19221f; padding:0 clamp(10px,1.3vw,24px) 16px; border:1px solid var(--line);
+    margin:auto; font-variant-numeric:tabular-nums }
+  #caption { border-bottom:1px solid var(--line); padding:14px 0; gap:6px }
+  h2 { font-size:clamp(20px,2.1vw,34px); margin:0; font-weight:600 }
+  #params { font-size:clamp(13px,1.12vw,18px); color:var(--quiet) }
+  .rates { flex-wrap:nowrap }
+  .rates div { width:50%; padding:10px 0; justify-content:flex-start; gap:clamp(10px,1vw,18px) }
+  .rates span { font-size:clamp(11px,1.2vw,20px) }
+  strong { font-size:clamp(16px,1.65vw,27px); font-weight:600 }
+  .rates div:last-child { color:var(--gold); justify-content:flex-end }
+  #scene { position:relative; overflow:hidden; isolation:isolate; --split:50%; touch-action:pan-y }
+  img { display:block; width:100%; height:auto; user-select:none }
+  #after { position:absolute; inset:0; clip-path:inset(0 0 0 var(--split)) }
+  #bar { position:absolute; width:2px; left:var(--split); top:0; bottom:0;
+    background:#fff9e9; transform:translateX(-1px); box-shadow:0 0 5px #000 }
+  #bar::before { content:"‹  ›"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    background:#19221f; color:var(--paper); border:2px solid; border-radius:50%;
+    white-space:pre; text-align:center; font:bold 20px/36px Georgia; width:36px }
+  input { appearance:none; cursor:ew-resize; position:absolute; opacity:0;
+    inset:0; width:100%; height:100%; margin:0; touch-action:pan-y }
+  input::-webkit-slider-thumb { appearance:none; width:1px; height:40px }
+  input::-moz-range-thumb { width:1px; height:40px }
+  #scene:focus-within { outline:3px solid #85dde2; outline-offset:3px }
+  .side #scene { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+  .side #after { position:static; clip-path:none }
+  .side #bar, .side input { display:none }
+  #pair:not(.side) { max-width:max(700px,104vh) }
+  #controls { justify-content:flex-start; gap:6px; margin-top:14px }
+  #desc { flex:1 1 270px; margin:0 12px 0 0; color:var(--paper) }
+  footer { margin-top:22px; border-top:1px solid var(--line); padding-top:14px; font-size:.86rem }
+  footer p { max-width:78ch; margin:0 }
+  a { text-underline-offset:4px }
+  a:hover { color:var(--gold) }
+  @media(max-width:600px) {
+    body { padding:14px 10px }
+    header { gap:3px }
+    nav { margin:12px 0 }
+    button { font-size:13px; padding:.48em .62em }
+    .rates div { flex-direction:column; align-items:flex-start; gap:2px }
+    .rates div:last-child { align-items:flex-end }
+    .side #scene { gap:6px }
+    #desc { flex-basis:100% }
+  }
+</style>
+<header>
+  <div><small>Redoubt &nbsp; / &nbsp; Somme 1916</small><h1>Grafikvergleich</h1></div>
+  <p>Apple M2 Pro · Metal · Godot 4.8 .NET</p>
+</header>
+<nav aria-label="Motiv"></nav>
+<section id="pair" aria-label="Bildvergleich">
+  <div id="caption"><h2 id="title"></h2><span id="params"></span></div>
+  <div class="rates" aria-live="polite">
+    <div><span>Vorher</span><strong id="old"></strong></div>
+    <div><span>Nachher</span><strong id="current"></strong></div>
+  </div>
+  <div id="scene">
+    <img id="before" alt="">
+    <img id="after" alt="">
+    <div id="bar" aria-hidden="true"></div>
+    <input id="divider" type="range" min="0" max="100" value="50" aria-label="Anteil der früheren Ansicht in Prozent">
+  </div>
+</section>
+<div id="controls">
+  <p id="desc"></p>
+  <button id="slider" aria-pressed="true">Schieberegler</button>
+  <button id="side" aria-pressed="false">Nebeneinander</button>
+</div>
+<footer>
+  <p>Die FPS zeigen den Median der Durchsätze ohne Bildbegrenzung.
+    Für jedes feste Motiv liefen fünf Tests mit je 240 Bildern, für jedes Gefecht drei Tests mit je 480 Bildern.
+    Den Regler kannst du mit der Maus oder den Pfeiltasten bewegen.</p>
+  <a id="openOld" target="_blank" rel="noopener">Vorher öffnen</a>
+  <a id="openNew" target="_blank" rel="noopener">Nachher öffnen</a>
+  <a href="screenshots/blender/werte.csv">Messwerte (CSV)</a>
+</footer>
+<noscript>Bitte JavaScript für den lokalen Bildvergleich einschalten.</noscript>
+<script>
+  // Dateiname, Motiv, Bildinhalt, Zoom, Durchsatz vorher und nachher, Gefecht
+  const views = [
+    ["kaserne","Kaserne","Dachblech, Fensterrahmen und Holzverkleidung",1.08,110.2,118.5,false],
+    ["graben","Schützengraben","Sandsäcke mit Nähten, ungleichmäßige Bohlen und Querleisten",2.45,109.6,110.5,false],
+    ["infanterie","Infanterie","Stofffalten und Taschen am Koppel",0.74,109.8,108.6,false],
+    ["gepaeck","Gepäck","Gepäckklappe, Riemen und Seitentaschen",0.73,118.1,116.7,false],
+    ["boden","Boden","Feuchte Erde, Grashalme und Trichterrand",2.55,111,109.6,false],
+    ["spielansicht","Spielansicht","Kaserne am Graben aus der Spielkamera",5,102.6,97.9,false],
+    ["beaumont","Beaumont-Hamel","Graben A · 46 Trupps zu Beginn, bis zu 13 im Bild",10,67.8,66.8,true],
+    ["pozieres","Pozières","Graben C · 46 Trupps zu Beginn, bis zu 12 im Bild",10,73.6,72.4,true]
+  ];
+  const byId = id => document.getElementById(id);
+  const number = n => n.toLocaleString("de-DE", {minimumFractionDigits:1, maximumFractionDigits:1});
+  const nav = document.querySelector("nav");
+  function show(index) {
+    const [file, name, description, zoom, old, current, front] = views[index];
+    const sources = ["vorher", "nachher"].map(tag => "screenshots/blender/" + file + "-" + tag + ".jpg");
+    byId("title").textContent = name;
+    byId("desc").textContent = description;
+    byId("params").textContent = (front ? "Gefecht · 3456 × 2168" : "Beaumont-Hamel · 2880 × 1800")
+      + " · Zoom " + zoom.toLocaleString("de-DE");
+    byId("old").textContent = number(old) + " FPS";
+    byId("current").textContent = number(current) + " FPS";
+    byId("before").alt = name + " vor dem Umbau";
+    byId("after").alt = name + " im Blender-Prototyp";
+    byId("before").src = byId("openOld").href = sources[0];
+    byId("after").src = byId("openNew").href = sources[1];
+    Array.from(nav.children).forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+  }
+  views.forEach((v, index) => {
+    const button = document.createElement("button");
+    button.textContent = v[1];
+    button.onclick = () => show(index);
+    nav.appendChild(button);
+  });
+  function layout(side) {
+    byId("pair").classList.toggle("side", side);
+    byId("side").setAttribute("aria-pressed", side);
+    byId("slider").setAttribute("aria-pressed", !side);
+  }
+  byId("slider").onclick = () => layout(false);
+  byId("side").onclick = () => layout(true);
+  byId("divider").oninput = event => {
+    byId("scene").style.setProperty("--split", event.target.value + "%");
+  };
+  show(0);
+</script>
+</html>

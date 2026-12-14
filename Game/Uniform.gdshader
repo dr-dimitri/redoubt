@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://Weather.gdshaderinc"
 
 uniform sampler2D portraits : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D cloth : repeat_enable, filter_linear_mipmap;
 instance uniform float portrait = 0.0;
 // Left and right hip swing, gaze, then the forward tilt of the upper body.
 instance uniform vec4 posture = vec4(0.0);
@@ -151,11 +152,13 @@ void fragment() {
     float wear = smoothstep(.57, .81, .38 * broad + .25 * fine + .37 * fiber);
     if (m == 0 || m == 1) {
         // Wool nap and lighter canvas. Dirt stays in the garment even when the pose changes.
-        float twill = sin((local.y + local.x * .64 - local.z * .57) * 32.) * micro;
+        vec2 uv = vec2(local.x+.57*local.z,local.y-.21*local.z) * .029;
+        vec3 fold = texture(cloth,uv).rgb-.5;
+        float twill = (fold.x+fold.y)*micro;
         float dirt = (1. - smoothstep(46., 111., local.y + 12.*broad)) * .45;
-        pigment *= .54 + .46*broad + .32*fine + .23*fiber + .08*twill;
+        pigment *= .42 + .48*broad + .36*fine + .28*fiber + .31*twill + 1.2*fold.b;
         pigment = mix(pigment, vec3(.19, .134, .079), wear * (.37 + dirt) + dirt * .35 * fine);
-        relief += .055*twill;
+        relief += fold.b*1.1 + .21*twill;
         rough = m == 0 ? .9 : .79;
         RIM = .12;
         RIM_TINT = .96;

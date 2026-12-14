@@ -10,6 +10,9 @@ internal sealed partial class FigureMesh
 {
     internal enum Part { Torso, Thigh, Shin }
     internal enum Quality { Distant, Standard, Fine }
+    internal static Quality Detail(float span) =>
+        span < 3.8f ? Quality.Fine : span < 10 ? Quality.Standard : Quality.Distant;
+
     internal const float Scale = 1f / 240, Hip = 94, Knee = 49;
     private const float Tau = Mathf.Tau;
     private enum Fabric { Wool, Canvas, Hide, Skin, Metal, Enamel, Grain, Hair }
@@ -28,7 +31,11 @@ internal sealed partial class FigureMesh
     private bool Near => quality != Quality.Distant;
     private int Sides => Fine ? 32 : Near ? 16 : 9;
 
-    public FigureMesh() => finish.SetShaderParameter("portraits", GD.Load<Texture2D>("res://Faces.png"));
+    public FigureMesh()
+    {
+        finish.SetShaderParameter("portraits", GD.Load<Texture2D>("res://Faces.png"));
+        finish.SetShaderParameter("cloth",Workshop.Bake("Linen"));
+    }
 
     public Mesh Get(Kind type, Side side, Quality level, Part part = Part.Torso)
     {
@@ -49,7 +56,7 @@ internal sealed partial class FigureMesh
         {
             case Part.Torso:
                 region = Region.Coat;
-                Coat();
+                Coat(type);
                 region = Region.Head;
                 Head();
                 region = Region.Upper;
@@ -62,6 +69,29 @@ internal sealed partial class FigureMesh
             case Part.Shin: Boots(); break;
         }
         return cache[key] = tool.Commit();
+    }
+
+    // Merge the Blender clothing into the same animated torso. The shader
+    // still receives centimetres, the garment region and the original pivot.
+    private void InfantryCoat()
+    {
+        string name = (british ? "Khaki" : "Grey")+(int)quality;
+        using var arrays = Workshop.Get(name).SurfaceGetArrays(0);
+        var points = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        var normals = arrays[(int)Mesh.ArrayType.Normal].AsVector3Array();
+        var colours = arrays[(int)Mesh.ArrayType.Color].AsColorArray();
+        var finishes = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        var indices = arrays[(int)Mesh.ArrayType.Index].AsInt32Array();
+        tool.SetUV2(Vector2.Zero);
+        for (int i=0;i<points.Length;i++)
+        {
+            tool.SetNormal(normals[i]);
+            tool.SetUV(new(Mathf.Floor(finishes[i].X),(float)Region.Coat));
+            tool.SetColor(colours[i]);
+            tool.AddVertex(points[i]*Scale);
+        }
+        foreach (int i in indices) tool.AddIndex(index+i);
+        index += points.Length;
     }
 
     private static float S(float x, float power) => Mathf.Sign(x) * Mathf.Pow(Mathf.Abs(x), power);
