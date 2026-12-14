@@ -1,3 +1,67 @@
+# Höhenprofile · 14. Dezember 2026
+
+[Belege, Messwerte, Rechte und Grenzen der Rekonstruktion](Hoehenprofile.md)
+für [#13](https://github.com/dr-dimitri/redoubt/issues/13).
+
+## Grafikvergleich
+
+Release der macOS-App auf dem M2 Pro, Godot 4.8 .NET, Metal 4.0,
+Forward+, 2880 × 1800. `--benchmark --macbook --kompakt --aufnahme=…`
+jeweils mit und ohne `--pozieres` und `--graeben`. Ein Durchlauf pro
+Variante vor und nach der Umstellung, pro Ansicht 20 Bilder Vorlauf,
+dann 60 Bilder im Stand bzw. 180 im Marsch. Jede Zelle enthält
+**Median / P95 in ms** vor → nach der Änderung. Die Übersicht entspricht
+Zoom 63,9 bzw. 63,2. Der Marsch läuft bei Zoom 10.
+
+| Karte und Modus | Übersicht | 10 | 5 | 2 | Marsch |
+| --- | --- | --- | --- | --- | --- |
+| Beaumont-Hamel · HQ | 16,24 / 16,33 → 16,52 / 16,69 | 14,52 / 14,65 → 14,65 / 15,27 | 12,96 / 13,00 → 13,16 / 13,29 | 12,28 / 12,76 → 12,31 / 12,79 | 14,87 / 14,98 → 14,79 / 15,28 |
+| Beaumont-Hamel · Gräben | 16,39 / 16,46 → 16,71 / 16,83 | 14,59 / 14,64 → 14,93 / 15,26 | 13,03 / 13,06 → 13,29 / 13,37 | 12,20 / 12,79 → 12,44 / 12,75 | 14,94 / 15,05 → 14,86 / 14,95 |
+| Pozières · HQ | 16,94 / 17,07 → 17,07 / 17,15 | 14,78 / 14,82 → 14,98 / 15,03 | 13,87 / 13,95 → 13,84 / 13,91 | 11,77 / 11,81 → 11,90 / 11,93 | 15,02 / 15,23 → 15,32 / 15,78 |
+| Pozières · Gräben | 17,11 / 17,19 → 17,29 / 17,51 | 14,83 / 14,90 → 15,05 / 15,09 | 13,93 / 13,96 → 13,91 / 14,16 | 11,76 / 11,79 → 11,90 / 11,93 | 15,05 / 15,28 → 15,37 / 15,85 |
+
+Die kurzen Stichproben zeigen bei Zoom 10 und im Marsch weiterhin
+Bildzeiten unter 16,67 ms im 95. Perzentil. In der Übersicht wird dieser
+Wert teils überschritten. Der separate Fronttest prüft größere Gefechte.
+
+Die Vergleichsbilder zeigen den Grabenmodus aus demselben Blickwinkel
+in der Reihenfolge **vorher → nachher**. Die Links führen zu verkleinerten
+Spielaufnahmen. Die zusätzlichen Ansichten bei Zoom 10 zeigen die
+[Y-Schlucht](screenshots/relief/beaumont-profil.jpg) und die
+[Dorfstraße](screenshots/relief/pozieres-profil.jpg) ohne Bedienleiste.
+
+| Ort | Nahansicht | Zoom 5 | Spielhöhe | Übersicht |
+| --- | --- | --- | --- | --- |
+| Beaumont-Hamel | [alt](screenshots/relief/beaumont-vorher-2.jpg) → [neu](screenshots/relief/beaumont-nachher-2.jpg) | [alt](screenshots/relief/beaumont-vorher-5.jpg) → [neu](screenshots/relief/beaumont-nachher-5.jpg) | [alt](screenshots/relief/beaumont-vorher-10.jpg) → [neu](screenshots/relief/beaumont-nachher-10.jpg) | [alt](screenshots/relief/beaumont-vorher-karte.jpg) → [neu](screenshots/relief/beaumont-nachher-karte.jpg) |
+| Pozières | [alt](screenshots/relief/pozieres-vorher-2.jpg) → [neu](screenshots/relief/pozieres-nachher-2.jpg) | [alt](screenshots/relief/pozieres-vorher-5.jpg) → [neu](screenshots/relief/pozieres-nachher-5.jpg) | [alt](screenshots/relief/pozieres-vorher-10.jpg) → [neu](screenshots/relief/pozieres-nachher-10.jpg) | [alt](screenshots/relief/pozieres-vorher-karte.jpg) → [neu](screenshots/relief/pozieres-nachher-karte.jpg) |
+
+- In Beaumont-Hamel fällt der Boden hinter der helleren Kuppe zur
+  verzweigten Senke ab. Die Nahansicht zeigt die Standfläche im Gras.
+  In der ersten Fassung entstanden an schrägen Ufern einzelne Spitzen.
+  Das gemeinsame Böschungsprofil beseitigt sie auch zwischen den Feldmitten.
+- In Pozières folgen die Fahrspuren dem wechselnden Anstieg. Am Übergang
+  von der Fassade zur Straße ist kein Spalt unter dem Sockel zu sehen.
+  Die Übersicht zeigt die Wölbung der Karte auch an der Sichtgrenze.
+- In beiden Varianten bleiben die Grabenränder bei Zoom 5 durchgängig.
+  In der gedrehten Übersicht schnitt der untere Bildrand anfangs Teile
+  der Karte ab. Die Kamera berücksichtigt jetzt die Höhenspanne.
+
+## Zuordnung und Bedienung
+
+- `Checks -- 1916` prüft die Interpolation in 80 Rasterrechtecken und
+  die Wege zu allen drei Abschnitten von beiden Startseiten und zurück.
+  Alle 18 Zugänge an A, B und C lassen sich von beiden Seiten in einem
+  Schritt betreten und verlassen.
+- Im Export stimmen die Höhen aller Feldmitten mit dem Spielkern überein.
+  Bei fünf Ansichten je Variante folgten 52.800 erfolgreiche Klicktests
+  auf projizierte Feldmitten und 8.960 auf die Ecken des Baurasters.
+  Die Uferprüfung tastet die Böschungen alle Achtelfelder ab.
+- `--abnahme --klein` bestand mit Übung, Drehung in 45°-Schritten,
+  Draufsicht, Bewegungs- und Stellungsbefehlen und 24 Partien auf
+  beiden Seiten. `--wechsel 12` bestand mit 96 Durchläufen. Bei
+  `--eingriffe 10` stimmt die gesamte Ausgabe der 960 Partien mit
+  dem Stand vor der Umstellung überein.
+
 # Spieltests zur Grabenherrschaft · 14. Dezember 2026
 
 Auf Wunsch des Auftraggebers entfällt am 14. Dezember 2026 für

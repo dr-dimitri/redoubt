@@ -689,7 +689,11 @@ Hauptmenü, in der Einweisung, in der Pause und im Ergebnisfenster.
 ## Entwicklung
 
 [Leitfaden für Erweiterungen und LLMs](docs/Erweiterungen.md) ·
-[Gelände und Texturherkunft](docs/Gelaende.md)
+[Gelände und Texturherkunft](docs/Gelaende.md) ·
+[Höhenprofile, historische Belege und Maßstab](docs/Hoehenprofile.md)
+
+Die Höhenraster nutzen RGE ALTI® von © IGN (France), Datenstand bis 2024,
+unter der [Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/open-licence.txt).
 
 Benötigt werden Godot 4.8 .NET, die zugehörigen macOS-Exportvorlagen
 und das .NET SDK 10. Das Spiel verwendet Metal mit Forward+ und eine

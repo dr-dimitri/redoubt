@@ -33,6 +33,7 @@ Reaction.Run();
 InitiativeChecks.Run();
 BunkerChecks.Run();
 ControlChecks.Check();
+ReliefChecks.Run();
 AutonomyChecks.Run();
 Scenarios.Check();
 Combat.Check();

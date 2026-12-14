@@ -58,6 +58,9 @@ void fragment() {
     float light = 1.0 - 0.77 * smoothstep(0.0, 1.28, border);
     float flecks = smoothstep(.56, .93, grain) * .38;
     soil *= .63 + .59 * earth + .13 * grain + flecks * .56;
+    // Keep broad slopes legible under the moving clouds. A subtle change
+    // from damp low ground to lighter crests follows the mesh in every view.
+    soil *= mix(vec3(.81,.85,.89), vec3(1.11,1.08,1.03), smoothstep(.15,2.8,world.y));
     ALBEDO = mix(soil * daylight(p,TIME),water,puddle) * light;
     ROUGHNESS = mix(.95 - .33 * mud - .18 * road * rut + .13 * (grain - .5), .14, puddle);
     // Screen-space slope of continuous world detail, fading before subpixel aliasing.

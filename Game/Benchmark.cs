@@ -295,6 +295,8 @@ public partial class Main
                 GetTree().Quit();
                 return;
             }
+            CheckRelief();
+            if (output!=null) await CaptureRelief(output);
             if (output != null && !Location.IsVillage)
             {
                 if (OS.GetCmdlineUserArgs().Contains("--explosion"))

@@ -162,6 +162,14 @@ Erzeuge Bodenspuren immer aus zwei aufeinanderfolgenden Ansichten derselben
 Seite. Prüfe in `CheckTrails` in [Benchmark.cs](../Game/Benchmark.cs)
 auch den Verlust des Sichtkontakts.
 
+Bei Änderungen am Relief die Achsen, Ausgangshöhen, Datierung, Rechte
+und die Überhöhung wie in den [Somme-Profilen](Hoehenprofile.md)
+belegen. Der Kernlauf prüft die Stützpunkte, die Zwischenwerte und
+beide Spielmodi. [ReliefCheck.cs](../Game/ReliefCheck.cs) prüft in
+`--benchmark` die Projektion aller Feldmitten, Bauecken und Ufer.
+Mit `--aufnahme` entstehen zusätzlich drei Ansichten der Schlucht bzw.
+der Dorfstraße aus einer zweiten Kamerarichtung.
+
 Für eine Messung mit laufenden Entscheidungen und Wegfindung trainiert
 [`--front`](../Game/FrontCheck.cs) in der Grabenherrschaft beidseits
 Verstärkung bis zu insgesamt 46 Bodentrupps. Der Test folgt dem ersten
@@ -176,5 +184,4 @@ Größe abweichen. Vergleiche nur Läufe mit derselben Auflösung.
 
 ## Nächste Schritte
 
-- [#13 · Historische Höhenprofile](https://github.com/dr-dimitri/redoubt/issues/13) beschreibt die weitere Arbeit am Gelände und die Anforderungen an die Quellen.
 - [#14 · Vollbildleistung](https://github.com/dr-dimitri/redoubt/issues/14) enthält die Bildzeiten größerer Gefechte und die noch offenen Fragen zum Start der Messung unter macOS.
