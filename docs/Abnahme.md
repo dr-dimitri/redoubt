@@ -1,3 +1,56 @@
+# Spieltests zur Grabenherrschaft · 14. Dezember 2026
+
+## Beobachtungen mit Menschen
+
+Für [#12](https://github.com/dr-dimitri/redoubt/issues/12) liegen noch
+keine Partien mit Testpersonen vor. Der [Ablauf mit Protokoll und Auswertung](Spieltest.md)
+deckt beide Orte und Seiten, die drei Gegner und alle vier Vorgaben ab.
+Ob die Spieler die Meldungen wahrnehmen, die Ausnahmen finden und unter
+Zeitdruck einen Graben zurückholen, bleibt offen. Deshalb bleiben
+Zielwahl, Nachschub, Sicht, Kosten und Einheitenwerte unverändert.
+
+## Automatisierte Gegenprobe
+
+Die Standardprüfung mit Startwert 1916 und `--wechsel 12` bestanden
+(96 Läufe, 16.787 Eingaben, 83.875 Schritte). Alle 1.140 Vergleichspartien
+endeten vor der Diagnosegrenze, ohne Unentschieden. Startwert jeweils ab 1916.
+
+| `--liga 25`, Siege des ersten Profils | HQ | Grabenherrschaft |
+| --- | ---: | ---: |
+| Normal gegen Leicht | 93/100 | 100/100 |
+| Schwer gegen Leicht | 92/100 | 100/100 |
+| Schwer gegen Normal | 100/100 | 62/100 |
+
+| Ort | `--spiegel 50`, alliierte Siege Leicht / Normal / Schwer | `--autonomie 20`, Siege des Computers als Alliierte | Als Deutsches Reich |
+| --- | --- | --- | --- |
+| Beaumont-Hamel | 23 / 31 / 31 | 0 / 9 / 20 | 0 / 9 / 20 |
+| Pozières | 23 / 23 / 27 | 0 / 7 / 20 | 0 / 11 / 20 |
+
+Bei der festen Eröffnung mit 16 bestellten Trupps und Stufe 4 gewinnt Normal
+36 von 80 Partien. In Pozières trennen die Startseiten vier Siege bei
+je 20 Versuchen. Leicht gewinnt keine der 80 Partien, Schwer alle 80.
+Das beschreibt genau diese Eröffnung. Die größere frühere Serie folgt unten.
+
+Der signierte Universal-Export auf M2 Pro mit Metal 4.0 bestand
+`--abnahme --klein` bei 1024 × 640 einschließlich Übung und 24 Partien.
+Die Kopfleiste kennzeichnet eine eigene Stufe auch bei eingeklappter
+Liste. F2 zeigt, wie viele Ausnahmen 0 entfernt und wie viele Trupps J
+freigibt. In vier gemischten Auswahlen blieben bei J der Auftrag für B
+und alle drei Ausnahmen erhalten. 0 entfernte die Ausnahmen und ließ
+den Auftrag bestehen. Es gab keinen übergangenen gültigen Befehl.
+
+`--spieltest` lieferte zwölf vollständige Grabenprotokolle und vier
+getrennte Neustarts. Die Auswertung bestätigte alle Punktestände aus
+den Besitzfolgen. Zwei Beispiele aus dem Eingabetest gegen Leicht mit
+einer Kaserne und acht Bestellungen, jeweils eigene zu gegnerischen Punkten.
+
+| Spielerseite | Erste Einnahme / erste eigene, s | Übernahmen | A | B | C |
+| --- | ---: | ---: | --- | --- | --- |
+| Beaumont-Hamel, Alliierte | 50,75 / 50,75 | 0 | 100 zu 0 | 107 zu 0 | 94 zu 0 |
+| Pozières, Deutsches Reich | 27,25 / 50,00 | 1 | 106 zu 0 | 101 zu 0 | 93 zu 35 |
+
+---
+
 # Abnahme von Grabenherrschaft, Autonomie und Gelände am 14. Dezember 2026
 
 Geprüft wurde der Stand auf `codex/realismus-ki-autonomie` mit Godot
