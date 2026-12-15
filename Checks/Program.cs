@@ -74,7 +74,7 @@ if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie" or "--eing
     };
     switch (args[0])
     {
-        case "--spiele": ExerciseChecks.Run(model); break;
+        case "--spiele": ExerciseChecks.Run(model,Console.Out); break;
         case "--eingriffe": Interventions.Run(number,model); break;
         case "--wechsel": CommandChanges.Run(number,model); break;
         default: League.Run(number,args[0],model,groups); break;
@@ -82,33 +82,29 @@ if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie" or "--eing
     return;
 }
 
-int seed = args.Length == 0 ? 1916 : int.Parse(args[0]);
+bool withExercises = args is ["--mit-spielen"];
+int seed = args.Length == 0 || withExercises ? 1916 : int.Parse(args[0]);
 var difficulty = args.Length > 1 ? Enum.Parse<Difficulty>(args[1], true) : Difficulty.Normal;
 var ai = args.Length > 2 ? Enum.Parse<Side>(args[2], true) : Side.Blue;
 Console.WriteLine($"Startwert {seed}, {difficulty}, {ai}");
-ProductionChecks.Run();
-CheckRules();
-Planning.Check();
-Play.Check();
-Profiles.Check(TestField);
-TrainingChecks.Check();
-PlatoonChecks.Run();
-PostingChecks.Run();
-ExplosionChecks.Check();
-FireOrderChecks.Check();
-AmbushChecks.Run();
-AmbushPlannerChecks.Run();
-PracticeChecks.Run();
-LaBoisselleChecks.Run();
-LessonChecks.Run();
-Reaction.Run();
+
+// Each suite owns its battles. Keep the report in the same order on every run.
+using var reactions = new StringWriter();
+using var scenarios = new StringWriter();
+using var exercises = new StringWriter();
+Parallel.Invoke(
+    CheckRulesAndLessons,
+    () => Reaction.Run(reactions),
+    () => Scenarios.Check(scenarios),
+    () => { if (withExercises) ExerciseChecks.Run(null,exercises); });
+Console.Write(reactions.ToString());
 InitiativeChecks.Run();
 BunkerChecks.Run();
 ControlChecks.Check();
 HeadquartersChecks.Run();
 ReliefChecks.Run();
 AutonomyChecks.Run();
-Scenarios.Check();
+Console.Write(scenarios.ToString());
 Combat.Check();
 Trenches.Check();
 Fieldcraft.Check();
@@ -121,7 +117,27 @@ PositionOrders.Check();
 var first = Run(seed, difficulty, ai);
 Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
 Console.Write(first);
+Console.Write(exercises.ToString());
 Console.WriteLine("Alle Prüfungen bestanden.");
+
+static void CheckRulesAndLessons()
+{
+    ProductionChecks.Run();
+    CheckRules();
+    Planning.Check();
+    Play.Check();
+    Profiles.Check(TestField);
+    TrainingChecks.Check();
+    PlatoonChecks.Run();
+    PostingChecks.Run();
+    ExplosionChecks.Check();
+    FireOrderChecks.Check();
+    AmbushChecks.Run();
+    AmbushPlannerChecks.Run();
+    PracticeChecks.Run();
+    LaBoisselleChecks.Run();
+    LessonChecks.Run();
+}
 
 static void Require(bool condition, string message)
 {

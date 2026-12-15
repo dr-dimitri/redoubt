@@ -335,11 +335,18 @@ public sealed partial class Battle
             pieces.Values.Any(p => p.Garrisoned && p.Cell == building && p.Side == side))
             return "Eigener Trupp im Gebäude";
         var repair = pieces.Values.FirstOrDefault(p => p.Side == side && p.Cell == target && p.Damaged(Tick));
+        bool repairGroup = repair != null && group.Any(id => pieces.GetValueOrDefault(id)?.Kind == Kind.Pioneer);
+        bool balloon = target is Cell site && pieces.Values.Any(p => p.Cell == site &&
+            p.Side != side && p.Kind == Kind.Balloon) && pieces.Values.Any(p => p.Side == side && p.Sees(site, Tick));
+        // Only units that will receive the order need a route to its target.
+        bool Participates(Piece unit) => (!balloon || unit.Kind.CanEngageAir()) &&
+            (!repairGroup || unit.Kind == Kind.Pioneer);
+        HashSet<Cell>? fixedSites = null;
         foreach (int id in group)
         {
             if (!pieces.TryGetValue(id, out var piece) || piece.Side != side || !piece.Ready(Tick))
                 return "Einheit nicht verfügbar";
-            if (target is not Cell goal)
+            if (target is not Cell goal || !Participates(piece))
                 continue;
             if (!Map.Board.Contains(goal))
                 return "Außerhalb der Karte";
@@ -357,18 +364,19 @@ public sealed partial class Battle
                 if (!Observe(side).Contacts.Any(c => c.Occupies(goal)))
                     return "Sichtbares gegnerisches Ziel wählen";
             }
-            else if (piece.Kind.GroundTroop() && board.Route(piece.Cell, goal, breaches: breaches,
-                reach: houses.GetValueOrDefault(goal) > 0 ? piece.Stats.Range :
-                    repair != null && piece.Kind == Kind.Pioneer ? PioneerRadius : 0,
-                leaveHouse: piece.Garrisoned) == null)
-                return "Ziel unerreichbar";
+            else if (piece.Kind.GroundTroop())
+            {
+                fixedSites ??= FixedSites(Map,side,pieces.Values.Where(p=>p.Side==side));
+                int reach = houses.GetValueOrDefault(goal) > 0 ? piece.Stats.Range : repairGroup ? PioneerRadius : 0;
+                if (board.Route(piece.Cell,goal,fixedSites,breaches,reach,leaveHouse:piece.Garrisoned) != null)
+                    continue;
+                // A visible target already in range needs no movement, even from a closed-in house.
+                if (!piece.Stats.Reaches(piece.Cell,goal) || !Observe(side).Contacts.Any(c=>c.Occupies(goal)))
+                    return "Ziel unerreichbar";
+            }
         }
-        // A mixed selection keeps its other orders when given a balloon as its target.
-        bool balloon = target is Cell site && pieces.Values.Any(p => p.Cell == site &&
-            p.Side != side && p.Kind == Kind.Balloon) && pieces.Values.Any(p => p.Side == side && p.Sees(site, Tick));
         if (balloon && !group.Any(id => pieces[id].Kind.CanEngageAir()))
             return "Für Ballone Infanterie, MG-Nest oder Doppeldecker wählen";
-        bool repairGroup = repair != null && group.Any(id => pieces[id].Kind == Kind.Pioneer);
         if (!balloon && !repairGroup && target is Cell land && group.Any(id=>pieces[id].Kind.Artillery()))
             AssignFire(group.Select(id=>pieces[id]),OrderKind.Barrage,[land]);
         foreach (int id in group)
@@ -376,7 +384,7 @@ public sealed partial class Battle
             var unit = pieces[id];
             if (target!=null && unit.Kind.Artillery())
                 continue;
-            if (balloon && !unit.Kind.CanEngageAir() || repairGroup && unit.Kind != Kind.Pioneer)
+            if (!Participates(unit))
                 continue;
             bool recall = unit.Flight != null && pieces.Values.Any(p =>
                 p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));

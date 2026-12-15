@@ -36,8 +36,10 @@ internal static class Garrison
         foreach (var side in Enum.GetValues<Side>())
         {
             Movement(side);
+            BlockedAccess(side);
             Kinds(side);
-            Fire(side);
+            Fire(side,blocked:false);
+            Fire(side,blocked:true);
             DamageStages(side);
             Collapse(side);
         }
@@ -109,7 +111,41 @@ internal static class Garrison
         Require(session.View.Houses[site] == hp && session.View.Occupant(site) == null, "Neustart");
     }
 
-    private static void Fire(Side side)
+    private static void BlockedAccess(Side side)
+    {
+        var session = new Session(() => Course(10,14).Drill(side),side,Difficulty.Normal);
+        var game = session.Match;
+        game.SetAutonomy(side,Autonomy.Manual);
+        int near = Soldier(game,side).Id;
+        var start = Soldier(game,side).Cell;
+        foreach (var cell in Board.Cardinal(start))
+            game.Add(side,Kind.Sandbags,cell,0);
+        var door = session.View.Own.Single(p=>p.Kind==Kind.Sandbags && p.Cell.Distance(House)==1);
+        game.Add(side,Kind.Infantry,new(12,6),0);
+        int far = session.View.Own.Single(p=>p.Cell==new Cell(12,6)).Id;
+        Piece Nearest() => session.View.Own.Single(p=>p.Id==near);
+        session.Select([near],false);
+        session.Order([near],OrderKind.Hold);
+        var held = Nearest();
+        var goal = new Cell(12,4);
+        Require(session.Command(goal)=="Ziel unerreichbar" && Nearest()==held,
+            $"Rechtsklick durch eigene Bauten hebt die Stellung auf · {side}");
+        Require(session.Command(House)=="Gebäude unerreichbar" && Nearest()==held,
+            $"Versperrter Einzug ersetzt den Auftrag · {side}");
+        session.Select([near,far],false);
+        session.Command(House);
+        Require(Nearest()==held && session.View.Own.Single(p=>p.Entering).Id==far,
+            $"Gruppeneinzug ignoriert den freien Weg · {side}");
+        Advance(game,20);
+        Require(session.View.Occupant(House)?.Id==far,"Freier Trupp erreicht das Haus nicht");
+        session.Select([near],false);
+        Require(game.Dismantle(side,door.Id)==null && session.Command(goal)=="Auftrag bestätigt",
+            "Weg nach Rückbau weiterhin gesperrt");
+        Advance(game,20);
+        Require(Nearest().Cell==goal,$"Freigewordener Weg ungenutzt · {side}");
+    }
+
+    private static void Fire(Side side, bool blocked)
     {
         var game = (side == Side.Blue ? Course(11,15) : Course(9,13)).Create();
         int id = Soldier(game,side).Id;
@@ -124,7 +160,11 @@ internal static class Garrison
         Require(troop.Health == troop.Stats.Health-6 && view.Houses[House] == Buildings.HouseHealth-4,
             "Deckung oder Fassadenschaden");
         Require(game.Observe(side.Other()).Occupant(House)?.Id == id, "Sichtbare Besatzung");
-        Require(game.Command(side,[id],rival.Cell)==null, "Zielvorgabe");
+        if (blocked)
+            foreach (var cell in Board.Cardinal(House))
+                game.Add(side,Kind.Sandbags,cell,0);
+        Require(game.Command(side,[id],rival.Cell)==null && Soldier(game,side).WindowOrder,
+            "Zielvorgabe am Fenster verlangt einen freien Ausgang");
         Advance(game,4);
         Require(Soldier(game,side).Garrisoned && Soldier(game,side.Other()).Health < rival.Health, "Haus verlassen");
         Advance(game,49);

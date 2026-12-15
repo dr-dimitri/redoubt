@@ -1,3 +1,29 @@
+# Spielbuild und Tests · 15. Dezember 2026
+
+Auf einem Apple M2 Pro mit zwölf CPU-Kernen unter macOS 27.2.1
+und .NET SDK 10.0.405 dauerte der gewöhnliche Lauf mit
+`./pruefen.sh` rund 4,5 Sekunden. Die Tabelle zeigt den Median aus
+je drei Läufen in Sekunden.
+
+| Ausgangslage | Bisher | Neu | Zeit gespart |
+| --- | ---: | ---: | ---: |
+| Ohne Änderung am Quellcode | 15,47 | 4,53 | 70,7 % |
+| Nach `touch Core/Session.cs` | 17,95 | 5,94 | 66,9 % |
+| Frisches Quellverzeichnis | 16,97 | 5,18 | 69,5 % |
+
+Die Vergleichsmessung auf `126fdc3` erfasst die verstrichene Zeit
+für `dotnet build Game/Redoubt.csproj` und danach drei Aufrufe von
+`dotnet run -c Release --project Checks --` mit `1916`, `--uebungsheft`
+und `--spiele`. Im frischen Verzeichnis fehlten alle lokalen
+Build-Ergebnisse. SDK, Paketcache und Compiler-Dienst standen beiden
+Fassungen zur Verfügung. Godot-Import und App-Export sind separat.
+
+Der Standardlauf prüft das Übungsheft bereits. Der gemeinsame Lauf
+spart die Wiederholung und führt unabhängige Partien parallel aus.
+Die drei Einzelprotokolle stimmen bytegenau mit dem Ausgangsstand
+überein. Das kombinierte Protokoll enthält den Übungsheftbericht
+einmal und die Erfolgsmeldung nach den Übungsspielen.
+
 # Klassische Zielwahl · 15. Dezember 2026
 
 Der **Computergegner** gewann gegen die bisherige Planung 1.388 von

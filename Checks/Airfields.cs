@@ -25,6 +25,7 @@ internal static class Airfields
             Barriers(side);
             Gap(side);
             ParallelCrews(side);
+            MixedRepair(side);
             foreach (var kind in new[] { Kind.Nest,Kind.Light,Kind.Field,Kind.Heavy,Kind.Balloon })
             {
                 Repairs(side,kind,false);
@@ -195,6 +196,26 @@ internal static class Airfields
             Require(view.Own.Count(p => p.Kind == kind) == 2 && view.Links(side,kind,end) == 0 &&
                 Battle.PlacementError(view,kind,center) == null, "Keine Lücke nach Zerstörung");
         }
+    }
+
+    private static void MixedRepair(Side side)
+    {
+        var game = Course(side);
+        var site = new Cell(7,3);
+        var blocked = new Cell(10,4);
+        game.Add(side,Kind.Balloon,site,0,health:50);
+        game.Add(side,Kind.Pioneer,new(4,3),0);
+        game.Add(side,Kind.Infantry,blocked,0);
+        foreach (var cell in Board.Cardinal(blocked))
+            game.Add(side,Kind.Sandbags,cell,0);
+        var own = game.Observe(side).Own;
+        var soldier = own.Single(p=>p.Cell==blocked);
+        int crew = own.Single(p=>p.Kind==Kind.Pioneer).Id;
+        int building = own.Single(p=>p.Cell==site).Id;
+        Require(game.Command(side,[soldier.Id,crew],site)==null, "Unbeteiligter Trupp verhindert Reparatur");
+        own = game.Observe(side).Own;
+        Require(own.Single(p=>p.Id==soldier.Id)==soldier && own.Single(p=>p.Id==crew).RepairOrder==building,
+            "Gemischter Reparaturauftrag");
     }
 
     private static void ParallelCrews(Side side)

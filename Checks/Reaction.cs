@@ -36,7 +36,7 @@ internal static class Reaction
         for(int i=0;i<count;i++) game.Advance();
     }
 
-    public static void Run()
+    public static void Run(TextWriter log)
     {
         var map = Field();
         foreach (var (kind,min,max) in new[]{(Kind.Light,4,6),(Kind.Field,4,8),(Kind.Heavy,10,84)})
@@ -80,14 +80,15 @@ internal static class Reaction
             Check(kind==Kind.Heavy ? hits.Count==25 : hits.SetEquals([Aim]),$"Streufeld {kind}");
         }
 
-        foreach (var side in new[]{Blue,Gold})
+        foreach (char shelter in new[]{'O','#','L'})
         {
+            var course = Field(shelter);
+            foreach (var side in new[]{Blue,Gold})
             foreach (var kind in Roster.Menu.Where(k=>k.GroundTroop()))
-            foreach (char shelter in new[]{'O','#','L'})
-                Cover(side,kind,shelter);
-            foreach (var location in Somme.Maps)
-                Practice(location,side);
+                Cover(course,side,kind,shelter);
         }
+        var drills = from location in Somme.Maps from side in Enum.GetValues<Side>() select (location,side);
+        Parallel.ForEach(drills, drill => Practice(drill.location,drill.side));
         foreach (var order in new[]{OrderKind.Patrol,OrderKind.Advance,OrderKind.Hold})
             ArriveInCover(order);
         AfterCapture();
@@ -100,12 +101,11 @@ internal static class Reaction
             var result = game.Observe(Gold).Own.Single(p=>p.Id==actor.Id);
             Check(result.LastAttack==5 && result.Cell==new Cell(20,gap==2 ? 10 : 9),"Wirkung vor Deckung");
         }
-        Console.WriteLine("Reichweiten, Streuung, Vorwarnung, Deckung, Auftragsfortsetzung und Übungsmodus bestanden.");
+        log.WriteLine("Reichweiten, Streuung, Vorwarnung, Deckung, Auftragsfortsetzung und Übungsmodus bestanden.");
     }
 
-    private static void Cover(Side side,Kind kind,char shelter)
+    private static void Cover(Scenario map,Side side,Kind kind,char shelter)
     {
-        var map = Field(shelter);
         foreach (bool patrol in new[]{true,false})
         {
             var game = map.Create();

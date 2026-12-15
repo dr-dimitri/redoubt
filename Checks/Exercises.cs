@@ -14,12 +14,12 @@ internal static partial class ExerciseChecks
         Open(new(id,1,side,mode==LessonMode.Challenge ? FirstVariant+n : ReferenceSeed,
             mode,computer,level,Source:source,Unbound:free));
 
-    internal static void Run(TargetEvaluator? model)
+    internal static void Run(TargetEvaluator? model,TextWriter log)
     {
         foreach (var side in Enum.GetValues<Side>())
         {
-            Variants(side);
-            DecisionChecks(side,model);
+            Variants(side,log);
+            DecisionChecks(side,model,log);
             foreach (var item in Entries.Skip(1))
                 for (int n=0;n<40;n++)
                 {
@@ -34,18 +34,19 @@ internal static partial class ExerciseChecks
                     var game=new Session(OpenCase(entry.Id,side,mode));
                     var first=Play(game,false,model);
                     game.Restart();
-                    Check(game.View.Tick==0 && game.Attempt!.Inputs==0 && game.Attempt.Status=="","Neustart");
-                    Check(Play(game,false,model)==first,$"Wiederholung {entry.Id}");
+                    Check(game.Match.Tick==0 && game.Attempt!.Inputs==0 && game.Attempt.Status=="",
+                        $"Neustart {entry.Id} {side} {mode}");
+                    Check(Play(game,false,model)==first,$"Wiederholung {entry.Id} {side} {mode}");
                     game.Restart();
                     Play(game,true,model);
-                    Console.WriteLine($"{entry.Id} {side} {mode} · {first.Ticks} · {first.Report.Replace('\n',' ')}");
+                    log.WriteLine($"{entry.Id} {side} {mode} · {first.Ticks} · {first.Report.Replace('\n',' ')}");
                 }
             }
         }
-        Console.WriteLine("ÜBUNGSSPIELE OK");
+        log.WriteLine("ÜBUNGSSPIELE OK");
     }
 
-    private static void Variants(Side side)
+    private static void Variants(Side side,TextWriter log)
     {
         foreach (var board in new[]{Somme.Longueval,Somme.Serre,Somme.SerreSections})
         {
@@ -82,7 +83,7 @@ internal static partial class ExerciseChecks
             Check(run.State==AttemptState.Solved,"Alternative gesperrt");
         }
         Check(paths[0].A>paths[0].B && paths[1].A<paths[1].B && paths[2].A==null,"Umkehr "+string.Join(" ",paths));
-        Console.WriteLine($"Wege {side} · {string.Join(" ",paths)}");
+        log.WriteLine($"Wege {side} · {string.Join(" ",paths)}");
         var mass=OpenCase(Mass,side,LessonMode.Independent);
         var free=OpenCase(Mass,side,LessonMode.Independent,free:true);
         Check(mass.Units.SequenceEqual(free.Units) && mass.RecordKey!=free.RecordKey,"Vergleich");
@@ -291,9 +292,10 @@ internal static partial class ExerciseChecks
                     foreach (int id in new[]{4,3,5})
                     {
                         Piece Patient() => game.View.Own.Single(p=>p.Id==id);
-                        if (Patient().Health==Patient().Stats.Health) continue;
-                        game.Command(Patient().Cell);
-                        while (!game.Ended && Patient().Health<Patient().Stats.Health) game.Step();
+                        var patient=Patient();
+                        if (patient.Health==patient.Stats.Health) continue;
+                        game.Command(patient.Cell);
+                        while (!game.Ended && Patient().Health<patient.Stats.Health) game.StepLesson();
                     }
                 }
                 break;

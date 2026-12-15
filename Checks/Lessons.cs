@@ -23,9 +23,19 @@ internal static class LessonChecks
             mode==LessonMode.Challenge ? LessonBook.FirstVariant : LessonBook.ReferenceSeed,
             mode,opponent,Source:RunSource.Check));
 
+    // Only for automatic runs that expect the clock to advance on every step.
+    internal static void StepLesson(this Session session)
+    {
+        int tick = session.Match.Tick;
+        var lesson = session.Attempt!.Lesson;
+        session.Step();
+        if (session.Match.Tick!=tick+1 || !session.Ended && session.Match.Tick>=lesson.Limit)
+            throw new InvalidOperationException($"Übung {lesson.Start} · Stillstand oder Zeitlimit in Schritt {tick}");
+    }
+
     private static LessonResult RunToEnd(Session session)
     {
-        while (!session.Ended) session.Step();
+        while (!session.Ended) session.StepLesson();
         return session.Result!;
     }
 
