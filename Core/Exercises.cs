@@ -15,7 +15,8 @@ public static partial class LessonBook
         Mass="infanteriemassenangriff", Race="wettlauf", Route="umweg",
         Leader="fuehrungswechsel", Release="freigabe", Aid="sanitaetsdienst";
 
-    private static int Layout(LessonStart start) => start.Mode==LessonMode.Challenge
+    private static int Layout(LessonStart start) => start.Version==2 ? start.Seed-11000 :
+        start.Mode==LessonMode.Challenge
         ? (start.Seed-FirstVariant)%40 : 0;
 
     private static Lesson Exercise(LessonStart start,string title,Scenario map,ExercisePlan plan,
@@ -29,7 +30,7 @@ public static partial class LessonBook
         var set=SampleSet.Regression;
         if (start.Source==RunSource.Simulation &&
             (start.Id is Race or Route || start.Id==Mass && start.Unbound))
-            set=Layout(start) switch
+            set=(Layout(start)+(start.Version==2 ? 8 : 0)) switch
             {
                 <8 => SampleSet.Regression, <32 => SampleSet.Training,
                 <36 => SampleSet.Validation, _ => SampleSet.Test
@@ -100,7 +101,7 @@ public static partial class LessonBook
         for (int i=0;i<3;i++)
         {
             int x=41+back*(7+layout/4);
-            int y=16+i*3+layout%4;
+            int y=(s.Version==2 ? 11 : 16)+i*3+layout%4;
             units.Add(new(s.Side,new(x,y),Kind.Officer));
             for (int j=0;j<10;j++)
                 units.Add(new(s.Side,new(x+back*(1+j%4),y+j/4-1),Kind.Infantry));
@@ -125,6 +126,7 @@ public static partial class LessonBook
         bool variable=s.Mode==LessonMode.Challenge;
         bool two=s.Mode==LessonMode.Independent || variable && n%2==1;
         int own=variable ? 264+n%11 : 288, other=variable ? 266+n%13 : 280;
+        if (s.Version==2) (own,other)=(252+n%11,255+n%13);
         SectionState State(bool ours,int a,int b) => new(ours ? s.Side : s.Side.Other(),
             s.Side==Side.Blue ? a : b,s.Side==Side.Blue ? b : a);
         var units=new List<Deployment>{ new(s.Side,new(41+(s.Side==Side.Blue ? -5 : 5),17+n/8),Kind.Infantry) };
@@ -150,8 +152,9 @@ public static partial class LessonBook
         int n=Layout(s);
         var map=n%2==0 ? northClosed : southClosed;
         var start=new Cell(n<8 ? 38 : 38+(n/4-1)*(n%4<2 ? -1 : 1),18);
+        if (s.Version==2) start=new(38+(n/4+1)*(n%4<2 ? -1 : 1),19);
         var units=new List<Deployment>{ new(s.Side,start,Kind.Infantry) };
-        if (n is 2 or 5)
+        if (s.Version==1 && n is 2 or 5)
             foreach (var site in Board.Cardinal(map.Zones[0].Cell))
                 units.Add(new(s.Side,site,Kind.Sandbags));
         return Exercise(s,"Der längere Weg",map,

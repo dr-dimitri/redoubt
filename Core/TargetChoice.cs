@@ -12,13 +12,19 @@ public readonly record struct TargetOption(int Zone, Cell Goal, int TravelTicks,
 public sealed record TargetChoice(int Tick, Side Side, bool Delegated, Difficulty Difficulty,
     int Unit, int Reference, ImmutableArray<TargetOption> Options)
 {
-    public const int Version=1;
-    public static ImmutableArray<string> Features { get; } = [
+    public const int Version=2;
+    public static ImmutableArray<string> Original { get; } = [
         "trench","delegated","difficulty","health","score","rival_score","rate","rival_rate",
         "seconds_left","rival_seconds_left","travel","assigned","owned","rival_owned",
         "claim","contested","contacts","inside","same_zone","keep","wait","reference",
         "priority","before_deadline"
     ];
+    public static ImmutableArray<string> Features { get; } =
+        [..Original,"order_age","progress","stalled"];
+    public static ImmutableArray<string> Schema(int version) => version switch
+    {
+        1=>Original, Version=>Features, _=>throw new InvalidDataException("Unbekanntes Eingabeschema.")
+    };
 
     public int Select(ImmutableArray<float> scores)
     {
@@ -35,11 +41,30 @@ public sealed record TargetChoice(int Tick, Side Side, bool Delegated, Difficult
 
 internal sealed partial class Strategy
 {
+    // One entry per free squad in the last planning pass of this side.
+    // Commit these observations only if the orders themselves are still valid.
+    internal readonly record struct Journey(int Zone,int Start,int Distance,int Best,int Stalled);
+    internal Dictionary<int,Journey>? Previous { get; init; }
+    internal Dictionary<int,Journey> Journeys { get; } = [];
+
+    private Journey ObserveJourney(Piece unit,int zone)
+    {
+        if (zone<0) return default;
+        var area=view.Map.Zones[zone];
+        int distance=area.Contains(unit.Cell) ? 0 : area.Cell.Distance(unit.Cell);
+        if (unit.Duty?.Zone!=zone || Previous==null || !Previous.TryGetValue(unit.Id,out var prior)
+            || prior.Zone!=zone)
+            return new(zone,view.Tick,distance,distance,0);
+        return prior with { Best=Math.Min(prior.Best,distance),
+            Stalled=distance==0 || distance<prior.Best ? 0 : prior.Stalled+1 };
+    }
+
     // Keep the classical order of participants, defence and HQ assignments.
     // Re-evaluate the legal zone alternatives after each reservation.
     private TargetChoice Alternatives(Piece unit,int reference,Cell goal,int ticks)
     {
         var options=ImmutableArray.CreateBuilder<TargetOption>();
+        var journey=ObserveJourney(unit,unit.Duty?.Zone ?? -1);
         int original=0;
         int ours=view.Control.Count(s=>s==view.Side), theirs=view.Control.Count(s=>s==view.Side.Other());
         int left=view.Map.TrenchVictory ? Seconds(view.Score,ours) : -1;
@@ -85,7 +110,10 @@ internal sealed partial class Strategy
                 claim/(float)Battle.CaptureTicks, capture.Contested ? 1 : 0, contacts/10f,
                 zone?.Contains(unit.Cell)==true ? 1 : 0, same ? 1 : 0, same && site==(unit.Target ?? unit.Cell) ? 1 : 0,
                 wait ? 1 : 0, classic ? 1 : 0, wait ? 0 : Priority(i)/100f,
-                !wait && view.Map.TrenchVictory && (rivalLeft<0 || conversion<=deadline) ? 1 : 0
+                !wait && view.Map.TrenchVictory && (rivalLeft<0 || conversion<=deadline) ? 1 : 0,
+                unit.Duty?.Kind==DutyKind.Zone ? Math.Min(1,(view.Tick-journey.Start)/120f) : 0,
+                (journey.Distance-journey.Best)/(float)Math.Max(1,journey.Distance),
+                Math.Min(1,journey.Stalled/3f)
             ]));
         }
     }
@@ -95,12 +123,14 @@ public sealed partial class Battle
 {
     private readonly TargetEvaluator?[] evaluators=new TargetEvaluator?[2];
     private readonly PlanningRoutes?[] planningRoutes=new PlanningRoutes?[2];
+    private readonly Dictionary<int,Strategy.Journey>?[] journeys=new Dictionary<int,Strategy.Journey>?[2];
     private int evaluatorRevision;
     internal Action<TargetChoice,int>? RecordTarget { get; set; }
 
     public void SetTargetEvaluator(Side side,TargetEvaluator? evaluator)
     {
         evaluators[(int)side]=evaluator;
+        journeys[(int)side]=null;
         evaluatorRevision++;
     }
 
@@ -111,7 +141,8 @@ public sealed partial class Battle
         // Computer orders issued earlier in the same pass are already in
         // busy. Use exactly the classical snapshot for both evaluations.
         var before=evaluator!=null && !delegated ? Observe(view.Side) : view;
-        var strategy=new Strategy(view,difficulty,delegated,evaluator,RecordTarget,planningRoutes[(int)view.Side]);
+        var strategy=new Strategy(view,difficulty,delegated,evaluator,RecordTarget,planningRoutes[(int)view.Side])
+            { Previous=journeys[(int)view.Side] };
         planningRoutes[(int)view.Side]=strategy.Routes;
         var plan=strategy.Plan(busy);
         if (evaluator!=null)
@@ -124,6 +155,7 @@ public sealed partial class Battle
                 !now.Contacts.SequenceEqual(before.Contacts) || now.Board!=before.Board ||
                 !now.Breaches.SetEquals(before.Breaches)) return;
         }
+        journeys[(int)view.Side]=strategy.Journeys;
         foreach (var action in plan) AssignDuty(view.Side,action);
     }
 }

@@ -19,7 +19,7 @@ MAPS = ("Beaumont", "Pozieres")
 PROFILES = ("Leicht", "Normal", "Schwer")
 
 
-def options():
+def options(argv=None):
     p = argparse.ArgumentParser(description="Wiederholbare Partien mit der regulären Redoubt-Simulation")
     p.add_argument("command", choices=["collect", "train"])
     p.add_argument("output", type=Path)
@@ -56,9 +56,11 @@ def options():
     p.add_argument("--lr", type=float, default=0.01)
     p.add_argument("--switch-cost", type=float, default=0.0)
     p.add_argument("--checks", action="store_true", help="feste Regelprüfungen separat ausführen")
-    a = p.parse_args()
+    a = p.parse_args(argv)
     a.maps_catalog = list(MAPS)
     a.sides = ["Blue", "Gold"] if a.side == "both" else [a.side]
+    if a.lesson and a.version == 2 and (a.seed is None or not 11000 <= a.seed < 11032):
+        p.error("Die zweite Übungsserie benötigt einen eigenen Startwert von 11000 bis 11031.")
     if a.seed is None:
         a.seed = 10008 if a.lesson else 20000
     if not (1 <= a.block <= 256 and a.games >= 1 and a.games % len(a.sides) == a.block % len(a.sides) == 0):
@@ -176,7 +178,7 @@ def summary(out, total):
     save(out / "summary.json", dict(Totals=total, Phases=phases, Groups=rows))
 
 
-def run(a, worker):
+def run(a, worker, study=None):
     wall = time.monotonic()
     out = a.output
     initialize(a)
@@ -197,6 +199,9 @@ def run(a, worker):
     if a.command == "train":
         from learn import Trainer
         schema = worker.start()
+        if study:
+            schema = study.schema(schema)
+            previous = previous or study.parent
         trainer = Trainer(a, previous, schema)
     else:
         for key, file in (("current", a.model), ("previous", a.rival_model)):
@@ -217,12 +222,16 @@ def run(a, worker):
         stage.mkdir()
         if trainer:
             nets = trainer.networks()
+            if study:
+                nets = study.opponents(nets["current"])
         data = series(a, generation, total["Cursor"], needed, stage, nets, remaining - MIB,
-                      lambda kind, detail: event(out, kind, detail), worker)
+                      lambda kind, detail: event(out, kind, detail), worker, study.pairing if study else None)
         data["Workers"] = a.workers
         data["Schedule"] = a.schedule
         data["FreshProcess"] = a.fresh_process
         data["Models"] = {name: model["ID"] for name, model in nets.items()}
+        if study:
+            study.prepare(data)
         if trainer:
             data["Training"] = trainer.update(stage, data, generation + 1)
         total["PeakDiskBytes"] = max(total.get("PeakDiskBytes", 0), used + data["PeakGameBytes"], used + size(stage))

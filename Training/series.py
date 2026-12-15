@@ -77,7 +77,7 @@ class Worker:
         args = self.args
         request = dict(Games=games, Models=models, Directory=str(stage.resolve()), Workers=args.workers,
                        LongFirst=args.schedule == "long-first", Binary=args.transport == "binary",
-                       MaxTicks=args.max_ticks,
+                       Study=getattr(args, "study", False), MaxTicks=args.max_ticks,
                        BytesPerGame=remaining // max(1, len(games)), MemoryMiB=args.memory_mib)
         print(json.dumps(request, allow_nan=False), file=self.process.stdin, flush=True)
         result = self.receive()
@@ -96,11 +96,13 @@ def simulate(stage, games, models, args, remaining):
         return worker.simulate(stage, games, models, remaining)
 
 
-def seed_at(index, subset, first, last, exercise=False):
+def seed_at(index, subset, first, last, exercise=False, version=1):
     """Fixed membership independent of filters, game count, side or worker."""
     if exercise:
         start, stop = {"Training": (10008, 10032), "Validation": (10032, 10036),
                        "Test": (10036, 10040)}[subset]
+        if version == 2:
+            start, stop = start + 992, stop + 992
         seed = max(first, start) + index
         if seed >= stop:
             raise ValueError("Keine weiteren freigegebenen Übungsvarianten.")
@@ -131,9 +133,9 @@ def pair(args, index, generation, extra=None):
         profile = profiles[index % len(profiles)]
         n = index // len(profiles)
         if extra:
-            seed = 10008 + generation % 24
+            seed = (11000 if args.version == 2 else 10008) + generation % 24
         else:
-            seed = seed_at(n, args.subset, args.seed, args.last_seed, True)
+            seed = seed_at(n, args.subset, args.seed, args.last_seed, True, args.version)
     else:
         cases = [(site, mode, role, profile)
                  for site, mode, role in itertools.product(args.maps, args.modes, args.roles)
@@ -167,17 +169,18 @@ def pair(args, index, generation, extra=None):
                    NoOpponent=lesson == "umweg" or args.no_opponent)
 
 
-def series(args, generation, cursor, needed, stage, networks, remaining, failure, worker):
+def series(args, generation, cursor, needed, stage, networks, remaining, failure, worker, pairing=None):
     """A timeout retires the whole pair. Never train on a one-sided remainder."""
     # Training reads the schema at startup before constructing the first model.
     started = time.monotonic() - worker.startup
+    pairing = pairing or pair
     good, skipped = [], []
     peak = 0
     used = peak_files = 0
     size = len(args.sides)
     for attempt in range(5):
         count = (needed - len(good)) // size
-        games = [job for i in range(cursor, cursor + count) for job in pair(args, i, generation)]
+        games = [job for i in range(cursor, cursor + count) for job in pairing(args, i, generation)]
         cursor += count
         path = stage / f"part-{attempt}"
         path.mkdir()
@@ -208,7 +211,7 @@ def series(args, generation, cursor, needed, stage, networks, remaining, failure
     if args.exercises:
         path = stage / "exercises"
         path.mkdir()
-        games = [job for lesson in args.exercises for job in pair(args, generation, generation, lesson)]
+        games = [job for lesson in args.exercises for job in pairing(args, generation, generation, lesson)]
         data = worker.simulate(path, games, networks, remaining - used)
         peak = max(peak, data["PeakBytes"])
         for game in data["Games"]:
