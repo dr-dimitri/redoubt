@@ -90,7 +90,7 @@ Wähle die Vorgabe im Hauptmenü. Im Spiel öffnet **F2** oder ein Klick
 oben auf **Autonomie** das Menü und hält die Zeit an. Sind Trupps markiert,
 änderst du zunächst nur diese Auswahl. **Tab** wechselt zwischen Auswahl
 und Vorgabe. Ein Klick oder **1 bis 4** bestätigt die neue Stufe.
-Eine kleine runde Zahl am Truppsymbol links zeigt eine eigene Stufe an.
+Eine kleine runde Zahl am Truppbild links zeigt eine eigene Stufe an.
 **0** lässt die gewählten Trupps wieder der Vorgabe folgen.
 
 | Stufe | Verhalten freier Trupps |
@@ -304,15 +304,16 @@ auch im Spiel den Modus.
 ## Gruppen und Befehle
 
 Links siehst du die einsatzbereiten Bodentrupps, Doppeldecker, MG-Nester
-und Artilleriestellungen. Jede Zeile zeigt die Lebenspunkte als Balken,
-den aktuellen Auftrag und die Gruppennummern. Die Liste lässt sich mit
+und Artilleriestellungen. Neben dem Bild stehen Name, Auftrag und
+Gruppennummern. Der Balken darunter zeigt die Lebenspunkte. Die Liste lässt sich mit
 dem Mausrad, dem Trackpad oder über **Zurück** und **Weiter** durchblättern.
 Der Pfeil oben klappt die Liste ein und aus.
 
 1. Wähle Einheiten auf der Karte oder in der Liste. Halte **Umschalt**
    gedrückt, um einzelne Einheiten hinzuzufügen oder aus der Auswahl zu nehmen.
 2. Klicke auf **+** in einem der sechs Gruppenplätze. Eine Einheit kann
-   in mehreren Gruppen sein. Die Zahl neben dem Symbol zählt die Mitglieder.
+   in mehreren Gruppen sein. Die Zahl neben dem Bild zählt die Mitglieder.
+   Zwei überlappende Bilder kennzeichnen eine Gruppe mit verschiedenen Einheitentypen.
 3. Klicke auf einen belegten Platz, um die Gruppe auszuwählen. Mit
    **Umschalt** fügst du eine weitere Gruppe hinzu. Ein Doppelklick auf
    eine Zeile oder einen Platz zentriert die Kamera auf der Auswahl.
@@ -676,11 +677,13 @@ vor jeglichem Schaden.
 ### Kaserne und Warteschlange
 
 Jede fertige Kaserne hat eine eigene Warteschlange. Wähle sie auf der
-Karte aus. Für **10 Infanterietrupps, 5 Flammenwerfer und 2 Pioniere**
-klickst du in dieser Reihenfolge auf **+10**, **+5** und zweimal auf
-**+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
+Karte aus. Klicke für die abgebildete Bestellung auf **+10** bei der
+Infanterie, je **+5** bei Scharfschützen und Flammenwerfern und zweimal
+auf **+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
 werden zusammengefasst. Mit Esc oder **Zurück** verlässt du die Leiste.
 Die Ausbildung läuft weiter.
+
+![Die Kaserne in Beaumont-Hamel mit sechs Truppbildern und 22 bestellten Trupps in vier Aufträgen](screenshots/spiel/kaserne.png)
 
 - Nachschub wird für jeden Trupp erst bei Ausbildungsbeginn abgebucht.
   Fehlt er, wartet die Kaserne und setzt die Reihe automatisch fort.

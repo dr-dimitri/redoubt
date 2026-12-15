@@ -7,7 +7,10 @@ using Side = Redoubt.Side;
 public partial class Main : Node3D
 {
     private readonly Camera3D camera = new() { Projection = Camera3D.ProjectionType.Orthogonal, Near = 1, Far = 110 };
-    private readonly Control hud = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Control hud = new()
+    {
+        MouseFilter = Control.MouseFilterEnum.Ignore, TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps
+    };
     private readonly HBoxContainer actions = new();
     private Session session = null!;
     private BattleView view = null!;

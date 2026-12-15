@@ -18,7 +18,7 @@ public partial class Main
     private static readonly Kind[] PlatoonRecruits = Recruits.Where(k=>k!=Kind.Officer).ToArray();
     private int firstBatch;
     private int? constructionOfficer;
-    internal Rect2 SwitchDeck => new(Size.X-454,Size.Y-Deck+6,137,26);
+    internal Rect2 SwitchDeck => DeckButton(StanceButton(0).Position.X-129,123);
     private Piece? TrainingOfficer()
     {
         if (blueprint!=null || plotting!=null || session.Selection.Count==0) return null;
@@ -43,7 +43,7 @@ public partial class Main
 
     private bool OfficerClick(bool right)
     {
-        if (right || cursor.Y<Size.Y-Deck || TrainingOfficer() is not Piece officer) return false;
+        if (right || cursor.Y<DeckTop || TrainingOfficer() is not Piece officer) return false;
         if (SwitchDeck.HasPoint(cursor))
         {
             constructionOfficer = constructionOfficer==officer.Id ? null : officer.Id;
@@ -67,25 +67,24 @@ public partial class Main
     private Piece? TrainingPost => blueprint == null && session.Selection.Count == 1 ?
         view.Own.FirstOrDefault(p=>p.Kind is Kind.Barracks or Kind.Factory or Kind.Airfield &&
             p.Ready(view.Tick) && session.Selection.Contains(p.Id)) : null;
-    private Rect2 CloseSchool => new(Size.X-108,BottomEdge+5,96,34);
+    private Rect2 CloseSchool => BarButton(Size.X-108,96);
     private static string RallyLabel(RallyMode mode) => mode==RallyMode.Trench ?
         "Gehe in den Graben" : "Verteile dich und verteidige die Stellung";
     internal Rect2 RallyButton(RallyMode mode) => mode==RallyMode.Trench ?
-        new(341,BottomEdge+Bar+4,178,26) : new(525,BottomEdge+Bar+4,317,26);
+        DeckButton(Rail+106,159) : DeckButton(Rail+270,274);
     private int BatchSlots => Math.Max(1,(int)((Size.X-634)/100));
-    private Rect2 QueueArrow(bool forward) => new(forward ? 494+BatchSlots*100 : 460,BottomEdge+4,29,36);
-    internal Rect2 BatchRect(int i) => new(494+i*100,BottomEdge+4,95,36);
+    private Rect2 QueueArrow(bool forward) => BarButton(forward ? 494+BatchSlots*100 : 460,29);
+    internal Rect2 BatchRect(int i) => BarButton(494+i*100,95);
     private Rect2 RecruitCard(int i)
     {
         int columns = TrainingPost?.Kind is Kind.Factory or Kind.Airfield ? 3 : Recruits.Length;
-        float step = (Size.X-223)/columns;
-        return new Rect2(216+i*step,Size.Y-91,step-7,85);
+        return DeckCard(i,columns);
     }
     internal Rect2 RecruitButton(int i,int q)
     {
         var card = RecruitCard(i);
-        float w = (card.Size.X-14)/3;
-        return new Rect2(card.Position.X+9+q*w,card.End.Y-33,w-5,28);
+        float w = (card.Size.X-64)/3;
+        return new Rect2(card.Position.X+62+q*w,card.End.Y-26,w-4,22);
     }
 
     private void CloseTraining()
@@ -205,17 +204,17 @@ public partial class Main
         if (showStop)
             DrawBarrageStop();
         else
-            PanelIcon(post.Kind,new Vector2(36,y+22),.78f,Brass);
-        float label = showStop ? 119 : 68;
+            Picture(post.Kind,new(24,y+Bar/2),32);
+        float label = showStop ? 119 : 49;
         string name = showStop && post.Kind==Kind.Factory ? "FABRIK" : post.Name.ToUpperInvariant();
-        Text(name,label,y+19,showStop ? 13 : 15,Ivory,maxWidth:199-label);
-        Text($"{post.Health} / {post.Stats.Health}",label,y+36,12,Mine);
-        Line(new(201,y+6),new(201,y+38),Trim);
+        Text(name,label,y+15,showStop ? 11 : 13,Ivory,maxWidth:199-label);
+        Text($"{post.Health} / {post.Stats.Health}",label,y+29,11,Mine);
+        Line(new(201,y+5),new(201,y+Bar-5),Trim);
         bool school = post.Kind==Kind.Barracks;
         var plane = post.Kind==Kind.Airfield ? view.Aircraft(post.Cell) : null;
         string title = school ? "Bereit zur Ausbildung" : post.Kind==Kind.Factory ? "Bereit zur Produktion" :
             plane==null ? "Hangar frei" : plane.Ready(view.Tick) ? plane.Flight!.Label : "Im Bau";
-        Text(line==null ? title : $"WARTESCHLANGE    {line.Count}",217,y+16,13,Brass);
+        Text(line==null ? title : $"WARTESCHLANGE    {line.Count}",217,y+14,11,Brass);
         if (line!=null)
         {
             var stats = line.Current.Info();
@@ -223,14 +222,14 @@ public partial class Main
             int seconds = (left+Battle.TicksPerSecond-1)/Battle.TicksPerSecond;
             string state = line.ReadyAt==null ? "Wartet auf Nachschub" :
                 left<=0 ? "Ausgang blockiert" : $"{stats.Name}    ·    {seconds} s";
-            Text(state,217,y+32,13,line.ReadyAt==null || left<=0 ? Enemy : Ivory);
-            Fill(new(217,y+37,221,3),Trim);
+            Text(state,217,y+27,12,line.ReadyAt==null || left<=0 ? Enemy : Ivory);
+            Fill(new(217,y+Bar-5,221,3),Trim);
             if (line.ReadyAt!=null)
-                Fill(new(217,y+37,221*(1f-Math.Max(0,left)/(float)stats.BuildTicks),4),Mine);
+                Fill(new(217,y+Bar-5,221*(1f-Math.Max(0,left)/(float)stats.BuildTicks),3),Mine);
         }
         else
             Text(school ? "Trupp und Anzahl wählen" : post.Kind==Kind.Factory ?
-                "Geschütz und Anzahl wählen" : plane==null ? "Ein Platz verfügbar" : "Ein Platz belegt",217,y+33,13,Muted);
+                "Geschütz und Anzahl wählen" : plane==null ? "Ein Platz verfügbar" : "Ein Platz belegt",217,y+28,12,Muted);
         string hint = view.DefaultAutonomy switch
         {
             < Autonomy.Support => "Automatische Verteilung ab Stufe 3    ·    F2",
@@ -249,16 +248,16 @@ public partial class Main
             hud.DrawCircle(mark,6,selected ? Mine : Muted,false,1.3f,true);
             if (selected)
                 hud.DrawCircle(mark,3,Mine);
-            Text(RallyLabel(mode),rect.Position.X+28,mark.Y+5,14,selected ? Mine : Ivory);
+            Text(RallyLabel(mode),rect.Position.X+25,mark.Y+4,12,selected ? Mine : Ivory);
             if (over && view.DefaultAutonomy==Autonomy.Support)
                 hint = mode==RallyMode.Defend ? "Neue Trupps sichern die Umgebung dieser Kaserne." :
                     "Neue Trupps besetzen freie Plätze in den eigenen Gräben.";
         }
         if (school)
         {
-            Text("AUSRÜCKEN",217,y+Bar+22,13,Brass);
-            Frame(new Rect2(307,y+Bar+7,23,20),Hairline);
-            Text("G",318,y+Bar+22,13,Ivory,true);
+            Text("AUSRÜCKEN",Rail+2,DeckTop+18,11,Brass);
+            Frame(new Rect2(Rail+79,DeckTop+5,20,18),Hairline);
+            Text("G",Rail+89,DeckTop+18,11,Ivory,true);
             OptionButton(RallyMode.Trench);
             OptionButton(RallyMode.Defend);
         }
@@ -282,14 +281,14 @@ public partial class Main
                 Fill(rect,over ? Hover : first ? Active : Slate);
                 Frame(rect,first ? Mine : Trim);
                 var c = rect.GetCenter();
-                PanelIcon(job.Kind,c-Vector2.Right*28,.69f,first ? Mine : Brass);
+                Picture(job.Kind,c-Vector2.Right*28,26);
                 if (job.PlatoonNumber is int n && view.Platoons.Any(g=>g.Number==n))
                 {
                     Text($"Zug {n}",c.X+5,c.Y-2,11,Mine,true);
-                    Text($"×{job.Count}",c.X+5,c.Y+13,13,Ivory,true);
+                    Text($"×{job.Count}",c.X+5,c.Y+11,11,Ivory,true);
                 }
-                else Text($"×{job.Count}",c.X+6,c.Y+6,15,Ivory,true);
-                Text("×",rect.End.X-12,c.Y+6,18,over && cursor.X>rect.End.X-24 ? Enemy : Muted,true);
+                else Text($"×{job.Count}",c.X+6,c.Y+4,13,Ivory,true);
+                Text("×",rect.End.X-12,c.Y+5,15,over && cursor.X>rect.End.X-24 ? Enemy : Muted,true);
                 if (over)
                     hint = $"{job.Count} × {job.Kind.Info().Name}     ·     Rechtsklick −1     ·     × Auftrag löschen";
             }
@@ -297,13 +296,13 @@ public partial class Main
         var close = CloseSchool;
         Fill(close,close.HasPoint(cursor) ? Hover : Slate);
         Frame(close,Hairline);
-        Text("Zurück  Esc",close.GetCenter().X,y+27,14,Ivory,true);
+        Text("Zurück  Esc",close.GetCenter().X,close.GetCenter().Y+4,12,Ivory,true);
         DrawMiniMap();
         hint = DrawRecruits(post,hint);
         if (showStop && BarrageStop.HasPoint(cursor))
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
-        float start = school ? 858 : 217;
-        Text(messageTime>0 ? message : hint,start,y+Bar+22,14,Ivory,maxWidth:Size.X-start-12);
+        float start = school ? RallyButton(RallyMode.Defend).End.X+12 : Rail+2;
+        Text(messageTime>0 ? message : hint,start,DeckTop+18,12,Ivory,maxWidth:Size.X-start-12);
     }
 
     private string DrawRecruits(Piece post,string hint)
@@ -316,9 +315,9 @@ public partial class Main
             var plane = view.Aircraft(post.Cell);
             string state = plane==null ? "Doppeldecker bauen" : plane.Ready(view.Tick) ?
                 plane.Flight!.Label : $"Fertig in {Mathf.CeilToInt((plane.ReadyAt-view.Tick)/(float)Battle.TicksPerSecond)} s";
-            Text(state,field.Position.X+14,field.Position.Y+32,17,Brass);
+            Text(state,field.Position.X+14,field.Position.Y+23,15,Brass);
             Text(plane==null ? "0   ·   Produktion starten" : plane.Ready(view.Tick) ? "0   ·   Flugzeug auswählen" :
-                "Ein Ersatz ist erst nach Verlust möglich.",field.Position.X+14,field.Position.Y+60,14,Ivory);
+                "Ein Ersatz ist erst nach Verlust möglich.",field.Position.X+14,field.Position.Y+46,12,Ivory);
         }
         var group = direct ? FocusedPlatoon() : null;
         if (direct)
@@ -329,11 +328,11 @@ public partial class Main
             float x = box.GetCenter().X, y = box.Position.Y;
             int present = group==null ? 0 : view.Members(group.Number).Count(p=>p.Kind!=Kind.Officer);
             int queued = group==null ? 0 : types.Sum(k=>view.Pending(group.Number,k));
-            Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+21,15,Brass,true);
-            Text($"{present} im Zug  ·  {queued} bestellt",x,y+45,13,Ivory,true);
+            Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+16,13,Brass,true);
+            Text($"{present} im Zug  ·  {queued} bestellt",x,y+34,12,Ivory,true);
             bool ready = view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick));
             Text(ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" : "N   Kaserne bauen",
-                x,y+69,13,ready ? Mine : Enemy,true);
+                x,y+52,12,ready ? Mine : Enemy,true);
         }
         for (int i=0; i<types.Length; i++)
         {
@@ -344,11 +343,10 @@ public partial class Main
             var pos = card.Position;
             Fill(card,Slate);
             Frame(card,Trim);
-            bool narrow = card.Size.X < 227;
-            PanelIcon(kind,pos+new Vector2(narrow ? 22 : 33,narrow ? 19 : 30),narrow ? .65f : 1.04f,Brass);
-            Text(stats.Name,pos.X+(narrow ? 44 : 68),pos.Y+23,narrow ? 14 : 17,Ivory);
+            Picture(kind,new(pos.X+31,card.GetCenter().Y),54);
+            Text(stats.Name,pos.X+62,pos.Y+15,13,Ivory);
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
-            Text($"{cost}    ·    {stats.Seconds} s",pos.X+(narrow ? 11 : 68),pos.Y+44,narrow ? 12 : 14,Muted);
+            Text($"{cost}  ·  {stats.Seconds} s",pos.X+62,pos.Y+29,11,Muted);
             if (kind==Kind.Biplane && view.Aircraft(post.Cell) is Piece aircraft)
             {
                 var pick = RecruitButton(i,0);
@@ -356,9 +354,9 @@ public partial class Main
                 {
                     Fill(pick,pick.HasPoint(cursor) ? Hover : Active);
                     Frame(pick,Mine);
-                    Text("Wählen",pick.GetCenter().X,pick.GetCenter().Y+5,14,Mine,true);
+                    Text("Wählen",pick.GetCenter().X,pick.GetCenter().Y+4,12,Mine,true);
                 }
-                else Text("Im Bau",pick.GetCenter().X,pick.GetCenter().Y+5,14,Muted,true);
+                else Text("Im Bau",pick.GetCenter().X,pick.GetCenter().Y+4,12,Muted,true);
                 continue;
             }
             for (int j=0;j<(kind==Kind.Biplane ? 1 : Quantities.Length);j++)
@@ -371,14 +369,14 @@ public partial class Main
                     {
                         int present = view.Members(group.Number).Count(p=>p.Kind==kind);
                         int queued = view.Pending(group.Number,kind);
-                        Text($"{present} im Zug  ·  {queued} bestellt",card.GetCenter().X,r.GetCenter().Y+5,13,Muted,true);
+                        Text($"{present} im Zug  ·  {queued} bestellt",pos.X+62,r.GetCenter().Y+4,11,Muted);
                     }
                     break;
                 }
                 bool over = r.HasPoint(cursor);
                 Fill(r,over ? Brass : new("304645"));
                 Frame(r,over ? Brass : new("52706b"));
-                Text($"+{count}",r.GetCenter().X,r.GetCenter().Y+5,15,over ? Ink : Ivory,true);
+                Text($"+{count}",r.GetCenter().X,r.GetCenter().Y+4,13,over ? Ink : Ivory,true);
                 if (over)
                 {
                     string destination = direct ? $"Für {post.Name} ausbilden und automatisch unterstellen." :

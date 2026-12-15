@@ -1,3 +1,25 @@
+# Kompakte Bedienleisten · 15. Dezember 2026
+
+Die linke Leiste ist jetzt 176 statt 216 Einheiten breit, die untere
+130 statt 168 Einheiten hoch. Die Tabelle vergleicht die freie Kartenfläche
+in logischen Bildpunkten bei ausgeklappter Liste und ohne Übungszeile.
+
+| macOS-Ausgabe | Spielfeld vorher | Spielfeld jetzt | Flächengewinn | Sichtbare Zeilen vorher → jetzt |
+| --- | ---: | ---: | ---: | ---: |
+| Fenster 1024 × 640 | 1192 × 650 | 1232 × 688 | 9,4 % | 7 → 11 |
+| Vollbild 3456 × 2168 | 1448 × 813 | 1488 × 851 | 7,6 % | 10 → 15 |
+
+Im macOS-Export prüfte `--bedienung` die [35 Bilder](../Game/Workshop/Units.png),
+die Klickflächen und den Wechsel mit F11. In beiden Größen bestand
+`--abnahme` einschließlich Blättern, Gruppen und [Kaserne](screenshots/spiel/kaserne.png).
+Alle 24 Gefechte endeten in beiden Größen mit denselben Ergebnissen.
+Im kleinen Fenster bestanden außerdem alle 18 Übungsspiele.
+
+Bei 2880 × 1800, Zoom 10 und anfangs 46 Trupps erreichte der M2 Pro
+mit Metal und Forward+ in Beaumont-Hamel 77,2 Bilder/s und in Pozières
+98,7 Bilder/s. Die Bildzeiten im 95. Perzentil lagen bei 13,56 und
+10,95 ms. Pro Karte lief ein Durchgang mit 480 Bildern und aktiven Zügen.
+
 # Getrennte Zielwahl nach 300.000 Trainingspartien · 15. Dezember 2026
 
 **Beide Rollen bleiben klassisch.** Der [Computergegner](#computergegner-im-abschlusstest)

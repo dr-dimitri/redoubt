@@ -148,6 +148,14 @@ Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00
 
 ## Eigene Vorschaubilder
 
+Die [35 Bilder für die Bedienleisten](../Game/Workshop/Units.png) entstehen
+mit Godot aus den eigenen [Modellen](../Game/Workshop), den
+[Figuren](../Game/FigureMesh.cs) und der [Gesichtstextur](Gesichter.md).
+Das [Renderskript](../art/RenderUnitPictures.cs) verwendet dieselben
+Materialien und Flaggen wie die Spielwelt. Die Bilder stehen unter der
+[MIT-Lizenz](../LICENSE). Der [Leitfaden](Erweiterungen.md#bilder-für-die-bedienleisten)
+beschreibt, wie sie sich neu rendern lassen.
+
 Die [Vergleichsbilder zum Vollbild](screenshots/vollbild) sind verkleinerte Aufnahmen der eigenen macOS-App vom 14. Dezember 2026. Sie zeigen in beiden Ständen das Gelände aus den [Höhenprofilen](Hoehenprofile.md). Die Bilder unterliegen der MIT-Lizenz dieses Projekts. Die Quellenangabe für die abgeleiteten Geländedaten gilt auch hier.
 
 Der [Wegvergleich im Übungsheft](Wegvergleich.png) ist eine eigene,
@@ -161,6 +169,7 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | Aufnahme | Datum | Prüflauf mit `--klein --aufnahme=…` | Dateiname im Prüflauf |
 | --- | --- | --- | --- |
 | [Grabenherrschaft](Grabenherrschaft.png) | 15. Dezember 2026 | `--abnahme` | `Pozières-Einnahme.png` |
+| [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Zugauswahl in Serre](Serre-Auswahl.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |

@@ -97,8 +97,9 @@ public partial class Lobby
         Check(match.Match.Build(match.Player,Kind.Barracks,site)==null,"Kaserne");
         active._Process(Kind.Barracks.Info().Seconds);
         int post = match.View.Own.Single(p=>p.Kind==Kind.Barracks).Id;
-        Check(match.Match.Train(match.Player,post,Kind.Infantry,12)==null,"Verstärkung");
-        active._Process(12*Kind.Infantry.Info().Seconds);
+        int recruits = Math.Max(12,active.RowCount+1-ids.Length);
+        Check(match.Match.Train(match.Player,post,Kind.Infantry,recruits)==null,"Verstärkung");
+        active._Process(recruits*Kind.Infantry.Info().Seconds);
         var at = active.Screen(home);
         Click(Row(0),MouseButton.WheelDown);
         Click(Row(0));

@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../art/RenderUnitPictures.cs" Condition="'$(Configuration)' == 'Debug'" />
     <ProjectReference Include="../Core/Core.csproj" />
     <ProjectReference Include="../Inference/Inference.csproj" />
     <EmbeddedResource Condition="'$(RedoubtModel)' != ''" Include="$(RedoubtModel)/candidate.onnx" LogicalName="candidate.onnx" />
