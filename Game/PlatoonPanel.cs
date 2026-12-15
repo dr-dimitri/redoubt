@@ -34,12 +34,12 @@ public partial class Main
         var pos = r.Position;
         Fill(r,r.HasPoint(cursor) ? Hover : Active);
         Frame(r,members.All(p=>session.Selection.Contains(p.Id)) ? Mine : Trim);
-        Text(collapsedPlatoons.Contains(group.Number) ? "▸" : "▾",pos.X+13,pos.Y+26,16,tint,true);
-        Text($"{group.Number}. Zug   {count}/{Platoon.Limit}",pos.X+27,pos.Y+17,14,tint);
+        Text(collapsedPlatoons.Contains(group.Number) ? "▸" : "▾",pos.X+12,pos.Y+24,14,tint,true);
+        Text($"{group.Number}. Zug   {count}/{Platoon.Limit}",pos.X+24,pos.Y+15,12,tint);
         Text(leader?.Name switch { "Second Lieutenant"=>"2nd Lt", "Oberleutnant"=>"Oblt.",
             "Lieutenant"=>"Lt", "Hauptmann"=>"Hptm.", "Leutnant"=>"Lt.", "Captain"=>"Capt.", _=>"–" },
-            r.End.X-28,pos.Y+17,12,Patina,true);
-        Text(group.Status(view),pos.X+27,pos.Y+35,13,Ivory);
+            r.End.X-22,pos.Y+15,11,Patina,true);
+        Text(group.Status(view),pos.X+24,pos.Y+31,12,Ivory);
     }
 
     private void SelectPlatoon(Platoon group,InputEventMouseButton click)

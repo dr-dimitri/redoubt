@@ -7,7 +7,8 @@ using System.Linq;
 public partial class Main
 {
     private float Header => Exercise==null ? 62 : 118;
-    private const float Deck = 124;
+    private const float Deck = 94;
+    private float DeckTop => Size.Y-Deck;
     private readonly FontVariation interfaceFont = new() { VariationEmbolden = -.14f };
     private static readonly Color Ink = new("151e20");
     private static readonly Color Brass = new("e8bd78");
@@ -16,14 +17,16 @@ public partial class Main
     private static readonly Color Mine = new("71dded");
     private static readonly Color Enemy = new("ff8865");
     private static readonly Color Hairline = new("636656");
-    internal Rect2 MiniMap => new(12, Size.Y - Deck + 9, 192, Deck-18);
+    internal Rect2 MiniMap => new(8,DeckTop+6,Rail-16,Deck-12);
     internal Rect2 SideButton => Exercise==null ? new(Size.X*.5f+67,9,193,44) : new(Size.X-209,66,193,44);
     internal Rect2 KeyButton => new(Size.X-119,12,44,38);
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
-    internal Rect2 Card(int index)
+    private Rect2 DeckButton(float x,float width) => new(x,DeckTop+3,width,22);
+    internal Rect2 Card(int index) => DeckCard(index,Roster.Construction.Count);
+    private Rect2 DeckCard(int index,int columns)
     {
-        float step = (Size.X - 226) / Roster.Construction.Count;
-        return new Rect2(216 + index * step, Size.Y - 90, step - 5, 83);
+        float step = (Size.X-Rail-4)/columns;
+        return new Rect2(Rail+index*step,DeckTop+28,step-5,Deck-33);
     }
 
     private Kind? CardAt(Vector2 point)
@@ -48,7 +51,7 @@ public partial class Main
 
     internal Rect2 ResultsButton => new(Size.X*.5f-112, Size.Y-71, 224, 44);
 
-    // Opaque panels cover about a third of the screen. Keep a margin for
+    // Opaque panels cover the outer edges. Keep a margin for
     // edge filtering and always shade the whole frame in views without HUD.
     private void UpdateGroundArea()
     {
@@ -582,9 +585,7 @@ public partial class Main
             origin.X += 7;
             var badge = origin + new Vector2(-width * .5f - 8, 1);
             hud.DrawCircle(badge, 8, Ink);
-            hud.DrawSetTransform(badge, 0, Vector2.One * .32f);
-            Emblem(p.Kind, Vector2.Zero, tint);
-            hud.DrawSetTransform(Vector2.Zero);
+            MapIcon(p.Kind,badge,.32f,tint);
         }
         float progress = ready ? (float)p.Health / p.Stats.Health :
             1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
@@ -598,7 +599,7 @@ public partial class Main
             if (view.Training.TryGetValue(p.Id,out var recruits))
                 Text(recruits.Count.ToString(),badge.X,badge.Y+5,14,recruits.ReadyAt==null ? Enemy : Brass,true);
             else
-                PanelIcon(p.Kind,badge,.48f,Mine);
+                MapIcon(p.Kind,badge,.48f,Mine);
         }
         if (own && view.Own.Any(unit => unit.Repairing == p.Id || unit.Treating==p.Id && unit.Cell.Within(p.Cell,1)))
         {
@@ -680,17 +681,16 @@ public partial class Main
     private static readonly (Posture Mode, string Caption)[] Stances =
         [(Posture.Auto, "A  Auto"), (Posture.Kneel, "K  Knien"), (Posture.Prone, "L  Liegen")];
 
-    internal Rect2 StanceButton(int i) => new(Size.X - 308 + 98 * i, Size.Y - Deck + 6, 93, 26);
+    internal Rect2 StanceButton(int i) => DeckButton(Size.X-267+86*i,81);
 
     private bool ShowStances => blueprint == null && view.Own.Any(p =>
         session.Selection.Contains(p.Id) && p.Kind.GroundTroop() && p.Ready(view.Tick));
 
-    internal Rect2 ExitHouseButton => new(Size.X-214,Size.Y-Deck+6,194,26);
+    internal Rect2 ExitHouseButton => DeckButton(Size.X-186,172);
     private Piece? SelectedOccupant => session.Selection.Count == 1 && blueprint == null ?
         view.Own.FirstOrDefault(p=>p.Garrisoned && session.Selection.Contains(p.Id)) : null;
 
-    internal Rect2 BayonetButton => new((TrainingOfficer()==null ? StanceButton(0) : SwitchDeck).Position.X-166,
-        Size.Y-Deck+6,157,26);
+    internal Rect2 BayonetButton => DeckButton((TrainingOfficer()==null ? StanceButton(0) : SwitchDeck).Position.X-149,143);
     private bool ShowBayonet => blueprint==null && view.Own.Any(p=>p.Kind==Kind.Infantry &&
         session.Selection.Contains(p.Id) && p.Ready(view.Tick));
 
@@ -715,14 +715,14 @@ public partial class Main
             var button = BayonetButton;
             Fill(button,button.HasPoint(cursor) ? Hover : active>0 ? Active : Slate);
             Frame(button,active>0 ? Mine : Hairline);
-            Text($"X   Bajonett · {state}",button.GetCenter().X,button.Position.Y+18,14,active>0 ? Mine : Ivory,true);
+            Text($"X   Bajonett · {state}",button.GetCenter().X,button.GetCenter().Y+4,12,active>0 ? Mine : Ivory,true);
         }
         if (SelectedOccupant != null)
         {
             var button = ExitHouseButton;
             Fill(button,button.HasPoint(cursor) ? new("46544f") : new("293636"));
             Frame(button,Brass);
-            Text("E    Gebäude verlassen",button.GetCenter().X,button.Position.Y+18,14,Ivory,true);
+            Text("E    Gebäude verlassen",button.GetCenter().X,button.GetCenter().Y+4,12,Ivory,true);
             return;
         }
         for (int i = 0; i < Stances.Length; i++)
@@ -733,7 +733,7 @@ public partial class Main
                 .All(p => p.Preference == stance);
             Fill(rect, active ? Brass : rect.HasPoint(cursor) ? new("46544f") : new("293636"));
             Frame(rect, active ? Brass : Hairline);
-            Text(title, rect.GetCenter().X, rect.Position.Y + 18, 14, active ? Ink : Ivory, true);
+            Text(title,rect.GetCenter().X,rect.GetCenter().Y+4,12,active ? Ink : Ivory,true);
         }
     }
 
@@ -741,7 +741,7 @@ public partial class Main
 
     private void DrawDeck()
     {
-        float y = Size.Y - Deck;
+        float y = DeckTop;
         Fill(new(0, y, Size.X, Deck), Ink);
         Fill(new(0, y, Size.X, 1), new("ad8d57"));
         DrawMiniMap();
@@ -918,7 +918,7 @@ public partial class Main
             var toggle = SwitchDeck;
             Fill(toggle,toggle.HasPoint(cursor) ? Hover : Slate);
             Frame(toggle,Brass);
-            Text(direct ? "Bau & Truppen" : "Zug ausbilden",toggle.GetCenter().X,toggle.GetCenter().Y+5,14,Brass,true);
+            Text(direct ? "Bau & Truppen" : "Zug ausbilden",toggle.GetCenter().X,toggle.GetCenter().Y+4,12,Brass,true);
             if (direct)
             {
                 info = DrawRecruits(officer,info);
@@ -928,11 +928,11 @@ public partial class Main
         float right = ShowBayonet ? BayonetButton.Position.X : officer!=null ? SwitchDeck.Position.X :
             SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
         DeckText=info;
-        Text(info,218,y+25,15,color,maxWidth:right-227);
+        Text(info,Rail+2,y+19,13,color,maxWidth:right-Rail-10);
         if (ShowStances)
             DrawStances();
         else
-            Text("BAUMENÜ", Size.X - 149, y + 25, 13, Brass);
+            Text("BAUMENÜ",Size.X-99,y+19,12,Brass);
         if (direct) return;
         for (int i = 0; i < Roster.Construction.Count; i++)
         {
@@ -952,16 +952,14 @@ public partial class Main
                 Kind.Wire => "W", Kind.Factory => "⇧N", Kind.Balloon => "B", Kind.Barracks => "N",
                 _ => Array.IndexOf(NumberKeys,kind).ToString()
             };
-            Text(hotkey, rect.Position.X + 7, rect.Position.Y + 16, 12, active ? Ink : Muted);
-            PanelIcon(kind,center+new Vector2(0,-16),.83f,tone);
+            float label=rect.Position.X+62;
+            Picture(kind,new(rect.Position.X+31,center.Y),52,!available);
             string caption = kind == Kind.Balloon ? "Ballon" : data.Name;
-            int fontSize = 12;
-            while (fontSize > 9 && ThemeDB.FallbackFont.GetStringSize(caption, fontSize: fontSize).X > rect.Size.X - 4)
-                fontSize--;
-            Text(caption, center.X, center.Y + 10, fontSize, txt, true);
-            Line(new(rect.Position.X + 10, center.Y + 16), new(rect.End.X - 10, center.Y + 16), Hairline);
-            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s", center.X, center.Y + 32, rect.Size.X < 80 ? 12 : 13,
-                !affordable && !active ? Enemy : tone, true);
+            Text(caption,label,center.Y-8,12,txt);
+            Text(hotkey,rect.End.X-16,center.Y-8,11,active ? Ink : Muted,true);
+            Line(new(label,center.Y),new(rect.End.X-9,center.Y),Hairline);
+            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s",label,center.Y+17,12,
+                !affordable && !active ? Enemy : tone);
         }
     }
 

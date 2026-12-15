@@ -3,9 +3,11 @@ using Redoubt;
 
 public partial class Main
 {
-    // One ink colour keeps the silhouettes readable on both selected and disabled cards.
-    private void Emblem(Kind kind, Vector2 center, Color color)
+    // At overview zoom the small map markers still need the team's colour.
+    private void MapIcon(Kind kind, Vector2 at, float scale, Color color)
     {
+        hud.DrawSetTransform(at,0,Vector2.One*scale);
+        var center=Vector2.Zero;
         void Stroke(float x, float y, float x2, float y2, float width = 2) =>
             Line(center + new Vector2(x, y), center + new Vector2(x2, y2), color, width);
         void Circle(float x, float y, float radius, bool fill = false) =>
@@ -56,31 +58,6 @@ public partial class Main
                 hud.DrawColoredPolygon([center + new Vector2(-13, 0), center + new Vector2(-2, 11),
                     center + new Vector2(-9, 17), center + new Vector2(-19, 17),
                     center + new Vector2(-19, 7)], color);
-                break;
-            case Kind.Wire:
-                Stroke(-17, -11, -17, 12, 3);
-                Stroke(17, -11, 17, 12, 3);
-                for (int y = -6; y <= 6; y += 12)
-                {
-                    Stroke(-21, y, 21, y);
-                    for (int i = -10; i <= 10; i += 10)
-                    {
-                        Stroke(i - 3, y - 4, i + 3, y + 4);
-                        Stroke(i - 3, y + 4, i + 3, y - 4);
-                    }
-                }
-                break;
-            case Kind.Sandbags:
-            case Kind.Nest:
-                for (int row = 0; row < (kind == Kind.Nest ? 2 : 4); row++)
-                    for (int n = 0; n < 3 - row % 2; n++)
-                        Stroke(-18 + row % 2 * 7 + n * 14, 11 - row * 7, -9 + row % 2 * 7 + n * 14, 11 - row * 7, 5);
-                if (kind == Kind.Nest)
-                {
-                    Block(-15, -12, 21, 9);
-                    Block(-1, -11, 22, 4);
-                    Stroke(-6, -7, 2, 2, 3);
-                }
                 break;
             case Kind.Light:
             case Kind.Field:
@@ -146,5 +123,6 @@ public partial class Main
                 Stroke(-7, -16, 7, -16);
                 break;
         }
+        hud.DrawSetTransform(Vector2.Zero);
     }
 }

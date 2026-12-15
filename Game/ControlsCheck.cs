@@ -13,6 +13,32 @@ public partial class Main
     internal bool MenuFits => expanded==UnitList.Infantry && FieldArea.Encloses(MenuArea) &&
         OpenList.Select((_,i)=>Entry(i)).All(r=>MenuArea.Encloses(r)) &&
         Enumerable.Range(0,Location.Zones.Count).All(i=>OrderRect(OrderKind.Capture).Encloses(ZoneButton(i)));
+
+    internal void CheckPanelLayout()
+    {
+        if (FieldArea.Position.X>176 || Size.Y-FieldArea.End.Y>130 ||
+            !Sidebar.Encloses(UnitRow(RowCount-1)) || MiniMap.Intersects(Card(0)) ||
+            Card(0).Position.Y<StanceButton(0).End.Y || Card(Roster.Construction.Count-1).End.X>Size.X)
+            throw new Exception($"Leisten überlappen oder verdecken die Karte bei {Size}");
+        for (int i=0;i<Recruits.Length;i++)
+        for (int q=0;q<Quantities.Length;q++)
+            if (!RecruitCard(i).Encloses(RecruitButton(i,q)) || RecruitCard(i).Intersects(MiniMap))
+                throw new Exception($"Ausbildung außerhalb der Karte für {Recruits[i]}");
+        GD.Print($"LEISTEN {Size} · Spielfeld {FieldArea.Size} · {RowCount} Zeilen");
+    }
+
+    internal void CheckUnitPictures()
+    {
+        using var atlas=unitPictures.GetImage();
+        foreach (var flag in Enum.GetValues<Flag>())
+        foreach (var kind in Enum.GetValues<Kind>().Where(k=>k!=Kind.HQ))
+        {
+            var region=(Rect2I)UnitPictures.Region(kind,flag);
+            using var picture=atlas.GetRegion(region);
+            if (!picture.GetUsedRect().HasArea())
+                throw new Exception($"Leeres Einheitenbild für {kind} / {flag}");
+        }
+    }
 }
 
 // --bedienung uses the exported game's viewport, clock and real command paths.
@@ -114,6 +140,7 @@ public partial class Lobby
             active.Guide.Text.Contains("Unterwegs zu B") && session.View.Own.Any(p=>p.Assignment?.ReferenceId==1),
             "Erster Auftrag "+active.DeckText+" / "+active.Guide.Text);
         clock.Stop();
+        if (first) active.CheckUnitPictures();
         if (first) GD.Print($"EINSTIEG automatisiert · {GetWindow().Size} · {(keyboard ? "Tastatur" : "Maus")} · "+
             $"{clock.Elapsed.TotalSeconds:F2} s bis Bestätigung · direkter Start, 0 falsche Menüwechsel");
         await Capture("Unterwegs-"+side);
@@ -223,6 +250,7 @@ public partial class Lobby
 
     private async Task CheckMenu(Main active,bool toggle)
     {
+        active.CheckPanelLayout();
         var match=active.Current;
         Click(active.UnitRow(0).GetCenter());
         int id=match.Selection.Single();

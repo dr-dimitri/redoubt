@@ -108,7 +108,8 @@ public partial class Main
         }
     }
 
-    internal Rect2 BarrageStop => new(8,BottomEdge+4,104,Bar-8);
+    private Rect2 BarButton(float x,float width) => new(x,BottomEdge+4,width,Bar-8);
+    internal Rect2 BarrageStop => BarButton(8,104);
     private int BarrageCount => view.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage);
 
     internal enum UnitList { Infantry, Artillery, Other, Platoon }
@@ -136,13 +137,13 @@ public partial class Main
     };
     private bool QuickOrders => view.Own.Any(p=>p.Kind.GroundTroop() && p.Commandable(view.Tick) && session.Selection.Contains(p.Id));
     private int ListStep => QuickOrders ? 121 : 209;
-    internal Rect2 ListButton(UnitList list) => new(124+(int)list*ListStep,BottomEdge+5,ListStep-6,Bar-10);
+    internal Rect2 ListButton(UnitList list) => BarButton(124+(int)list*ListStep,ListStep-6);
     private static readonly Key[] directKeys = [Key.M,Key.D,Key.V,Key.J];
     internal Rect2 DirectButton(Key key)
     {
         float left=ListButton(UnitList.Platoon).End.X+10;
         float step=(Size.X-276-left)/directKeys.Length;
-        return new(left+Array.IndexOf(directKeys,key)*step,BottomEdge+5,step-5,Bar-10);
+        return BarButton(left+Array.IndexOf(directKeys,key)*step,step-5);
     }
 
     private int Releasable => SelectedTroops().Count(p=>p.CanRelease);
@@ -160,9 +161,9 @@ public partial class Main
             };
             Fill(r,enabled && r.HasPoint(cursor) ? Hover : key==Key.J && enabled ? Active : Slate);
             Frame(r,key==Key.J && enabled ? Mine : Trim);
-            float y=r.GetCenter().Y+5;
-            Text(label,r.Position.X+8,y,13,enabled ? Ivory : Patina);
-            Text(key.ToString(),r.End.X-13,y,13,enabled ? Brass : Patina,true);
+            float y=r.GetCenter().Y+4;
+            Text(label,r.Position.X+8,y,12,enabled ? Ivory : Patina);
+            Text(key.ToString(),r.End.X-13,y,12,enabled ? Brass : Patina,true);
         }
     }
 
@@ -175,8 +176,9 @@ public partial class Main
     private Rect2 MenuArea => expanded is UnitList list
         ? new(Math.Max(LeftEdge+6,ListButton(list).Position.X),BottomEdge-MenuHeight,316,MenuHeight) : default;
     internal Rect2 Entry(int index) => new(MenuArea.Position+new Vector2(4,4+index*37),new Vector2(MenuArea.Size.X-8,36));
-    internal Rect2 OrderRect(OrderKind? kind) => kind==null ? new(Size.X-160,BottomEdge+5,151,Bar-10)
-        : kind==OrderKind.Stop && expanded==null ? new(Size.X-276,BottomEdge+5,110,Bar-10)
+    private Rect2 StopButton => BarButton(Size.X-276,110);
+    internal Rect2 OrderRect(OrderKind? kind) => kind==null ? BarButton(Size.X-160,151)
+        : kind==OrderKind.Stop && expanded==null ? StopButton
         : Entry(Array.FindIndex(OpenList,o=>o.Kind==kind));
     internal Rect2 ZoneButton(int i)
     {
@@ -195,8 +197,8 @@ public partial class Main
             DrawBarrageStop();
         else
         {
-            Text("BEFEHLE",13,BottomEdge+18,12,Brass);
-            Text($"{session.Selection.Count} gewählt",13,BottomEdge+34,13,Mine);
+            Text("BEFEHLE",10,BottomEdge+14,11,Brass);
+            Text($"{session.Selection.Count} gewählt",10,BottomEdge+28,12,Mine);
         }
         bool compact=QuickOrders;
         foreach (var list in Enum.GetValues<UnitList>())
@@ -209,11 +211,11 @@ public partial class Main
             Frame(r,open ? Brass : Trim);
             var mid = r.GetCenter();
             var badge = mid-Vector2.Right*81;
-            if (!compact) PanelIcon(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,UnitList.Platoon=>Kind.Officer,_=>Kind.Biplane},
-                badge,.54f,count==0 ? Patina : Brass);
+            if (!compact) Picture(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,UnitList.Platoon=>Kind.Officer,_=>Kind.Biplane},
+                badge,26,count==0);
             string label = list switch {UnitList.Infantry=>"Infanterie",UnitList.Artillery=>"Artillerie",UnitList.Platoon=>"Zug",_=>"Weitere"};
-            Text(label,compact ? r.Position.X+6 : mid.X-58,mid.Y+5,compact ? 13 : 15,color);
-            Text(count.ToString(),compact ? r.End.X-33 : mid.X+51,mid.Y+5,14,count>0 ? Mine : Patina,true);
+            Text(label,compact ? r.Position.X+6 : mid.X-58,mid.Y+4,compact ? 12 : 13,color);
+            Text(count.ToString(),compact ? r.End.X-33 : mid.X+51,mid.Y+4,12,count>0 ? Mine : Patina,true);
             var arrow = new Vector2(r.End.X-(compact ? 12 : 20),mid.Y);
             var peak = arrow+Vector2.Up*(open ? -3 : 3);
             Line(arrow-Vector2.Right*5,peak,color,1.4f);
@@ -227,19 +229,19 @@ public partial class Main
             int next = guns.Where(p=>p.Assignment is FireOrder).Select(p=>p.NextShot)
                 .DefaultIfEmpty(guns.Min(p=>p.FireAt)).Min();
             int secs = Mathf.CeilToInt((next-view.Tick)/(float)Battle.TicksPerSecond);
-            Text(secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit",x,BottomEdge+27,14,Brass);
+            Text(secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit",x,BottomEdge+22,12,Brass);
         }
         else if (Size.X>1460 && FocusedPlatoon() is Platoon focus)
-            Text($"{focus.Number}. Zug · {focus.Status(view)}",x,BottomEdge+27,14,Muted);
+            Text($"{focus.Number}. Zug · {focus.Status(view)}",x,BottomEdge+22,12,Muted);
         foreach (var common in general)
         {
-            var r = common.Kind==null ? OrderRect(null) : new Rect2(Size.X-276,BottomEdge+5,110,Bar-10);
+            var r = common.Kind==null ? OrderRect(null) : StopButton;
             Fill(r,r.HasPoint(cursor) ? Hover : Slate);
             Frame(r,Trim);
             var c = r.GetCenter();
             OrderIcon(common.Kind,new(r.Position.X+20,c.Y),Brass);
-            Text(common.Caption,r.Position.X+39,c.Y+5,14,Ivory);
-            Text(common.Key.ToString(),r.End.X-22,c.Y+5,12,Brass);
+            Text(common.Caption,r.Position.X+39,c.Y+4,12,Ivory);
+            Text(common.Key.ToString(),r.End.X-22,c.Y+4,11,Brass);
         }
         if (expanded==null)
             return;
@@ -290,8 +292,8 @@ public partial class Main
         Fill(stop,stop.HasPoint(cursor) ? new("91352b") : new("662d28"));
         Frame(stop,Enemy);
         var center = stop.GetCenter();
-        Text("Artillerie",center.X,center.Y-2,12,Ivory,true);
-        Text($"Stopp  ·  {BarrageCount}",center.X,center.Y+12,13,Ivory,true);
+        Text("Artillerie",center.X,center.Y-2,11,Ivory,true);
+        Text($"Stopp  ·  {BarrageCount}",center.X,center.Y+11,11,Ivory,true);
     }
 
     private void Issue(OrderButton order, int? zone = null, UnitList? list = null)

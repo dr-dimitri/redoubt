@@ -98,6 +98,13 @@ public partial class Lobby : Control
         Refresh();
         places[0].GrabFocus();
         var args = OS.GetCmdlineUserArgs();
+#if TOOLS
+        if (args.Contains("--einheitenbilder"))
+        {
+            _ = RenderUnitPictures.Run(this);
+            return;
+        }
+#endif
         // Keep the existing throughput benchmark uncapped. The practice
         // measurement, in contrast, must run with normal player settings.
         limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&

@@ -671,6 +671,28 @@ Durchsatz und die Bildzeiten. Für die Vollbildwerte bei Zoom 10 zählt
 der Test `--front --vergleich` mit laufender Simulation. Beide Tests
 schreiben Aufnahmen außerhalb der Messzeit.
 
+## Bilder für die Bedienleisten
+
+[RenderUnitPictures.cs](../art/RenderUnitPictures.cs) rendert die feinste
+Detailstufe mit Godot und den Materialien der Spielwelt. Bei Gebäuden
+wählt `Scenario.Ensign(side)` die passende der drei Flaggen. Für eine
+neue Einheit den Eintrag in [UnitPictures.cs](../Game/UnitPictures.cs)
+ergänzen und den Bildausschnitt im Renderskript prüfen.
+
+```sh
+dotnet build Game/Redoubt.csproj
+godot --headless --path Game --import
+godot --windowed --path Game --fixed-fps 60 -- --einheitenbilder
+godot --headless --path Game --import
+```
+
+Der dritte Aufruf braucht die Metal-Ausgabe. Er erzeugt
+[Units.png](../Game/Workshop/Units.png) mit 128 × 128 Pixeln je Bild.
+Die Leisten verwenden die inneren 112 × 112 Pixel. Der Rand hält beim
+Verkleinern die Nachbarbilder getrennt. Der Export lädt die fertige
+Textur mit Mipmaps. `--bedienung` prüft die Bilder beider Seiten, die
+Abmessungen des Spielfelds und die Klickflächen.
+
 ## Bildzeiten vergleichen
 
 `--zoomfahrt` schwenkt beim Zoomen über die Übergänge der Baum-,
