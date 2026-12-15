@@ -96,3 +96,201 @@ Zeit in gemeinsam gelösten Fällen. Schutz der Sicht und der Spielerbefehle,
 zulässige Wahl, Ausschalter, Gerätewechsel und Rückkehr zur klassischen
 Planung sind verpflichtend. Nur ein für seine Rolle bestandener Stand
 darf ausgeliefert werden.
+
+## Reproduktion auf macOS
+
+Die [lokale Einrichtung](KI-Training.md#einrichtung-auf-macos) stellt
+Python und die Release-Ausgabe bereit. Für den Vergleich mit #30 muss
+dessen lokaler Lauf unter `build/langlauf` vorliegen. Die Prüfung erwartet
+für die Gewichte von Block 3.125 die SHA-256
+`a06acd6a04fe6bc5019b8e7ea09f1845be330a43b691f36ee35f03fa94917bfd`.
+Für eine neue Serie leere Zielverzeichnisse verwenden. Die Freigabe und
+der Standardexport bleiben vom Training getrennt.
+
+```sh
+offline_redoubt() {
+  sandbox-exec -p '(version 1)(allow default)(deny network*)' "$@"
+}
+offline_redoubt dotnet build -c Release Checks -m:1 -p:UseSharedCompilation=false
+offline_redoubt python -m unittest discover -s Training -v
+offline_redoubt caffeinate -i python -u Training/study.py build/studie --pilots-only
+offline_redoubt caffeinate -i python -u Training/study.py build/studie
+offline_redoubt python Training/exam.py build/studie build/langlauf build/pruefung --freeze-only
+offline_redoubt caffeinate -i python -u Training/exam.py build/studie build/langlauf build/pruefung
+```
+
+[study.py](../Training/study.py) führt auch ohne den optionalen ersten
+Aufruf sämtliche Vorversuche aus. Die Auswahl der Vorversuche steht in
+`pilots.json`, die nach jedem Abschnitt aktualisierte Rangliste in
+`selection.json`. Pro Rolle gilt `complete.json` erst nach 150.000 Partien.
+Zum Fortsetzen denselben Aufruf mit unverändertem Programmstand
+wiederholen. Vollständige Blöcke bleiben erhalten. Nur die Arbeit in
+`.partial` wird wiederholt. Jeder Abschnitt hält in `config.json` auch
+die Prüfsumme seines Ausgangszustands, die Gegnerkennungen und die
+doppelt gewichteten Teilgruppen fest.
+
+[exam.py](../Training/exam.py) kontrolliert die Seitenpaare, Datenmengen,
+Modelle, Blockzahlen und Optimiererstände. Erst `frozen.json` legt die
+beiden Kandidaten und die Referenz samt Prüfsummen fest. Die Option
+`--freeze-only` hält an dieser Stelle an. Der nächste Aufruf kontrolliert
+die Festlegung erneut. Die Entscheidung bleibt bei einem Neustart
+unverändert. Zu jeder Rolle entstehen eine CSV mit Teilgruppen und ein
+JSON-Bericht mit den Ergebnissen der Übungen. Die komprimierten
+Einzelprotokolle der Abschlussprüfung stehen im jeweiligen Block unter
+`part-0`. Die Serien verwenden die bisherige [Paarbildung](KI-Training.md#eine-serie-planen-und-fortsetzen).
+Die Reihenfolge der Startwerte kann sich zwischen den Kombinationen
+unterscheiden. Der Vergleich ordnet sie vor der Stichprobenziehung neu.
+
+### Eingaben und Lernschritt
+
+Die Eingabe in Version 2 erweitert die unveränderten 24 Spalten von
+[Schema 1](KI-Training.md#eingabeschema-1) um drei Werte. Die
+Beobachtung gilt je Sichtseite und freiem Trupp in aufeinanderfolgenden
+Planungen. Ein Wechsel der Zone, eine Lücke oder ein Wechsel des
+Bewerters beginnt eine neue Beobachtung. Eine verworfene Planung
+aktualisiert den Verlauf nicht.
+
+| Spalte | Messung aus der eigenen Ansicht |
+| --- | --- |
+| 24 · `order_age` | Schritte seit der ersten Wahl der aktuellen Zone geteilt durch 120, höchstens 1 |
+| 25 · `progress` | Größter bisheriger Rückgang des Manhattan-Abstands zur Zonenmitte relativ zum Anfangsabstand. In der Zone gilt der Abstand null. |
+| 26 · `stalled` | Zahl der aufeinanderfolgenden Bewertungen ohne neuen Mindestabstand geteilt durch drei, höchstens 1. In der Zone gilt null. |
+
+Der Abstand ist ein Näherungswert. Bei einem notwendigen Umweg kann
+die Strecke zur Zonenmitte zunächst zunehmen. Die tatsächliche
+Wegzeit der angebotenen Ziele bleibt als eigenes Merkmal erhalten.
+Die archivierte Referenz liest weiterhin die ersten 24 Spalten.
+Die Binärdatei verwendet pro Option so viele Werte, wie im Schema des
+lernenden Modells stehen. Beide Netzgrößen verwenden Tanh und dieselben
+beiden Ausgänge. Die breitere Variante hat 64 und 32 verdeckte Neuronen.
+
+Die Rückmeldung für eine reguläre Partie bleibt +1, 0 oder −1 nach
+Ausgang. Die Zusatzwerte werden nach der Partie berechnet. Ankünfte
+werden durch 20 geteilt, längerer Leerlauf durch alle freien Schritte,
+vermeidbare Wechsel durch die Zahl der Entscheidungen und dann mit 50
+multipliziert, erfolgloses Festhalten durch die Zahl der Entscheidungen.
+Alle Beträge sind auf eins begrenzt. Ankünfte zählen positiv, die
+übrigen drei negativ. Der einzelne Zusatz zählt beim Gegner mit 0,1,
+bei Stufe 4 mit 0,2. Nach den Vorversuchen zählt auf Stufe 4 außerdem
+die Summe der vier normierten Werte mit Faktor 0,025. Übungsrückmeldungen
+verwenden wie bisher Ausgang, Besitz oder Ankunftszeit. Die
+Trainingsvarianten mit einer Zusatzübung spielen pro Block ein
+zusätzliches Seitenpaar. Der Versuch mit dem Gegnernetz erprobt damit
+auch, wie sich Beispiele aus freien Aufträgen übertragen.
+
+Die Gegenseite führt wie in #30 die reguläre Computerplanung aus. Im
+Selbstspiel bekommt sie eine für den Block eingefrorene Kopie der
+Gewichte. Auch bei Stufe 4 verbleibt die Spielereröffnung auf der
+untersuchten Seite. Nur deren Entscheidungen liefern Gradienten.
+Neben der klassischen Planung und der Kopie kommen der beste bisher
+validierte Stand und ein Archivstand hinzu. Ab dem vierten Abschnitt
+liegt der Archivstand drei Abschnitte hinter dem letzten Stand. In der
+Selbstspielphase werden die drei Modellgegner jeweils doppelt so oft
+eingeplant wie der klassische Gegner. Die Lernraten betragen 0,006 bis
+einschließlich Spezialisierung, 0,003 im Selbstspiel und 0,001 in der
+Feinabstimmung.
+
+### Rangfolge auf der Validierung
+
+Ausgangspunkt ist die Änderung der Siegquote in Prozentpunkten
+gegenüber der klassischen Referenz. Für Stufe 4 kommen zehn Punkte
+pro vermiedenem unnötigem Wechsel je 1.000 freie Schritte, drei pro
+eingespartem Prozentpunkt Leerlauf und zwei pro zusätzlicher Ankunft
+je Partie hinzu. Diese Rechnung gilt insgesamt und in den 24
+Teilgruppen. Die größten negativen Abweichungen bestimmen bis zu sechs
+Schwerpunkte für den nächsten gewichteten Abschnitt. Vom Gesamtwert
+wird der über alle 24 Gruppen gemittelte Verlust jenseits von fünf
+Punkten abgezogen. Auf Stufe 4 zählt außerdem die Differenz der Zahl
+gelöster Validierungsübungen. Die geringe Zahl der Startwerte erlaubt
+nur eine Vorauswahl. Für die Freigabe zählen die unabhängigen
+Grenzen je Messgröße.
+
+## Zwei getrennte Sitzungen im Spiel
+
+Bei aktivierter gelernter KI wählt die Sitzung anhand der Rolle des
+Auftrags. Das Feld `Configuration.design.Role` im Manifest muss zum
+eingebetteten Ressourcennamen passen. Bei Ausfall der GPU übernimmt
+die CPU dieser Rolle. Eine fehlende oder ungültige CPU-Antwort führt
+für diese Rolle zur klassischen Referenz. Eine zweite funktionierende
+Sitzung läuft weiter. Der gemeinsame Ausschalter trennt beide Sitzungen.
+Bei ausgeschaltetem Start öffnet das Spiel keine Modellressource.
+
+Die folgende lokale Prüfung verwendet denselben eingefrorenen Stand wie
+die Abschlussprüfung. Beide Pfade gehen nur in den gesonderten
+Testexport ein. Für einen Test mit nur einer Rolle die jeweils andere
+Variable weglassen und ein eigenes Ausgabeverzeichnis wählen.
+
+```sh
+modellpfad_redoubt() {
+  python -c 'from pathlib import Path
+import json, sys
+root = Path("build/studie") / sys.argv[1]
+print((root / json.loads((root / "complete.json").read_text())["Path"]).resolve())' "$1"
+}
+gegner=$(modellpfad_redoubt opponent)
+eigene=$(modellpfad_redoubt delegated)
+dotnet build -c Release InferenceChecks
+for modell in "$gegner" "$eigene"; do
+  offline_redoubt dotnet InferenceChecks/bin/Release/net10.0/InferenceChecks.dll "$modell" --metal
+done
+mkdir -p build/rollen-test
+RedoubtOpponent="$gegner" RedoubtDelegated="$eigene" godot --headless --path Game \
+  --export-release macOS ../build/rollen-test/Redoubt.app
+codesign --verify --deep --strict build/rollen-test/Redoubt.app
+offline_redoubt build/rollen-test/Redoubt.app/Contents/MacOS/Redoubt -- --ki-test --modell
+```
+
+Der [gemeinsame Exporttest](KI-Training.md#modell-im-spiel-prüfen)
+ohne zusätzliche Variablen prüft den Betrieb ohne eingebettetes Modell.
+Für den älteren gemeinsamen Prüfkandidaten gibt es weiterhin
+`RedoubtModel`. Die Regelprüfungen verwenden jeweils die
+`weights.json` des im Manifest angegebenen Blocks. Für die vollständigen
+Reihen jeweils mit klassischer Planung und danach mit den beiden
+Prüfkandidaten wiederholen.
+
+```sh
+pruefe_rolle_redoubt() {
+  local checks=Checks/bin/Release/net10.0/Checks.dll
+  offline_redoubt dotnet "$checks" --spiele "$@"
+  offline_redoubt dotnet "$checks" --wechsel 12 "$@"
+  offline_redoubt dotnet "$checks" --autonomie 20 "$@"
+  offline_redoubt dotnet "$checks" --spiegel 50 "$@"
+  offline_redoubt dotnet "$checks" --eingriffe 10 "$@"
+  offline_redoubt dotnet "$checks" --liga 25 "$@"
+}
+pruefe_rolle_redoubt
+for modell in "$gegner" "$eigene"; do
+  block=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["Checkpoint"])' "$modell/candidate.json")
+  pruefe_rolle_redoubt --modell "$modell/$block/weights.json"
+done
+```
+
+## Ergänzung vor dem Abschlusstest · 15. Dezember 2026
+
+Nach der ersten Validierung hat der Auftraggeber für den Gegner den
+Vergleich des reinen Netzes mit einem Rückfall auf die klassische Planung
+in nachweislich schwachen Gruppen bestätigt. Die Modellgewichte bleiben
+dabei unverändert. Die Kriterien für beide Rollen gelten unverändert.
+Die Stufe 4 bleibt eine unabhängige Prüfung.
+
+1. Für den gewählten Gegnerstand eine zusätzliche Validierungsreihe mit
+   200 bislang ungenutzten Startwerten je Kombination ab 820016 bis
+   821997 spielen. Der Plan verwendet die Reste 16 und 17, beide Seiten
+   und dieselbe klassische Gegenseite. Nur wenn die obere Grenze des
+   gepaarten 95-%-Intervalls für den Siegquotenzuwachs unter null liegt,
+   gilt die Gruppe aus Ort, Modus, Profil und Seite als schwach.
+2. Die Gruppen vor der Gegenprobe festhalten. Auf 100 weiteren
+   Validierungswerten je Kombination von 840016 bis 840997 klassisch,
+   reines Netz und Variante mit Rückfall vergleichen. Dieselbe Wertung
+   wie bei der Gegnerauswahl verwenden. Bei Gleichstand bleibt das reine
+   Netz. Das Verfahren verwendet weder den Startwert noch den Spielverlauf
+   zur Entscheidung über den Rückfall.
+3. Das Ergebnis mit Gruppenliste, Prüfsummen und Modellkennungen vor dem
+   ersten Abschlusstest speichern. Das reine Netz separat ausweisen.
+   Die unabhängigen Werte ab 900018 dürfen die Auswahl nicht mehr ändern.
+
+Die zusätzlichen Reihen zählen als Validierung. Die beiden neuen
+Validierungsreihen und die Abschlussprüfung verwenden einheitlich eine
+Obergrenze von 14.400 Schritten je Partie. Das lässt nach den beobachteten
+Zeitüberschreitungen im Training mehr Zeit für lange HQ-Partien.
+Im Training bleiben es 7.200 Schritte. Keine Prüfpartie darf ersetzt werden.
