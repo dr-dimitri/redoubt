@@ -240,17 +240,18 @@ xcrun --find clang++
 
 ## Entwicklung
 
-Redoubt nutzt Godot 4.8 .NET, C#, Forward+ und Metal. Der Spielkern läuft
-ohne Godot. So prüfst du die Regeln und die Aufgaben aus dem Übungsheft
-direkt im Projektordner.
+Redoubt nutzt Godot 4.8 .NET, C#, Forward+ und Metal. Mit einem Befehl
+kompilierst du das Spiel und prüfst die Regeln, das Übungsheft und die
+Übungsspiele. Der Lauf öffnet kein Spielfenster.
 
 ```sh
-dotnet run -c Release --project Checks -- 1916
-dotnet run -c Release --project Checks -- --uebungsheft
-dotnet run -c Release --project Checks -- --spiele
+./pruefen.sh
 ```
 
-[Erweiterungen](docs/Erweiterungen.md) · [Weitere Tests](docs/Erweiterungen.md#prüfen-auf-macos) ·
+Für die gleichen Tests ohne Spielbuild genügt
+`dotnet run -c Release --project Checks -- --mit-spielen`.
+
+[Erweiterungen](docs/Erweiterungen.md) · [Einzelprüfungen und weitere Tests](docs/Erweiterungen.md#prüfen-auf-macos) ·
 [Grafik und Messwerte](docs/Abnahme.md) · [Lokales KI-Training](docs/KI-Training.md)
 
 Die [historischen Quellen](docs/Somme-1916.md) zeigen, wie aus Karten,

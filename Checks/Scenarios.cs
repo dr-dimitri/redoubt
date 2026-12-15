@@ -14,7 +14,7 @@ internal static class Scenarios
             match.Advance();
     }
 
-    public static void Check()
+    public static void Check(TextWriter log)
     {
         foreach (var map in Somme.Maps)
         {
@@ -28,19 +28,21 @@ internal static class Scenarios
                 foreach (var other in new[] { Difficulty.Leicht, Difficulty.Normal })
                 {
                     var game = new Session(map.Create, side, other);
-                    while (!game.Match.Finished && game.Match.Tick < 3600)
+                    for (int step=0; !game.Match.Finished && step<3600; step++)
                     {
                         BattlePlanner.Play(game.Match, side, Difficulty.Schwer);
                         game.Step();
+                        Require(game.Match.Tick==step+1,"Simulationsschritt im KI-Duell fehlt");
                     }
-                    Require(game.View.Finished, $"KI-Stillstand {map.Name} {side} gegen {other}");
-                    Console.WriteLine($"KI {map.Name} {side} Schwer gegen {other} {game.View.Outcome} {game.View.Tick}");
+                    var end = game.View;
+                    Require(end.Finished, $"KI-Stillstand {map.Name} {side} gegen {other}");
+                    log.WriteLine($"KI {map.Name} {side} Schwer gegen {other} {end.Outcome} {end.Tick}");
                 }
                 foreach (var level in Enum.GetValues<Difficulty>())
                 {
                     var first = Run(map, side, level);
-                    Require(first == Run(map, side, level), "Abweichung bei identischen Aufträgen");
-                    Console.WriteLine($"{map.Name} {side} {level}: {first}");
+                    Require(first == Run(map, side, level), $"Wiederholung weicht ab · {map.Name} {side} {level}");
+                    log.WriteLine($"{map.Name} {side} {level}: {first}");
                 }
             }
         }
@@ -157,9 +159,10 @@ internal static class Scenarios
             game.Match.Command(side, [p.Id], map.Zones[p.Id % 2].Cell);
         int maxForces = 0;
         var goals = new Dictionary<int, Queue<Cell>>();
-        while (!game.Match.Finished && game.Match.Tick < 2400)
+        for (int step=0; !game.Match.Finished && step<2400; step++)
         {
             game.Step();
+            Require(game.Match.Tick==step+1,"Simulationsschritt im Gefecht fehlt");
             var ai = game.Match.Observe(side.Other());
             maxForces = Math.Max(maxForces, ai.Own.Length);
             foreach (var p in ai.Own.Where(p => p.Kind.GroundTroop()))

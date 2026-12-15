@@ -31,11 +31,13 @@ public sealed partial class Battle
             view.Board.Route(start,end,sites,view.Breaches);
     }
 
-    private static HashSet<Cell> FixedSites(BattleView view)
+    private static HashSet<Cell> FixedSites(BattleView view) => FixedSites(view.Map,view.Side,view.Own);
+
+    private static HashSet<Cell> FixedSites(Scenario map,Side side,IEnumerable<Piece> own)
     {
-        var sites = view.Own.Where(p => !p.Kind.Mobile()).OccupiedCells();
-        if (view.Map.TrenchVictory)
-            sites.UnionWith(view.Map.Headquarters(view.Side.Other()).Cells());
+        var sites = own.Where(p => !p.Kind.Mobile()).OccupiedCells();
+        if (map.TrenchVictory)
+            sites.UnionWith(map.Headquarters(side.Other()).Cells());
         return sites;
     }
 

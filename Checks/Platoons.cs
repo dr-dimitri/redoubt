@@ -130,10 +130,13 @@ internal static partial class PlatoonChecks
 
     private static void Scenarios()
     {
-        foreach (var map in Somme.Maps.Concat(Somme.TrenchMaps))
-        foreach (var side in new[]{Blue,Gold})
-        foreach (var level in Enum.GetValues<Autonomy>())
+        var cases = from map in Somme.Maps.Concat(Somme.TrenchMaps)
+                    from side in Enum.GetValues<Side>()
+                    from level in Enum.GetValues<Autonomy>()
+                    select (map,side,level);
+        Parallel.ForEach(cases, test =>
         {
+            var (map,side,level) = test;
             var game = map.Drill(side);
             game.SetAutonomy(side,level);
             BattleView View()=>game.Observe(side);
@@ -151,14 +154,15 @@ internal static partial class PlatoonChecks
             {
                 game.Advance();
                 var positions = View().Members(1).Select(p=>p.Cell).ToHashSet();
-                Require(positions.Count==11,"Stapel "+context);
+                if (positions.Count!=11)
+                    throw new Exception($"Zug · Stapel {context} · Schritt {game.Tick}");
             }
             var end = View();
             string info = string.Join(" ",end.Members(1).Select(p=>$"{p.Kind}{p.Cell}>{p.Station}{(p.Waiting?"!":"")}"));
             Require(end.Control[0]==side,$"Einnahme {context} {map.Zones[0].Cell} {info}");
             Require(end.Members(1).All(p=>p.Cell.Within(end.Own.Single(o=>o.Id==id).Cell,Platoon.Radius)),
                 $"Abstand {context} {info}");
-        }
+        });
     }
 
     private static void Reunion()

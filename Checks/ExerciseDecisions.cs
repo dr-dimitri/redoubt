@@ -33,7 +33,7 @@ internal static partial class ExerciseChecks
             var units=options.Select(o=>o.Unit).ToHashSet();
             while (!game.Ended)
             {
-                game.Step();
+                game.StepLesson();
                 var view=game.View;
                 foreach (var p in view.Own.Where(p=>units.Contains(p.Id)))
                 {
@@ -56,7 +56,7 @@ internal static partial class ExerciseChecks
         }
     }
 
-    private static void DecisionChecks(Side side,TargetEvaluator? model)
+    private static void DecisionChecks(Side side,TargetEvaluator? model,TextWriter log)
     {
         foreach (var id in new[]{Route,Race})
         {
@@ -206,7 +206,7 @@ internal static partial class ExerciseChecks
             game.Match.SetTargetEvaluator(side,model);
             Steps(game,160);
             var unit=game.View.Own.Single(p=>p.Id==3);
-            Console.WriteLine($"{id} {side} · Alternativen {before.Count}/{after.Count} · Wechsel {initial!=unit.Duty?.Zone} · Ziel erreicht {game.View.Map.Zones.Any(z=>z.Contains(unit.Cell))}");
+            log.WriteLine($"{id} {side} · Alternativen {before.Count}/{after.Count} · Wechsel {initial!=unit.Duty?.Zone} · Ziel erreicht {game.View.Map.Zones.Any(z=>z.Contains(unit.Cell))}");
         }
     }
 }

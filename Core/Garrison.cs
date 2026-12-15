@@ -14,6 +14,7 @@ public sealed partial class Battle
         if (view.Own.Any(p => p.Entering && p.Target == site && !group.Contains(p.Id)))
             return "Ein Trupp ist bereits unterwegs";
         Piece? candidate = null;
+        var fixedSites = FixedSites(view);
         int distance = int.MaxValue;
         bool infantry = false;
         foreach (int id in group.Order())
@@ -23,7 +24,7 @@ public sealed partial class Battle
             if (!unit.Kind.GroundTroop())
                 continue;
             infantry = true;
-            var route = board.Route(unit.Cell, site, breaches: breaches,
+            var route = board.Route(unit.Cell, site, fixedSites, breaches,
                 leaveHouse: unit.Garrisoned, enterHouse: true);
             if (route == null || route.Length >= distance)
                 continue;

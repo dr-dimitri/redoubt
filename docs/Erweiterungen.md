@@ -196,6 +196,10 @@ die Startseite gebunden.
 1. Beschreibe Start, erlaubte Teilnehmer, Ziel, Fehlschlag, Abschluss und
    Abbruch. Prüfe vor dem Ersetzen eines bestehenden Auftrags die Gültigkeit
    des neuen. Eine abgebrochene Vorschau darf keinen Auftrag löschen.
+   Für Wege per Rechtsklick und den Einzug in ein Haus berücksichtigt
+   `FixedSites` alle Felder eigener fester Bauten und das geschützte HQ
+   in der Grabenherrschaft. Mobile Trupps können den Weg wieder freigeben.
+   Beim Einzug zählt der kürzeste erreichbare Weg der ausgewählten Trupps.
 2. Ergänze `OrderKind` und `Battle.Order`. Für mehrstufige Aufträge lässt
    sich `Assignment` erweitern. Eine einfache Zielvorgabe kann allein durch
    `Piece.Target` gebunden sein. Prüfe `Piece.Directed`, wenn du neue
@@ -444,26 +448,37 @@ Zugänge der beiden Seiten und die Konturen aus jeder Kamerarichtung.
 
 ## Prüfen auf macOS
 
+Für die tägliche Arbeit startet `./pruefen.sh` im Projektstamm den
+Debug-Build des Spiels und die Release-Prüfungen des Spielkerns.
+Das Skript baut zuerst `Checks`. Dadurch schreiben die beiden Builds
+ihre Paketinformationen für `Core` nacheinander. Während das Spiel
+kompiliert, laufen die fertigen Tests. Nur für diesen kurzen Testprozess
+setzt das Skript `DOTNET_TieredCompilation=0`. Bei einem Fehler in einem
+der beiden Builds oder in den Tests endet das Skript mit einem Fehlercode.
+
+`--mit-spielen` kombiniert den Standardlauf mit Startwert 1916 und
+`--spiele`. Der Standardlauf enthält bereits `--uebungsheft` und
+`--zuege`. Die Gruppen verwenden jeweils eigene Partien und geben ihre
+Berichte in fester Reihenfolge aus. Die vier Einzelaufrufe funktionieren
+weiterhin, etwa `dotnet run -c Release --project Checks -- --uebungsheft`.
+
 Die [Abnahme](Abnahme.md) hält Messwerte, Auflösungen und Grenzen fest.
 Aus dem Projektstamm mit Godot 4.8 .NET, passenden Exportvorlagen und SDK 10
 lassen sich die folgenden Prüfungen reproduzieren. `godot` steht dabei für
 die ausführbare Datei der .NET-Ausgabe.
 
 ```sh
-dotnet run -c Release --project Checks -- 1916
-dotnet run -c Release --project Checks -- --zielwahl
-dotnet run -c Release --project Checks -- --uebungsheft
-dotnet run -c Release --project Checks -- --spiele
-dotnet run -c Release --project Checks -- --spielserie 10008
-dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
-dotnet run -c Release --project Checks -- --zuege
-dotnet run -c Release --project Checks -- --kasernen
-dotnet run -c Release --project Checks -- --wechsel 12
-dotnet run -c Release --project Checks -- --liga 10
-dotnet run -c Release --project Checks -- --spiegel 40
-dotnet run -c Release --project Checks -- --autonomie 20
-dotnet run -c Release --project Checks -- --eingriffe 10
-dotnet build Game/Redoubt.csproj
+./pruefen.sh
+checks=Checks/bin/Release/net10.0/Checks.dll
+dotnet "$checks" --zielwahl
+dotnet "$checks" --spielserie 10008
+dotnet "$checks" --uebungslauf 10008 Normal
+dotnet "$checks" --kasernen
+dotnet "$checks" --wechsel 12
+dotnet "$checks" --liga 10
+dotnet "$checks" --spiegel 40
+dotnet "$checks" --autonomie 20
+dotnet "$checks" --eingriffe 10
 mkdir -p build/abnahme build/bilder
 godot --headless --path Game --import
 godot --headless --path Game --export-release macOS ../build/Redoubt.app
