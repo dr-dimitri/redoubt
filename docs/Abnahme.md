@@ -1,3 +1,155 @@
+# Durchsatz des KI-Trainings
+
+**Für #84 empfehlen sich acht parallele Simulationen auf der CPU und
+32 Partien pro Block.** Der C#-Prozess läuft durch, beginnt mit den
+HQ-Partien und übergibt die Lernbeispiele binär. In 3.072 Partien erreichte der Trainer damit
+**31,51 Partien/s**. Über den gesamten Aufruf einschließlich Start und
+Export waren es 31,03 Partien/s, also 11,03 mehr als die obere Marke
+des Richtwerts von 10 bis 20. Der Wert gilt für das bisherige Netz.
+
+## Vergleich für #83 am 15. Dezember 2026
+
+Der Vergleich lief unter Netzsperre auf einem Apple M2 Pro mit zwölf
+CPU-Kernen und 16 GiB RAM unter macOS 27.2.1. Beide Release-Builds
+verwendeten .NET SDK 10.0.405, Python 3.12.16 und PyTorch 2.6.0 auf
+der CPU. [Aufrufe und Messgrößen](KI-Training.md#durchsatz-auf-dem-m2-pro)
+sind für den Ausgangsstand `bc6aeb8` und die Änderungen aus #83 angegeben.
+Das Modell und die Spielregeln bleiben unverändert.
+
+### Dieselben 96 Partien mit Lernen
+
+Jede Zeile umfasst drei Blöcke zu 32 Partien ab Startwert 20000,
+Zufallsstart 426. Jede Kombination aus Karte, Modus, Rolle, Profil,
+Seite und Eröffnung kommt genau einmal vor. Der Ausgangsstand behielt
+die komprimierten Protokolle zum Vergleich. Der neue Stand verwendete
+temporäre Binärdateien und begann mit den HQ-Partien.
+
+| Stand | Parallel | Blockzeit gesamt in s | Partien/s | Mittel in ms | Median in ms | P95 in ms | Ganzer Aufruf in s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Vorher | 1 | 31,82 | 3,02 | 296,5 | 204,3 | 843,5 | 33,10 |
+| Vorher | 4 | 20,35 | 4,72 | 597,2 | 410,9 | 1.708,8 | 21,56 |
+| Vorher | 8 | 17,71 | 5,42 | 938,2 | 673,5 | 2.339,3 | 18,98 |
+| Vorher | 12 | 15,89 | 6,04 | 1.341,9 | 1.030,5 | 3.146,8 | 17,24 |
+| Nachher | 1 | 14,90 | 6,44 | 152,0 | 88,5 | 369,7 | 16,12 |
+| Nachher | 4 | 7,86 | 12,21 | 310,6 | 144,2 | 1.287,9 | 9,07 |
+| Nachher | 8 | 7,12 | 13,48 | 545,3 | 314,2 | 1.738,9 | 8,33 |
+| Nachher | 12 | 6,83 | 14,05 | 771,4 | 410,8 | 3.456,5 | 8,07 |
+
+Die Rate bezieht sich auf die verstrichene Blockzeit einschließlich
+Übergabe, Lernschritt und Sicherung. Die letzte Spalte misst mit
+`/usr/bin/time -lp` auch Python-Start, Einrichtung, Bericht und ONNX-Export.
+Mittel, Median und 95. Perzentil beziehen sich auf die einzelnen C#-Partien.
+Bei zwölf Arbeitern stieg das P95 im Kurzlauf. Der erste Block
+beanspruchte dort 4,68 der 6,66 Sekunden Simulationszeit.
+
+Im separaten Einzelversuch mit Messzählern vor der Optimierung kosteten
+893.140 Wegsuchen 17,64 von 29,09 Sekunden der summierten Partiedauer.
+Nachher waren es 757.652 Suchen und 9,50 von 14,59 Sekunden. Der Kern
+berechnet Nachbarindizes und Diagonalecken beim Kartenaufbau. Jede Suche
+füllt die Belegung neu und verwendet den Speicher ihrer Arbeitswarteschlange
+wieder. Die Zielplanung merkt sich höchstens 512 Wege pro Seite, solange
+Karte, sichtbare feste Hindernisse und Grabendurchbrüche übereinstimmen.
+Start, Ziel, Reichweite und Hausausgang gehören zum Schlüssel.
+Die Verlaufskontrolle liest direkt die eigenen Einheiten und Punktestände.
+Die Zahl der vollständigen Seitenansichten sank von 434.789 auf 304.747,
+der insgesamt angeforderte verwaltete Speicher pro Partie von 123,4 auf
+64,2 MiB.
+
+### Prozess, Startreihenfolge und Übergabe
+
+| Acht Arbeiter, 96 Partien | Startzeit C# in s | Spielen in s | Einlesen in s | Partien/s |
+| --- | ---: | ---: | ---: | ---: |
+| Neustart je Block, Planreihenfolge, binär | 0,166 | 9,759 | 0,039 | 9,39 |
+| Neustart je Block, HQ zuerst, binär | 0,167 | 10,166 | 0,039 | 9,02 |
+| Durchgehend, Planreihenfolge, binär | 0,053 | 6,842 | 0,038 | 13,44 |
+| Durchgehend, HQ zuerst, binär | 0,051 | 6,828 | 0,037 | 13,48 |
+| Durchgehend, HQ zuerst, JSON mit Gzip | 0,054 | 6,398 | 3,151 | 9,79 |
+
+Die Startzeit reicht bis zur ersten Antwort des Prozesses. Die
+Laufzeitoptimierung von C# während der Partien fällt in die Spielzeit.
+Die Startreihenfolge allein zeigte in diesen Einzelläufen keinen
+belastbaren Vorteil. Die Binärübergabe sparte vor allem beim Aufbau der
+Lerngruppen Zeit. Dafür stieg die temporäre Plattenspitze von 8,67 auf
+35,20 MiB. Beide Läufe entfernten die Dateien nach dem Lernschritt.
+Mit aufbewahrten JSON-Protokollen erreichte die neue Fassung 9,73 Partien/s.
+
+Der [Abgleich](../Training/throughput.py) ergab in allen Kurzläufen
+identische 196.105 Entscheidungen, 173.968 Lernbeispiele, Verlaufshashes,
+Endstände und Gewichte in jeder Generation. Die SHA-256 der JSON-Protokolle
+stimmten mit dem neuen Diagnoselauf überein. Dessen Entscheidungshashes
+stimmten mit allen binären Läufen überein. Die SHA-256 der exportierten
+ONNX-Datei war jeweils
+`40a49f98cf179196db5e2c09c774c879092c265d31d72201443268f5700bb1ab`.
+
+### Bestätigung mit je 3.072 Trainingspartien
+
+| Parallel | Blockzeit gesamt in s | Partien/s | Mittel in ms | Median in ms | P95 in ms | Ganzer Aufruf in s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 97,50 | 31,51 | 209,5 | 120,6 | 576,0 | 99,00 |
+| 12 | 96,85 | 31,72 | 282,1 | 158,7 | 740,5 | 98,45 |
+
+Zwölf Arbeiter erzielten im Einzelvergleich den höchsten Durchsatz.
+Für die zusätzlichen 0,7 % stieg die mittlere Partiedauer um 35 %.
+Bei acht Arbeitern dauerte eine HQ-Partie im Mittel 341,9 ms, eine
+Grabenpartie 77,1 ms. Die ersten 3.072 Partien des ursprünglichen
+Langlaufs aus #30 mit vier Arbeitern hatten 828,61 s Blockzeit benötigt.
+
+Beide Läufe spielten jede der 96 Kombinationen 32-mal. Sie ergaben
+je 5.582.719 Entscheidungen und 4.635.329 Lernbeispiele. Alle
+Entscheidungshashes stimmten zwischen den Läufen überein. Sämtliche
+Verlaufshashes, Endstände, Eingangsversionen und 96 Gewichtedateien
+stimmten auch mit den gespeicherten Blöcken aus #30 überein.
+Es gab kein Ersatzpaar. Die Modell-ID von Block 96 lautet
+`99d146e4b134ed5e65cd98ea7e33c00132f03ddd96d6bd0b83256bcf15b730a0`.
+
+Mit acht Arbeitern benötigte der Prozessstart 0,053 s, das parallele
+Spielen 91,64 s, die Koordination samt Datenaustausch 1,39 s, das
+Einlesen 1,05 s, der Lernschritt 2,96 s und die Sicherung 0,125 s.
+Außerhalb der Blockzeit benötigte der Bericht 0,062 s, der Export 0,139 s.
+Die einzelnen Partien summierten sich auf 643,68 s. Davon entfielen
+619,01 s auf die Simulation, 6,80 s auf die Modellabfragen, 12,28 s
+auf die Protokolle und 5,59 s auf die Verlaufskontrolle.
+Der größte verbleibende Aufwand liegt mit 461,66 s bei der Wegsuche.
+Die Seitenansichten beanspruchten 27,22 s und die gemeinsame Sichtprüfung
+im Gefecht 6,53 s. Diese drei Zeiten sind in der Simulation enthalten.
+
+| Parallel | Spitze C# in MiB | Spitze Python während der Blöcke in MiB | Python einschließlich Export in MiB | Plattenspitze in MiB | Verbleibend in MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 115,39 | 253,05 | 293,25 | 36,64 | 8,83 |
+| 12 | 119,33 | 252,61 | 293,02 | 36,64 | 8,83 |
+
+Die Speicherwerte sind getrennte Prozesshöchststände. Vor dem Export
+endet der C#-Prozess. Die temporären Binärdateien summierten sich über
+96 Blöcke auf 2.283,16 MiB je Lauf und entfielen jeweils nach dem Lernen.
+
+Ein weiterer 96er-Lauf begann mit einem Arbeiter. Nach `SIGINT` im
+zweiten Block verwarf der Neustart mit acht Arbeitern nur `.partial`
+und setzte nach Block 1 fort. Die 48 vollständigen Seitenpaare,
+Entscheidungen, Verläufe, Gewichte und der Export stimmten mit dem
+ununterbrochenen Lauf überein. Alle zehn Python-Tests bestanden,
+darunter die Trennung der Datenmengen, Zeitgrenzen mit Ersatzpaaren,
+Übungsläufe und der Vergleich beider Formate mit Wechselkosten.
+
+### Gesonderte Prüfungen ohne Lernen
+
+Der kurze `collect`-Lauf mit acht Arbeitern und Block 3.125 aus #30
+spielte 96 Partien mit festem Modell und klassischem Gegenpart in
+6,74 s Blockzeit (14,24 Partien/s, 6,80 s für den ganzen Aufruf).
+Die gesonderten [Regelprüfungen aus #30](KI-Training.md#abschlussprüfung-wiederholen)
+lieferten in allen 15 Aufrufen bytegleiche Standardausgaben.
+Das umfasst `1916`, Zielwahl und Übungsheft sowie jeweils klassisch
+und mit Modell die Spiele, Wechsel, Autonomie, Spiegelpartien,
+Ligapartien und Eingriffe. Die CPU- und Metal-Prüfung bestand mit
+maximal 0,000001431 Abweichung bei 32 Eingaben.
+
+**Bekannter Ligafall 1931.** Der klassische Aufruf `--liga 25` endet
+weiterhin mit Fehlercode 134. In Beaumont-Hamel, HQ, Blau, Normal
+gegen Leicht bleibt genau diese Partie nach 3.600 Schritten offen.
+Mit Modell gewinnt Blau nach 2.591 Schritten. Die übrigen 14 Aufrufe
+enden erfolgreich. Die erneute Einzelprüfung des Wettlaufs 10036
+und des Zeitlimits 21722 reproduzierte alle sechs Ergebnisse und
+Verlaufshashes. Beim Zeitlimit entfiel wie bisher das ganze Paar.
+
 # Auswertung von 100.000 Trainingspartien · 15. Dezember 2026
 
 **Für beide Rollen bleibt die klassische Planung aktiv.** Block 3.125

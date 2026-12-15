@@ -104,11 +104,25 @@ public sealed partial class Battle
 
     private int Income(Side side) => BaseIncome + ZoneIncome * control.Count(owner => owner == side);
 
+    // The trajectory audit consumes only this side's units and public totals
+    // immediately after a step. Avoid constructing contacts and visual effects.
+    internal (int Supply,int Score,int RivalScore,IEnumerable<Piece> Own) OwnState(Side side) =>
+        (supply[(int)side], Map.TrenchVictory ? points[(int)side].Sum() : 0,
+            Map.TrenchVictory ? points[(int)side.Other()].Sum() : 0, pieces.Values.Where(p=>p.Side==side));
+
+    private bool SeenByOpponent(Piece target, Piece[] observers)
+    {
+        foreach (var observer in observers)
+            if (observer.Side != target.Side && Spots(observer,target)) return true;
+        return false;
+    }
+
     public BattleView Observe(Side side)
     {
+        using var timing = SimulationProfile.Current?.Views.Measure();
         Piece[] own = pieces.Values.Where(p => p.Side == side).ToArray();
         bool Visible(Cell c) => own.Any(p => p.Sees(c, Tick));
-        var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || own.Any(o=>Spots(o,p))))
+        var contacts = pieces.Values.Where(p => p.Side != side && (p.Kind == Kind.HQ || SeenByOpponent(p,own)))
             .Select(p => p with {
                 RollFrom = p.RollFrom is Cell gate && Footprint.Site(Kind.Factory,gate).Cells().Any(Visible) ? gate : null,
                 Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false,
@@ -642,7 +656,9 @@ public sealed partial class Battle
             if (unit is { Target:null, Assignment:AmbushOrder { Hidden:false } })
                 pieces[unit.Id] = PrepareAmbush(unit);
         var units = pieces.Values.ToArray();
-        var visible = units.Where(p=>units.Any(o=>o.Side!=p.Side && Spots(o,p))).ToArray();
+        Piece[] visible;
+        using (SimulationProfile.Current?.Visibility.Measure())
+            visible = units.Where(p=>SeenByOpponent(p,units)).ToArray();
         ObserveMedics(visible);
         foreach (var actor in units)
         {

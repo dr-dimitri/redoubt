@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import unittest
 
 from series import EXERCISES, ROOT, digest, pair, seed_at
+from throughput import verify
 
 
 def blocks(path):
@@ -46,6 +47,8 @@ class SeriesTests(unittest.TestCase):
             self.invoke("invalid", *args, ok=False)
         self.invoke("excluded", "--subset", "Validation", command="train", ok=False)
         self.invoke("held-out", "--subset", "Test", command="train", ok=False)
+        self.invoke("binary-collect", "--transport", "binary", ok=False)
+        self.invoke("binary-keep", "--transport", "binary", "--keep", command="train", ok=False)
         self.invoke("space", "--disk-mib", "1", ok=False)
 
     def test_large_plan(self):
@@ -79,7 +82,7 @@ class SeriesTests(unittest.TestCase):
             self.assertEqual(len(histories(out)), 2)
             (out / ".partial").mkdir()
             (out / ".partial/incomplete").write_bytes(b"partial")
-            self.invoke(case, *options, "--workers", "1")
+            self.invoke(case, *options, "--workers", "1", "--schedule", "ordered", "--fresh-process")
             self.assertEqual(histories(single), histories(out))
             self.assertEqual(histories(single), histories(parallel))
             keys = {(r["Job"]["Pair"], r["Job"]["Side"]) for r, _ in histories(out)}
@@ -101,6 +104,44 @@ class SeriesTests(unittest.TestCase):
         self.assertEqual(result["Totals"]["Timeouts"], 2)
         self.assertEqual(result["Totals"]["Full"], 2)
         self.assertEqual({r["Job"]["Pair"] for r, _ in histories(recovered)}, {1})
+
+    def test_transport_parity(self):
+        # Cross file and batch boundaries, with both learning sides, an
+        # older opponent, non-integer rewards and a nonzero switching cost.
+        options = ["--games", "12", "--block", "4", "--batch", "97", "--switch-cost", "0.05",
+                   "--exercises", *EXERCISES[:3]]
+        binary = self.invoke("binary", *options, "--workers", "4", command="train")
+        audit = self.invoke("json", *options, "--workers", "1", "--keep", "--fresh-process",
+                            "--schedule", "ordered", command="train")
+        self.assertFalse(list(binary.rglob("*.bin")))
+        self.assertGreater(verify(audit, binary)[0], 0)
+        for i, (fast, full) in enumerate(zip(blocks(binary), blocks(audit), strict=True)):
+            self.assertEqual(fast["Models"], full["Models"])
+            for key in ("After", "Examples", "Loss", "MaxError"):
+                self.assertEqual(fast["Training"][key], full["Training"][key])
+            self.assertEqual(fast["StartupSeconds"] > 0, i == 0)
+            self.assertGreater(full["StartupSeconds"], 0)
+            for left, right in zip(fast["Games"], full["Games"], strict=True):
+                self.assertEqual(left["Result"], right["Result"])
+                self.assertEqual(left["DecisionSHA256"], right["DecisionSHA256"])
+                self.assertTrue(left["Binary"] and left["File"] is None)
+                self.assertTrue(not right["Binary"] and right["File"].endswith(".jsonl.gz"))
+        report = json.loads((binary / "summary.json").read_text())
+        phases = report["Phases"]
+        self.assertAlmostEqual(phases["SimulationWallSeconds"],
+                               phases["StartupSeconds"]+phases["PlaySeconds"]+phases["ExchangeSeconds"])
+        self.assertAlmostEqual(phases["TotalMs"], sum(phases[name] for name in
+                               ("SimulationMs", "WriteMs", "InferenceMs", "AuditMs")))
+        self.assertGreaterEqual(phases["P95Ms"], phases["MedianMs"])
+        for name in ("ViewsMs", "PathsMs", "VisibilityMs", "AllocatedBytes", "SimulationPeakBytes"):
+            self.assertGreater(phases[name], 0)
+        self.assertGreater(report["Totals"]["PeakDiskBytes"], 0)
+        result = binary / "block-0000002/result.json"
+        changed = json.loads(result.read_text())
+        changed["Games"][0]["DecisionSHA256"] = "wrong"
+        result.write_text(json.dumps(changed))
+        with self.assertRaises(ValueError):
+            verify(audit, binary)
 
     def test_learning(self):
         options = ["--games", "12", "--block", "4", "--modes", "Graben", "--exercises", *EXERCISES[:3]]

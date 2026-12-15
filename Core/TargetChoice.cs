@@ -94,6 +94,7 @@ internal sealed partial class Strategy
 public sealed partial class Battle
 {
     private readonly TargetEvaluator?[] evaluators=new TargetEvaluator?[2];
+    private readonly PlanningRoutes?[] planningRoutes=new PlanningRoutes?[2];
     private int evaluatorRevision;
     internal Action<TargetChoice,int>? RecordTarget { get; set; }
 
@@ -110,7 +111,9 @@ public sealed partial class Battle
         // Computer orders issued earlier in the same pass are already in
         // busy. Use exactly the classical snapshot for both evaluations.
         var before=evaluator!=null && !delegated ? Observe(view.Side) : view;
-        var plan=new Strategy(view,difficulty,delegated,evaluator,RecordTarget).Plan(busy);
+        var strategy=new Strategy(view,difficulty,delegated,evaluator,RecordTarget,planningRoutes[(int)view.Side]);
+        planningRoutes[(int)view.Side]=strategy.Routes;
+        var plan=strategy.Plan(busy);
         if (evaluator!=null)
         {
             // Evaluation can be interrupted by a command, pause or F2 change.

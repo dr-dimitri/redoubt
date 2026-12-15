@@ -44,8 +44,9 @@ im Abschnitt `Training` der jeweiligen `result.json`.
 
 ## Eine Serie planen und fortsetzen
 
-Der folgende Befehl plant 100.000 abgeschlossene Trainingspartien. Er ist
-für den Langlauf aus #30 vorgesehen. Zuerst mit einer kleineren Zahl in
+Der folgende Befehl zeigt die Aufteilung der 100.000 abgeschlossenen
+Trainingspartien aus #30. Für #84 gilt die [Durchsatzmessung](#durchsatz-auf-dem-m2-pro).
+Zuerst mit einer kleineren Zahl in
 einem eigenen Verzeichnis Durchsatz und Platzbedarf messen. Die Schätzung
 in `summary.json` rechnet den beobachteten Aufwand linear hoch.
 
@@ -58,7 +59,8 @@ python Training/run.py train build/langlauf --games 100000 --block 32 --workers 
 - **Fortsetzen** funktioniert durch denselben Aufruf im selben Verzeichnis.
   Strg+C unterbricht, `--stop-after 2` hält nach dem zweiten Block an.
   Zum Fortsetzen die Option weglassen. Parallelität, Speichergrenzen und
-  Gerät dürfen wechseln. Programmdateien, Datenaufteilung, Blockgröße,
+  Gerät sowie Startreihenfolge und Prozesslaufzeit dürfen wechseln.
+  Programmdateien, Datenaufteilung, Blockgröße, Übergabeformat,
   Spielanzahl und Lernparameter bleiben fest. Ein Gerätewechsel kann
   Rundungsunterschiede verursachen.
 - **Paarung** verwendet beide Seiten mit demselben Startwert, Ort, Profil,
@@ -79,7 +81,7 @@ python Training/run.py train build/langlauf --games 100000 --block 32 --workers 
   benötigen Reserven. Die Beispiele werden blockweise von der Platte gelesen.
 - **Plattenplatz** lässt sich mit `--disk-mib` begrenzen (Standard 4.096). Der Lauf reserviert
   Platz für Metadaten und lässt 128 MiB auf dem Volume frei. Der Rest
-  begrenzt die komprimierten Protokolle je Partie. `collect` behält sie
+  begrenzt die temporären Dateien je Partie. `collect` behält die JSON-Protokolle
   standardmäßig, `--discard` löscht sie nach der Auswertung. `train` entfernt
   sie nach dem Lernschritt, außer bei `--keep`. Versuchsübersichten,
   Prüfsummen, Gewichte und Zwischenstände bleiben erhalten.
@@ -99,6 +101,126 @@ Teilmenge. 0–15 gehören zum Training, 16–17 zur Validierung und 18–19
 zum Abschlusstest. `--subset Validation` und `--subset Test` sind nur
 für `collect` zulässig. Die Abschlusswerte bleiben bis zur Prüfung einer
 vorher festgeschriebenen Version zurückgehalten.
+
+## Durchsatz auf dem M2 Pro
+
+**Für #84 empfehlen sich acht parallele Simulationen auf der CPU,
+32 Partien pro Block, ein durchgehender C#-Prozess und die binäre
+Übergabe.** Auf dem M2 Pro mit 16 GiB erreichte diese Einstellung
+31,51 Partien/s und einen Median von 120,6 ms. Mit zwölf Arbeitern
+waren es 31,72 Partien/s bei 158,7 ms. Die [Abnahme](Abnahme.md#durchsatz-des-ki-trainings)
+enthält die Messreihe aus [#83](https://github.com/dr-dimitri/redoubt/issues/83).
+Die folgende Serie prüft die bisherige Zielwahl mit den ersten
+3.072 Trainingspartien aus #30.
+Sie gehört zu keiner der Trainingsphasen von #84.
+
+```sh
+offline_redoubt() {
+  sandbox-exec -p '(version 1)(allow default)(deny network*)' "$@"
+}
+offline_redoubt dotnet build -c Release Checks -m:1 -p:UseSharedCompilation=false
+for w in 8 12; do
+  offline_redoubt /usr/bin/time -lp python Training/run.py train "build/83/lang-$w" \
+    --games 3072 --block 32 --workers "$w" --seed 20000 --last-seed 99999 \
+    --profiles Leicht Normal Schwer --device cpu
+done
+```
+
+Der Prozess liest das Modell mit jedem Auftrag neu ein. Bei
+`--schedule long-first` beginnen zuerst die HQ-Partien, innerhalb
+beider Modi zuerst die Spiele mit zwei Computergegnern. Freie Arbeiter
+übernehmen jeweils die nächste Partie. Dateinummern, Ergebnisliste,
+Seitenpaare und Lernbeispiele folgen dem ursprünglichen Plan.
+`--schedule ordered` vergibt auch die Arbeit in Planreihenfolge.
+`--fresh-process` startet C# vor jedem Teilblock einschließlich
+Ersatzpaaren und Zusatzübungen neu.
+
+Beim Training schreibt C# standardmäßig nur die Beispiele des aktuellen
+Modells als temporäre Binärdateien. Das Format `RDB1` beginnt mit diesen vier
+ASCII-Zeichen. Jeder Satz enthält drei 32-Bit-Ganzzahlen für eigene Seite
+(0 oder 1), Anzahl der Optionen und Auswahlindex. Es folgen der Lagewert,
+fünf Wahrscheinlichkeiten und fünf Eingabezeilen mit je 24 Werten als
+`float32`. Alle Zahlen verwenden Little Endian. Ungenutzte Plätze sind
+null. Python liest höchstens eine Lerngruppe auf einmal und entfernt die
+zusätzlichen Spalten bis zur größten tatsächlich angebotenen Auswahl
+dieser Gruppe. Die abschließende JSON-Zeile mit dem Ergebnis wird gegen
+den Blockbericht geprüft. Die Binärdateien benötigen vorübergehend mehr
+Platz als komprimiertes JSON.
+
+Für vollständige Diagnosen protokolliert `train --keep` wie `collect`
+alle Beteiligten als komprimierte JSON-Zeilen. `train --transport json`
+verwendet dasselbe Format und entfernt die Dateien nach dem Lernschritt.
+Zum Nachspielen einzelner Fehlerfälle ein eigenes Diagnoseverzeichnis
+anlegen und `series.simulate` die Aufträge aus `Games[].Result.Job` oder
+`Skipped[].Job` sowie die zugehörigen Eingangsgewichte übergeben.
+`Models` enthält die Kennungen zum Abgleich. Bei einem Trainingsblock
+steht `current` vor dem Lernschritt unter `prior` in seiner `state.pt`,
+`previous` entsprechend im vorangegangenen Block. Für `collect` gelten
+die beim Aufruf angegebenen Gewichtedateien.
+
+### Vergleich mit dem ursprünglichen Stand
+
+Die folgenden Aufrufe verwenden die zuvor eingerichtete Python-Umgebung,
+`offline_redoubt` und leere Zielverzeichnisse. `git archive` hält die
+beiden Release-Ausgaben getrennt. Jeder Lauf startet mit Zufallswert 426
+und den ersten 48 Seitenpaaren ab 20000. Beide Karten, Modi, Rollen,
+Seiten, Eröffnungen und alle drei Profile kommen gleich häufig vor.
+
+```sh
+mkdir -p build/83/base
+git archive bc6aeb8 Directory.Build.props Core Checks Training LICENSE | tar -xf - -C build/83/base
+offline_redoubt dotnet build -c Release build/83/base/Checks -m:1 -p:UseSharedCompilation=false
+train_redoubt_96() {
+  local script=$1 folder=$2
+  shift 2
+  offline_redoubt /usr/bin/time -lp python "$script" train "build/83/$folder" \
+    --games 96 --block 32 --profiles Leicht Normal Schwer --device cpu "$@"
+}
+for w in 1 4 8 12; do
+  train_redoubt_96 build/83/base/Training/run.py "alt-$w" --workers "$w" --keep
+done
+for w in 1 4 8 12; do
+  train_redoubt_96 Training/run.py "neu-$w" --workers "$w"
+done
+train_redoubt_96 Training/run.py diagnose --workers 8 --keep
+train_redoubt_96 Training/run.py json --workers 8 --transport json
+train_redoubt_96 Training/run.py reihenfolge --workers 8 --schedule ordered
+train_redoubt_96 Training/run.py neustart --workers 8 --fresh-process
+train_redoubt_96 Training/run.py neustart-plan --workers 8 --fresh-process --schedule ordered
+offline_redoubt python Training/throughput.py build/83/diagnose \
+  build/83/alt-{1,4,8,12} build/83/neu-{1,4,8,12} build/83/{json,reihenfolge,neustart,neustart-plan}
+offline_redoubt python -m unittest discover -s Training -v
+```
+
+Die gesonderte Prüfung ohne Lernschritt verwendet den lokal vorhandenen
+Stand aus Block 3.125 von #30. Sie dient nur der Laufzeitmessung.
+
+```sh
+offline_redoubt /usr/bin/time -lp python Training/run.py collect build/83/ohne-lernen \
+  --discard --games 96 --block 32 --workers 8 --seed 20000 --profiles Leicht Normal Schwer \
+  --model build/langlauf/block-0003125/weights.json
+```
+
+[throughput.py](../Training/throughput.py) verbindet beide Formate über
+den neuen Diagnoselauf. Für ältere Läufe vergleicht es die SHA-256 der
+komprimierten Protokolle, für binäre Läufe die `DecisionSHA256` aller
+Entscheidungen einschließlich der klassischen und früheren Gegner.
+Zusätzlich müssen die Aufträge, Ergebnisse mit `Trajectory`, übersprungenen
+Paare, Modelle vor und nach jedem Block, Gewichtedateien und der
+ONNX-Export übereinstimmen.
+
+### Messwerte lesen
+
+| Feld | Bedeutung |
+| --- | --- |
+| `Totals.Seconds` | Verstrichene Zeit der Trainingsblöcke einschließlich C#-Start, Datenaustausch, Lesen, Lernen, Sichern und Freigabe der Dateien. Die Fortschrittsanzeige teilt die abgeschlossenen Partien durch diesen Wert. |
+| `WallSeconds` | Dauer des jeweiligen Aufrufs ab Initialisierung im Ereignisprotokoll. Bei Abschluss einschließlich Bericht und Export. `real` von `/usr/bin/time` umfasst auch Python-Start und Prozessende. |
+| `SimulationWallSeconds` | Summe aus `StartupSeconds` bis zum Empfang des Schemas, `PlaySeconds` für die parallele Ausführung und `ExchangeSeconds` für Planung, Datenaustausch, Prüfsummen und übrige Koordination. Die erstmalige Übersetzung ausgeführter Methoden fällt in die jeweilige Phase. |
+| `ReadSeconds`, `LearnSeconds`, `SaveSeconds` | Einlesen einschließlich Tensoraufbau, Lernschritt einschließlich Kontrollvergleich und Schreiben der Gewichte samt Optimiererstand. |
+| `TotalMs` | Laufzeit einer Partie, im Bericht über die Partien summiert. `MedianMs` und `P95Ms` verwenden die vollständigen Partien und lineare Interpolation zwischen den sortierten Werten. |
+| `SimulationMs`, `InferenceMs`, `WriteMs`, `AuditMs` | Anteile von `TotalMs` für Spielablauf, Modellbewertung, Entscheidungsprotokoll und Verlaufskontrolle. `PathsMs`, `ViewsMs` und `VisibilityMs` messen innerhalb der Simulation die Wegsuche, den Aufbau der Seitenansichten und die Sichtprüfung im gemeinsamen Gefechtsschritt. |
+| `AllocatedBytes` | Insgesamt auf den beteiligten C#-Threads angeforderter verwalteter Speicher. `SimulationPeakBytes` und `TrainerPeakBytes` messen dagegen die jeweiligen Höchstwerte des residenten Speichers während der Blöcke. |
+| `PeakDiskBytes`, `DiskBytes` | Größter gemessener Dateiumfang im Laufverzeichnis einschließlich temporärer Übergabe und verbleibende Dateigröße bei Abschluss. |
 
 ## Übungsheft und Vergleich
 
@@ -180,7 +302,7 @@ der zweiten Generation auch gegen den vorherigen Stand. Nur die aktuelle
 Version im Training zieht aus der Verteilung. Ein eigener Startwert
 `PolicySeed` je Partie trennt das Ziehen vom Spielzufall. Beim Vergleich
 und bei älteren Gegnern gewinnt immer der größte Auswahlwert.
-Das [C#-Werkzeug](../Checks/SelfPlay.cs) protokolliert je Entscheidung die
+Im Diagnoseformat protokolliert das [C#-Werkzeug](../Checks/SelfPlay.cs) je Entscheidung die
 projizierte Sicht samt Optionen, Auswahl und bei Modellaufrufen
 Wahrscheinlichkeiten und Lagewert als komprimierte JSON-Zeilen. Erst die
 letzte Zeile enthält den Ausgang. `Trajectory` ist die SHA-256 der

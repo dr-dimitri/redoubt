@@ -36,6 +36,7 @@ internal static class TargetChecks
 
     public static void Run()
     {
+        RouteReuse();
         var field=new Scenario("Wege","1916","Prüffeld","Blau","Gold",
             "HAAA..T......DDDQ",
             "......T..........",
@@ -126,5 +127,41 @@ internal static class TargetChecks
             }
         }
         Console.WriteLine("Zielwahl, Umweg, Sicht, Befehlsvorrang und klassische Verläufe bestanden.");
+    }
+
+    private static void RouteReuse()
+    {
+        var board=new Board(5,3,[],[new(0,1)]);
+        var unit=new Piece(0,Side.Blue,Kind.Infantry,new(0,1),100);
+        var view=Somme.Beaumont.Create().Observe(unit.Side) with
+        {
+            Board=board, Own=[unit], Contacts=[], Breaches=new HashSet<Cell>()
+        };
+        var goal=new Cell(4,1);
+        var closed=PlanningRoutes.For(view);
+        Check(closed.Route(unit,goal)==null,"Graben ohne Ausstieg");
+        var open=view with { Breaches=new HashSet<Cell> { unit.Cell } };
+        var routes=PlanningRoutes.For(open,closed);
+        var path=routes.Route(unit,goal);
+        Check(path is { Length:4 } && routes.Route(unit,goal,1) is { Length:3 } &&
+            routes.Route(unit with { Cell=new(1,1) },goal) is { Length:3 },"Geänderter Start, Reichweite oder Ausstieg");
+        Check(PlanningRoutes.For(open,routes)==routes && PlanningRoutes.For(open with { Side=Side.Gold },routes)!=routes,
+            "Wegspeicher der Sichtseite");
+        var site=new Piece(1,Side.Gold,Kind.Barracks,new(2,1),100);
+        var blocked=PlanningRoutes.For(open with { Contacts=[site] },routes);
+        Check(blocked.Route(unit,goal) is { } detour && !detour.Contains(site.Cell) &&
+            PlanningRoutes.For(open,blocked).Route(unit,goal)!.SequenceEqual(path!),"Sichtbarer Bau oder Sichtverlust");
+        var replaced=PlanningRoutes.For(open with { Board=new Board(5,3,[site.Cell]) },routes);
+        Check(!replaced.Route(unit,goal)!.Contains(site.Cell) && replaced.Route(unit with { Cell=site.Cell },goal)==null &&
+            replaced.Route(unit with { Cell=site.Cell,Garrisoned=true },goal)!=null,"Andere Karte oder Hausausgang");
+
+        // A nested path query must not clear its caller's queue or occupancy.
+        var taken=new HashSet<Cell> { new(1,0) };
+        var start=new Cell(0,0);
+        var expected=board.Route(start,goal,taken,open.Breaches)!;
+        var nested=board.Route(start,goal,taken,open.Breaches,allowed:_=>board.Route(goal,start)!=null);
+        Check(nested!=null && nested.SequenceEqual(expected) && nested[0]==unit.Cell,"Verschachtelte Wegsuche");
+        taken.Clear();
+        Check(board.Route(start,goal,taken,open.Breaches)![0]!=unit.Cell,"Veraltete Belegung");
     }
 }

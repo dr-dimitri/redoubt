@@ -7,6 +7,7 @@ import json
 import shutil
 import time
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -41,7 +42,7 @@ def weights(model, schema):
     return result
 
 
-def examples(stage, games, features, switch_cost):
+def training_games(games):
     for game in games:
         result = game["Result"]
         job = result["Job"]
@@ -49,6 +50,11 @@ def examples(stage, games, features, switch_cost):
             raise ValueError("Keine zulässige Trainingspartie.")
         if job["Lesson"] and (not result["Alternatives"] or not result["ModelDecisions"]):
             continue
+        yield game, result, job
+
+
+def examples(stage, games, features, switch_cost):
+    for game, result, job in training_games(games):
         actors = 1 + (job["Rival"] == "current")
         with gzip.open(stage / game["File"], "rb") as f:
             for line in f:
@@ -96,6 +102,64 @@ def tensors(batch, width, device):
     prob = torch.tensor([v + [0.]*(n-len(v)) for v in expected])
     return tuple(t.to(device) for t in (x, mask, torch.tensor(actions), torch.tensor(rewards, dtype=torch.float32),
                                        torch.tensor(scales), prob, torch.tensor(values, dtype=torch.float32)))
+
+
+def binary_batches(stage, games, features, switch_cost, limit, device):
+    """Read RDB1 directly into one batch, crossing file boundaries in schedule order."""
+    capacity = 5
+    dtype = np.dtype([("own", "<i4"), ("count", "<i4"), ("selected", "<i4"), ("value", "<f4"),
+                      ("prob", "<f4", capacity), ("x", "<f4", (capacity, len(features)))])
+    rows = np.empty(limit, dtype=dtype)
+    rewards = np.empty(limit, dtype=np.float64)
+    scales = np.empty(limit, dtype=np.float32)
+    same, wait = features.index("same_zone"), features.index("wait")
+
+    def pack(size):
+        data = rows[:size]
+        n = data["count"].max()
+        selected = data["selected"].astype(np.int64)
+        mask = np.arange(n) < data["count"][:, None]
+        x = data["x"][:, :n]
+        chosen = x[np.arange(size), selected]
+        changed = (chosen[:, wait] == 0) & (chosen[:, same] == 0) & (x[:, :, same] != 0).any(1)
+        target = (rewards[:size] - switch_cost * changed).astype(np.float32)
+        # The first batch remains live for the post-update probe.
+        return tuple(torch.from_numpy(a.copy()).to(device) for a in
+                     (x, mask, selected, target, scales[:size], data["prob"][:, :n], data["value"]))
+
+    used = 0
+    for game, result, job in training_games(games):
+        both = job["Rival"] == "current"
+        own = result["ModelDecisions"]
+        rival = result["RivalDecisions"] if both else 0
+        remaining = own + rival
+        with (stage / game["File"]).open("rb") as f:
+            if f.read(4) != b"RDB1":
+                raise ValueError("Unbekanntes Binärformat.")
+            seen = 0
+            while remaining:
+                count = min(limit-used, remaining)
+                part = rows[used:used+count]
+                if f.readinto(part) != part.nbytes:
+                    raise ValueError("Unvollständige Trainingsdaten.")
+                if (not np.isin(part["own"], (0, 1)).all() or (part["count"] > capacity).any()
+                        or (part["selected"] < 0).any() or (part["selected"] >= part["count"]).any()):
+                    raise ValueError("Ungültige Entscheidung in Binärdaten.")
+                seen += int(part["own"].sum())
+                counts = np.where(part["own"], own, rival)
+                if not counts.all():
+                    raise ValueError("Unerwartete Modellseite.")
+                rewards[used:used+count] = np.where(part["own"], result["Reward"], -result["Reward"])
+                scales[used:used+count] = 1. / ((1 + both) * counts)
+                remaining -= count
+                used += count
+                if used == limit:
+                    yield pack(used)
+                    used = 0
+            if seen != own or json.loads(f.read())["Result"] != result:
+                raise ValueError("Abweichende Ergebniszeile.")
+    if used:
+        yield pack(used)
 
 
 def scores(model, x, mask):
@@ -196,12 +260,15 @@ class Trainer:
         loss_sum = read = compute = error = 0.
         count = maximum = allocated = 0
         probes = None
-        samples = examples(stage, games, self.features, self.args.switch_cost)
+        if self.args.transport == "binary":
+            stream = binary_batches(stage, games, self.features, self.args.switch_cost, self.args.batch, self.device)
+        else:
+            samples = examples(stage, games, self.features, self.args.switch_cost)
+            stream = (tensors(batch, len(self.features), self.device) for batch in batches(samples, self.args.batch))
         start = time.monotonic()
-        for batch in batches(samples, self.args.batch):
+        for x, mask, actions, rewards, scales, expected, values in stream:
             read += time.monotonic() - start
             start = time.monotonic()
-            x, mask, actions, rewards, scales, expected, values = tensors(batch, len(self.features), self.device)
             logits, estimates = scores(self.model, x, mask)
             log_prob = logits.log_softmax(1)
             error = max(error, (log_prob.exp()-expected).abs().max().item(), (estimates-values).abs().max().item())
@@ -214,13 +281,15 @@ class Trainer:
             loss = ((-selected*advantage.detach() + .5*advantage.square())*scales).sum()/len(games)
             loss.backward()
             loss_sum += loss.item()
-            count += len(batch)
-            maximum = max(maximum, len(batch))
+            count += len(actions)
+            maximum = max(maximum, len(actions))
             if self.device == "mps":
                 torch.mps.synchronize()
                 allocated = max(allocated, torch.mps.driver_allocated_memory())
             compute += time.monotonic()-start
             start = time.monotonic()
+        read += time.monotonic() - start
+        start = time.monotonic()
         if not count:
             raise ValueError("Keine Modellentscheidung im Trainingsblock.")
         nn.utils.clip_grad_norm_(self.model.parameters(), 1., error_if_nonfinite=True)
