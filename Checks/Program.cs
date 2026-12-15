@@ -2,7 +2,7 @@ using Redoubt;
 
 if (args.FirstOrDefault()=="--selfplay")
 {
-    SelfPlay.Run();
+    SelfPlay.Run(args.Contains("--stream"));
     return;
 }
 

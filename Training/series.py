@@ -4,7 +4,6 @@ import itertools
 import json
 import os
 from pathlib import Path
-import resource
 import subprocess
 import time
 
@@ -29,21 +28,72 @@ def save(path, data):
     path.write_text(json.dumps(data, indent=2, allow_nan=False, ensure_ascii=False) + "\n")
 
 
+class Worker:
+    """One synchronous request per block, always with a fresh set of weights."""
+    def __init__(self, args):
+        self.args = args
+        self.process = None
+        self.startup = self.play = 0.
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close(abort=exc_type is not None)
+
+    def start(self):
+        start = time.monotonic()
+        self.process = subprocess.Popen(
+            ["dotnet", str(CHECKS), "--selfplay", "--stream"], text=True,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            env={**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+                 "DOTNET_GCHeapHardLimit": f"{self.args.memory_mib * MIB:x}"})
+        schema = self.receive()
+        self.startup += time.monotonic() - start
+        return schema
+
+    def receive(self):
+        line = self.process.stdout.readline()
+        if not line:
+            raise RuntimeError(f"Simulation abgebrochen ({self.process.wait()})")
+        return json.loads(line)
+
+    def close(self, abort=False):
+        if self.process is not None:
+            with self.process as process:
+                self.process = None
+                # EOF ends a healthy worker. On interruption stop an unfinished
+                # request before the coordinator releases its directory lock.
+                if abort and process.poll() is None:
+                    process.terminate()
+            if not abort and process.returncode:
+                raise RuntimeError(f"Simulation abgebrochen ({process.returncode})")
+
+    def simulate(self, stage, games, models, remaining):
+        if remaining < MIB:
+            raise ValueError("Zu wenig Platz im Plattenbudget.")
+        if self.process is None:
+            self.start()
+        args = self.args
+        request = dict(Games=games, Models=models, Directory=str(stage.resolve()), Workers=args.workers,
+                       LongFirst=args.schedule == "long-first", Binary=args.transport == "binary",
+                       MaxTicks=args.max_ticks,
+                       BytesPerGame=remaining // max(1, len(games)), MemoryMiB=args.memory_mib)
+        print(json.dumps(request, allow_nan=False), file=self.process.stdin, flush=True)
+        result = self.receive()
+        self.play += result["PlaySeconds"]
+        if args.fresh_process:
+            self.close()
+        return result
+
+
 def simulate(stage, games, models, args, remaining):
-    if remaining < MIB:
-        raise ValueError("Zu wenig Platz im Plattenbudget.")
-    request = dict(Games=games, Models=models, Workers=args.workers, MaxTicks=args.max_ticks,
-                   BytesPerGame=remaining // max(1, len(games)), MemoryMiB=args.memory_mib)
-    run = subprocess.run(["dotnet", str(CHECKS), "--selfplay"], text=True, cwd=stage,
-                         input=json.dumps(request, allow_nan=False), capture_output=True,
-                         env={**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
-                              "DOTNET_GCHeapHardLimit": f"{args.memory_mib * MIB:x}"})
-    if run.returncode:
-        raise RuntimeError(run.stderr.strip() or f"Simulation abgebrochen ({run.returncode})")
-    result = json.loads(run.stdout)
-    # macOS returns bytes, including for the high-water mark of child processes.
-    result["PeakBytes"] = max(result["PeakBytes"], resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
-    return result
+    """Replay saved jobs with the original one-shot API and full JSON diagnostics."""
+    from types import SimpleNamespace
+    replay = SimpleNamespace(workers=args.workers, max_ticks=args.max_ticks, memory_mib=args.memory_mib,
+                             schedule="ordered", transport="json", fresh_process=False)
+    with Worker(replay) as worker:
+        return worker.simulate(stage, games, models, remaining)
 
 
 def seed_at(index, subset, first, last, exercise=False):
@@ -117,12 +167,13 @@ def pair(args, index, generation, extra=None):
                    NoOpponent=lesson == "umweg" or args.no_opponent)
 
 
-def series(args, generation, cursor, needed, stage, networks, remaining, failure):
+def series(args, generation, cursor, needed, stage, networks, remaining, failure, worker):
     """A timeout retires the whole pair. Never train on a one-sided remainder."""
-    started = time.monotonic()
+    # Training reads the schema at startup before constructing the first model.
+    started = time.monotonic() - worker.startup
     good, skipped = [], []
     peak = 0
-    used = 0
+    used = peak_files = 0
     size = len(args.sides)
     for attempt in range(5):
         count = (needed - len(good)) // size
@@ -130,8 +181,10 @@ def series(args, generation, cursor, needed, stage, networks, remaining, failure
         cursor += count
         path = stage / f"part-{attempt}"
         path.mkdir()
-        data = simulate(path, games, networks, args, remaining - used)
+        data = worker.simulate(path, games, networks, remaining - used)
         peak = max(peak, data["PeakBytes"])
+        # A timed-out pair is removed before the next request.
+        peak_files = max(peak_files, used + sum(g.get("Bytes", 0) for g in data["Games"]))
         for batch in range(0, len(games), size):
             group = data["Games"][batch:batch+size]
             errors = [g["Result"] for g in group if g["Result"]["Status"] == "error"]
@@ -156,7 +209,7 @@ def series(args, generation, cursor, needed, stage, networks, remaining, failure
         path = stage / "exercises"
         path.mkdir()
         games = [job for lesson in args.exercises for job in pair(args, generation, generation, lesson)]
-        data = simulate(path, games, networks, args, remaining - used)
+        data = worker.simulate(path, games, networks, remaining - used)
         peak = max(peak, data["PeakBytes"])
         for game in data["Games"]:
             if game["Result"]["Status"] != "done":
@@ -166,6 +219,11 @@ def series(args, generation, cursor, needed, stage, networks, remaining, failure
             good.append(game)
     for game in good:
         game["SHA256"] = digest(stage / game["File"])
+    elapsed = time.monotonic() - started
+    startup, play = worker.startup, worker.play
+    worker.startup = worker.play = 0.
     return dict(Games=good, Skipped=skipped, Cursor=cursor, PeakBytes=peak,
+                PeakGameBytes=max(peak_files, sum(g["Bytes"] for g in good)),
                 Schema=data["Version"], Features=data["Features"],
-                SimulationSeconds=time.monotonic() - started)
+                StartupSeconds=startup, PlaySeconds=play, ExchangeSeconds=elapsed-startup-play,
+                SimulationSeconds=elapsed)

@@ -8,11 +8,12 @@ from pathlib import Path
 import platform
 import resource
 import shutil
+import statistics
 import subprocess
 import sys
 import time
 
-from series import CHECKS, EXERCISES, MIB, ROOT, digest, identity, save, series, simulate
+from series import CHECKS, EXERCISES, MIB, ROOT, Worker, digest, identity, save, series
 
 MAPS = ("Beaumont", "Pozieres")
 PROFILES = ("Leicht", "Normal", "Schwer")
@@ -24,6 +25,9 @@ def options():
     p.add_argument("output", type=Path)
     p.add_argument("--games", type=int, default=12)
     p.add_argument("--workers", type=int, choices=range(1, 17), default=4)
+    p.add_argument("--fresh-process", action="store_true", help="C# für jeden Teilblock neu starten")
+    p.add_argument("--schedule", choices=["ordered", "long-first"], default="long-first")
+    p.add_argument("--transport", choices=["binary", "json"], help="Übergabe der Trainingsbeispiele")
     p.add_argument("--block", type=int, default=4)
     p.add_argument("--stop-after", type=int, help="nach N fertigen Blöcken kontrolliert anhalten")
     p.add_argument("--seed", type=int)
@@ -75,6 +79,10 @@ def options():
         p.error("Übungen für collect über --lesson auswählen.")
     if a.keep and a.discard:
         p.error("Nur eine Option für die Aufbewahrung wählen.")
+    if not a.transport:
+        a.transport = "binary" if a.command == "train" and not a.keep else "json"
+    if a.transport == "binary" and (a.command != "train" or a.keep):
+        p.error("Binärübergabe nur beim Training ohne --keep möglich.")
     return a
 
 
@@ -90,7 +98,8 @@ def event(out, kind, detail):
 def initialize(a):
     out = a.output
     config = {k: v for k, v in vars(a).items()
-              if k not in ("output", "stop_after", "workers", "disk_mib", "memory_mib", "device")}
+              if k not in ("output", "stop_after", "workers", "disk_mib", "memory_mib", "device",
+                           "schedule", "fresh_process")}
     for name in ("model", "rival_model"):
         if config[name]:
             config[name] = digest(config[name])
@@ -105,6 +114,7 @@ def initialize(a):
         save(out / "config.tmp", config)
         (out / "config.tmp").rename(path)
     event(out, "start", dict(Platform=platform.platform(), Workers=a.workers, Device=a.device,
+                             Schedule=a.schedule, FreshProcess=a.fresh_process,
                              MemoryMiB=a.memory_mib, DiskMiB=a.disk_mib,
                              Commit=subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
                                                    capture_output=True).stdout.strip()))
@@ -122,9 +132,12 @@ def summary(out, total):
     started = time.monotonic()
     rows = collections.defaultdict(collections.Counter)
     phases = collections.Counter()
+    durations = []
     for path in sorted(out.glob("block-*/result.json")):
         data = json.loads(path.read_text())
         phases["SimulationWallSeconds"] += data["SimulationSeconds"]
+        for field in ("StartupSeconds", "PlaySeconds", "ExchangeSeconds"):
+            phases[field] += data[field]
         phases["SimulationPeakBytes"] = max(phases["SimulationPeakBytes"], data["PeakBytes"])
         phases["TrainerPeakBytes"] = max(phases["TrainerPeakBytes"], data["TrainerPeakBytes"])
         if "Training" in data:
@@ -133,8 +146,13 @@ def summary(out, total):
         for g in data["Games"]:
             r = g["Result"]
             j = r["Job"]
-            for name in ("TotalMs", "WriteMs", "InferenceMs", "Bytes"):
+            for name in ("TotalMs", "SimulationMs", "WriteMs", "InferenceMs", "AuditMs", "AllocatedBytes", "Bytes"):
                 phases[name] += g[name]
+            for name in ("Paths", "Views", "Visibility"):
+                phases[name+"Ms"] += g[name]["Milliseconds"]
+                phases[name+"Calls"] += g[name]["Calls"]
+            if not j["Lesson"]:
+                durations.append(g["TotalMs"])
             role = "delegated" if j["Delegated"] else "opponent"
             key = "/".join([j["Set"], j["Lesson"] or r["Name"], "Graben" if r["TrenchVictory"] else "HQ",
                             j["Profile"], j["RivalProfile"], role, j["Side"], j["Model"], j["Rival"]])
@@ -149,13 +167,17 @@ def summary(out, total):
             for field in ("IdleTicks", "FreeTicks", "Changes", "Reached"):
                 row[field] += r["Behaviour"][field]
     if total["Full"]:
+        phases["MedianMs"] = statistics.median(durations)
+        phases["P95Ms"] = (statistics.quantiles(durations, n=20, method="inclusive")[-1]
+                           if len(durations) > 1 else durations[0])
         phases["Estimate100kHours"] = total["Seconds"] / total["Full"] * 100000 / 3600
         phases["Estimate100kMiB"] = size(out) / MIB / total["Full"] * 100000
     phases["ReportSeconds"] = time.monotonic() - started
     save(out / "summary.json", dict(Totals=total, Phases=phases, Groups=rows))
 
 
-def run(a):
+def run(a, worker):
+    wall = time.monotonic()
     out = a.output
     initialize(a)
     blocks = sorted(out.glob("block-*"))
@@ -174,7 +196,7 @@ def run(a):
     trainer = None
     if a.command == "train":
         from learn import Trainer
-        schema = simulate(out, [], {}, a, MIB)
+        schema = worker.start()
         trainer = Trainer(a, previous, schema)
     else:
         for key, file in (("current", a.model), ("previous", a.rival_model)):
@@ -187,7 +209,7 @@ def run(a):
     used = size(out)
     counter = "Exercises" if a.lesson else "Full"
     while total[counter] < a.games:
-        start = time.monotonic()
+        start = time.monotonic() - worker.startup
         remaining = min(a.disk_mib * MIB - used, shutil.disk_usage(out).free - 128 * MIB)
         if remaining < 2*MIB:
             raise ValueError("Plattenbudget erschöpft. Mit größerem --disk-mib fortsetzen.")
@@ -196,11 +218,14 @@ def run(a):
         if trainer:
             nets = trainer.networks()
         data = series(a, generation, total["Cursor"], needed, stage, nets, remaining - MIB,
-                      lambda kind, detail: event(out, kind, detail))
+                      lambda kind, detail: event(out, kind, detail), worker)
         data["Workers"] = a.workers
+        data["Schedule"] = a.schedule
+        data["FreshProcess"] = a.fresh_process
         data["Models"] = {name: model["ID"] for name, model in nets.items()}
         if trainer:
             data["Training"] = trainer.update(stage, data, generation + 1)
+        total["PeakDiskBytes"] = max(total.get("PeakDiskBytes", 0), used + data["PeakGameBytes"], used + size(stage))
         for g in data["Games"]:
             if a.discard or trainer and not a.keep:
                 (stage / g["File"]).unlink()
@@ -221,6 +246,7 @@ def run(a):
         previous = out / f"block-{generation:07d}"
         stage.rename(previous)
         used += amount
+        total["PeakDiskBytes"] = max(total["PeakDiskBytes"], used)
         done = total[counter]
         rate = done / total["Seconds"]
         print(f"Block {generation} · {done}/{a.games} · {rate:.2f} Partien/s · "
@@ -228,13 +254,19 @@ def run(a):
               f"Trainer {data['TrainerPeakBytes']/MIB:.0f} MiB · Platte {used/MIB:.1f} MiB · "
               f"Übungen {total['Exercises']} · Prüfungen {total['Checks']} · Zeitgrenze {total['Timeouts']}", flush=True)
         if a.stop_after and generation >= a.stop_after and done < a.games:
-            event(out, "stop", generation)
+            event(out, "stop", dict(Generation=generation, WallSeconds=time.monotonic()-wall))
             return
+    worker.close()
     summary(out, total)
     started = time.monotonic()
     if trainer:
         trainer.export(out, previous)
-    event(out, "complete", dict(total, ExportSeconds=time.monotonic() - started, DiskBytes=size(out)))
+    export_seconds = time.monotonic() - started
+    disk = size(out)
+    event(out, "complete", dict(total, ExportSeconds=export_seconds, DiskBytes=disk,
+                                PeakDiskBytes=max(total["PeakDiskBytes"], disk),
+                                PythonPeakBytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                                WallSeconds=time.monotonic() - wall))
 
 
 if __name__ == "__main__":
@@ -246,7 +278,8 @@ if __name__ == "__main__":
         except BlockingIOError:
             sys.exit("Dieses Laufverzeichnis wird bereits verwendet.")
         try:
-            run(args)
+            with Worker(args) as worker:
+                run(args, worker)
         except (KeyboardInterrupt, Exception) as exc:
             if (args.output / "config.json").exists():
                 event(args.output, "interrupted" if isinstance(exc, KeyboardInterrupt) else "error", str(exc))

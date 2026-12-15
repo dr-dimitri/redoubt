@@ -23,7 +23,9 @@ public sealed class Board
     internal const int StepCost = 20;
     private const int DiagonalCost = 28;
     private readonly HashSet<Cell> blocked;
-    private readonly Cell[][] neighbors;
+    private readonly record struct Link(Cell Cell, int Index, int Cost, int CornerA, int CornerB);
+    private readonly Link[][] neighbors;
+    private readonly bool[] trench;
     public int Width { get; }
     public int Height { get; }
     public IReadOnlySet<Cell> Trenches { get; }
@@ -37,7 +39,14 @@ public sealed class Board
         blocked = new(walls);
         Trenches = new HashSet<Cell>(trenches ?? []);
         Ladders = new HashSet<Cell>(ladders ?? []);
-        neighbors = Cells().Select(c => Neighbors(c).Where(Open).ToArray()).ToArray();
+        trench = Cells().Select(Trenches.Contains).ToArray();
+        neighbors = Cells().Select(c => Neighbors(c).Where(Open).Select(next =>
+        {
+            bool diagonal = c.X != next.X && c.Y != next.Y;
+            bool corners = diagonal && !trench[Index(c)];
+            return new Link(next, Index(next), diagonal ? DiagonalCost : StepCost,
+                corners ? Index(new(c.X,next.Y)) : -1, corners ? Index(new(next.X,c.Y)) : -1);
+        }).ToArray()).ToArray();
     }
 
     // A snapshot keeps its own routes when a wall disappears in a later tick.
@@ -45,8 +54,15 @@ public sealed class Board
         new(Width, Height, blocked.Except(cells), Trenches, Ladders);
 
     private int Index(Cell cell) => cell.Y * Width + cell.X;
-    internal bool Adjacent(Cell from, Cell to) => neighbors[Index(from)].Contains(to);
-    public IEnumerable<Cell> TrenchLinks(Cell cell) => neighbors[Index(cell)].Where(Trenches.Contains);
+    internal bool Adjacent(Cell from, Cell to)
+    {
+        foreach (var link in neighbors[Index(from)])
+            if (link.Cell == to) return true;
+        return false;
+    }
+
+    public IEnumerable<Cell> TrenchLinks(Cell cell) =>
+        neighbors[Index(cell)].Where(link => trench[link.Index]).Select(link => link.Cell);
     public bool Exit(Cell cell, IReadOnlySet<Cell>? breaches) =>
         Ladders.Contains(cell) || breaches?.Contains(cell) == true;
 
@@ -67,11 +83,14 @@ public sealed class Board
     internal Cell? PassingPlace(Cell from, IReadOnlySet<Cell> occupied, IReadOnlySet<Cell> breaches)
     {
         bool trench = Trenches.Contains(from);
-        foreach (var next in neighbors[Index(from)])
+        foreach (var link in neighbors[Index(from)])
+        {
+            var next = link.Cell;
             if (!occupied.Contains(next) && CornerClear(from,next,occupied) &&
                 (trench == Trenches.Contains(next) ||
                 Exit(trench ? from : next,breaches)))
                 return next;
+        }
         return null;
     }
 
@@ -112,6 +131,29 @@ public sealed class Board
         return costs;
     }
 
+    // Reuse storage only. Nested searches (e.g. from a penalty callback)
+    // get a separate queue. No board, route or observation survives a call.
+    private sealed class SearchBuffer(int size) : IDisposable
+    {
+        [ThreadStatic] private static SearchBuffer? spare;
+        public readonly int[] Previous = new int[size], Costs = new int[size];
+        public readonly bool[] Occupied = new bool[size];
+        public readonly PriorityQueue<(int Index,int Cost),(int Estimate,int Offset,int Sequence)> Queue = new();
+
+        public static SearchBuffer Rent(int count)
+        {
+            var buffer = spare;
+            spare = null;
+            return buffer != null && buffer.Costs.Length >= count ? buffer : new(count);
+        }
+
+        public void Dispose()
+        {
+            Queue.Clear();
+            spare = this;
+        }
+    }
+
     // A* for a known destination, Dijkstra for the nearest of several goals.
     // A straight step costs 20, a diagonal 28. Prefer the line between the
     // endpoints when paths have equal cost, then use a stable insertion order.
@@ -119,16 +161,30 @@ public sealed class Board
         int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null,
         Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null, int budget = int.MaxValue)
     {
+        using var timing = SimulationProfile.Current?.Paths.Measure();
         if (!Contains(start) || !Contains(target) || !leaveHouse && !Open(start) ||
             goals == null && !enterHouse && reach <= 0 && !Open(target))
             return null;
 
         int count = neighbors.Length;
-        Span<int> previous = count <= 4096 ? stackalloc int[count] : new int[count];
-        Span<int> costs = count <= 4096 ? stackalloc int[count] : new int[count];
-        costs.Fill(int.MaxValue);
+        using var buffer = SearchBuffer.Rent(count);
+        var previous = buffer.Previous;
+        var costs = buffer.Costs;
+        Array.Fill(costs,int.MaxValue,0,count);
+        var taken = buffer.Occupied;
+        if (occupied != null)
+        {
+            Array.Clear(taken,0,count);
+            if (occupied is HashSet<Cell> cells && cells.Comparer == EqualityComparer<Cell>.Default)
+            {
+                foreach (var c in cells)
+                    if (Contains(c)) taken[Index(c)] = true;
+            }
+            else
+                foreach (var c in Cells()) taken[Index(c)] = occupied.Contains(c);
+        }
         int first = Index(start), last = Index(target);
-        var queue = new PriorityQueue<(int Index,int Cost),(int Estimate,int Offset,int Sequence)>();
+        var queue = buffer.Queue;
         int serial = 0;
         costs[first] = 0;
         queue.Enqueue((first,0),(0,0,serial++));
@@ -143,26 +199,29 @@ public sealed class Board
             {
                 if (distances == null)
                 {
-                    var route = new List<Cell>();
+                    int length = 0;
+                    for (int step = index; step != first; step = previous[step]) length++;
+                    var route = new Cell[length];
                     for (int step = index; step != first; step = previous[step])
-                        route.Add(new(step % Width, step / Width));
-                    route.Reverse();
-                    return route.ToArray();
+                        route[--length] = new(step % Width, step / Width);
+                    return route;
                 }
                 distances[current] = cost;
                 if (index != first && !Open(current))
                     continue; // An entered house is never a through route.
             }
 
-            bool confined = Trenches.Contains(current) && !Exit(current, breaches);
-            foreach (var next in neighbors[index])
+            bool confined = trench[index] && !Exit(current, breaches);
+            foreach (var link in neighbors[index])
             {
-                int n = Index(next);
-                if (costs[n] <= cost + StepCost || confined && !Trenches.Contains(next) ||
-                    occupied != null && (next != target && occupied.Contains(next) || !CornerClear(current,next,occupied)) ||
+                int n = link.Index;
+                var next = link.Cell;
+                if (costs[n] <= cost + StepCost || confined && !trench[n] ||
+                    occupied != null && (n != last && taken[n] ||
+                        link.CornerA >= 0 && (taken[link.CornerA] || taken[link.CornerB])) ||
                     allowed != null && !allowed(next))
                     continue;
-                int total = cost + (current.X != next.X && current.Y != next.Y ? DiagonalCost : StepCost);
+                int total = cost + link.Cost;
                 if (penalty != null)
                     total += penalty(next) * 5;
                 if (total >= costs[n])

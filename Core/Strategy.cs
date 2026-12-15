@@ -5,13 +5,47 @@ namespace Redoubt;
 // eligible squads and without orders to assault the opposing headquarters.
 internal readonly record struct Directive(int Id, Cell Goal, Duty Duty);
 
+// Only the geometric part of target planning survives a new observation.
+// Reservations, mobile units and travel times are checked anew for each choice.
+internal sealed class PlanningRoutes
+{
+    private readonly Board board;
+    private readonly Side side;
+    private readonly HashSet<Cell> breaches;
+    internal readonly IReadOnlySet<Cell> Sites;
+    private readonly Dictionary<(Cell,Cell,int,bool),Cell[]?> paths = [];
+
+    private PlanningRoutes(BattleView view, HashSet<Cell> sites)
+    {
+        board = view.Board;
+        side = view.Side;
+        breaches = new(view.Breaches);
+        Sites = sites;
+    }
+
+    internal static PlanningRoutes For(BattleView view, PlanningRoutes? previous = null)
+    {
+        var sites = view.Own.Concat(view.Contacts).Where(p => !p.Kind.Mobile()).OccupiedCells();
+        return previous != null && previous.side == view.Side && previous.board == view.Board &&
+            previous.Sites.SetEquals(sites) && previous.breaches.SetEquals(view.Breaches)
+            ? previous : new(view,sites);
+    }
+
+    internal Cell[]? Route(Piece unit, Cell target, int reach = 0)
+    {
+        var key = (unit.Cell,target,reach,unit.Garrisoned);
+        if (paths.TryGetValue(key,out var path)) return path;
+        if (paths.Count >= 512) paths.Clear();
+        return paths[key] = board.Route(unit.Cell,target,Sites,breaches,reach,unit.Garrisoned);
+    }
+}
+
 internal sealed partial class Strategy(BattleView view, Difficulty difficulty, bool delegated,
-    TargetEvaluator? evaluate = null, Action<TargetChoice,int>? record = null)
+    TargetEvaluator? evaluate = null, Action<TargetChoice,int>? record = null, PlanningRoutes? previous = null)
 {
     private readonly Cell home = view.Map.Base(view.Side);
     private readonly Cell rival = view.Map.Base(view.Side.Other());
-    private readonly HashSet<Cell> fixedSites = view.Own.Concat(view.Contacts)
-        .Where(p => !p.Kind.Mobile()).OccupiedCells();
+    internal PlanningRoutes Routes { get; } = PlanningRoutes.For(view,previous);
     private readonly HashSet<Cell> reserved = [];
     private readonly List<Directive> orders = [];
     private readonly List<Piece> available = [];
@@ -96,7 +130,7 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             p.Ready(view.Tick) && !p.Underground(view.Tick) && hq.Area.Within(p.Cell,4));
         var approach = threats.MinBy(p => (p.Cell.Distance(home),p.Id))?.Cell ?? rival;
         var posts = hq.Area.Cells().SelectMany(Board.Cardinal).SelectMany(c => Board.Cardinal(c).Append(c)).Distinct()
-            .Where(c => view.Board.Open(c) && !fixedSites.Contains(c)).ToArray();
+            .Where(c => view.Board.Open(c) && !Routes.Sites.Contains(c)).ToArray();
         foreach (var guard in available.OrderBy(p => p.Cell.Distance(home) -
             (p.Duty?.Kind == DutyKind.Defence ? 4 : 0)).ThenByDescending(p => p.Health).ToArray())
         {
@@ -150,8 +184,7 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
         AllocateZones(available.Count);
     }
 
-    private bool CanReachHeadquarters(Piece unit) =>
-        view.Board.Route(unit.Cell,rival,fixedSites,view.Breaches,unit.Stats.Range,leaveHouse:unit.Garrisoned) != null;
+    private bool CanReachHeadquarters(Piece unit) => Routes.Route(unit,rival,unit.Stats.Range) != null;
 
     private int Priority(int i)
     {
@@ -215,7 +248,7 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             {
                 // Once all sites are reserved, the remaining squads would
                 // each try the same full section in this planning pass.
-                if (view.Map.Zones[zone].Sites().All(c => reserved.Contains(c) || fixedSites.Contains(c) || !view.Board.Open(c)))
+                if (view.Map.Zones[zone].Sites().All(c => reserved.Contains(c) || Routes.Sites.Contains(c) || !view.Board.Open(c)))
                     full[zone] = true;
                 else
                     blocked.Add((best.Id,zone));
@@ -269,11 +302,11 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
         travel=0;
         foreach (var cell in candidates)
         {
-            if (reserved.Contains(cell) || fixedSites.Contains(cell) || !view.Board.Open(cell) ||
+            if (reserved.Contains(cell) || Routes.Sites.Contains(cell) || !view.Board.Open(cell) ||
                 view.Own.Any(p => p.Id != unit.Id && !p.Kind.Airborne() && p.Occupies(cell)))
                 continue;
             if (unit.Cell==cell) return cell;
-            var path=view.Board.Route(unit.Cell,cell,fixedSites,view.Breaches,leaveHouse:unit.Garrisoned);
+            var path=Routes.Route(unit,cell);
             if (path==null) continue;
             if (evaluate!=null || record!=null)
             {
