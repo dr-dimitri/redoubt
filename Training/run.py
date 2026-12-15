@@ -119,6 +119,7 @@ def initialize(a):
 
 
 def summary(out, total):
+    started = time.monotonic()
     rows = collections.defaultdict(collections.Counter)
     phases = collections.Counter()
     for path in sorted(out.glob("block-*/result.json")):
@@ -150,6 +151,7 @@ def summary(out, total):
     if total["Full"]:
         phases["Estimate100kHours"] = total["Seconds"] / total["Full"] * 100000 / 3600
         phases["Estimate100kMiB"] = size(out) / MIB / total["Full"] * 100000
+    phases["ReportSeconds"] = time.monotonic() - started
     save(out / "summary.json", dict(Totals=total, Phases=phases, Groups=rows))
 
 
@@ -229,9 +231,10 @@ def run(a):
             event(out, "stop", generation)
             return
     summary(out, total)
+    started = time.monotonic()
     if trainer:
         trainer.export(out, previous)
-    event(out, "complete", total)
+    event(out, "complete", dict(total, ExportSeconds=time.monotonic() - started, DiskBytes=size(out)))
 
 
 if __name__ == "__main__":

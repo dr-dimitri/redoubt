@@ -81,6 +81,7 @@ public partial class Lobby : Control
         var keys = Choice("Tasten    F1",1052,86,138,ToggleKeys);
         keys.AddThemeStyleboxOverride("normal",Box(new Color("374746")));
         SetupKeys();
+        SetupPolicy();
         start = Choice("Partie starten   →", 682, 697, 346, Start);
         start.Size = new(346, 60);
         var quit = Choice("Beenden", 1042, 697, 148, () => GetTree().Quit());
@@ -90,7 +91,7 @@ public partial class Lobby : Control
         start.AddThemeStyleboxOverride("normal", Box(accent));
         start.AddThemeColorOverride("font_color", ink);
         start.AddThemeColorOverride("font_focus_color", ink);
-        var notices = Choice("Lizenzen", 1090, 24, 100, ShowLicenses);
+        var notices = Choice("Lizenzen", 460, 24, 114, ShowLicenses);
         notices.AddThemeStyleboxOverride("normal", Box(ink));
         notices.AddThemeColorOverride("font_color", paper);
         Refresh();
@@ -100,7 +101,8 @@ public partial class Lobby : Control
         // measurement, in contrast, must run with normal player settings.
         limitFrames = !args.Contains("--spiele") && !args.Contains("--la-boisselle") && !args.Contains("--uebungskarten") && (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--spiele")) _ = CheckExercises();
+        if (args.Contains("--ki-test")) _ = CheckPolicy();
+        else if (args.Contains("--spiele")) _ = CheckExercises();
         else if (args.Contains("--la-boisselle") || args.Contains("--uebungskarten"))
             _ = CheckPracticeMaps();
         else if (args.Contains("--benchmark"))
@@ -119,6 +121,16 @@ public partial class Lobby : Control
                     };
             }
             Choose(args.Contains("--pozieres") ? 1 : 0);
+            if (front && args.Contains("--serre"))
+            {
+                SetMode(2);
+                book=true;
+                chapter=Array.FindIndex(LessonBook.Entries.ToArray(),e=>e.Id==LessonBook.Mass);
+                lessonMode=LessonMode.Challenge;
+                defaultAutonomy=Autonomy.Independent;
+                unbound=args.Contains("--frei");
+                Refresh();
+            }
             _ = BenchmarkWindow();
         }
         else if (args.Contains("--abnahme"))
@@ -144,7 +156,7 @@ public partial class Lobby : Control
         window.MinSize = new Vector2I(1024, 640);
         var selector = new OptionButton
         {
-            Position = new(849, 24), Size = new(228, 44),
+            Position = new(990, 12), Size = new(200, 40), FitToLongestItem=false,
             MouseDefaultCursorShape = CursorShape.PointingHand,
             TooltipText = "Bildschirmgröße  ·  F11 für Vollbild"
         };
@@ -233,9 +245,10 @@ public partial class Lobby : Control
 
     private static string LicenseText()
     {
-        static string Read(string name)
+        static string Read(string name, bool runtime=false)
         {
-            using var stream = typeof(Lobby).Assembly.GetManifestResourceStream(name)!;
+            var assembly=runtime ? typeof(Redoubt.Inference.Policy).Assembly : typeof(Lobby).Assembly;
+            using var stream = assembly.GetManifestResourceStream(name)!;
             using var reader = new System.IO.StreamReader(stream);
             return reader.ReadToEnd();
         }
@@ -258,7 +271,8 @@ public partial class Lobby : Control
         }
         foreach (var license in Engine.GetLicenseInfo())
             text.AppendLine(license.Key.ToString()).AppendLine(license.Value.ToString());
-        return text.AppendLine(Read("DotnetNotices")).ToString();
+        return text.AppendLine("ONNX Runtime 1.23.2 · Microsoft").AppendLine(Read("OrtLicense",true))
+            .AppendLine(Read("OrtNotices",true)).AppendLine(Read("DotnetNotices")).ToString();
     }
 
     private void LayoutPanel()
@@ -395,7 +409,7 @@ public partial class Lobby : Control
         var lesson = book ? SelectedLesson : null;
         game = new Main { Location = lesson?.Map ?? Map, InitialSide = side, Level = lesson?.Start.Opponent ?? difficulty,
             Practice = practice && !book, Exercise = lesson,
-            InitialAutonomy = defaultAutonomy };
+            InitialAutonomy = defaultAutonomy, Policy=policy, Preferences=preferences };
         UpdateScale();
         game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
         game.Help += ToggleKeys;
@@ -415,6 +429,8 @@ public partial class Lobby : Control
                 variant = run.Lesson.Start.Seed;
         }
         else defaultAutonomy = game.Current.View.DefaultAutonomy;
+        policy.Bind(null);
+        policyMenu.Refresh();
         game.QueueFree();
         game = null;
         UpdateScale();
@@ -454,8 +470,8 @@ public partial class Lobby : Control
                 $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
                 "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
         }
+        Label(PolicyControls.Hint,682,686,14,paper);
         if (book) return;
-        Label("SOMME  /  1916", 682, 52, 15, accent, true);
         Label(Map.Name, 682, 111, 38, light, true);
         Label(Map.Date, 682, 143, 18, paper);
         if (Preview is Texture2D preview)

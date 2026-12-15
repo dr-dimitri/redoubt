@@ -47,6 +47,7 @@ public sealed partial class Battle
             p.Side != side || !p.Kind.GroundTroop() || !p.Ready(Tick))))
             return "Einsatzbereite eigene Bodentrupps wählen";
 
+        evaluatorRevision++;
         if (ids == null)
             defaults[(int)side] = level!.Value;
         foreach (var unit in pieces.Values)

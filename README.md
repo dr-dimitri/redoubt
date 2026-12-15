@@ -19,7 +19,8 @@ Quellcode bereit. So startest du das Spiel daraus zum ersten Mal.
 
 1. Installiere das [.NET 10 SDK für macOS](https://dotnet.microsoft.com/de-de/download/dotnet/10.0).
    Wähle **Arm64** für einen Mac mit Apple-Chip oder **x64** für einen Intel-Mac.
-   Getestet wurde das Spiel auf Apple Silicon.
+   Getestet wurde das Spiel auf Apple Silicon. Für den Metal-Baustein
+   benötigst du die Xcode Command Line Tools (`xcode-select --install`).
 2. Lade [Godot 4.8 aus dem Archiv](https://godotengine.org/download/archive/) in
    der **.NET-Ausgabe für macOS** herunter. Entpacke die App und verschiebe
    sie in den Ordner **Programme**.
@@ -98,6 +99,28 @@ zur Einnahme nicht.
    Buchstaben markiert eigenen Besitz, ein Kreuz den des Gegners. Ein
    Besitzwechsel wird kurz eingeblendet. Die Auswertung zeigt, wie viele
    Punkte jede Seite in jedem Graben erzielt hat.
+
+### Gelernte KI ein- und ausschalten
+
+Der Schalter **Gelernte KI** im Hauptmenü und in der Pause gilt für beide
+Seiten. Redoubt merkt sich die Einstellung und das Gerät auf diesem Mac.
+**Aus** ist voreingestellt. Der klassische Gegner behält alle drei Stufen,
+**F2** regelt weiterhin die Autonomie jedes Trupps. Die freie Übung bleibt
+gegnerfrei. Im Heft kannst du nur in einer Herausforderung einen Gegner wählen.
+
+**Ein** erlaubt einem mitgelieferten Modell, die erreichbaren Ziele zu
+bewerten. Stellst du etwa mit **F2** die Vorgabe auf **Eigenständig** und
+einen einzelnen Trupp auf **Manuell**, entscheidet das Modell nur für die
+freien Trupps auf Stufe 4 und den Computergegner. Eigene Aufträge, Halt und
+Stellung bleiben gültig. Bau, Ausbildung und der Angriff auf das gegnerische
+HQ bleiben bei dir.
+
+**Automatisch** verwendet derzeit die **CPU**. Mit **GPU** kannst du auf
+Apple Silicon Metal wählen. Unter dem Schalter stehen das tatsächliche
+Gerät und die Modellkennung oder der Grund für den Wechsel zur CPU oder
+zur klassischen Planung. Bis zur Freigabe eines Modells enthält der
+Standardexport keine Gewichte. Das Spiel lädt nichts nach und trainiert
+während des Spielens nicht.
 
 ### Autonomie der eigenen Bodentrupps
 
@@ -1100,8 +1123,8 @@ beschreiben die Verwendung für lokale Vergleiche.
 Mit dem [Trainingswerkzeug](docs/KI-Training.md) lassen sich Partien
 ohne Grafik parallel simulieren und nach einer Unterbrechung fortsetzen.
 Es trainiert die Zielwahl des Computergegners und freier Trupps auf Stufe 4
-lokal auf CPU oder Apple-GPU. Redoubt spielt weiterhin mit der klassischen
-KI. Im Spiel werden keine Trainingsdaten aufgezeichnet.
+lokal auf CPU oder Apple-GPU. Für einen [Export mit Prüfkandidat](docs/KI-Training.md#modell-im-spiel-prüfen)
+gibt es separate Laufzeittests. Im Spiel werden keine Trainingsdaten aufgezeichnet.
 
 `--wechsel 12` kombiniert in 96 Durchläufen direkte Aufträge, Freigaben
 und Stufenwechsel und prüft nach jedem Schritt den Vorrang der Befehle.
