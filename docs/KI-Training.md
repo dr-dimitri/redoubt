@@ -262,8 +262,11 @@ und die nativen macOS-Bibliotheken stammen aus
 und dem zugehörigen Managed-Paket. Microsoft stellt sie unter MIT bereit.
 `Inference.csproj` bettet die übereinstimmenden Lizenztexte und
 Dritthinweise des Pakets aus `LICENSE` und `ThirdPartyNotices.txt` ein.
-Im Hauptmenü stehen sie unter **Lizenzen**. Die eigenen Quellen und
-lokalen Modellgewichte unterliegen der [Projektlizenz](../LICENSE).
+Im Hauptmenü stehen sie unter **Lizenzen**. Dort und in den
+[Drittanbieterhinweisen](../THIRD_PARTY_NOTICES.md#quellcode-unter-der-mozilla-public-license-20)
+findest du den Quellcode der eingebundenen Eigen-Version.
+Die eigenen Quellen und lokalen Modellgewichte unterliegen der
+[Projektlizenz](../LICENSE).
 
 ## Vorab festgelegte Prüfung für #30
 

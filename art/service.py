@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Blender library of original officer and medical costume pieces, in centimetres."""
 from math import cos, sin, tau
 from pathlib import Path

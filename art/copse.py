@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Low leafy stool for the rides at Longueval and the four copses at Serre."""
 from pathlib import Path
 from random import Random

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Blender source for the Somme landscape. Geometry uses the game's X, up, Z.
 Grass is modelled in figure centimetres. Other assets use board coordinates.
 """

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Original miniatures for Redoubt. blender -b --factory-startup --python art/scenery.py"""
 from math import atan2, cos, hypot, pi, sin, tau
 from pathlib import Path

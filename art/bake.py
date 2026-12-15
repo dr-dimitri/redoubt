@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Blender 5, headless. Sculpt periodic relief and project it onto a single quad.
 R/G carry signed tangent slopes remapped to 0..1, B carries the height.
 Only the small Cycles bakes are shipped, never the dense source meshes.

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Render the actual glTF exports with Blender Cycles, before the Godot import.
 Example: blender -b --factory-startup --python-exit-code 1 --python art/render.py -- Works Models
 """

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Broken chalk beds on the shoulder of Lochnagar. Units are board cells.
 Rim.gdshader lays the fragment bases onto the shared LargeCrater profile.
 """

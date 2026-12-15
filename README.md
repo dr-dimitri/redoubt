@@ -259,5 +259,6 @@ und wo das Spiel vom Vorbild abweicht. Die [Höhenraster](docs/Hoehenprofile.md)
 nutzen RGE ALTI® von © IGN (France), Datenstand bis 2024, unter der
 [Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/open-licence.txt).
 
-[MIT-Lizenz](LICENSE) · [Modelle und Texturen](docs/Gelaende.md) ·
+[MIT-Lizenz](LICENSE) · [Drittanbieter und Quellcode](THIRD_PARTY_NOTICES.md) ·
+[Modelle und Texturen](docs/Gelaende.md) ·
 [Bildnachweise](docs/Gelaende.md#eigene-vorschaubilder) · [Zurück zur ersten Entscheidung ↑](#wohin-schickst-du-den-nächsten-trupp)

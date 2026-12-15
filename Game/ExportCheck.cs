@@ -224,6 +224,30 @@ public partial class Lobby
         }
     }
 
+    private async Task CheckLicenses()
+    {
+        var button = panel.GetChildren().OfType<Button>().Single(b => b.Text == "Lizenzen");
+        Click(button.GetGlobalRect().GetCenter());
+        await Frame();
+        var dialog = GetChildren().OfType<AcceptDialog>().Single(d => d.Visible);
+        var licenses = dialog.FindChildren("*", "TextEdit", true, false).OfType<TextEdit>().Single().Text;
+        if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
+            !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||
+            !licenses.Contains(".NET 10.0.16") || !licenses.Contains("ONNX Runtime 1.23.2 · Microsoft") ||
+            !licenses.Contains("Mozilla Public License Version 2.0"))
+            throw new Exception("Lizenztexte fehlen");
+
+        // Inspect the targets without opening the user's browser.
+        var links = dialog.FindChildren("*", "LinkButton", true, false).OfType<LinkButton>()
+            .Where(link => link.IsVisibleInTree()).Select(link => link.Uri).ToHashSet();
+        if (!links.Contains("https://github.com/eigen-mirror/eigen/tree/1d8b82b0740839c0de7f1242a3585e3390ff5f33") ||
+            !links.Contains("https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/certs/ca-bundle.crt") ||
+            !links.All(url => licenses.Contains(url)))
+            throw new Exception("Quellcodeverweise zur MPL 2.0 fehlen");
+        await Capture("Lizenzen");
+        dialog.Hide();
+    }
+
     private async Task VerifyExport()
     {
         try
@@ -232,11 +256,7 @@ public partial class Lobby
             await CheckStartSize();
             if (macbook || OS.GetCmdlineUserArgs().Contains("--klein"))
                 await TestWindow(macbook);
-            var licenses = LicenseText();
-            if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
-                !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||
-                !licenses.Contains(".NET 10.0.16") || !licenses.Contains("Microsoft"))
-                throw new Exception("Lizenztexte fehlen");
+            await CheckLicenses();
             await Frame();
             await Capture("Menü");
             await CheckLessonBook();
