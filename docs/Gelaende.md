@@ -163,6 +163,29 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Zugauswahl in Serre](Serre-Auswahl.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
+| [Spielauswahl](screenshots/spiel/spielauswahl.png) | 15. Dezember 2026 | `--bedienung` | `Einstieg.png` |
+| [Zwei Abschnitte](screenshots/spiel/zwei-abschnitte.png) | 15. Dezember 2026 | `--bedienung` | `Unterwegs-Blue.png` |
+| [La Boisselle](screenshots/spiel/la-boisselle.png) | 15. Dezember 2026 | `--la-boisselle` | `LaBoisselle-Blue-10.png` |
+| [Longueval](screenshots/spiel/longueval.png) | 15. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Spiel.png` |
+| [Serre](screenshots/spiel/serre.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Großgefecht.png` |
+| [Wettlauf um 300](screenshots/spiel/wettlauf.png) | 15. Dezember 2026 | `--spiele` | `wettlauf-Blue-Ende.png` |
+
+Die drei JPEGs in [der Spielgalerie](screenshots/spiel) entstanden am
+15. Dezember 2026 mit Godot 4.8 .NET und Metal. Für die eigenen Aufnahmen
+gilt die MIT-Lizenz des Projekts. Die [Quellenangabe für die Höhenraster](Hoehenprofile.md#messwerte-und-rechte)
+gilt auch hier. [Beaumont-Hamel](screenshots/spiel/beaumont-hamel.jpg)
+und [Pozières](screenshots/spiel/pozieres.jpg) zeigen die Grabenherrschaft
+ohne Bedienleiste. Die [Aufnahmefunktion](../Game/FrontCheck.cs) im
+macOS-Export lieferte mit `--benchmark --front --grabenfilm --aufnahme=…`
+und `--zuege` das Bild `Front-0084.jpg`, mit `--pozieres` anstelle von
+`--zuege` das Bild `Front-0226.jpg`.
+
+Für das [Titelbild](screenshots/spiel/redoubt.jpg) folgte die Kamera
+in einer separaten Projektkopie dem alliierten Doppeldecker über
+Beaumont-Hamel. Die Flugszene nutzt die Simulation aus der
+[Flugprüfung](../Game/AirCheck.cs). Der Schriftzug, die drei Zielrauten
+und die Höhenlinien sind für die README gestaltet. Das Bild verwendet
+die Schrift des [Hauptmenüs](../Game/Lobby.cs) und greift dessen Farben auf.
 
 Godot rendert die Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. Die [Kartenprüfung](../Game/LaBoisselleCheck.cs) erzeugt mit `--la-boisselle --aufnahme=…` im Vollbild `LaBoisselle.png`. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf bis zu 1524 × 450 Pixel zu. `--uebungskarten --aufnahme=…` erzeugt entsprechend `Longueval.png` und `Serre.png`. Alle sieben Dateien liegen unter `Game`.
 

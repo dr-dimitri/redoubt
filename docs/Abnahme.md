@@ -1789,7 +1789,7 @@ Vollbild stammen vom vorherigen Stand `codex/kamera-auswahl-uebungsmodus`.
 
 ## Reproduktion
 
-Nach dem [Build](../README.md#entwicklung) im Projektstamm ausführen.
+Nach dem [Build](../README.md#eigene-app-exportieren) im Projektstamm ausführen.
 
 ```sh
 build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --abnahme

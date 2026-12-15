@@ -31,7 +31,7 @@ Person zum Finden und Verstehen der Bedienelemente braucht.
 
 ## Protokoll starten
 
-Nach dem [macOS-Export](../README.md#entwicklung) im Projektordner ausführen.
+Nach dem [macOS-Export](../README.md#eigene-app-exportieren) im Projektordner ausführen.
 Pro Person einen eigenen Ordner ohne Klarnamen wählen.
 
 ```sh

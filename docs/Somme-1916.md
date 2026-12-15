@@ -419,7 +419,7 @@ Die Grabenverläufe, die Lage der Leitern im jeweiligen Graben und der Abstand d
 
 **Vereinbarte Wertung.** Zehn ununterbrochene Sekunden mit eigenen Bodentrupps und ohne Gegner im Abschnitt sichern den Besitz. Er bleibt nach dem Abzug bis zur Rückeroberung erhalten. Jeder Graben gibt je Spielsekunde einen Punkt und die bisherige Gebietsversorgung. Das Ziel sind 300 Punkte. Beide Hauptquartiere sind in dieser Spielweise auch bei indirekten Treffern unzerstörbar. Als Spielregel wird jede volle Sekunde nach der Besitzprüfung gewertet. Erreichen beide Seiten im selben Schritt das Ziel, entscheidet die höhere Summe, bei gleicher Summe endet die Partie unentschieden. Die zusätzlichen Abschnitte gelten weiter als Ziel, wenn Teile einstürzen.
 
-**Entscheidung zur Autonomie.** Die vier Stufen reichen von manueller Bewegung über Selbstschutz und unterstützende Aufgaben bis zu eigener Zielwahl und HQ-Verteidigung. Bau und Ausbildung bleiben beim Spieler. Direkte Befehle gelten bis zur Erledigung. Halt und Stellung halten gelten bis zur Freigabe oder bis ein neuer gültiger Befehl sie ablöst. Rückzug behält seine bisherige Anschlussverteilung. Diese Regeln gehen den früheren allgemeinen Beschreibungen von Schutz und Verteilung in diesem Dossier vor. Die automatische Haltung ist getrennt einstellbar. Die [Bedienung](../README.md) beschreibt die Vorgabe und Ausnahmen.
+**Entscheidung zur Autonomie.** Die vier Stufen reichen von manueller Bewegung über Selbstschutz und unterstützende Aufgaben bis zu eigener Zielwahl und HQ-Verteidigung. Bau und Ausbildung bleiben beim Spieler. Direkte Befehle gelten bis zur Erledigung. Halt und Stellung halten gelten bis zur Freigabe oder bis ein neuer gültiger Befehl sie ablöst. Rückzug behält seine bisherige Anschlussverteilung. Diese Regeln gehen den früheren allgemeinen Beschreibungen von Schutz und Verteilung in diesem Dossier vor. Die automatische Haltung ist getrennt einstellbar. Die [Bedienung](Spielhandbuch.md#autonomie-der-eigenen-bodentrupps) beschreibt die Vorgabe und Ausnahmen.
 
 ## Ausrücken aus der Kaserne · 14. Dezember 2026
 
@@ -551,7 +551,7 @@ direkter Angriff einen gedeckten Fußtrupp verfehlt. Im intakten Graben
 muss der Angreifer dafür mehr als zwei Felder entfernt sein. Außerhalb
 zählt die tatsächliche Deckung. Die bisherige Schadensminderung und der
 Flächenschaden bleiben erhalten. Die Werte sind Spielregeln für beide
-Schauplätze. Die [Bedienung](../README.md#einen-zug-führen-lassen) und
+Schauplätze. Die [Bedienung](Spielhandbuch.md#einen-zug-führen-lassen) und
 [Prüfungen](Erweiterungen.md#züge-und-sanitätsdienst) beschreiben die Details.
 
 ## Beidseitige Übung und Bajonett · 14. Dezember 2026
@@ -563,7 +563,7 @@ Flammenwerfer, zwei Scharfschützen, einen Pionier und einen Sanitäter.
 Diese symmetrische Aufstellung hinter den Linien dient dem Üben der
 Zugführung. Sie ist keine historische Gefechtsaufstellung.
 
-Die [Bajonettregel](../README.md#bajonett) gilt auf ausdrückliche
+Die [Bajonettregel](Spielhandbuch.md#bajonett) gilt auf ausdrückliche
 Bestätigung für alle Spielweisen. Die Automatik gilt im intakten Graben,
 beim Grabenangriff und während der Tarnung im Hinterhalt. Eine manuelle
 Wahl bleibt erhalten. Benachbarte, direkt verbundene Felder bilden den
@@ -590,7 +590,7 @@ Spieltempo und der Lesbarkeit. Sie sind frei gestaltete Spielwerte.
 
 ## Hinterhalt · 14. Dezember 2026
 
-Der Auftraggeber hat den [Hinterhalt](../README.md#hinterhalt) für
+Der Auftraggeber hat den [Hinterhalt](Spielhandbuch.md#hinterhalt) für
 Infanterie in Granattrichtern und stehenden Dorfgebäuden bestätigt.
 In Beaumont-Hamel eignen sich auf dem gewählten Kartenausschnitt nur
 Trichter als Versteck. In Pozières stehen zusätzlich Häuser und Scheunen zur
