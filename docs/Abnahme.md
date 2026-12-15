@@ -1,9 +1,114 @@
+# Gelernte KI im macOS-Export · 15. Dezember 2026
+
+**Automatisch verwendet die CPU.** Der kleine Prüfkandidat benötigte in
+Pozières auf der CPU zusammen 2,48 ms für 324 Bewertungen, mit Metal
+59,25 ms. Der GPU-Pfad überschritt beim 99. Perzentil mit 18,49 ms das
+Budget von 16,67 ms bei 60 FPS. Eine höhere Bildrate oder bessere
+Spielstärke ist damit nicht belegt. Der Standardexport enthält bis zur
+[Freigabe](KI-Training.md#vorab-festgelegte-prüfung-für-30) kein Modell.
+
+## Lokale Prüfung und Gerätewechsel
+
+Ausgangspunkt war `589ba7f`. Im [Testexport](KI-Training.md#modell-im-spiel-prüfen)
+lief der unten beschriebene Versuch mit Übungen, Generation 8, Modell
+`e258fba0`, ONNX SHA-256 `4167d656eba849189f43f276333a6242277e140ca98545edcec16d0b6bc91e47`.
+Beide Universal-Exporte bestanden die strenge Signaturprüfung einschließlich
+der eingebetteten Bibliotheken. Für ONNX Runtime 1.23.2 wurde je ein
+arm64- und x86_64-Binary geprüft, für die Metal-Brücke beide Architekturen.
+Ausgeführt wurde die App auf dem M2 Pro. Ein Intel-Mac wurde nicht getestet.
+
+Mit Netzsperre bestand `--ki-test` bei 1024 × 640 in beiden Apps.
+Ohne Modell meldete der Schalter nach Aktivierung den Grund und null
+Bewertungen. Mit Modell liefen im ersten Schritt drei CPU-Bewertungen.
+Abschalten, Fortsetzen, Auswahl, Halt, Wertung, Uhr, Neustart, Menü,
+gespeicherte Wahl und Kartenwechsel bestanden. Der C#-Lauf verglich
+auf beiden Seiten zwölf vollständige Verläufe bei ausgeschaltetem Modell
+über alle Profile, Stufen und individuelle Ausnahmen. Auch nach den drei
+Heftvarianten und der freien Übung mit Seitenwechsel blieben die Zähler
+für Modellzugriff, Sitzung, GPU-Start und Bewertung auf null.
+
+Die [Gegenproben](../InferenceChecks/Program.cs) unterbrachen die Auswertung
+durch Pause, F2, Halt, Neustart, Variantenwechsel und Aus/Ein. Alte Vorschläge
+wurden verworfen. Die Freigabe in La Boisselle ließ den laufenden Auftrag
+unverändert. Geprüft wurden auch fehlende Datei und Bibliothek, falsche
+Prüfsumme, Schemafehler, NaN, Geräte- und Laufzeitausfall. Die 32 festen
+Eingaben ergaben maximal 3,58 × 10⁻⁷ absolute Abweichung zwischen CPU
+und Metal bei stabiler erster Wahl im Gleichstand.
+
+`--spiele`, `--uebungsheft`, `--zielwahl`, `--eingriffe 10` und fünf
+Trainingstests bestanden. Die Ausgaben von `1916`, `--wechsel 12`,
+`--spiegel 50`, `--autonomie 20` und `--liga 25` blieben bytegleich.
+Die Liga meldet weiterhin den unten dokumentierten offenen Fall 1931.
+
+## Bildzeiten, Modellzeit und Speicher
+
+Godot 4.8 .NET, Metal 4, Forward+, Apple M2 Pro, macOS 27.2.1, signierter
+Export ohne Netz. [Messskript](../InferenceChecks/measure.py) mit
+2880 × 1800, Zoom 10, 480 Bildern und 32 Simulationsschritten je Lauf.
+Beaumont-Hamel und Pozières starteten mit 46 Bodentrupps. Die ersten
+sechs Zeilen zeigen pro Spalte den Median aus drei Läufen mit wechselnder
+Gerätereihenfolge. Für diese und die gebundenen Serre-Züge blieb der
+Verlauf klassisch, auch wenn das Netz rechnete. Die weiteren Zeilen
+sind Einzelmessungen. Bei der freien Variante und den beiden letzten
+Kartenvergleichen gelten die tatsächlichen Entscheidungen des gewählten
+Planers. Andere lokale Prozesse und kurze Läufe begrenzen die Aussagekraft.
+
+Aktiv/sichtbar zählt zu Messbeginn aktive und maximal im Bild sichtbare
+Bodentrupps. Alle Zeiten in ms. Schritt ist P95 der Bilder mit Spielschritt.
+Bewertung umfasst alle Modellaufrufe der Messphase einschließlich Übergabe
+und Warten. Metal misst darin ausschließlich GPU-Zeit des Zielwahl-Kernels
+über `GPUStartTime` und `GPUEndTime` erfolgreich abgeschlossener
+Metal-Befehlspuffer. Die Zahl der GPU-Aufträge stimmte dort mit den
+Aufrufen überein. Sicht, Wegwahl, Eingaben, Ansteuerung und Auswahl
+verblieben auf der CPU. Laden umfasst die Sitzung und gegebenenfalls den
+Metal-Selbsttest. RSS bezeichnet den gesamten Prozess am Ende der Messung.
+
+| Karte | Wahl | Aktiv/sichtbar | Aufrufe | Median | P95 | P99 | Schritt | Bewertung | Metal | Laden | RSS MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel | Aus | 44/11 | 0 | 10,54 | 10,97 | 11,40 | 11,61 | 0,00 | 0,00 | 0,00 | 853 |
+| Beaumont-Hamel | CPU | 44/11 | 261 | 10,52 | 10,96 | 11,41 | 13,65 | 2,43 | 0,00 | 31,72 | 878 |
+| Beaumont-Hamel | GPU | 44/11 | 261 | 10,57 | 11,04 | 15,14 | 18,65 | 44,63 | 5,95 | 35,51 | 875 |
+| Pozières | Aus | 46/12 | 0 | 9,83 | 10,16 | 10,68 | 10,68 | 0,00 | 0,00 | 0,00 | 829 |
+| Pozières | CPU | 46/12 | 324 | 9,85 | 10,28 | 11,06 | 12,72 | 2,48 | 0,00 | 31,41 | 853 |
+| Pozières | GPU | 46/12 | 324 | 9,84 | 10,31 | 18,49 | 19,98 | 59,25 | 6,99 | 35,66 | 850 |
+| Serre | Aus | 33/28 | 0 | 10,41 | 10,85 | 12,00 | 14,48 | 0,00 | 0,00 | 0,00 | 877 |
+| Serre | CPU | 33/28 | 0 | 10,39 | 10,89 | 12,21 | 13,73 | 0,00 | 0,00 | 31,91 | 894 |
+| Serre | GPU | 33/28 | 0 | 10,40 | 10,78 | 11,90 | 12,12 | 0,00 | 0,00 | 35,31 | 895 |
+| Serre frei | Aus | 33/15 | 0 | 10,33 | 10,90 | 11,68 | 12,98 | 0,00 | 0,00 | 0,00 | 884 |
+| Serre frei | CPU | 33/15 | 167 | 10,40 | 10,77 | 11,10 | 11,43 | 1,75 | 0,00 | 31,82 | 906 |
+| Serre frei | GPU | 33/15 | 167 | 10,39 | 10,87 | 13,43 | 14,95 | 27,79 | 4,97 | 37,60 | 762 |
+| Beaumont-Hamel mit Zielwahl | Aus | 44/11 | 0 | 10,59 | 11,02 | 11,40 | 12,65 | 0,00 | 0,00 | 0,00 | 791 |
+| Beaumont-Hamel mit Zielwahl | CPU | 44/10 | 240 | 10,41 | 11,22 | 11,95 | 12,13 | 2,32 | 0,00 | 75,96 | 882 |
+| Beaumont-Hamel mit Zielwahl | GPU | 44/10 | 240 | 10,50 | 11,16 | 13,06 | 21,94 | 41,10 | 5,69 | 36,88 | 874 |
+| Pozières mit Zielwahl | Aus | 46/12 | 0 | 9,87 | 10,28 | 10,86 | 12,99 | 0,00 | 0,00 | 0,00 | 837 |
+| Pozières mit Zielwahl | CPU | 46/11 | 329 | 9,80 | 10,37 | 11,38 | 17,62 | 2,48 | 0,00 | 31,85 | 853 |
+| Pozières mit Zielwahl | GPU | 46/11 | 329 | 9,80 | 10,31 | 19,17 | 21,00 | 60,15 | 7,19 | 35,70 | 853 |
+
+Bei den 33 Trupps in drei Zügen in Serre gab es keine freien Teilnehmer.
+Diese Zeilen messen ausschließlich den Spiel- und Darstellungsaufwand.
+Auf Stufe 4 ohne Zugbindung liefen 167 Bewertungen je aktivem Modell.
+
+## Probelauf für #30
+
+Die [Kriterien und Aufteilung](KI-Training.md#vorab-festgelegte-prüfung-für-30)
+stehen vor dem Langlauf fest. Ein eigenständiger CPU-Block mit vier
+Arbeitern und allen drei Profilen lieferte 32 abgeschlossene Trainingsspiele
+in 8,02 s ohne Zeitüberschreitung. Davon entfielen 7,00 s auf die Simulation
+einschließlich der Protokolle, 0,589 s auf Lesen, 0,419 s auf Lernen mit
+50.976 Entscheidungen und 0,002 s auf die Sicherung. Summiert über die
+parallelen Partien dauerten die Modellabfragen 131 ms und das Schreiben
+1.393 ms. Beides ist bereits in der Simulationszeit enthalten. Der Bericht
+benötigte 0,8 ms, der ONNX-Export mit Ausgabevergleich 78 ms. Die Spitzen
+lagen bei 89 MiB für die Simulation und 250 MiB für den Trainer.
+Die Hochrechnung aus einem Block ergibt rund sieben Stunden. Sie sagt
+wenig über spätere Gewichte, Auslastung und Zeitüberschreitungen aus.
+
 # Lokales KI-Training · 15. Dezember 2026
 
 **Die klassische KI bleibt im Spiel aktiv.** Das neue Entwicklungswerkzeug
 für #24–#26 verändert durch Selbstspiel die Zielwahl. In der kleinen
-Validierung gewann kein Kandidat häufiger als die Referenz. Die Aufgaben
-#27–#29 zur Laufzeit im Spiel und der Freigabelauf #30 bleiben offen.
+Validierung gewann kein Kandidat häufiger als die Referenz. Die nachfolgende
+Voruntersuchung belegt noch keine Freigabe für #30.
 Alle folgenden Zahlen stammen aus automatischen Partien. Sie erlauben
 keine Aussage über die Entlastung menschlicher Spieler.
 

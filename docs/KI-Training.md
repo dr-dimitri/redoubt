@@ -4,8 +4,8 @@ Das [Trainingswerkzeug](../Training/run.py) verwendet die reguläre C#-Simulatio
 ohne Godot-Fenster. Es lernt die Wahl eines erreichbaren Gebietes für einen
 freien Trupp. Gegner und delegierte Trupps auf Stufe 4 nutzen dieselbe
 Schnittstelle. Alle anderen Aufgaben bleiben bei den Spielregeln und dem
-Spieler. Die App lädt kein Modell. [Messwerte und Grenzen](Abnahme.md#lokales-ki-training--15-dezember-2026)
-betreffen das Entwicklungswerkzeug.
+Spieler. [Messwerte und Grenzen](Abnahme.md) trennen den Spielbetrieb
+vom Training. Das Spiel verwendet ausschließlich lokal eingebaute Gewichte.
 
 ## Einrichtung auf macOS
 
@@ -45,7 +45,7 @@ im Abschnitt `Training` der jeweiligen `result.json`.
 ## Eine Serie planen und fortsetzen
 
 Der folgende Befehl plant 100.000 abgeschlossene Trainingspartien. Er ist
-für den späteren Langlauf gedacht. Zuerst mit einer kleineren Zahl in
+für den Langlauf aus #30 vorgesehen. Zuerst mit einer kleineren Zahl in
 einem eigenen Verzeichnis Durchsatz und Platzbedarf messen. Die Schätzung
 in `summary.json` rechnet den beobachteten Aufwand linear hoch.
 
@@ -211,5 +211,91 @@ der Länge N. `candidate.json` enthält Prüfsumme, Schema, Konfiguration,
 Herkunft, Rechte und Vergleichswerte. `LICENSE` liegt daneben. Für 32
 feste Eingabezeilen prüft ONNX Runtime auf der CPU beide Ausgaben gegen
 PyTorch. Die absolute Fehlerschranke beträgt jeweils 0,00002. Diese Datei
-ist ein Prüfkandidat. Die Freigabe und Integration in die App erfordern
-die getrennten Spiel- und Plattformprüfungen aus #27 bis #30.
+ist ein Prüfkandidat. Die Freigabe erfordert die Vergleichsprüfung aus #30.
+
+## Modell im Spiel prüfen
+
+Die App braucht weder Python noch Internet. Der gewöhnliche Export enthält
+kein Modell. Für eine lokale Prüfung die Variable `RedoubtModel` nur beim
+Export setzen. Sie bezeichnet einen absoluten Pfad. MSBuild bettet daraus
+ausschließlich `candidate.json` und `candidate.onnx` ein. Die zwei Ausgaben
+gehören in getrennte Verzeichnisse. Auf macOS werden die Command Line Tools
+für das Kompilieren der eigenen [Metal-Anbindung](../Inference/Metal.mm)
+benötigt. Nach der ersten Paketinstallation genügen die lokalen Werkzeuge.
+
+```sh
+mkdir -p build/mit build/ohne
+dotnet run -c Release --project InferenceChecks -- build/lernen --metal
+RedoubtModel="$PWD/build/lernen" godot --headless --path Game --export-release macOS ../build/mit/Redoubt.app
+godot --headless --path Game --export-release macOS ../build/ohne/Redoubt.app
+codesign --verify --deep --strict build/mit/Redoubt.app
+codesign --verify --deep --strict build/ohne/Redoubt.app
+sandbox-exec -p '(version 1)(allow default)(deny network*)' build/mit/Redoubt.app/Contents/MacOS/Redoubt -- --ki-test --modell
+sandbox-exec -p '(version 1)(allow default)(deny network*)' build/ohne/Redoubt.app/Contents/MacOS/Redoubt -- --ki-test
+python3 InferenceChecks/measure.py build/mit/Redoubt.app build/bildzeiten
+```
+
+Ohne Apple Silicon beim C#-Test `--metal` weglassen. Der Exporttest nutzt
+`user://ki-test.cfg` getrennt von den Spieleinstellungen in `user://ki.cfg`.
+Für eine neue Messreihe ein leeres Verzeichnis verwenden. Das Skript startet
+die App seriell mit `--benchmark --macbook --kompakt --front --vergleich`
+und `--ki=aus`, `--ki=cpu` oder `--ki=gpu`. `--pozieres` wählt den zweiten Ort.
+`--referenz` berechnet die Modellantwort, übernimmt aber immer die klassische
+Wahl. So bleiben Kamera, Spielschritte und Entscheidungen gleich.
+`--serre` misst den Massenangriff, `--frei` löst die Zugbindung.
+
+Die [CPU-Sitzung](../Inference/OnnxCpu.cs) überprüft Namen, Datentypen,
+Dimensionen und eingebettete Metadaten nach der Prüfung des Manifests
+und der Dateiprüfsumme. Die CPU steht auch bei GPU-Wahl bereit.
+[MetalNetwork](../Inference/MetalNetwork.cs) liest die vier Gewichtsfelder
+direkt aus demselben ONNX. Der SHA-256 des Graphen mit genullten Feldern
+bindet die Bytepositionen an das mit PyTorch 2.6 exportierte Layout.
+Ändert sich die Serialisierung, bleibt die CPU aktiv, bis Layout,
+Rechenvorschrift und Vergleich geprüft sind. Der Selbsttest vergleicht
+beide Ausgaben für 32 feste Eingaben einschließlich eines Gleichstands
+bei höchstens 0,00002 absoluter Abweichung. Das Spiel wertet nacheinander
+die aktuell reservierbaren Ziele aus. Bei Gleichstand zählt die erste Option.
+
+Die [C#-Anbindung](https://onnxruntime.ai/docs/get-started/with-csharp.html)
+und die nativen macOS-Bibliotheken stammen aus
+[Microsoft.ML.OnnxRuntime 1.23.2](https://www.nuget.org/packages/Microsoft.ML.OnnxRuntime/1.23.2)
+und dem zugehörigen Managed-Paket. Microsoft stellt sie unter MIT bereit.
+`Inference.csproj` bettet die übereinstimmenden Lizenztexte und
+Dritthinweise des Pakets aus `LICENSE` und `ThirdPartyNotices.txt` ein.
+Im Hauptmenü stehen sie unter **Lizenzen**. Die eigenen Quellen und
+lokalen Modellgewichte unterliegen der [Projektlizenz](../LICENSE).
+
+## Vorab festgelegte Prüfung für #30
+
+Die 100.000 Spiele laufen mit dem oben dokumentierten CPU-Aufruf,
+vier Arbeitern und 3.125 Blöcken. Die Partien im Probelauf und im
+Übungsheft zählen separat. Die Blöcke 1.563 und 3.125 dienen als früherer
+Stand und fest vorgesehener Kandidat. Vor der Abschlussprüfung die
+Modellkennung und den SHA-256 festhalten. Keine Auswahl mit Testwerten.
+
+- Pro Kombination aus Ort, Modus, Profil und Rolle die ersten 100 Testwerte
+  ab 20018 mit beiden Seiten spielen. Nur die beobachtete Seite ersetzen.
+  Den bisherigen Planer und den früheren Stand jeweils unter gleichen
+  Bedingungen vergleichen. Siege, Dauer, Endstände und deren Streuung je
+  Seite ausweisen. Als Unsicherheit das 95-%-Intervall der gepaarten
+  Differenzen mit 10.000 Bootstrap-Stichproben über Startwerte angeben.
+  Seitenpaare zusammenlassen, Startwert für die Stichproben ist 426.
+- Beim Computergegner mindestens drei Prozentpunkte mehr Siege als
+  klassisch und eine positive untere Intervallgrenze verlangen. Pro Ort,
+  Modus, Profil und Seite höchstens fünf Prozentpunkte Verlust zulassen.
+- Für freie eigene Trupps mindestens 10 % weniger Wechsel pro 1.000 freien
+  Truppschritten bei gesicherter Verbesserung verlangen. Leerlauf darf
+  höchstens einen Prozentpunkt steigen, Ankünfte höchstens 5 % sinken
+  und die Siegquote höchstens zwei Prozentpunkte verlieren. Dieselben
+  Grenzen je Karte und Seite prüfen. Manuelle Eingriffe aus menschlichen
+  Versuchen getrennt ausweisen. Ohne Messung keine Aussage zur Entlastung.
+- Die drei variablen Übungen `umweg`, `wettlauf` und
+  `infanteriemassenangriff` ohne Zugbindung in Version 1 mit 10036–10039
+  prüfen. Kein Rückgang gelöster Aufgaben pro Seite, höchstens 5 % mehr
+  Zeit bei beidseits gelösten Aufgaben. Die sechs festen Schutz- und
+  Sichtprüfungen bleiben verpflichtend. Ein übergangener Befehl, eine
+  unzulässige Wahl oder ein Informationsvorteil schließt die Freigabe aus.
+  Gleiches gilt bei fehlender Trennung der Schwierigkeitsstufen.
+- Für jede Rolle getrennt entscheiden. Solange der Nachweis einschließlich
+  der Exporttests mit der festgeschriebenen Datei fehlt, bleibt die
+  klassische Planung die Vorgabe. Ein Prüfkandidat ist keine Freigabe.

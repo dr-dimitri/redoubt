@@ -32,7 +32,15 @@ public sealed partial class Battle
     public int Seed { get; }
     public BattleRules Rules { get; }
     public int Tick { get; private set; }
-    public bool Paused { get; set; }
+    public bool Paused
+    {
+        get;
+        set
+        {
+            if (value!=field) evaluatorRevision++;
+            field=value;
+        }
+    }
     public bool Finished { get; private set; }
     private Side? winner;
 
@@ -378,6 +386,7 @@ public sealed partial class Battle
         if (Paused || Finished)
             return;
         DelegateOrders();
+        if (Paused) return;
         Tick++;
         impacts.Clear();
         ArrangeFormations();

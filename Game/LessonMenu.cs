@@ -104,7 +104,6 @@ public partial class Lobby
         Label("Bestzeit dieser Einstellung",46,597,17,ink);
         Label(bestTicks>0 ? LessonRecords.Time(bestTicks) : "Noch offen",433,597,18,ink,true);
 
-        Label("SOMME  /  1916",682,52,15,accent,true);
         Label(map.Name,682,111,38,light,true);
         Label(map.Date,682,143,18,paper);
         Label("Übungsart",682,182,17,light,true);

@@ -149,12 +149,13 @@ die Startseite gebunden.
   Trupp. Für die beiden Linienaufgaben ergänzt nur die Gegenprobe
   freie Trupps und ein terminiertes Ereignis. Ein alter Vorschlag
   braucht beim Einlösen erneut die aktuelle Sitzung und die zulässigen
-  Alternativen. Die Modellintegration und Abschaltung bleiben #27 und #28.
+  Alternativen. [InferenceChecks](../InferenceChecks/Program.cs) prüft
+  zusätzlich Abschalten, Gerätewechsel und ungültige Antworten.
 - `--uebungslauf` gibt je Seite eine JSON-Zeile mit Startdaten, Karte,
   Regelwerk, Eröffnung, Teilmenge, Zielergebnis und Spielstand aus.
   `State` beschreibt die Übung. `Outcome` bleibt bis zum regulären
   Partieende leer. Die Zählung dieser Läufe bleibt von den 100.000
-  vollständigen Partien in #30 getrennt. Für #27 bis #29 bleiben
+  vollständigen Partien in #30 getrennt. Im Spiel bleiben
   Modellwahl, klassischer Gegner und F2 unabhängig.
 
 ## Einen Befehl hinzufügen
@@ -312,12 +313,14 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
 - **Schnittstelle zum Training.** Für #24 bis #26 bleiben zulässige
   Entscheidungen, Simulation und Beobachtung in C# reproduzierbar.
   `Strategy.CanDirect` schließt gebundene Trupps und freie Unterstützer
-  aus der allgemeinen Zielvergabe aus. Das gilt auch für eine spätere
-  Bewertung freier Trupps auf Stufe 4 in #27. #28 muss die klassische
-  Entscheidung weiterhin ohne Modell erlauben. #29 und #31 betreffen
-  die spätere Laufzeit. Für #30 beide Teilnehmer mit derselben Spielregel
-  und demselben Startwert messen. Der jetzige Gegner verwendet allein
-  `BattlePlanner` und `Strategy`.
+  aus der allgemeinen Zielvergabe aus. [Policy](../Inference/Policy.cs)
+  hängt an der aktuellen Partie. Bei Neustart, Kartenwechsel oder neuer
+  Variante die Bindung wechseln. `PlanTargets` verwirft veraltete Antworten
+  anhand von Schritt, Revision, Auftrag und Sicht. Die Auswertung läuft
+  synchron im Planungstakt. Das Bildtempo entscheidet nie über das Ziel.
+  Die [Prüfung im Export](KI-Training.md#modell-im-spiel-prüfen) muss
+  auch ohne Modell funktionieren. Für #30 beide Teilnehmer mit derselben
+  Spielregel und demselben Startwert messen.
 
 ## Autonomie und Gegner trennen
 

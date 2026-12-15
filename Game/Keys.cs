@@ -85,13 +85,14 @@ public partial class Lobby
                 for (int i=1;i<block.Length;i++)
                 {
                     var pair = block[i].Split('|');
-                    y+=25;
+                    y+=24;
                     Text(pair[0],x,y+3,14,light,true);
                     Text(pair[1],x+(col==2 ? 146 : 134),y+3,14,muted);
                 }
                 y+=50;
             }
         }
+        Text("Gelernte KI   ·   Aus lässt F2 unverändert. Ein nutzt das Modell für Gegner und freie Trupps auf Stufe 4. Automatisch / CPU / GPU in der Pause.",38,707,14,accent);
         Text("Mac    ·    Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick",38,730,14,muted);
     }
 }

@@ -6,6 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
+    <ProjectReference Include="../Inference/Inference.csproj" />
+    <EmbeddedResource Condition="'$(RedoubtModel)' != ''" Include="$(RedoubtModel)/candidate.onnx" LogicalName="candidate.onnx" />
+    <EmbeddedResource Condition="'$(RedoubtModel)' != ''" Include="$(RedoubtModel)/candidate.json" LogicalName="candidate.json" />
     <EmbeddedResource Include="Tasten.txt" LogicalName="Tasten" />
     <EmbeddedResource Include="../LICENSE" LogicalName="RedoubtLicense" />
     <EmbeddedResource Include="DotnetNotices.txt" LogicalName="DotnetNotices" />

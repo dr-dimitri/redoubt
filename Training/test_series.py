@@ -110,6 +110,12 @@ class SeriesTests(unittest.TestCase):
         self.assertEqual(histories(out), histories(straight))
         self.assertEqual(digest(out / "candidate.onnx"), digest(straight / "candidate.onnx"))
         self.assertFalse(list(out.rglob("*.gz")))
+        phases = json.loads((out / "summary.json").read_text())["Phases"]
+        self.assertGreater(phases["ReportSeconds"], 0)
+        end = json.loads((out / "events.jsonl").read_text().splitlines()[-1])
+        self.assertEqual(end["Kind"], "complete")
+        self.assertGreater(end["Detail"]["ExportSeconds"], 0)
+        self.assertGreater(end["Detail"]["DiskBytes"], 0)
         report = json.loads((out / "candidate.json").read_text())
         self.assertEqual(report["SHA256"], digest(out / "candidate.onnx"))
         self.assertLessEqual(max(report["MaxErrors"]), report["Tolerance"])

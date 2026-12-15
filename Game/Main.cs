@@ -124,6 +124,7 @@ public partial class Main : Node3D
         actions.OffsetTop = Exercise!=null ? 129 : 90;
         actions.OffsetBottom = actions.OffsetTop+45;
         actions.AddThemeConstantOverride("separation", 13);
+        SetupPolicy();
         ResizeCamera();
         FocusExercise();
         troops.Update(view, false, 0, camera.Size);
@@ -144,6 +145,8 @@ public partial class Main : Node3D
             child.QueueFree();
         }
         actions.Visible = Stopped;
+        PausePolicy.Root.Visible=Stopped && !session.Ended;
+        if (Stopped) PausePolicy.Refresh();
         hud.QueueRedraw();
         if (!Stopped)
             return;
@@ -218,6 +221,7 @@ public partial class Main : Node3D
 
     private void ResetAttempt()
     {
+        Policy.Bind(session.Match);
         slow = false;
         recordMessage = "";
         Array.Clear(lastCapture);
@@ -381,7 +385,13 @@ public partial class Main : Node3D
                 // subset. Keep an individual selection (including its leader)
                 // and the six saved selection slots unchanged.
                 var selected = session.Selection.Count>1 ? Battle.SelectedPlatoon(view,session.Selection) : null;
+                string previousReason=Policy.Reason;
                 session.Step();
+                if (previousReason!=Policy.Reason)
+                {
+                    Notify(Policy.Status);
+                    if (!Policy.Active) Policy.Bind(session.Match);
+                }
                 var previous = view;
                 view = session.View;
                 if (selected!=null)

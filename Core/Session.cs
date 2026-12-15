@@ -49,6 +49,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     public void Restart()
     {
         var previous = Match;
+        foreach (var side in Enum.GetValues<Side>()) previous.SetTargetEvaluator(side,null);
         Match = create();
         Player = initialSide;
         if (Attempt is { } old)
@@ -159,8 +160,11 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         if (Ended || Match.Paused || Attempt?.AwaitingPrediction==true)
             return;
         Attempt?.Prepare(Match);
-        BattlePlanner.Play(Match, Computer, Difficulty);
-        Match.Advance();
+        var active=Match;
+        BattlePlanner.Play(active, Computer, Difficulty);
+        if (active!=Match || active.Paused) return;
+        active.Advance();
+        if (active!=Match || active.Paused) return;
         var view = View;
         if (Attempt is { } run)
         {
