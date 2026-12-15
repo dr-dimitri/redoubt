@@ -29,9 +29,7 @@ public sealed partial class Battle
             if (!pieces.Values.Any(p => p.Side == side && p.PlatoonNumber==null && p.Kind.GroundTroop() && !p.Kind.SupportRole() &&
                 Level(p) == Autonomy.Independent && !p.Directed))
                 continue;
-            var strategy = new Strategy(Observe(side),Difficulty.Schwer,true);
-            foreach (var action in strategy.Plan())
-                AssignDuty(side,action);
+            PlanTargets(Observe(side),Difficulty.Schwer,true);
         }
     }
 

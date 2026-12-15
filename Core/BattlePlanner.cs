@@ -28,8 +28,7 @@ public static class BattlePlanner
                     engaged.Add(troop.Id);
 
         view = game.PlanAmbush(view,difficulty,engaged);
-        foreach (var action in new Strategy(view,difficulty,false).Plan(engaged))
-            game.AssignDuty(side,action);
+        game.PlanTargets(view,difficulty,false,engaged);
         foreach (var gun in view.Own.Where(p=>p.Kind.Artillery() && p.Ready(view.Tick) && !p.InTransit(view.Tick) &&
             p.NextShot<=view.Tick && !engaged.Contains(p.Id)))
         {

@@ -58,6 +58,22 @@ internal static partial class ExerciseChecks
 
     private static void DecisionChecks(Side side)
     {
+        foreach (var id in new[]{Route,Race})
+        {
+            var inputs=new List<TargetChoice>();
+            foreach (int n in new[]{8,9})
+            {
+                var round=Sample(id,side,n).Create();
+                round.SetTargetEvaluator(side,c=>{ inputs.Add(c); return [..c.Options.Select(o=>0f)]; });
+                round.Advance();
+            }
+            if (id==Route)
+                Check(inputs.Count==2 && inputs.All(c=>c.Options[0].TravelTicks!=c.Options[1].TravelTicks),
+                    "Longueval · Wegzeiten");
+            else
+                Check(inputs.Select(c=>c.Options[0].Input[TargetChoice.Features.IndexOf("rival_seconds_left")])
+                    .Distinct().Count()==2,"Wettlauf · Restzeit bei geändertem Punktetempo");
+        }
         foreach (var id in new[]{Mass,Race,Route})
         {
             var seen=new Dictionary<string,SampleSet>();
@@ -84,9 +100,12 @@ internal static partial class ExerciseChecks
         var support=OpenCase(Aid,side,LessonMode.Challenge);
         var medical=support.Create();
         medical.SetAutonomy(side,Autonomy.Independent);
+        medical.SetTargetEvaluator(side,_=>throw new Exception("Sanitätsdienst umgeleitet"));
+        medical.Advance();
         Check(support.Choices(medical.Observe(side)).Count==0,"Sanitäter oder gebundene Patienten frei");
         var bound=OpenCase(Leader,side,level:Autonomy.Independent);
         var group=bound.Create();
+        group.SetTargetEvaluator(side,_=>throw new Exception("Zugmitglied umgeleitet"));
         group.ReplaceOfficer(side,1,6);
         for (int t=0;t<45;t++)
         {
@@ -99,6 +118,8 @@ internal static partial class ExerciseChecks
         var orders=OpenCase(Release,side,level:Autonomy.Independent);
         var session=new Session(orders);
         var match=session.Match;
+        match.SetTargetEvaluator(side,c=>c.Unit==2 ? throw new Exception("Halt übergangen") :
+            [..c.Options.Select(o=>0f)]);
         var proposal=orders.Choices(session.View).First(c=>c.Unit==2);
         foreach (var level in Enum.GetValues<Autonomy>())
         {
@@ -139,7 +160,8 @@ internal static partial class ExerciseChecks
         }
         var left=absent.Observe(visibleTo);
         var right=hidden.Match.Observe(visibleTo);
-        Check(field.Choices(left).Count>=2 && field.Choices(left).SequenceEqual(field.Choices(right)) &&
+        Check(TargetChecks.Snapshot(left)==TargetChecks.Snapshot(right) &&
+            field.Choices(left).Count>=2 && field.Choices(left).SequenceEqual(field.Choices(right)) &&
             new Strategy(left,Difficulty.Schwer,true).Plan().SequenceEqual(new Strategy(right,Difficulty.Schwer,true).Plan()),
             "Verborgene Information in der Zielwahl");
 
@@ -152,6 +174,13 @@ internal static partial class ExerciseChecks
             };
             var game=new Session(variant);
             var before=variant.Choices(game.View);
+            int calls=0;
+            game.Match.SetTargetEvaluator(side,c=>
+            {
+                Check(c.Unit!=2 && (c.Tick<8 || c.Unit!=4),"Gebundener Trupp im Modell");
+                calls++;
+                return [..c.Options.Select(o=>o.Zone==0 ? 1f : 0f)];
+            });
             var first=lesson.Plan!.First;
             game.Order([2],id==Drum ? OrderKind.Assault : OrderKind.FireLine,point:first,end:lesson.Plan.Second);
             var accepted=(FireOrder)game.View.Own.Single(p=>p.Id==2).Assignment!;
@@ -162,8 +191,9 @@ internal static partial class ExerciseChecks
             int? initial=game.View.Own.Single(p=>p.Id==3).Duty?.Zone;
             Steps(game,1);
             var after=variant.Choices(game.View);
-            Check(before.Count==4 && after.Count==2 && after.All(c=>c.Unit==3) &&
+            Check(calls>0 && before.Count==4 && after.Count==2 && after.All(c=>c.Unit==3) &&
                 game.View.Own.Single(p=>p.Id==2).Assignment is FireOrder f && f.Group==accepted.Group,"Spezialauftrag geschützt");
+            game.Match.SetTargetEvaluator(side,null);
             Steps(game,160);
             var unit=game.View.Own.Single(p=>p.Id==3);
             Console.WriteLine($"{id} {side} · Alternativen {before.Count}/{after.Count} · Wechsel {initial!=unit.Duty?.Zone} · Ziel erreicht {game.View.Map.Zones.Any(z=>z.Contains(unit.Cell))}");

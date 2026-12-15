@@ -1,5 +1,17 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--selfplay")
+{
+    SelfPlay.Run();
+    return;
+}
+
+if (args.FirstOrDefault()=="--zielwahl")
+{
+    TargetChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault()=="--spielserie")
 {
     ExerciseChecks.Series(args);

@@ -1058,6 +1058,7 @@ Hauptmenü, in der Einweisung, in der Pause und im Ergebnisfenster.
 ## Entwicklung
 
 [Leitfaden für Erweiterungen und LLMs](docs/Erweiterungen.md) ·
+[Lokales KI-Training und Selbstspiel](docs/KI-Training.md) ·
 [Gelände und Texturherkunft](docs/Gelaende.md) ·
 [Höhenprofile, historische Belege und Maßstab](docs/Hoehenprofile.md)
 
@@ -1071,6 +1072,7 @@ von Godot als `godot` im Suchpfad.
 
 ```sh
 dotnet run --project Checks -- 1916
+dotnet run -c Release --project Checks -- --zielwahl
 dotnet run -c Release --project Checks -- --uebungsheft
 dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
 dotnet run -c Release --project Checks -- --zuege
@@ -1094,6 +1096,12 @@ Profil und Seite. Die Tests der beiden spielbaren Karten laufen immer mit.
 `--uebungslauf` erhältst du je eine JSON-Zeile für beide Startseiten
 derselben Variante. [Szenarioformat und Datenaufteilung](docs/Erweiterungen.md#eine-aufgabe-ins-übungsheft-aufnehmen)
 beschreiben die Verwendung für lokale Vergleiche.
+
+Mit dem [Trainingswerkzeug](docs/KI-Training.md) lassen sich Partien
+ohne Grafik parallel simulieren und nach einer Unterbrechung fortsetzen.
+Es trainiert die Zielwahl des Computergegners und freier Trupps auf Stufe 4
+lokal auf CPU oder Apple-GPU. Redoubt spielt weiterhin mit der klassischen
+KI. Im Spiel werden keine Trainingsdaten aufgezeichnet.
 
 `--wechsel 12` kombiniert in 96 Durchläufen direkte Aufträge, Freigaben
 und Stufenwechsel und prüft nach jedem Schritt den Vorrang der Befehle.
