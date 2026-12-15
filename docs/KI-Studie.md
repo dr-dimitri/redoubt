@@ -345,3 +345,29 @@ stimmten mit der jeweils festgelegten Planung überein.
 | ONNX | `8910cd018a4436af3692b93f965d219c009f184f066b3acb3e1929ca854abe63` |
 | Gruppen vor der Gegenprobe | `614537246dec4251f253bfd57295f1336b1fc2ced695028c3b3b116cf1b97b35` |
 | Auswahl nach der Gegenprobe | `5cc0358b32e5d61911fe28caad1c1522325484efa0462b2569d55fb151929984` |
+
+### Festlegung beider Rollen vor den Testpartien
+
+Nach 300.000 Trainingspartien und vor der Abschlussprüfung stehen beide
+Kandidaten in der [Festlegung](KI-84-Pruefstand.json) mit SHA-256
+`9b7895db56b53c70302514509549f0427e8cb73c90d3715348973a18ddd6bad7`.
+Die [Validierung](KI-84-Validierung.csv) enthält jede Zwischenwertung.
+Beide Netze verwenden Schema 2 mit 27 Eingaben und 16 verdeckten Neuronen.
+Der Gegner verwendet die drei oben festgelegten Ausnahmen. Für Stufe 4
+ist der zweite Abschnitt der Feinabstimmung ausgewählt. Block 3.125
+aus #30 bleibt die Referenz mit Schema 1.
+
+| Festlegung | Kennung oder SHA-256 |
+| --- | --- |
+| Stufe 4, `fine-2`, Block 157 | `993dc782709d39747b2e354264d176f11f0bb35e69a42a107082af72f40ae764` |
+| Gewichte | `483a825c090695215b7fe4e03b8e57063d629521194943d30bc20a88e67e103d` |
+| ONNX | `8ffc3b5f5c879fcf424e6120c4d9d63c8ee3fcad88b63fc0f11136bc9d57acdd` |
+| Prüfmanifest Gegner | `5dd6f6d252579a75cbff12a4ed8463967bfb5d8333b65866b5588620bf34a904` |
+| Prüfmanifest Stufe 4 | `ab62521dd248a809e038d9188f6c9b195cef56dabda96c9555337b5556cc77f5` |
+
+Die Simulation und das Training des gemessenen Laufs stammen aus
+`8915bbe`. Die Festlegung und der Prüfcode entsprechen `033b095`.
+Die Prüfsummen der beiden verwendeten DLLs und aller beteiligten
+Python-Dateien stehen in der Festlegung. Ein neuer Build verwendet
+ein neues Serienverzeichnis. Die gespeicherten Blöcke können nur mit
+dem zugehörigen Programmstand ausgewertet werden.

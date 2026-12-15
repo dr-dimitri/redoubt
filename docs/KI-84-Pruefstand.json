@@ -1,0 +1,90 @@
+{
+  "Time": 1797342362.2547991,
+  "Models": {
+    "block3125": {
+      "Model": "55b7a4d148c403e26cf543798f1bb796ea6854b4931d40d2e40bf1a2651a620f",
+      "Schema": 1,
+      "Weights": "a06acd6a04fe6bc5019b8e7ea09f1845be330a43b691f36ee35f03fa94917bfd",
+      "Checkpoint": "block-0003125",
+      "ONNX": "396938cf59d3ca5ccc2e9112453a88fef6dd03b4185f047739f5b60e0d3a2b6f",
+      "Manifest": "8687c6b363d0f60bfc570786653522881844f51a1a8e6234bf547620fabfbe36"
+    },
+    "opponent": {
+      "Model": "f9580b28ea083b2dbbeb292e543592723df7e934f0c8e6fb1ab0dcfed6206fb7",
+      "Schema": 2,
+      "Weights": "5e004c565490b8fea914b3528cbeef96f7fed86bc6e4006af8afcdb23bd5e4cc",
+      "Checkpoint": "block-0000313",
+      "ONNX": "8910cd018a4436af3692b93f965d219c009f184f066b3acb3e1929ca854abe63",
+      "Manifest": "d4b3d387193c69bad86741cff118ab60f821c3204c8ecf30699cdff618ec9d74",
+      "ClassicalGroups": [
+        "1/Graben/Normal/Blue",
+        "1/Graben/Schwer/Blue",
+        "1/HQ/Normal/Blue"
+      ],
+      "ValidationSHA256": "5cc0358b32e5d61911fe28caad1c1522325484efa0462b2569d55fb151929984",
+      "Path": "selfplay-3",
+      "Counts": {
+        "Validation": 22656,
+        "ValidationExercises": 744,
+        "classic": 33814,
+        "Weighted": 14580,
+        "Early": 75004,
+        "Pozieres": 74916,
+        "Trenches": 74950,
+        "mirror": 40952,
+        "Full": 150000,
+        "Timeouts": 7,
+        "Examples": 78621017,
+        "Seconds": 5027.610433094218,
+        "SimulationPeakBytes": 129466368,
+        "TrainerPeakBytes": 321077248,
+        "Exercises": 96,
+        "best": 38448,
+        "archive": 36786
+      },
+      "RuntimeManifest": "5dd6f6d252579a75cbff12a4ed8463967bfb5d8333b65866b5588620bf34a904"
+    },
+    "delegated": {
+      "Model": "993dc782709d39747b2e354264d176f11f0bb35e69a42a107082af72f40ae764",
+      "Schema": 2,
+      "Weights": "483a825c090695215b7fe4e03b8e57063d629521194943d30bc20a88e67e103d",
+      "Checkpoint": "block-0000157",
+      "ONNX": "8ffc3b5f5c879fcf424e6120c4d9d63c8ee3fcad88b63fc0f11136bc9d57acdd",
+      "Manifest": "9b75e45c2459fa8c0f5d2e002af39904eeb28a5e5cc2a33e233cc27a46e5fb66",
+      "Path": "fine-2",
+      "Counts": {
+        "Validation": 5856,
+        "ValidationExercises": 744,
+        "classic": 33816,
+        "Weighted": 14588,
+        "Early": 75000,
+        "Pozieres": 74904,
+        "Trenches": 74942,
+        "mirror": 40958,
+        "Full": 150000,
+        "Timeouts": 0,
+        "Examples": 347385930,
+        "Seconds": 5876.625717964831,
+        "SimulationPeakBytes": 130711552,
+        "TrainerPeakBytes": 321077248,
+        "Exercises": 9182,
+        "best": 38446,
+        "archive": 36780
+      },
+      "RuntimeManifest": "ab62521dd248a809e038d9188f6c9b195cef56dabda96c9555337b5556cc77f5"
+    }
+  },
+  "Source": {
+    "Checks.dll": "dbaf02b5a7ca275295f4a7a905b0ef53afe4d77533e12fba14f8d0286570767b",
+    "Core.dll": "992646eedfbfd16fad2a22a085c4b17394426899e8f7611106d1d6e6deb1f5c8",
+    "series.py": "51081674d568f2daa8d1b116687dd0fe1ee4b8026b7d566e88b09638d158cc5d",
+    "run.py": "a37c00094550765806a2c3a9ee321dfb1a09bc575dace244815b225afaf43339",
+    "learn.py": "6dc617cdf0a93dc031fac843ef3bc2abf38b1f2ab3224e1e56afab1510cb7506",
+    "requirements.txt": "b487b607fab146fde35543c2bfe13a84bf404c07fd978a732313160c640e1f97",
+    "study.py": "a46a050b1848a174785f64d775dfa2a47d09643aebf17fd180b3e5757030fac8",
+    "evaluate.py": "74dced421cba5d9a647810a20536b974acb8d9d03b94999e7bb1d65595437ae5",
+    "exam.py": "e09d2de3b19260a3f6815d60abd111cc4148d7b521e707ef85af6be3012f1155",
+    "validation.py": "9b1d408bd162c77b9d122edf1940995f3069d4aef4034d44fa04d56534520894"
+  },
+  "Limit": 14400
+}
