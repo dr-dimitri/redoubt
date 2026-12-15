@@ -110,6 +110,55 @@ public partial class Main
             });
     }
 
+    internal readonly record struct Guidance(string Text,int? Unit=null,int? Zone=null);
+    internal Guidance Guide { get; private set; }
+
+    private Guidance SectionGuide()
+    {
+        if (session.Attempt is not { Ended:false } run || run.Lesson.Start is not
+            { Id:LessonBook.Sections,Mode:LessonMode.Guided } start || start.Side!=Player)
+            return default;
+
+        int zone=((SectionGoal)run.Lesson.Goals[run.Current]).Zone;
+        var troops=view.Own.Where(p=>p.Commandable(view.Tick) && p.Kind.Captures()).ToArray();
+        bool Assigned(Piece p,int i) =>
+            p.Assignment is { Kind:OrderKind.Capture } order && order.ReferenceId==i || p.Duty?.Zone==i;
+        bool OnWay(int i) => troops.Any(p=>Assigned(p,i) && (p.Target!=null || Location.Zones[i].Contains(p.Cell)));
+        string Progress(int i) => view.Captures[i] switch
+        {
+            { Contested:true } => $"{Letter(i)} umkämpft",
+            { Claimant:Redoubt.Side side } capture when side==Player => $"Einnahme {Letter(i)} · noch {Remaining(capture)} s",
+            _ => OnWay(i) ? $"Unterwegs zu {Letter(i)}" : ""
+        };
+
+        string status=Progress(zone);
+        bool early=OnWay(zone) || view.Captures[zone].Claimant==Player;
+        if (early)
+        {
+            if (run.Current+1>=run.Lesson.Goals.Length)
+                return new($"{status}   ·   Abwarten");
+            zone=((SectionGoal)run.Lesson.Goals[run.Current+1]).Zone;
+            string next=view.Control[zone]==Player ? $"{Letter(zone)} gesichert" : Progress(zone);
+            if (next!="") return new($"{status}   ·   {next}   ·   Abwarten");
+        }
+
+        // Do not suggest reassigning the first squad while it takes B.
+        bool Busy(Piece p) => Location.Zones.Where((z,i)=>view.Control[i]!=Player &&
+            (Assigned(p,i) && p.Target!=null || z.Contains(p.Cell))).Any();
+        bool Guards(Piece p) => Location.Zones.Where((z,i)=>view.Control[i]==Player && z.Contains(p.Cell)).Any();
+        var available=troops.Where(p=>!Busy(p)).OrderBy(Guards)
+            .ThenBy(p=>p.Cell.Distance(Location.Zones[zone].Cell)).ToArray();
+        if (early && available.Length==0) return new($"{status}   ·   Abwarten");
+        var candidate=available.FirstOrDefault() ?? troops.FirstOrDefault();
+        if (candidate==null) return new("Auf einsatzbereite Infanterie warten");
+        string prefix=status=="" ? "" : status+"   ·   ";
+        bool selected=troops.Any(p=>session.Selection.Contains(p.Id));
+        if (selected && (!early || troops.Where(p=>session.Selection.Contains(p.Id)).All(p=>!Busy(p))))
+            return new($"{prefix}Rechtsklick oder Ctrl-Klick auf die Raute {Letter(zone)} oben.",Zone:zone);
+        string where=folded ? "Infanterie auf der Karte" : "markierte Infanterie links";
+        return new($"{prefix}Linksklick auf die {where} für {Letter(zone)}.",candidate.Id);
+    }
+
     private void DrawLessonStrip(Attempt run)
     {
         var lesson = run.Lesson;
@@ -117,7 +166,7 @@ public partial class Main
         Line(new(0,59),new(Size.X,59),Hairline);
         Text(lesson.Title,22,82,lesson.Title.Length>19 ? 14 : 16,Brass,false,193);
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
-        string hint = run.Hint(Player);
+        string hint = Guide.Text ?? run.Hint(Player);
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :
             $"Ziel {run.Completed+1} von {run.Required}    ·    {lesson.Goals[run.Current].Title}";
         if (run.Status!="" && !run.Ended) goal+="    ·    "+run.Status;

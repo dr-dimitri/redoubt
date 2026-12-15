@@ -432,6 +432,9 @@ godot --headless --path Game --import
 godot --headless --path Game --export-release macOS ../build/Redoubt.app
 codesign --verify --deep --strict build/Redoubt.app
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+"$app" --fullscreen -- --bedienung --klein --aufnahme="$PWD/build/abnahme"
+"$app" --fullscreen -- --bedienung --aufnahme="$PWD/build/bilder"
+"$app" --fullscreen -- --spiele --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --abnahme --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --abnahme --macbook --kompakt
 "$app" --fullscreen -- --abnahme --bestzeit-pruefen
@@ -446,6 +449,21 @@ python3 -B -m unittest Checks/test_front.py
 python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
+
+`--bedienung` führt vom Hauptmenü durch die Einstiegsübung und beide
+Gefechtsarten. Der Test sendet Eingaben an den Viewport, liest nach dem
+Zeichnen die Hinweise und prüft parallel Auswahl, Aufträge und Uhr.
+`--spiele` vergleicht in Serre die Übersicht mit Zoom 10. Für die
+Aufnahmen in Graustufen verwendet die App denselben Bildpuffer wie für
+die Farbaufnahme und setzt die Sättigung auf null. Mit `--spieltest=…`
+schreibt die Grabenherrschaft zusätzlich [lokale Protokolle](Spieltest.md).
+
+Der reguläre Vollbildtest erwartet die native sichere Fläche. Zeigt
+macOS eine abweichende Bildfläche an, prüft `--vollbild=BreitexHöhe`
+die ausdrücklich angegebene Größe im Vollbildmodus. Für einen reinen
+Größenvergleich startet etwa `--fensterstart --randlos=3456x2168` ein
+randloses Fenster. Die Ausgabe `ANZEIGE` nennt Modus und tatsächliche
+Pixelmaße. Die Fensteraufnahme getrennt vom Vollbild ausweisen.
 
 `--kasernen` setzt im isolierten Aufbau `Drill` mit drei freien Starttrupps
 und unbegrenztem Nachschub fertige Kasernen jeweils ein oder zwei Felder

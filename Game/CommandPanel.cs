@@ -216,6 +216,7 @@ public partial class Main
                 Fill(rect,rect.HasPoint(cursor) ? Hover : selected ? Active : Slate);
                 if (selected)
                     Fill(new(12,y,3,rect.Size.Y),Mine);
+                if (Guide.Unit==unit.Id) Frame(rect,Brass,3);
                 if (preview>=0 && session.Group(preview).Contains(unit.Id))
                     Frame(rect,Brass);
                 var slots = Memberships(unit.Id);

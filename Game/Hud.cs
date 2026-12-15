@@ -72,6 +72,7 @@ public partial class Main
         }
         DrawMap();
         ExerciseMarkers(false);
+        Guide=SectionGuide();
         DrawTop();
         if (Location.TrenchVictory && !Stopped)
             DrawCaptureNotice();
@@ -87,6 +88,7 @@ public partial class Main
             DrawDialog();
         if (AutonomyOpen)
             DrawAutonomy();
+        if (ConfirmingRestart) DrawRestart();
     }
 
     private void DrawTop()
@@ -132,7 +134,7 @@ public partial class Main
         else if (!Location.TrenchVictory)
             Health(view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ), middle + 71, Enemy, "Gegnerisches HQ");
         for (int i = 0; i < view.Control.Length; i++)
-            ZoneMarker(i,ZoneBadge(i),20);
+            HeaderObjective(i);
         float stock = Size.X - 267;
         Text("NACHSCHUB", stock, 21, 12, Brass);
         if (view.UnlimitedSupply)
@@ -363,11 +365,13 @@ public partial class Main
                 Text("Eingabe",at.X,at.Y+5,14,Ivory,true);
             }
         }
-        DrawObjectives();
+        GroupMarkers();
         foreach (var p in view.Contacts)
             Token(p, false);
         foreach (var p in view.Own)
             Token(p, true);
+        DrawPlatoons();
+        DrawObjectives();
         if (!Stopped)
         {
             float strength = 1f - (float)(elapsed / Session.StepSeconds);
@@ -532,6 +536,21 @@ public partial class Main
             DrawOccupant(p,selected,tint);
             return;
         }
+        if (own && clustered.Contains(p.Id))
+        {
+            if (selected) DrawSelection(at,10);
+            else hud.DrawCircle(at,3,Mine);
+            return;
+        }
+        if (own && camera.Size>=20 && p.PlatoonNumber is int number)
+        {
+            var badge=new Rect2(at.X-10,at.Y-11,20,20);
+            Fill(badge,selected ? Ivory : Ink);
+            Frame(badge,selected ? Ink : Mine,selected ? 3 : 1);
+            Text(number.ToString(),at.X,at.Y+4,14,selected ? Ink : Mine,true);
+            return;
+        }
+        if (selected) DrawSelection(at,9);
         bool ready = p.Ready(view.Tick);
         bool hq = p.Kind == Kind.HQ;
         bool airBuild = !ready && p.Kind == Kind.Biplane;
@@ -718,6 +737,8 @@ public partial class Main
         }
     }
 
+    internal string DeckText { get; private set; } = "";
+
     private void DrawDeck()
     {
         float y = Size.Y - Deck;
@@ -737,7 +758,7 @@ public partial class Main
             color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint :
                 plotting == OrderKind.Ambush ? ShelterTint : AdvanceTint;
         }
-        else if (messageTime>0 && (OrderBar.HasPoint(cursor) || InSidebar(cursor)))
+        else if (messageTime>0 && (OrderBar.HasPoint(cursor) || InSidebar(cursor) || ZoneAt(cursor)!=null))
             info = message;
         else if (PanelHint() is string hintText)
             info = hintText;
@@ -906,6 +927,7 @@ public partial class Main
         }
         float right = ShowBayonet ? BayonetButton.Position.X : officer!=null ? SwitchDeck.Position.X :
             SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
+        DeckText=info;
         Text(info,218,y+25,15,color,maxWidth:right-227);
         if (ShowStances)
             DrawStances();
@@ -1011,6 +1033,9 @@ public partial class Main
             rect.Position + Vector2.Right * rect.Size.X, rect.End, rect.Position + Vector2.Down * rect.Size.Y });
         foreach (var polygon in clipped)
             hud.DrawPolyline([..polygon, polygon[0]], Ivory, 1.3f, true);
+        foreach (var unit in view.Own)
+            if (session.Selection.Contains(unit.Id) && !unit.Underground(view.Tick))
+                DrawSelection(At(unit.Cell),6);
         for (int i=0; i<Location.Zones.Count; i++)
         {
             var spot = At(Location.Zones[i].Cell);

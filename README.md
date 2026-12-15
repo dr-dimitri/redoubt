@@ -68,11 +68,11 @@ selben Schritt, endet die Partie unentschieden.
 
 ### Grabenherrschaft
 
-![Pozières im Spiel mit fünf Sekunden bis zur Einnahme von Graben C](docs/Grabenherrschaft.png)
+![Pozières im Spiel mit sechs Sekunden bis zur Einnahme von Graben C](docs/Grabenherrschaft.png)
 
-*Links siehst du die selbst gewählten Ziele deiner Trupps. Der türkise
-Ring um C zeigt die laufende Einnahme, der orange Ring bei A die des
-Gegners.*
+*Links siehst du die selbst gewählten Ziele deiner Trupps. Die Kopfleiste
+zeigt, dass du C in sechs Sekunden einnimmst. Der Gegner braucht für A
+noch neun Sekunden.*
 
 Auf beiden Karten ersetzen drei zusätzliche Gräben im Mittelfeld die
 bisherigen Zonen. Jeder hat sieben zusammenhängende Felder und drei
@@ -81,11 +81,15 @@ Abschnitt** zählen. Sanitäter nehmen keine Gebiete ein und verhindern
 auch keine gegnerische Einnahme. Ein anderer Trupp genügt. Weitere Trupps verkürzen die Zeit
 zur Einnahme nicht.
 
-1. Wähle deine Trupps. **Rechtsklick auf A, B oder C** oben, auf dem
+1. Wähle deine Trupps. **Rechtsklick oder Ctrl-Klick auf A, B oder C** oben, auf dem
    Spielfeld oder auf der Minikarte erteilt den Auftrag. Linksklick auf
-   den Buchstaben zentriert die Kamera.
+   den Buchstaben zentriert die Kamera. Unten siehst du drei Sekunden
+   lang, wie viele Trupps den Auftrag angenommen haben. Bei fehlender
+   Auswahl steht dort, was du als Nächstes tun kannst.
    Ein Rechtsklick auf den Boden bleibt ein gewöhnlicher Zielbefehl.
-2. Der Ring um den Buchstaben zeigt den Fortschritt. Bei gleichzeitiger
+2. Der Ring um den Buchstaben zeigt den Fortschritt. Unter der Raute oben
+   stehen während der Einnahme **Du** oder **Gegner** und die verbleibenden
+   Spielsekunden. Bei gleichzeitiger
    Anwesenheit beider Seiten erscheint ein **!**. Wird der Graben leer
    oder umkämpft, beginnen die zehn Sekunden beim nächsten Versuch von vorn.
 3. Ein eroberter Graben liefert auch nach dem Abzug und während einer
@@ -176,6 +180,13 @@ gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.
 
 ## Üben und Tastenbelegung
 
+Mit **Steuerung lernen** im Hauptmenü gelangst du direkt zur geführten
+Aufgabe **Zwei Abschnitte** in Beaumont-Hamel. Vom anfänglichen Fokus
+auf Beaumont-Hamel kommst du mit **↑** und **Eingabe** dorthin. Du spielst
+die gewählte Seite mit **Unterstützt** ohne Computergegner. Nach der
+Rückkehr kannst du die Aufgabe wiederholen oder selbstständig lösen.
+Deine Einstellungen für das nächste Gefecht bleiben erhalten.
+
 Unter **Üben** kannst du frei spielen oder eine vorbereitete Aufgabe
 auswählen. Die Uhr läuft erst nach **Losspielen** oder deiner ersten
 Prognose. Während einer Abfrage und in der Pause steht die Spielzeit still.
@@ -221,6 +232,12 @@ und eine der drei Übungsarten.
 | Geführt | Sichere B und dann A. Die obere Leiste zeigt den nächsten Schritt und erklärt die Bedienung. |
 | Selbstständig | Spiele dieselbe Lage mit Startwert 1916 ohne Lösungshinweise. Beide Übungsarten laufen ohne Computergegner. |
 | Herausforderung | Mit **Neue Lage** wechselst du Startplätze und Ziele. Spiele ohne Gegner oder wähle den klassischen Gegner auf Leicht, Normal oder Schwer. |
+
+In der geführten Aufgabe markiert die Anleitung zuerst eine Truppzeile
+und nach der Auswahl die Zielraute. Du kannst einen Trupp auch direkt
+auf der Karte wählen. Ist der erste unterwegs zu B, kannst du den zweiten
+schon zu A schicken. Die Anleitung erkennt beide Aufträge und zeigt die
+Restzeit an, sobald die Einnahme beginnt.
 
 **F2** regelt die eigenen Trupps unabhängig vom Gegner. **F3** ist nur
 ohne Computergegner verfügbar. Der Auftrag bleibt bei der Startseite.
@@ -276,8 +293,11 @@ erklärt, welche Geländemerkmale für den Vormittag belegt sind.
 
 ### Tastenbelegung
 
-**F1** öffnet die Tastenbelegung im Menü und im Spiel. Du kannst auch
-oben rechts auf **Tasten** oder **F1** klicken. Beim Nachschlagen pausiert
+**F1** öffnet die Hilfe im Menü und im Spiel. Du kannst auch oben rechts
+auf **Tasten** oder **F1** klicken. Beim ersten Öffnen siehst du **Erste
+Handgriffe**. Mit **Tab** oder einem Klick wechselst du zwischen der
+Kurzhilfe und **Alle Tasten**. Deine letzte Ansicht bleibt bis zum
+Beenden des Spiels ausgewählt. Beim Nachschlagen pausiert
 das Spiel. **F1**, **Esc** oder **Schließen** bringen dich zurück. Eine
 vorher schon pausierte Partie bleibt angehalten.
 
@@ -346,6 +366,22 @@ Auf dem Mac speichert **⌘ + 1–6** die Auswahl, **⌥ + 1–6** ruft sie ab.
 Die Ziffern bedienen Baukarten und die Produktion im gewählten Gebäude. **Q** wählt alle
 mobilen Einheiten. Verluste und abgebaute Stellungen verschwinden aus
 allen Gruppen. Beim Neustart sind die Plätze wieder frei.
+
+In der Übersicht tragen dicht beieinander stehende eigene Trupps die
+Nummer ihres Zugs und die Anzahl der zusammengefassten Einheiten.
+Bei einer Auswahl steht dort zum Beispiel **3/11** für drei ausgewählte
+Mitglieder von elf. Ein hell hinterlegtes Schild kennzeichnet den ganzen
+ausgewählten Zug. Helle Rahmen markieren die Auswahl auf der Minikarte.
+Beim Heranzoomen siehst du wieder die Einzeltrupps.
+
+![Serre mit drei Zügen. Alle elf Mitglieder des zweiten Zugs sind ausgewählt.](docs/Serre-Auswahl.png)
+
+Mit ausgewählten Bodentrupps erscheinen **Vorrücken M**, **Deckung D**,
+**Stellung halten V** und **Freigeben J** direkt über den Baukarten.
+Bei gemischter Auswahl gelten diese vier Aktionen für die Bodentrupps.
+Für **Vorrücken** klickst du anschließend auf das Ziel. **Esc** oder ein
+Rechtsklick bricht die Vorschau ab. Die Zahl bei **Freigeben** nennt die
+Trupps, deren Halt oder Stellung du lösen kannst. Laufende Märsche bleiben erhalten.
 
 Öffne über den Baukarten **Infanterie**, **Artillerie** oder **Weitere**.
 Die Zahl zeigt, wie viele einsatzbereite Einheiten der Gattung markiert sind.
@@ -1074,7 +1110,12 @@ Die Minikarte behält ihre Orientierung und zeigt den gedrehten Ausschnitt.
 
 Abgedunkelte Gebiete liegen außerhalb der Sichtweite. Beide Hauptquartiere
 und die Kontrolle über die Ziele sind immer bekannt. Die Leertaste pausiert.
-R startet dieselbe Auswahl neu. Mit „Zur Auswahl“ geht es zurück ins Menü.
+Im laufenden oder pausierten Gefecht fragen **R** und **Neu starten**
+vor dem Zurücksetzen nach. **Abbrechen** ist vorausgewählt. **Esc**
+kehrt zum bisherigen Spiel oder zur Pause zurück. Zum Bestätigen klickst
+du auf **Neu starten** oder drückst **→** und **Eingabe**. In der freien
+Übung, im Übungsheft und nach Partieende startet **R** sofort neu.
+Mit „Zur Auswahl“ geht es zurück ins Menü.
 „Beenden“ schließt das Spiel auch im Vollbild. Der Knopf befindet sich im
 Hauptmenü, in der Einweisung, in der Pause und im Ergebnisfenster.
 

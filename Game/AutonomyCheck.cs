@@ -43,20 +43,37 @@ public partial class Lobby
 
         // Check a player-managed queue as well as an unattended economy.
         // Neither headquarters may fall, even if left entirely undefended.
-        bool progress = false;
+        bool progress = false, simultaneous=false;
+        var owners=match.View.Control;
         for (int second=0; second<600 && !match.Match.Finished; second++)
         {
             active._Process(1);
+            var current=match.View;
+            for (int i=0;i<current.Control.Length;i++)
+            {
+                var state=current.Captures[i];
+                string seconds=state.Contested || state.Claimant==null ? "" :
+                    $"{(state.Claimant==player ? "Du" : "Gegner")} {10-state.Ticks/Battle.TicksPerSecond} s";
+                Require(active.Countdown(i)==seconds,"Kopfleiste "+map.Name+" "+i);
+                if (current.Control[i]!=owners[i])
+                    GD.Print($"BESITZ {map.Name} {player} {level} {(char)('A'+i)} {current.Control[i]} {current.Tick}");
+            }
+            owners=current.Control;
+            if (recruit && !simultaneous && active.Countdown(0)!="" && active.Countdown(2)!="")
+            {
+                simultaneous=true;
+                await Capture($"{map.Name}-{player}-AC",true);
+            }
             if (capture && !progress)
             {
                 int index = Array.FindIndex(match.View.Captures,c=>c.Ticks>=16);
                 if (index>=0)
                 {
                     progress = true;
-                    await Capture($"{map.Name}-Grabenziele");
+                    await Capture($"{map.Name}-Grabenziele",true);
                     Click(active.ZoneBadge(index));
                     active._Process(.25);
-                    await Capture($"{map.Name}-Einnahme");
+                    await Capture($"{map.Name}-Einnahme",true);
                 }
             }
             if (second%20==0) await Frame();
@@ -120,7 +137,7 @@ public partial class Lobby
         }
         if (match.View.Points[zone]==0)
             throw new Exception("Einnahme ohne Punktgewinn");
-        Press(Key.R);
+        RestartGame();
         GD.Print("EINNAHMEFILM OK");
     }
 
@@ -233,7 +250,7 @@ public partial class Lobby
         if (active.AutonomyOpen || match.View.Own.Any(p=>p.Override!=null) ||
             Squad().Assignment is not { Kind:OrderKind.Capture, ReferenceId:1 } || Squad().Duty!=null)
             throw new Exception("Direktes Ziel B nach Übernahme der Vorgabe");
-        Press(Key.R);
+        RestartGame();
         GD.Print($"AUTONOMIE OK {active.Location.Name} {match.Player}");
     }
 }

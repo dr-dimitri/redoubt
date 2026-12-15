@@ -143,6 +143,7 @@ public partial class Main
 
     private void ReleaseSelection()
     {
+        expanded=null;
         int count = session.Release();
         view = session.View;
         routes.Clear();

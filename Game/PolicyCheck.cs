@@ -53,7 +53,7 @@ public partial class Lobby
             Press(Key.Escape);
             for (int i=0;i<20;i++) active._Process(Session.StepSeconds);
             Check(run.View.Tick==tick+20 && policy.Evaluations==count,"Fortsetzung");
-            Press(Key.R);
+            RestartGame();
             Check(run.View.Tick==0 && !policy.Enabled,"Neustart");
             Return();
             await Frame();

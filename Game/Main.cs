@@ -57,9 +57,9 @@ public partial class Main : Node3D
 
     public override void _Ready()
     {
-        bool benchmark = OS.GetCmdlineUserArgs().Contains("--benchmark");
-        bool scripted = benchmark || OS.GetCmdlineUserArgs().Contains("--abnahme") ||
-            OS.GetCmdlineUserArgs().Contains("--la-boisselle") || OS.GetCmdlineUserArgs().Contains("--uebungskarten");
+        var args=OS.GetCmdlineUserArgs();
+        bool benchmark = args.Contains("--benchmark");
+        bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--la-boisselle" or "--uebungskarten");
         if (Exercise!=null)
             session = new Session(Exercise);
         else
@@ -166,7 +166,7 @@ public partial class Main : Node3D
         else if (!session.Ended)
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
         if (!briefing)
-            ActionButton("Neu starten", Restart);
+            ActionButton("Neu starten", RequestRestart);
         if (session.Attempt is { AwaitingPrediction:false } run && !briefing)
             LessonActions(run);
         ActionButton("Zur Auswahl", () => Back?.Invoke());
@@ -394,6 +394,7 @@ public partial class Main : Node3D
                 }
                 var previous = view;
                 view = session.View;
+                if (expanded!=null && Participants(expanded).Length==0) expanded=null;
                 if (selected!=null)
                     session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
                 foreach (var group in view.Platoons)
@@ -442,6 +443,7 @@ public partial class Main : Node3D
     {
         message = text;
         messageTime = 3;
+        hud.QueueRedraw();
     }
 
     private void Choose(Kind? kind)
@@ -584,7 +586,8 @@ public partial class Main : Node3D
             }
             if (key.Keycode == Key.R)
             {
-                Restart();
+                if (!key.MetaPressed && !key.CtrlPressed && !key.AltPressed && !key.ShiftPressed)
+                    RequestRestart();
                 return;
             }
             if (key.Keycode == Key.Tab && (!Stopped || Inspecting) && !key.AltPressed && !key.MetaPressed)

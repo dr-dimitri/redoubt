@@ -92,6 +92,11 @@ public partial class Lobby
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Infanterieliste bei gemischter Auswahl");
+        var unchanged=match.View.Own.Where(p=>p.Kind.Artillery()).ToArray();
+        Click(active.DirectButton(Key.D).GetCenter());
+        Require(unchanged.All(match.View.Own.Contains),"Gemischte Auswahl · Artillerie bei Deckung");
+        Click(active.DirectButton(Key.V).GetCenter());
+        Require(unchanged.All(match.View.Own.Contains),"Gemischte Auswahl · Artillerie bei Stellung");
         Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.Stop).GetCenter());
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
@@ -196,6 +201,15 @@ public partial class Lobby
             var side = match.Player;
             if (match.View.Platoons.Length!=3 || !match.View.UnlimitedSupply || match.Selection.Count!=0)
                 throw new Exception($"Übungsaufstellung {side}");
+            for (int step=0;step<32;step++)
+            {
+                Click(active.FieldArea.GetCenter(),MouseButton.WheelDown);
+                active.AdvanceCamera(.1f);
+            }
+            await Drawn();
+            await Capture("Übersicht-"+active.Location.Name+"-"+side);
+            Require(active.Markers.Count==3 && active.Markers.All(m=>m.Selected==0),
+                $"Eigene Züge nach F3 {side} · {active.Markers.Count} · {active.CameraState}");
             Click(active.UnitRow(i).GetCenter(),twice:true);
             active._Process(.25);
             if (match.Selection.Count!=11)
@@ -218,9 +232,25 @@ public partial class Lobby
         if (match.Player!=initial || match.View.Platoons[0].Order?.Task!=Mission.Capture)
             throw new Exception("Seitenwechsel hat einen Auftrag gelöscht");
         Press(Key.F3);
-        Press(Key.R);
+        RestartGame();
         if (match.Player!=initial || match.View.Platoons.Any(g=>g.Order!=null))
             throw new Exception("Startseite nach Neustart");
+        Click(active.UnitRow(0).GetCenter(),twice:true);
+        var members=match.View.Members(1).ToArray();
+        var medic=members.Single(p=>p.Kind==Kind.Medic);
+        var infantry=members.First(p=>p.Kind==Kind.Infantry);
+        Click(active.Marker(medic));
+        Click(active.ZoneBadge(0),ctrl:true);
+        await Drawn();
+        Require(active.DeckText.Contains("zuerst einen Trupp"),"Ungeeignete Auswahl");
+        Click(active.Marker(infantry),shift:true);
+        Click(active.ZoneBadge(0),MouseButton.Right);
+        await Drawn();
+        Require(active.DeckText.Contains("1 von 2 bestätigt") &&
+            match.View.Own.Single(p=>p.Id==medic.Id).Assignment==null &&
+            match.View.Own.Single(p=>p.Id==infantry.Id).Assignment?.Kind==OrderKind.Capture,"Teilannahme "+active.DeckText);
+        await Capture("Teilannahme");
+        RestartGame();
         GD.Print($"SEITENWECHSEL UND BAJONETT OK {active.Location.Name}");
     }
 
@@ -293,7 +323,7 @@ public partial class Lobby
         Press(Key.S);
         if (Squad().Id!=id || !Squad().Halted || Squad().Concealed)
             throw new Exception("Halt im Hinterhalt");
-        Press(Key.R);
+        RestartGame();
         GD.Print($"HINTERHALT OK {map.Name}");
     }
 
@@ -310,7 +340,7 @@ public partial class Lobby
         Click(active.BayonetButton.GetCenter());
         if (match.View.Own.Any(p=>p.ManualBayonet))
             throw new Exception("Bajonett im Gefecht abnehmen");
-        Press(Key.R);
+        RestartGame();
     }
 
     private async Task CheckExercise()
@@ -319,6 +349,9 @@ public partial class Lobby
         await Frame();
         if (!reference.Visible || reference.Size.X<1240)
             throw new Exception($"Tastenübersicht fehlt {reference.Size}");
+        await Capture("Erste-Handgriffe");
+        Press(Key.Tab);
+        if (!allKeys) throw new Exception("Tastenliste fehlt");
         await Capture("Tasten");
         Press(Key.Escape);
         Click(exercise.GetGlobalRect().GetCenter());
@@ -376,7 +409,7 @@ public partial class Lobby
         active._Process(Battle.WarningTicks*Session.StepSeconds);
         if (!match.View.Breaches.Contains(target))
             throw new Exception("Einschlag nach Vorwarnung fehlt");
-        Press(Key.R);
+        RestartGame();
         Press(Key.H);
         Press(Key.N);
         Click(active.Screen(site));
@@ -421,15 +454,15 @@ public partial class Lobby
         if (Squad().Automatic is not {Trench:true} || !match.View.Board.Trenches.Contains(Squad().Cell))
             throw new Exception("Automatische Verteilung nach Rückzug fehlt");
         GD.Print("GRABENVERTEILUNG OK");
-        Press(Key.R);
+        RestartGame();
         await CheckPlatoon(active,site);
-        Press(Key.R);
+        RestartGame();
         await CheckForwardBarracks(active);
-        Press(Key.R);
+        RestartGame();
         await CheckBunker(active);
-        Press(Key.R);
+        RestartGame();
         await CheckAssault(active);
-        Press(Key.R);
+        RestartGame();
         if (!match.View.UnlimitedSupply || match.View.Own.Length!=34)
             throw new Exception("Übungsneustart");
         await LeaveExercise();
