@@ -4,6 +4,7 @@ config_version=5
 config/name="Redoubt"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
+config/icon="res://AppIcon.png"
 
 [display]
 window/size/viewport_width=1280

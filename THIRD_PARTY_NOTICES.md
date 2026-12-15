@@ -22,7 +22,7 @@ Links und kannst die Adressen aus dem Text kopieren.
 | Bestandteil | Urheber und Lizenz | Fundstelle |
 | --- | --- | --- |
 | Godot 4.8 .NET und GodotSharp | Godot Engine contributors, Juan Linietsky und Ariel Manzur · [MIT](https://github.com/godotengine/godot/blob/4.8-stable/LICENSE.txt) | [Godots Drittanbieterhinweise](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt) erfassen auch die mitgelieferten Schriften und Bibliotheken. Das [Lizenzfenster](Game/Lobby.cs) liest die Texte aus der Engine. |
-| Godot-Logo in Startbild und App-Symbol | © 2017 Andrea Calabró · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Originaldateien](https://github.com/godotengine/godot/tree/4.8-stable/misc/logo) und [Lizenzhinweis](https://github.com/godotengine/godot/blob/4.8-stable/misc/logo/LICENSE.txt) |
+| Godot-Logo im Startbild | © 2017 Andrea Calabró · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Originaldateien](https://github.com/godotengine/godot/tree/4.8-stable/misc/logo) und [Lizenzhinweis](https://github.com/godotengine/godot/blob/4.8-stable/misc/logo/LICENSE.txt) |
 | .NET Runtime 10.0.16 für Apple Silicon und Intel | .NET Foundation and Contributors · MIT | [Lizenz und Drittanbieterhinweise der Laufzeit](Game/DotnetNotices.txt) |
 | System.Numerics.Tensors 9.0.0 | .NET Foundation and Contributors · [MIT](https://github.com/dotnet/runtime/blob/v9.0.0/LICENSE.TXT) | [NuGet-Paket](https://www.nuget.org/packages/System.Numerics.Tensors/9.0.0) und [Hinweise zu .NET 9](https://github.com/dotnet/runtime/blob/v9.0.0/THIRD-PARTY-NOTICES.TXT) |
 | ONNX Runtime 1.23.2 mit C#-Anbindung | Microsoft Corporation · [MIT](https://github.com/microsoft/onnxruntime/blob/v1.23.2/LICENSE) | [Inference.csproj](Inference/Inference.csproj) bettet die Microsoft-Lizenz und die [Drittanbieterhinweise](https://github.com/microsoft/onnxruntime/blob/v1.23.2/ThirdPartyNotices.txt) auch beim Export ohne trainiertes Modell ein. |
@@ -39,6 +39,10 @@ werden separat installiert. Für die eigenen Modellgewichte gilt die MIT-Lizenz.
   Die [110 Messwerte](Core/Relief.cs) und die [Tabellen der Höhenprofile](docs/Hoehenprofile.md#messwerte-und-rechte)
   stammen aus diesem Datensatz. Redoubt interpoliert und überhöht das Gelände.
   Der Quellenhinweis gilt auch für Aufnahmen dieser Landschaften.
+- **[App-Symbol](Game/AppIcon.png)** · Das Artilleriemotiv entstand am
+  15. Dezember 2026 mit ImageGen für Redoubt ohne fremde Bildvorlagen.
+  Für die PNG-Datei und die beim macOS-Export erzeugten Symbolgrößen
+  gilt die [Projektlizenz](LICENSE).
 - **Eigene Grafik** · Für die [Modelle und Oberflächen](Game/Workshop)
   und die [Spielaufnahmen samt Titelbild](docs/Gelaende.md#eigene-vorschaubilder)
   gilt die [Projektlizenz](LICENSE). Die Herkunft der mit ImageGen erzeugten
