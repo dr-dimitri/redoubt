@@ -58,18 +58,20 @@ if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie" or "--eing
         number=int.Parse(options[0]);
         options=options[1..];
     }
+    IReadOnlySet<OpponentGroup>? groups=null;
     TargetEvaluator? model=options switch
     {
         []=>null,
-        ["--modell",var path]=>SelfPlay.LoadEvaluator(path),
-        _=>throw new ArgumentException("Optional --modell <weights.json> angeben.")
+        ["--modell",var path]=>SelfPlay.LoadEvaluator(path,null,out groups),
+        ["--modell",var path,"--manifest",var manifest]=>SelfPlay.LoadEvaluator(path,manifest,out groups),
+        _=>throw new ArgumentException("Optional --modell <weights.json> [--manifest <candidate.json>] angeben.")
     };
     switch (args[0])
     {
         case "--spiele": ExerciseChecks.Run(model); break;
         case "--eingriffe": Interventions.Run(number,model); break;
         case "--wechsel": CommandChanges.Run(number,model); break;
-        default: League.Run(number,args[0],model); break;
+        default: League.Run(number,args[0],model,groups); break;
     }
     return;
 }

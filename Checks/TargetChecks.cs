@@ -37,6 +37,7 @@ internal static class TargetChecks
     public static void Run()
     {
         RouteReuse();
+        HistoryChecks();
         var field=new Scenario("Wege","1916","Prüffeld","Blau","Gold",
             "HAAA..T......DDDQ",
             "......T..........",
@@ -127,6 +128,40 @@ internal static class TargetChecks
             }
         }
         Console.WriteLine("Zielwahl, Umweg, Sicht, Befehlsvorrang und klassische Verläufe bestanden.");
+    }
+
+    private static void HistoryChecks()
+    {
+        Check(TargetChoice.Version==2 && TargetChoice.Schema(1).Length==24 &&
+            TargetChoice.Features.Take(24).SequenceEqual(TargetChoice.Original),"Eingabeschema");
+        var battle=new Battle(Somme.TrenchMaps[0],1916);
+        var view=battle.Observe(Side.Blue);
+        var unit=view.Own.First(p=>p.Kind.GroundTroop() && !p.Kind.SupportRole()) with
+            { Duty=new(DutyKind.Zone,0) };
+        int distance=unit.Cell.Distance(view.Map.Zones[0].Cell);
+        TargetChoice Observe(int best)
+        {
+            TargetChoice? seen=null;
+            var strategy=new Strategy(view with { Own=[unit],Tick=60 },Difficulty.Normal,false,
+                record:(c,_)=>seen=c)
+            {
+                Previous=new() { [unit.Id]=new(0,0,distance+2,best,2) }
+            };
+            strategy.Plan();
+            return seen ?? throw new Exception("Testtrupp ohne Wahl");
+        }
+        var choice=Observe(distance);
+        var improving=Observe(distance+1);
+        Check(choice.Options[0].Input[24]==.5f && choice.Options[0].Input[25]>0 &&
+            choice.Options[0].Input[26]==1 && improving.Options[0].Input[26]==0,"Fortschritt und Stillstand");
+        var audit=new SelfPlay.Feedback();
+        int other=Enumerable.Range(0,choice.Options.Length).First(i=>choice.Options[i].Zone>0);
+        audit.Observe(choice,other);
+        audit.Observe(improving,other);
+        audit.Observe(choice,choice.Options.Length-1);
+        for (int i=1;i<=21;i++) audit.Idle(0,i);
+        audit.Idle(0,23);
+        Check(audit is { Avoidable:1,Timely:1,Stuck:1,LongIdle:1 },"Zählregel für freie Trupps");
     }
 
     private static void RouteReuse()

@@ -31,15 +31,83 @@ static bool Same(BattleView a,BattleView b)
 var path=args.FirstOrDefault() ?? throw new Exception("Verzeichnis des Prüfkandidaten angeben");
 var bytes=File.ReadAllBytes(Path.Combine(path,"candidate.onnx"));
 var manifest=File.ReadAllBytes(Path.Combine(path,"candidate.json"));
-var model=Model.Verify(manifest,bytes);
+var candidate=Model.Verify(manifest,bytes);
+// Run generic interruption and failure probes for both roles with the exact
+// graph. Exercise the manifest's role restriction separately below.
+var model=candidate with { Role=null,ClassicalGroups=[] };
 using var cpu=new OnnxCpu(model);
 if (args.Contains("--metal"))
 {
     using var gpu=new MetalNetwork(model);
-    double max=MetalNetwork.Compare(cpu,gpu);
-    var timing=gpu.Run(new float[72]);
+    double max=MetalNetwork.Compare(cpu,gpu,model.Width);
+    var timing=gpu.Run(new float[3*model.Width]);
     Require(timing.GpuMs>0,"Kein Metal-Zeitstempel");
     Console.WriteLine($"32 Eingaben · größte Abweichung {max:G5} · GPU {timing.GpuMs:F5} ms");
+}
+
+using (var single=new Policy(()=>candidate,m=>new OnnxCpu(m),m=>new MetalNetwork(m)))
+{
+    single.Configure(true,args.Contains("--metal") ? Device.Gpu : Device.Cpu);
+    foreach (bool delegated in new[]{false,true})
+    {
+        var run=delegated ? Lesson(Sections) : Match();
+        single.Bind(run.Match);
+        int before=single.Evaluations;
+        run.Step();
+        bool expected=(candidate.Role==null || candidate.Role==(delegated ? "delegated" : "opponent")) &&
+            (delegated || !candidate.ClassicalGroups.Contains(new(run.Match.Map,Difficulty.Normal,run.Computer)));
+        Require((single.Evaluations>before)==expected && single.Reason=="","Falsche Rollenbindung");
+    }
+}
+
+var guard=OpponentGroup.Parse(["0/Graben/Normal/Gold"]);
+Require(guard.Contains(new(Somme.TrenchMaps[0],Difficulty.Normal,Side.Gold)) &&
+    !guard.Contains(new(Somme.TrenchMaps[0],Difficulty.Normal,Side.Blue)) &&
+    !guard.Contains(new(Somme.Maps[0],Difficulty.Normal,Side.Gold)) &&
+    !guard.Contains(new(Somme.TrenchMaps[1],Difficulty.Normal,Side.Gold)),"Gruppengrenzen");
+foreach (string[] invalid in new[]{new[]{"0/Graben/Normal/Gold","0/Graben/Normal/Gold"},new[]{"2/HQ/Schwer/Blue"}})
+{
+    try { OpponentGroup.Parse(invalid); throw new Exception("Ungültige Gruppe zugelassen"); }
+    catch (InvalidDataException) { }
+}
+using (var guarded=new Policy(()=>model with { Role="opponent",ClassicalGroups=guard },
+           m=>new OnnxCpu(m),_=>throw new Exception()))
+{
+    guarded.Configure(true,Device.Cpu);
+    var reference=Match();
+    var run=Match();
+    guarded.Bind(run.Match);
+    Step(run,60);
+    Step(reference,60);
+    Require(guarded.Evaluations==0 && Same(reference.View,run.View) &&
+        Same(reference.Match.Observe(run.Computer),run.Match.Observe(run.Computer)),"Klassische Gruppe");
+    var hard=Match(Difficulty.Schwer);
+    guarded.Bind(hard.Match);
+    Step(hard,10);
+    Require(guarded.Evaluations>0,"Rückfall außerhalb der Gruppe");
+}
+
+foreach (bool fail in new[]{true,false})
+{
+    int calls=0;
+    using var split=new Policy(()=>model with { Role="opponent" },m=>new Fake(x=>
+    {
+        bool own=m.Role=="delegated";
+        Require(x[1]==(own ? 1 : 0),"Rollen vermischt");
+        calls|=own ? 2 : 1;
+        if (fail && !own) throw new InvalidOperationException();
+        return new(new float[x.Length/m.Width],new float[x.Length/m.Width]);
+    }),_=>throw new Exception(),()=>model with { Role="delegated" });
+    var run=Match();
+    run.Match.SetAutonomy(run.Player,Autonomy.Independent);
+    split.Configure(true,Device.Cpu);
+    split.Bind(run.Match);
+    Step(run,10);
+    Require(calls==3 && split.Active && (split.Reason!="")==fail,"Getrennte Sitzungen");
+    int n=split.Evaluations;
+    split.Configure(false,Device.Cpu);
+    Step(run,20);
+    Require(!split.Active && split.Evaluations==n,"Gemeinsamer Ausschalter");
 }
 
 using var off=new Policy(()=>throw new Exception("Modellzugriff"),_=>throw new Exception(),_=>throw new Exception());
@@ -94,7 +162,7 @@ foreach (var failure in new[]{"fehlt","Prüfsumme","Schema","Bibliothek","NaN","
         _=>model
     };
     using var runtime=new Policy(Load,_=>failure=="Bibliothek" ? throw new DllNotFoundException() :
-        new Fake(x=>failure=="NaN" ? new(new float[x.Length/24],Enumerable.Repeat(float.NaN,x.Length/24).ToArray())
+        new Fake(x=>failure=="NaN" ? new(new float[x.Length/model.Width],Enumerable.Repeat(float.NaN,x.Length/model.Width).ToArray())
             : throw new InvalidOperationException()),_=>throw new Exception());
     var a=Match();
     var b=Match();
@@ -113,7 +181,7 @@ foreach (var failure in new[]{"fehlt","Prüfsumme","Schema","Bibliothek","NaN","
 foreach (bool unavailable in new[]{true,false})
 {
     using var runtime=new Policy(()=>model,m=>new OnnxCpu(m),_=>unavailable ?
-        throw new PlatformNotSupportedException() : new Fake(x=>x.Length==32*24 ? cpu.Run(x) : throw new Exception()));
+        throw new PlatformNotSupportedException() : new Fake(x=>x.Length==32*model.Width ? cpu.Run(x) : throw new Exception()));
     runtime.Configure(true,Device.Gpu);
     var game=Match();
     runtime.Bind(game.Match);
@@ -137,7 +205,7 @@ foreach (var action in new[]{"Pause","F2","Halt","Aus","Neustart","Variante"})
         interrupt=null;
         once?.Invoke();
         early|=disposed!=0;
-        return new(new float[x.Length/24],new float[x.Length/24]);
+        return new(new float[x.Length/model.Width],new float[x.Length/model.Width]);
     },()=>disposed++),_=>throw new Exception());
     runtime.Configure(true,Device.Cpu);
     runtime.Bind(old);

@@ -18,7 +18,13 @@ internal static class SelfPlay
 
     private sealed record Block(Job[] Games,Dictionary<string,Network> Models,int Workers,
         int MaxTicks,long BytesPerGame,int MemoryMiB,string Directory=".",bool LongFirst=false,bool Binary=false,
-        bool Study=false);
+        bool Study=false)
+    {
+        // The training transport uses the learner's schema. Diagnostic logs
+        // retain all observations even when replaying an older reference.
+        public int Schema => Binary || Games.Any(j=>j.Explore) ? Models["current"].Version :
+            Study || Models.Values.Any(m=>m.Version==TargetChoice.Version) ? TargetChoice.Version : 1;
+    }
 
     // Schema 1 uses the original prefix, including for the frozen #30 baseline.
     private sealed record Network(int Version,string[] Features,float[][] Hidden,float[] Bias,
@@ -60,13 +66,25 @@ internal static class SelfPlay
     }
 
     // The regression series use the same frozen scorer as collect, without sampling.
-    internal static TargetEvaluator LoadEvaluator(string path)
+    internal static TargetEvaluator LoadEvaluator(string path,string? manifest,out IReadOnlySet<OpponentGroup>? groups)
     {
         var bytes=File.ReadAllBytes(path);
         var network=JsonSerializer.Deserialize<Network>(bytes,json) ??
             throw new InvalidDataException("Leere Gewichte.");
         network.Validate();
-        Console.WriteLine($"Gewichte SHA-256 {Convert.ToHexStringLower(SHA256.HashData(bytes))}");
+        string hash=Convert.ToHexStringLower(SHA256.HashData(bytes));
+        groups=null;
+        if (manifest!=null)
+        {
+            using var doc=JsonDocument.Parse(File.ReadAllBytes(manifest));
+            var meta=doc.RootElement;
+            if (meta.GetProperty("WeightsSHA256").GetString()!=hash)
+                throw new InvalidDataException("Gewichte und Manifest passen nicht zusammen.");
+            groups=OpponentGroup.Parse(meta.GetProperty("ClassicalGroups").EnumerateArray().Select(p=>p.GetString()));
+            if (groups.Count>0 && meta.GetProperty("Configuration").GetProperty("design").GetProperty("Role")
+                .GetString()!="opponent") throw new InvalidDataException("Falsche Rolle für Rückfallgruppen.");
+        }
+        Console.WriteLine($"Gewichte SHA-256 {hash}");
         return choice=>
         {
             ImmutableArray<float> scores=[..choice.Options.Select(o=>network.Predict(o).Logit)];
@@ -116,6 +134,7 @@ internal static class SelfPlay
     private sealed class Trace(Block block,Job job,Stream log,FileStream file,IncrementalHash decisions,Feedback? feedback)
     {
         private readonly Random random=new(job.PolicySeed);
+        private readonly int width=TargetChoice.Schema(block.Schema).Length;
         private float[]? probabilities;
         private float value;
         public int Count, ModelDecisions, RivalDecisions, Alternatives, Deviations, Waits;
@@ -170,9 +189,6 @@ internal static class SelfPlay
             }
             else if (model) RivalDecisions++;
             Count++;
-            if (!block.Study)
-                choice=choice with { Options=[..choice.Options.Select(o=>o with
-                    { Input=o.Input[..TargetChoice.Original.Length] })] };
             // Same fingerprint for both formats, including non-learning actors.
             Span<int> key = stackalloc int[] { choice.Tick,(int)choice.Side,choice.Unit,choice.Reference,
                 selected,choice.Options.Length,(int)choice.Difficulty,choice.Delegated ? 1 : 0 };
@@ -184,10 +200,12 @@ internal static class SelfPlay
                 key[2]=option.Goal.Y;
                 key[3]=option.TravelTicks;
                 decisions.AppendData(MemoryMarshal.AsBytes(key[..4]));
-                decisions.AppendData(MemoryMarshal.AsBytes(option.Input.AsSpan()));
+                decisions.AppendData(MemoryMarshal.AsBytes(option.Input.AsSpan()[..width]));
             }
             if (!block.Binary)
             {
+                if (width!=TargetChoice.Features.Length)
+                    choice=choice with { Options=[..choice.Options.Select(o=>o with { Input=o.Input[..width] })] };
                 JsonSerializer.Serialize(log,new { Choice=choice, Actor=actor, Selected=selected,
                     Probabilities=model ? probabilities : null, Value=model ? (float?)value : null },json);
                 log.WriteByte((byte)'\n');
@@ -205,7 +223,6 @@ internal static class SelfPlay
         private void WriteSample(TargetChoice choice,int selected)
         {
             const int capacity=5;
-            int width=block.Models["current"].Features.Length;
             if (choice.Options.Length>capacity)
                 throw new InvalidDataException("Zu viele Alternativen für RDB1.");
             Span<float> row=stackalloc float[4+capacity+capacity*width];
@@ -428,7 +445,7 @@ internal static class SelfPlay
             System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism=block.Workers },
             i=>results[i]=Play(block,block.Games[i],i));
-        int version=block.Study ? block.Models.GetValueOrDefault("current")?.Version ?? TargetChoice.Version : 1;
+        int version=block.Schema;
         Console.WriteLine(JsonSerializer.Serialize(new { Version=version,Features=TargetChoice.Schema(version),Games=results,
             PlaySeconds=Stopwatch.GetElapsedTime(start).TotalSeconds, PeakBytes=PeakBytes() },json));
     }

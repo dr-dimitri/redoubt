@@ -9,6 +9,26 @@ public delegate ImmutableArray<float> TargetEvaluator(TargetChoice choice);
 
 public readonly record struct TargetOption(int Zone, Cell Goal, int TravelTicks, ImmutableArray<float> Input);
 
+// Match the public setup only. Exercises and custom scenarios are not league groups.
+public readonly record struct OpponentGroup(Scenario Map,Difficulty Profile,Side Side)
+{
+    public static ImmutableHashSet<OpponentGroup> Parse(IEnumerable<string?> labels)
+    {
+        var groups=ImmutableHashSet.CreateBuilder<OpponentGroup>();
+        var known=from i in Enumerable.Range(0,Somme.Maps.Count)
+                  from trench in new[]{false,true}
+                  from profile in Enum.GetValues<Difficulty>()
+                  from side in Enum.GetValues<Side>()
+                  select (Label:$"{i}/{(trench ? "Graben" : "HQ")}/{profile}/{side}",
+                          Group:new OpponentGroup((trench ? Somme.TrenchMaps : Somme.Maps)[i],profile,side));
+        var lookup=known.ToDictionary(p=>p.Label,p=>p.Group);
+        foreach (var name in labels)
+            if (name==null || !lookup.TryGetValue(name,out var group) || !groups.Add(group))
+                throw new InvalidDataException("Unbekannte oder doppelte Gegnergruppe.");
+        return groups.ToImmutable();
+    }
+}
+
 public sealed record TargetChoice(int Tick, Side Side, bool Delegated, Difficulty Difficulty,
     int Unit, int Reference, ImmutableArray<TargetOption> Options)
 {
