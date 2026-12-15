@@ -1,7 +1,7 @@
 # Redoubt erweitern
 
 Dieser Leitfaden richtet sich an Entwickler und LLMs. Lies zuerst
-[AGENTS.md](../AGENTS.md), die [Spielregeln](../README.md) und die zum
+[AGENTS.md](../AGENTS.md), die [Spielregeln](Spielhandbuch.md) und die zum
 Auftrag gehörenden Issues. Das [Schlachtdossier](Somme-1916.md) enthält
 die historischen Belege und die Entscheidungen des Auftraggebers.
 Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026.
@@ -30,10 +30,12 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [TerrainModels.cs](../Game/TerrainModels.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
 | Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [works.py](../art/works.py), [landscape.py](../art/landscape.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [WorksCheck.cs](../Game/WorksCheck.cs), [Bildvergleich](Abnahme.md) |
 
-Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Im Spiel ruft
-`Main._Process` für jedes volle Zeitintervall `Session.Step` auf. Dieser
-plant den Computerzug und ruft `Battle.Advance` auf. Vier Schritte ergeben
-eine Spielsekunde. Verwende `Battle.TicksPerSecond` und `Session.StepSeconds`.
+Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Kosten,
+Zeiten und Einheitenwerte stehen in [Roster.cs](../Core/Roster.cs).
+Im Spiel ruft `Main._Process` für jedes volle Zeitintervall `Session.Step`
+auf. Die Methode plant den Computerzug und ruft `Battle.Advance` auf.
+Vier Schritte ergeben eine Spielsekunde. Verwende
+`Battle.TicksPerSecond` und `Session.StepSeconds`.
 Kamerabewegung, Bildrate, Partikel und Shaderzeit dürfen die Wertung nicht
 verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
 
@@ -179,8 +181,12 @@ die Startseite gebunden.
    `Posting.AfterRetreat` erhält die Sonderregel für T, auch wenn später
    eine Kaserne als Warteort gewählt wird.
 5. Verbinde Tastenkürzel, Schaltfläche, Vorschau, Zeigertext und Status
-   der Einheitenliste. Aktualisiere [Tasten.txt](../Game/Tasten.txt)
-   sowie die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
+   der Einheitenliste. Die Liste `Orders` in [OrderBar.cs](../Game/OrderBar.cs)
+   verknüpft Beschriftung, Kürzel und Hinweis. Klick und Tastatur
+   rufen dieselbe Funktion auf. Gruppenzuordnungen und Auswahl bleiben in
+   [Groups.cs](../Core/Groups.cs) und [Session.cs](../Core/Session.cs).
+   Aktualisiere [Tasten.txt](../Game/Tasten.txt) für die F1-Hilfe und
+   erzeuge die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
    Prüfe Mindestgröße, F1, F2, Neustart und einen ungültigen Gegenbefehl.
 
 ## Hinterhalt
@@ -450,6 +456,13 @@ python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
 
+Der Standardlauf prüft beide Gefechtskarten. Das frühere zeitbegrenzte
+Punktespiel dient noch als Vergleichstest. Mit
+`dotnet run --project Checks -- 1916 Schwer Gold` wählst du dafür
+Startwert, Gegnerprofil und Seite. `--uebungsheft` prüft die vorbereiteten
+Aufgaben, `--uebungslauf` liefert eine JSON-Zeile je Startseite
+derselben Variante. Siehe auch [Szenarien und Datenaufteilung](#eine-aufgabe-ins-übungsheft-aufnehmen).
+
 `--bedienung` führt vom Hauptmenü durch die Einstiegsübung und beide
 Gefechtsarten. Der Test sendet Eingaben an den Viewport, liest nach dem
 Zeichnen die Hinweise und prüft parallel Auswahl, Aufträge und Uhr.
@@ -484,7 +497,8 @@ der Alliierten. `--autonomie` spielt jedes Gegnerprofil gegen eine
 fest vorgegebene Spielereröffnung auf beiden Seiten. Die Bilanz bezieht
 sich dabei auf den Computergegner. Der Spielertest bestellt in einer
 Kaserne 16 Trupps und überlässt die Bewegung Stufe 4. Die Zahl gibt
-jeweils die Anzahl der Startwerte ab 1916 an.
+jeweils die Anzahl der Startwerte ab 1916 an. Die gezeigten Aufrufe
+`--liga 10`, `--spiegel 40` und `--autonomie 20` spielen je 240 Partien.
 Die Grenze von 15 Minuten gehört ausschließlich zur Diagnose. Der
 ältere kleine Test in `Checks/Planner.cs` bildet die neuen Spielmodi
 nicht ab. Vergleiche geänderte KI daher mit der echten `Battle`.

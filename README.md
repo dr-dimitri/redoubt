@@ -1,1193 +1,263 @@
-# Redoubt
+![Redoubt – Somme 1916](docs/screenshots/spiel/redoubt.jpg)
 
-Echtzeittaktik an der Somme 1916 für macOS. Spiele in Beaumont-Hamel
-oder Pozières auf der alliierten oder deutschen Seite. In der freien
-Übung stehen dir zusätzlich La Boisselle, Longueval und Serre zur
-Verfügung. Das Übungsheft bietet zehn Aufgaben.
-Du kannst deine Bodentrupps selbst führen oder ihnen mit **F2**
-zunehmend Aufgaben überlassen. **Deine Befehle haben Vorrang.**
+<p align="center">
+  <strong>Echtzeittaktik für macOS</strong> &nbsp;·&nbsp; Einzelspieler &nbsp;·&nbsp; Spielbarer Prototyp<br>
+  <a href="#auf-dem-mac-kompilieren"><strong>Kompilieren &amp; spielen</strong></a> &nbsp;·&nbsp;
+  <a href="#fünf-orte-an-der-somme">Galerie</a> &nbsp;·&nbsp;
+  <a href="#reichen-acht-punkte-vorsprung">Mitraten</a> &nbsp;·&nbsp;
+  <a href="#deine-ersten-90-sekunden">Erste Partie</a> &nbsp;·&nbsp;
+  <a href="docs/Spielhandbuch.md">Spielhandbuch</a>
+</p>
 
-[Installation](#installation-auf-dem-mac) · [Spielweisen](#drei-spielweisen) · [Übungsheft](#übungsheft) · [Erste Partie](#schnellstart-im-gefecht) · [Tastenbelegung](#tastenbelegung)
+# Wohin schickst du den nächsten Trupp?
 
-![Beaumont-Hamel im Spiel](Game/Beaumont.png)
+**Pozières, 23. Juli 1916.** Noch sechs Sekunden, dann gehört dir Graben C.
+Am anderen Ende des Dorfes braucht der Gegner noch neun Sekunden für A.
+Dazwischen liegt B. Der Graben ist noch frei.
 
-## Installation auf dem Mac
-
-Redoubt ist ein spielbarer Prototyp für **macOS**. Wenn du bereits
-`Redoubt.app` hast, öffne sie per Doppelklick. Auf GitHub steht der
-Quellcode bereit. So startest du das Spiel daraus zum ersten Mal.
-
-1. Installiere das [.NET 10 SDK für macOS](https://dotnet.microsoft.com/de-de/download/dotnet/10.0).
-   Wähle **Arm64** für einen Mac mit Apple-Chip oder **x64** für einen Intel-Mac.
-   Getestet wurde das Spiel auf Apple Silicon. Für den Metal-Baustein
-   benötigst du die Xcode Command Line Tools (`xcode-select --install`).
-2. Lade [Godot 4.8 aus dem Archiv](https://godotengine.org/download/archive/) in
-   der **.NET-Ausgabe für macOS** herunter. Entpacke die App und verschiebe
-   sie in den Ordner **Programme**.
-3. [Lade Redoubt als ZIP herunter](https://github.com/dr-dimitri/redoubt/archive/refs/heads/main.zip)
-   und entpacke es. Behalte den gesamten Ordner `redoubt-main` zusammen.
-4. Öffne **Terminal** und tippe `cd ` mit einem Leerzeichen am Ende.
-   Ziehe den entpackten Ordner aus dem Finder ins Terminal und drücke die
-   Eingabetaste. Führe dann diesen Befehl aus.
-
-   ```sh
-   dotnet build Game/Redoubt.csproj
-   ```
-
-5. Öffne Godot und wähle **Importieren**. Wähle im entpackten Ordner
-   die Datei `Game/project.godot` und öffne das Projekt. Warte, bis Godot
-   den Import abgeschlossen hat. Klicke oben rechts auf **▶** oder drücke
-   **F5**, um das Spiel zu starten.
-
-Für spätere Partien öffnest du das Projekt wieder in Godot und drückst
-**F5**. Falls der Mac die Funktionstasten für die Bildschirmhelligkeit
-oder andere Systemfunktionen nutzt, drücke **fn + F5**.
+[![Pozières in der Grabenherrschaft. Oben laufen die Uhren für A und C, links stehen die Ziele der sechs Trupps.](docs/Grabenherrschaft.png)](docs/Grabenherrschaft.png)
 
 <details>
-<summary>Optional eine eigene Redoubt.app erstellen</summary>
+<summary><strong>Zu A</strong> · Ich will die gegnerische Uhr stoppen.</summary>
 
-Öffne in Godot **Editor → Exportvorlagen verwalten** und installiere die
-passenden Exportvorlagen für Godot 4.8 .NET. Erstelle im Ordner
-`redoubt-main` neben `Game` einen Ordner namens `build`. Wähle unter
-**Projekt → Exportieren** das Profil **macOS** und dann **Projekt exportieren**.
-Speichere die App als `build/Redoubt.app`. Anschließend kannst du sie
-direkt im Finder starten.
+Schafft es dein Trupp rechtzeitig in den markierten Abschnitt, erscheint
+ein **!**. Solange beide Seiten dort stehen, bleibt A neutral. Wer danach
+allein im Graben steht, braucht wieder volle zehn Sekunden.
 
 </details>
 
-## Drei Spielweisen
-
-| Spielweise | Ziel | Wer kontrolliert die markierten Gebiete? |
-| --- | --- | --- |
-| HQ-Gefecht | Das gegnerische Hauptquartier zerstören und das eigene schützen. | A und B gehören der Seite, die dort allein steht. Leere und umkämpfte Zonen sind neutral. |
-| Grabenherrschaft | Mit drei Gräben um 300 Punkte spielen. Beide HQs bleiben unzerstörbar. | Zehn Sekunden ohne Gegner im Abschnitt sichern den Besitz bis zur Rückeroberung. |
-| Üben | In der freien Übung beide Seiten führen oder im Übungsheft eine kurze Aufgabe wiederholen. | In der freien Übung gelten die Zonenregeln des HQ-Gefechts. Im Heft steht das Regelwerk bei der Aufgabe. |
-
-Gefechte und freie Übung haben kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
-selben Schritt, endet die Partie unentschieden.
-
-### Grabenherrschaft
-
-![Pozières im Spiel mit sechs Sekunden bis zur Einnahme von Graben C](docs/Grabenherrschaft.png)
-
-*Links siehst du die selbst gewählten Ziele deiner Trupps. Die Kopfleiste
-zeigt, dass du C in sechs Sekunden einnimmst. Der Gegner braucht für A
-noch neun Sekunden.*
-
-Auf beiden Karten ersetzen drei zusätzliche Gräben im Mittelfeld die
-bisherigen Zonen. Jeder hat sieben zusammenhängende Felder und drei
-Ausstiege mit Leitern an beiden Wänden. Nur Bodentrupps **im markierten
-Abschnitt** zählen. Sanitäter nehmen keine Gebiete ein und verhindern
-auch keine gegnerische Einnahme. Ein anderer Trupp genügt. Weitere Trupps verkürzen die Zeit
-zur Einnahme nicht.
-
-1. Wähle deine Trupps. **Rechtsklick oder Ctrl-Klick auf A, B oder C** oben, auf dem
-   Spielfeld oder auf der Minikarte erteilt den Auftrag. Linksklick auf
-   den Buchstaben zentriert die Kamera. Unten siehst du drei Sekunden
-   lang, wie viele Trupps den Auftrag angenommen haben. Bei fehlender
-   Auswahl steht dort, was du als Nächstes tun kannst.
-   Ein Rechtsklick auf den Boden bleibt ein gewöhnlicher Zielbefehl.
-2. Der Ring um den Buchstaben zeigt den Fortschritt. Unter der Raute oben
-   stehen während der Einnahme **Du** oder **Gegner** und die verbleibenden
-   Spielsekunden. Bei gleichzeitiger
-   Anwesenheit beider Seiten erscheint ein **!**. Wird der Graben leer
-   oder umkämpft, beginnen die zehn Sekunden beim nächsten Versuch von vorn.
-3. Ein eroberter Graben liefert auch nach dem Abzug und während einer
-   gegnerischen Einnahme **1 Punkt und 3 Nachschub pro Sekunde**. Er öffnet
-   ein Baugebiet. Erst eine abgeschlossene Rückeroberung wechselt den Besitz.
-   Ein eingestürztes Feld bleibt Teil des Ziels und verliert seine Deckung.
-4. Die Anzeige oben zeigt Punkte und Punkte pro Sekunde. Nach jeder
-   Spielsekunde zählen alle gerade gehaltenen Abschnitte. Erreicht
-   mindestens eine Seite 300, gewinnt die höhere Punktzahl dieser Wertung.
-   Bei Gleichstand endet die Partie unentschieden. Ein Punkt unter dem
-   Buchstaben markiert eigenen Besitz, ein Kreuz den des Gegners. Ein
-   Besitzwechsel wird kurz eingeblendet. Die Auswertung zeigt, wie viele
-   Punkte jede Seite in jedem Graben erzielt hat.
-
-### Gelernte KI ein- und ausschalten
-
-Der Schalter **Gelernte KI** im Hauptmenü und in der Pause gilt für beide
-Seiten. Redoubt merkt sich die Einstellung und das Gerät auf diesem Mac.
-**Aus** ist voreingestellt. Der klassische Gegner behält alle drei Stufen,
-**F2** regelt weiterhin die Autonomie jedes Trupps. Die freie Übung bleibt
-gegnerfrei. Im Heft kannst du nur in einer Herausforderung einen Gegner wählen.
-
-**Ein** erlaubt einem mitgelieferten Modell, die erreichbaren Ziele zu
-bewerten. Stellst du etwa mit **F2** die Vorgabe auf **Eigenständig** und
-einen einzelnen Trupp auf **Manuell**, entscheidet das Modell nur für die
-freien Trupps auf Stufe 4 und den Computergegner. Eigene Aufträge, Halt und
-Stellung bleiben gültig. Bau, Ausbildung und der Angriff auf das gegnerische
-HQ bleiben bei dir.
-
-**Automatisch** verwendet derzeit die **CPU**. Mit **GPU** kannst du auf
-Apple Silicon Metal wählen. Unter dem Schalter stehen das tatsächliche
-Gerät und die Modellkennung oder der Grund für den Wechsel zur CPU oder
-zur klassischen Planung. Bis zur Freigabe eines Modells enthält der
-Standardexport keine Gewichte. Das Spiel lädt nichts nach und trainiert
-während des Spielens nicht.
-
-### Autonomie der eigenen Bodentrupps
-
-Wähle die Vorgabe im Hauptmenü. Im Spiel öffnet **F2** oder ein Klick
-oben auf **Autonomie** das Menü und hält die Zeit an. Sind Trupps markiert,
-änderst du zunächst nur diese Auswahl. **Tab** wechselt zwischen Auswahl
-und Vorgabe. Ein Klick oder **1 bis 4** bestätigt die neue Stufe.
-Eine kleine runde Zahl am Truppsymbol links zeigt eine eigene Stufe an.
-**0** lässt die gewählten Trupps wieder der Vorgabe folgen.
-
-| Stufe | Verhalten freier Trupps |
-| --- | --- |
-| 1 · Manuell | Die Trupps verteidigen sich am Platz. Du befiehlst Ortswechsel selbst. |
-| 2 · Schutz | Bei Gefahr suchen sie erreichbare Deckung oder einen Unterstand. |
-| 3 · Unterstützt | Neue Trupps verteilen sich und achten auf Abstand. Pioniere reparieren und Sanitäter suchen in der Nähe nach Verwundeten. Dies ist die Startvorgabe. |
-| 4 · Eigenständig | Freie Bodentrupps wählen erreichbare Ziele, verstärken umkämpfte Abschnitte und verteidigen im HQ-Gefecht bei Bedarf die Basis. |
-
-Auf den Stufen 1 bis 3 brauchen auch neu ausgebildete Trupps deinen
-Auftrag, um einen der Zielgräben zu erobern. Wähle sie aus und klicke
-mit rechts auf A, B oder C.
-
-**Bau und Ausbildung bleiben bei dir.** Auch bei Stufe 4 gibst du den
-Angriff auf das gegnerische HQ selbst in Auftrag. Links stehen automatische
-Ziele als „Auto · A“ oder „Auto · HQ“. Die Haltung unter A, K und L ist
-eine eigene Einstellung. Feste Stellungen und Flugzeuge behalten ihre
-bisherige Steuerung.
-
-Ein gültiger direkter Befehl ersetzt die laufende Aufgabe und gilt bis
-zum Abschluss. Warnungen bleiben aktiv. Eine Patrouille läuft bis zum
-Gegenbefehl. **S** und **V** binden Trupps bis zu einem neuen Befehl
-oder der Freigabe mit **J**. **T** behält die Verteilung nach dem Rückzug
-auf allen Stufen bei. Mit J kannst du auch diese Verteilung freigeben.
-Für eine Hausbesatzung bleibt **E** der Auszug. Beim Neustart bleibt
-die Vorgabe erhalten, Ausnahmen für einzelne Trupps entfallen.
-
-Nach **D** (Deckung) oder **Z** (Einnahme) sichern die Trupps auf den
-Stufen 1 bis 3 die erreichte Position. Ab Stufe 2 dürfen sie bei Gefahr
-kurz Schutz suchen und kehren danach zurück. Auf Stufe 4 können sie nach
-Abschluss sofort ein neues Ziel wählen. Mit **V** bindest du sie am Ort.
-
-### Computergegner
-
-**Leicht**, **Normal** und **Schwer** beziehen sich nur auf den Gegner.
-Er plant auf „Leicht“ alle vier Sekunden, auf „Normal“ alle zwei Sekunden
-und auf „Schwer“ jede Sekunde neu. Auf allen Stufen
-gelten dieselben Sichtregeln, Baukosten und Einheitenwerte. Im HQ-Gefecht
-wägt er Gebietskontrolle, Schutz der Basis und den Abschluss der Partie ab.
-In der Grabenherrschaft wechselt er zwischen den Abschnitten. Auf „Normal“
-und „Schwer“ variiert er den Zeitpunkt für die ersten Spezialisten und
-bestellt bei Bedarf Verstärkung, sobald die Kaserne frei wird. Auf „Schwer“
-berücksichtigt er zusätzlich, wer beim aktuellen Punktetempo zuerst
-gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.
-
-## Üben und Tastenbelegung
-
-Mit **Steuerung lernen** im Hauptmenü gelangst du direkt zur geführten
-Aufgabe **Zwei Abschnitte** in Beaumont-Hamel. Vom anfänglichen Fokus
-auf Beaumont-Hamel kommst du mit **↑** und **Eingabe** dorthin. Du spielst
-die gewählte Seite mit **Unterstützt** ohne Computergegner. Nach der
-Rückkehr kannst du die Aufgabe wiederholen oder selbstständig lösen.
-Deine Einstellungen für das nächste Gefecht bleiben erhalten.
-
-Unter **Üben** kannst du frei spielen oder eine vorbereitete Aufgabe
-auswählen. Die Uhr läuft erst nach **Losspielen** oder deiner ersten
-Prognose. Während einer Abfrage und in der Pause steht die Spielzeit still.
-
-### Übungsheft
-
-Blättere mit **‹** und **›** durch das Heft. Wähle **Geführt** für
-Hinweise zur Bedienung oder **Selbstständig** für die eigene Lösung.
-Bei **Herausforderung** liefert **Neue Lage** einen anderen Startwert.
-Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
-
-| Aufgabe | Karte | Worauf es ankommt |
-| --- | --- | --- |
-| Zwei Abschnitte | Beaumont-Hamel | Sichere zwei Abschnitte in der vorgegebenen Reihenfolge. |
-| Trommelfeuer | La Boisselle | Prüfe den bestätigten Menüauftrag in der Liste und beende ihn auf das Signal. |
-| Sperrfeuer | La Boisselle | Verbinde die beiden Marken. Im selbstständigen Lauf bestätigst du auf der Minikarte und verwirfst eine zweite Vorschau mit **Esc** oder Rechtsklick. |
-| Hinterhalt | Longueval | Vergleiche deine Einschätzung mit der Gegensicht. Erst nach der Eingabe ist **F3** verfügbar. Mit Computergegner folgt der Vergleich im Ergebnis. |
-| Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 33 ungebundenen Einheiten. |
-| Wettlauf um 300 | Serre | Schätze den Ausgang bei unverändertem Besitz. Die spätere Partie kann anders ausgehen. |
-| Der längere Weg | Longueval | Vergleiche die Wegvorschauen vor dem Start. Die Auswertung nennt beide Wegzeiten in Spielschritten. |
-| Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
-| Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
-| Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
-
-Die Herausforderungen „Zwei Abschnitte“, „Hinterhalt“, „Infanteriemassenangriff“
-und „Wettlauf um 300“ bieten zusätzlich einen klassischen Computergegner.
-Die [Kartenquellen und Abweichungen](docs/Somme-1916.md) und die
-[Prüfergebnisse](docs/Abnahme.md) beschreiben die Übungslagen.
-
-![Wegvergleich in Longueval mit zwei gleich weit entfernten Zielen und den tatsächlichen Wegvorschauen](docs/Wegvergleich.png)
-
-#### Erste Aufgabe
-
-Wähle **Übungsheft → Zwei Abschnitte**. In Beaumont-Hamel stehen auf
-beiden Seiten je zwei Infanterietrupps, das HQ und eine fertige Kaserne
-bereit. Die Aufstellung dient der Übung. Für die Aufgabe gelten die
-Regeln der Grabenherrschaft. In der Ausgangslage hast du 90 Spielsekunden
-für die beiden angezeigten Ziele. Wähle die Startseite, die Autonomie
-und eine der drei Übungsarten.
-
-| Übungsart | Ablauf |
-| --- | --- |
-| Geführt | Sichere B und dann A. Die obere Leiste zeigt den nächsten Schritt und erklärt die Bedienung. |
-| Selbstständig | Spiele dieselbe Lage mit Startwert 1916 ohne Lösungshinweise. Beide Übungsarten laufen ohne Computergegner. |
-| Herausforderung | Mit **Neue Lage** wechselst du Startplätze und Ziele. Spiele ohne Gegner oder wähle den klassischen Gegner auf Leicht, Normal oder Schwer. |
-
-In der geführten Aufgabe markiert die Anleitung zuerst eine Truppzeile
-und nach der Auswahl die Zielraute. Du kannst einen Trupp auch direkt
-auf der Karte wählen. Ist der erste unterwegs zu B, kannst du den zweiten
-schon zu A schicken. Die Anleitung erkennt beide Aufträge und zeigt die
-Restzeit an, sobald die Einnahme beginnt.
-
-**F2** regelt die eigenen Trupps unabhängig vom Gegner. **F3** ist nur
-ohne Computergegner verfügbar. Der Auftrag bleibt bei der Startseite.
-Mit **Leertaste** pausierst du, mit **Zeitlupe** halbierst du das Tempo.
-**R** stellt die Startseite, Aufstellung, Autonomie und den Startwert
-wieder her. Nach dem ersten Ziel kannst du in der Pause oder nach dem
-Versuch **Nur Ziel 2** wählen. Dann gehört dir B bereits und du hast
-45 Spielsekunden. **Gesamtaufgabe** führt zum vollständigen Versuch,
-**Zur Auswahl** zurück ins Heft.
-
-Die Auswertung zeigt die erreichten und verfehlten Ziele, die Spielzeit,
-die verlorenen Bodentrupps der Startseite und die Anzahl deiner
-Befehlseingaben. Eine lokale Bestzeit zählt nur für die gelöste
-Gesamtaufgabe. Übungsart, Version, Startseite, Startwert, Gegner und
-Autonomiestufe werden getrennt verglichen. Ein Seitenwechsel, Zeitlupe
-oder eine Änderung der Autonomie im laufenden Versuch schließen eine
-Bestzeit aus. Menschliche Versuche fließen nicht ins KI-Training ein.
-
-### Freie Übung
-
-Wähle **Üben → Freie Übung**, eine Karte, deine Startseite und **Übung
-starten**. Auf allen fünf Karten führst du beide Seiten. Jede hat ein HQ und
-**drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
-Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
-und ein Sanitäter.
-
-Klicke links auf eine Zugzeile, um alle elf Einheiten auszuwählen. Ein
-Doppelklick zentriert die Kamera, der Pfeil zeigt die einzelnen Trupps.
-Mit **F3** oder **Seite wechseln** oben im Bild übernimmst du die andere
-Seite. Die Kamera bleibt am Ort. **H** bringt dich zum aktiven HQ.
-Du siehst die Karte aus Sicht der aktiven Seite. Beim Wechsel wird die
-Auswahl aufgehoben. Beide Seiten behalten ihre Befehle, ihre sechs
-Auswahlgruppen und ihre eigenen F2-Einstellungen.
-
-Es gibt keine Gegner-KI, kein Zeitlimit und keine Siegbedingung. Die
-Trupps reagieren weiter entsprechend ihren Aufträgen und ihrer Autonomie.
-Der Nachschub ist beidseits unbegrenzt. Baugebiete, Bauzeiten und die
-Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
-zu bauen. **R** stellt die sechs Züge wieder her und wechselt zurück zur
-Startseite. Über **Esc** und **Zur Auswahl** kommst du ins Hauptmenü.
-
-#### La Boisselle am 1. Juli 1916
-
-![Lochnagar mit hellem Kreiderand, kleinen Trichtern und Graben](Game/LaBoisselle.png)
-
-Südlich der Dorfruinen liegt der **Lochnagar-Krater**. Auf der
-Minikarte erkennst du ihn am hellen Ring um die dunkle Mulde. Wähle
-ein Ziel auf der anderen Seite und verfolge den gestrichelten Weg.
-Bodentrupps können über den Rand laufen, die Mulde bleibt gesperrt.
-Am Rand gibt es weder Bauplätze noch den Deckungsbonus der kleinen
-Trichter. Die [Rekonstruktion](docs/Somme-1916.md#la-boisselle--1-juli-1916-vormittag)
-erklärt, welche Geländemerkmale für den Vormittag belegt sind.
-
-### Tastenbelegung
-
-**F1** öffnet die Hilfe im Menü und im Spiel. Du kannst auch oben rechts
-auf **Tasten** oder **F1** klicken. Beim ersten Öffnen siehst du **Erste
-Handgriffe**. Mit **Tab** oder einem Klick wechselst du zwischen der
-Kurzhilfe und **Alle Tasten**. Deine letzte Ansicht bleibt bis zum
-Beenden des Spiels ausgewählt. Beim Nachschlagen pausiert
-das Spiel. **F1**, **Esc** oder **Schließen** bringen dich zurück. Eine
-vorher schon pausierte Partie bleibt angehalten.
-
-[Tastenbelegung für macOS als PDF zum Ausdrucken](output/pdf/Redoubt-Tastenbelegung.pdf)
-
-## Schnellstart im Gefecht
-
-Wähle für deine erste Partie **Beaumont-Hamel**, eine Seite und die
-Schwierigkeit **Leicht**. Wähle **HQ-Gefecht** und klicke auf **Partie starten**.
-Lies die Einweisung in Ruhe. Mit **Losspielen** beginnt die Partie.
-
-Oben im Menü kannst du zwischen
-nativem Vollbild und kleineren Fenstern bis 1024 × 640 wechseln. F11 wechselt
-auch im Spiel den Modus.
-
-1. Wähle Trupps mit Linksklick oder ziehe einen Rahmen auf. Umschalt fügt
-   Trupps hinzu oder entfernt sie. Q wählt alle einsatzbereiten mobilen Einheiten.
-   Am Boden erkennst du eigene Trupps am türkisen Ring. Bei der Auswahl
-   wird der Ring heller und ein Lichtreflex wandert um den Trupp.
-2. Rechtsklick oder Ctrl-Klick gibt ein Ziel vor. Mit S hältst du an.
-   Einheiten kämpfen selbstständig. Ein Klick mit der rechten Maustaste
-   auf einen Gegner gibt dessen Feld Vorrang. Mit V hältst du die Stellung,
-   mit D schickst du die Trupps in die nächste freie Deckung. Zum Vorrücken
-   drückst du M und klickst ein Ziel an. Für eine Patrouille drückst du U
-   und klickst nacheinander zwei Punkte an.
-3. Drücke Z für die nächste erreichbare freie oder gegnerische Kontrollzone
-   oder wähle unter **Infanterie** den Buchstaben neben dem Einnahmebefehl.
-   Du startest mit 340 Nachschub und erhältst 5 pro Sekunde. Jedes eigene
-   Gebiet bringt weitere 3 pro Sekunde und öffnet einen Baubereich.
-4. Drücke **N** und klicke ins markierte Gebiet, um eine Kaserne zu bauen.
-   Umschalt hält die Baukarte aktiv. Rechtsklick oder Esc bricht die
-   Vorschau kostenlos ab. Klicke nach acht Sekunden die fertige Kaserne an.
-   Mit **+1**, **+5** und **+10** reihst du Trupps zur Ausbildung ein.
-   Unter **Ausrücken** wählst du mit einem Klick oder **G**, wie sich neue
-   Trupps ab Stufe 3 verteilen. **S** stoppt die Automatik für die Auswahl,
-   **J** gibt die Trupps wieder frei.
-5. Baue mit **Umschalt + N** eine Waffenfabrik. Klicke die fertige Fabrik
-   an und bestelle mit **6**, **7** oder **8** ein Geschütz. Du kannst es
-   nach der Ausfahrt selbst verlegen oder die Aufstellung abwarten.
-6. Baue mit **9** einen Flugplatz. Klicke den fertigen Platz an und
-   bestelle mit **0** einen Doppeldecker. Nach dem Herausrollen wartet
-   er auf deinen ersten Auftrag und kehrt dann immer hierher zurück.
-
-![Pozières im Spiel](Game/Pozieres.png)
-
-## Gruppen und Befehle
-
-Links siehst du die einsatzbereiten Bodentrupps, Doppeldecker, MG-Nester
-und Artilleriestellungen. Jede Zeile zeigt die Lebenspunkte als Balken,
-den aktuellen Auftrag und die Gruppennummern. Die Liste lässt sich mit
-dem Mausrad, dem Trackpad oder über **Zurück** und **Weiter** durchblättern.
-Der Pfeil oben klappt die Liste ein und aus.
-
-1. Wähle Einheiten auf der Karte oder in der Liste. Halte **Umschalt**
-   gedrückt, um einzelne Einheiten hinzuzufügen oder aus der Auswahl zu nehmen.
-2. Klicke auf **+** in einem der sechs Gruppenplätze. Eine Einheit kann
-   in mehreren Gruppen sein. Die Zahl neben dem Symbol zählt die Mitglieder.
-3. Klicke auf einen belegten Platz, um die Gruppe auszuwählen. Mit
-   **Umschalt** fügst du eine weitere Gruppe hinzu. Ein Doppelklick auf
-   eine Zeile oder einen Platz zentriert die Kamera auf der Auswahl.
-4. Rechtsklick auf einen belegten Platz ersetzt seine Mitglieder durch
-   die aktuelle Auswahl. **×** löst die Gruppe auf. Die Einheiten bleiben
-   erhalten und führen ihre Aufträge weiter.
-
-Auf dem Mac speichert **⌘ + 1–6** die Auswahl, **⌥ + 1–6** ruft sie ab.
-Die Ziffern bedienen Baukarten und die Produktion im gewählten Gebäude. **Q** wählt alle
-mobilen Einheiten. Verluste und abgebaute Stellungen verschwinden aus
-allen Gruppen. Beim Neustart sind die Plätze wieder frei.
-
-In der Übersicht tragen dicht beieinander stehende eigene Trupps die
-Nummer ihres Zugs und die Anzahl der zusammengefassten Einheiten.
-Bei einer Auswahl steht dort zum Beispiel **3/11** für drei ausgewählte
-Mitglieder von elf. Ein hell hinterlegtes Schild kennzeichnet den ganzen
-ausgewählten Zug. Helle Rahmen markieren die Auswahl auf der Minikarte.
-Beim Heranzoomen siehst du wieder die Einzeltrupps.
-
-![Serre mit drei Zügen. Alle elf Mitglieder des zweiten Zugs sind ausgewählt.](docs/Serre-Auswahl.png)
-
-Mit ausgewählten Bodentrupps erscheinen **Vorrücken M**, **Deckung D**,
-**Stellung halten V** und **Freigeben J** direkt über den Baukarten.
-Bei gemischter Auswahl gelten diese vier Aktionen für die Bodentrupps.
-Für **Vorrücken** klickst du anschließend auf das Ziel. **Esc** oder ein
-Rechtsklick bricht die Vorschau ab. Die Zahl bei **Freigeben** nennt die
-Trupps, deren Halt oder Stellung du lösen kannst. Laufende Märsche bleiben erhalten.
-
-Öffne über den Baukarten **Infanterie**, **Artillerie** oder **Weitere**.
-Die Zahl zeigt, wie viele einsatzbereite Einheiten der Gattung markiert sind.
-Ein Listenbefehl gilt für alle passenden Einheiten in der Auswahl. So kannst
-du zum Beispiel mit derselben Gruppe erst der Artillerie ein Ziel zuweisen
-und anschließend die Fußtrupps vorrücken lassen. **Weitere** enthält die
-Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
-
-**Halt** und **Zentrieren** rechts in der Leiste gelten für die gesamte Auswahl.
-**Artillerie Stopp** links beendet alle eigenen Feueraufträge der Artillerie.
-
-| Taste | Schaltfläche | Wirkung |
-| --- | --- | --- |
-| F | Feind angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
-| M | Vorrücken | Ziel anklicken. Bei Feindkontakt in Reichweite bleiben die Trupps stehen, kämpfen und setzen ihren Marsch anschließend fort. |
-| U | Patrouillieren | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
-| I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
-| V | Stellung halten | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
-| D | In Deckung gehen | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
-| Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
-| Z | Kontrollzone einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
-| T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
-| S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
-| J | Stellung freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
-| F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
-| F3 | Seite wechseln | Beim Üben ohne Computergegner die andere Seite übernehmen. |
-| X | [Bajonett](#bajonett) | Schaltet die manuelle Einstellung für die ausgewählte Infanterie um. |
-| C | Zentrieren | Richtet die Kamera auf die Auswahl und passt bei Bedarf den Zoom an. |
-
-### Einen Zug führen lassen
-
-1. Bilde in der Kaserne einen **Offizier** aus und wähle ihn aus.
-   Bestelle unten mit **+1**, **+5** oder **+10** neue Trupps. Die letzte
-   Schaltfläche passt sich der Zahl freier Plätze an. **1**, **2**, **3**,
-   **P** und **Y** bestellen je einen Trupp. Die Kaserne mit der kürzesten
-   Warteschlange übernimmt die Ausbildung. Bei Gleichstand zählt die Nähe
-   zum Offizier. Die fertigen Trupps schließen sich selbstständig an.
-   Ist der ganze Zug markiert, erweitert sich die Auswahl um neue Mitglieder.
-   Mit **Bau & Truppen** wechselst du zur allgemeinen Bauleiste und mit
-   **Zug ausbilden** zurück.
-2. Für **vorhandene Trupps** genügt eine Auswahl und **Umschalt + Rechtsklick**
-   auf den Offizier oder seine Zugzeile links. Alternativ markierst du
-   Offizier und Trupps gemeinsam und wählst **Zug → Zug bilden / unterstellen**.
-   Pro Offizier kannst du **bis zu zehn Trupps** aus Infanterie,
-   Scharfschützen, Flammenwerfern, Pionieren und Sanitätern kombinieren.
-   Die sechs Auswahlgruppen bleiben unabhängig davon verwendbar.
-3. Klicke links auf die Zugzeile oder wähle den Offizier allein. Mit **Z**
-   lässt du den Zug ein Gebiet einnehmen und sichern. Mit **Rechtsklick**
-   auf den Boden oder **M** bezieht er eine Position. **U** startet eine
-   Patrouille zwischen zwei Punkten. **Zug → Gebiet verteidigen** sichert
-   die Umgebung des Offiziers. **T** befiehlt den Rückzug.
-4. Der Pfeil links klappt die Mitgliederliste ein und aus. Ein Doppelklick
-   auf die Zugzeile zentriert die Kamera. Wähle einzelne Mitglieder für
-   eigene Befehle oder **Zug → Herauslösen**.
-
-Ein Zugauftrag gilt auf allen vier Autonomiestufen. Ein direkter Auftrag
-an ein Mitglied hat Vorrang. Nach Abschluss kehrt es zum Zug zurück.
-**S** und **V** binden es bis **J** oder zu einem neuen Einzelbefehl.
-Nach dem Rückzug bleibt die Verteilung an der eigenen Linie bis zur
-Freigabe erhalten. Manuell besetzte Häuser und laufende Reparaturen bleiben
-gebunden.
-
-**Gebiet verteidigen** legt den Kreis beim Erteilen des Auftrags fest.
-Der Zug sucht im Umkreis von sechs Feldern erreichbare Stellungen mit
-Abstand. Er nutzt Trichter, intakte Gräben, Ruinen, eigene Sandsäcke,
-Bäume und freie Dorfhäuser. Pro Haus zieht ein Trupp ein. Beim nächsten
-Zugauftrag verlassen diese Besatzungen das Haus wieder.
-
-Ein Trupp behält seinen erreichbaren Deckungsplatz schon auf dem Weg
-dorthin. Der Weg zur Stellung bleibt im Kreis. Fehlt passende Deckung,
-bleibt der Trupp an seinem Standort und kniet in automatischer Haltung.
-Im Freien rückt er nur nach, wenn es der Abstand zu anderen Trupps oder
-die Sicherung einer Kontrollzone erfordert. Wird später ein geeigneter
-Platz frei, kann er ihn beziehen. Die Liste zeigt unter anderem
-**Im Trichter**, **Im Graben** und **Im Haus**.
-
-Der Offizier hat 85 Lebenspunkte und nur eine Pistole. Seine Leute
-schirmen ihn ab und suchen getrennte Plätze. Der Dienstgrad ist Zufall
-und verändert keine Fähigkeit. Wer mehr als sechs Felder vom Offizier
-getrennt ist, sucht selbst einen Weg zum aktuellen Standort. Dabei meidet
-er die Reichweite sichtbarer gegnerischer Fußtrupps und MG-Nester. Gibt
-es keinen solchen Weg, wartet er nach Möglichkeit in Deckung. Die Liste
-zeigt **Weg blockiert**. Ändert sich die Lage, prüft er den Weg erneut.
-
-**Wenn der Offizier fällt**, bleiben die Mitglieder zusammen auswählbar.
-Sie sichern ihre Positionen, versorgen Verwundete und behalten persönliche
-Aufträge. Wähle den Zug und mit Umschalt einen freien Offizier. Mit
-**Offizier zuweisen** übernimmt er, sobald er den Zug erreicht. Alternativ
-kannst du einen **Ersatzoffizier bestellen** oder den **Zug auflösen**.
-Der neue Offizier setzt den letzten Zugauftrag fort.
-
-Im Zugmenü siehst du den aktuellen Bestand, das Soll, laufende Bestellungen
-und die Kosten. **Verluste ersetzen** bestellt die fehlenden Mitglieder
-einmalig in einer Kaserne. Neue Bestellungen füllen zuerst passende
-Ersatzplätze. Sie belegen sofort einen Platz, auch während der Ausbildung.
-Die Kaserne zeigt die Zugnummer. Ein Storno gibt neu bestellte Plätze frei.
-Herausgelöste Trupps senken das Soll. Nachschub
-wird erst bei Ausbildungsbeginn fällig. Löst du den Zug auf, bleiben die
-Bestellungen erhalten und die neuen Trupps sind anschließend frei.
-
-### Sanitätsdienst
-
-Den unbewaffneten Sanitäter erkennst du an der hellen Armbinde mit einem
-dunklen **S** und der Tasche. Er hat 80 Lebenspunkte. In einem Feld
-Entfernung heilt er auf jeder Stufe einen eigenen verwundeten Fußtrupp
-um **sechs Lebenspunkte je Sekunde**. Zwei Sanitäter können gleichzeitig
-zwei verschiedene Trupps behandeln. Offiziere und andere Sanitäter zählen
-dazu. Ein Rechtsklick mit einem einzelnen Sanitäter auf einen Verwundeten
-erteilt einen direkten Auftrag.
-
-Ab Stufe 3 sucht er in einem Umkreis von vier Feldern um seinen Ausgangsort
-oder den Offizier nach Patienten. Bei der Auswahl zählt zuerst der niedrigste
-verbliebene Anteil an Lebenspunkten. Er beendet eine laufende Behandlung
-und kehrt nach dem Einsatz zurück. **V** erlaubt Versorgung am Platz,
-**S** hält auch die Behandlung an.
-
-Im eigenen Hinterland und im Niemandsland einschließlich der Zielgräben
-ignoriert die Gegenseite den Sanitäter mit **50 Prozent Wahrscheinlichkeit**
-bei der direkten Zielwahl. Die Entscheidung gilt bis zum Sichtverlust.
-Ab dem ursprünglichen gegnerischen Frontgraben gilt die normale Zielwahl.
-Flächenschaden trifft ihn überall wie andere Fußtrupps. Das sind
-[Spielregeln für beide Schauplätze](docs/Somme-1916.md#offiziere-und-sanitätsdienst).
-
-### Bajonett
-
-Wähle Infanterie und drücke **X** oder klicke über den Baukarten auf
-**Bajonett**. Das funktioniert in allen drei Spielweisen. In gemischten
-Gruppen betrifft die Einstellung nur die Infanterie. Aufträge bleiben
-erhalten. Ist das Bajonett aktiv, siehst du es in der Nahansicht an
-den Gewehren aller drei Figuren des Trupps. Die Schaltfläche zeigt
-den Zustand an.
-
-- **An** bleibt aktiv, bis du die manuelle Einstellung mit X aufhebst.
-- **Auto** gilt im intakten Graben, während des Befehls **Graben stürmen**
-  und beim verborgenen Warten im **Hinterhalt**.
-- **Aus** bedeutet, dass der Trupp ohne Bajonett kämpft. Bei gemischtem
-  Zustand zeigt der Knopf die Zahl der aktiven Trupps an.
-
-Im Nahkampf zählt ein direkt verbundenes Nachbarfeld, auch an einer
-diagonalen Grabenbiegung. Ein Bajonetttreffer schaltet den gegnerischen
-Fußtrupp **zu 100 %** aus. Dabei hat der Nahkampf Vorrang vor der
-Handgranate. Durch Hauswände, gegen Bauten oder gegen Flugzeuge gibt
-es keinen Bajonetttreffer. Bei einem direkten Angriff auf einen sichtbaren
-Fußtrupp kann die Infanterie mit aktivem Bajonett bis zum Nachbarfeld
-vorrücken.
-
-Solange das Bajonett aktiv ist, verfehlen **10 % der normalen Gewehrschüsse**
-ihr Ziel unabhängig von der Deckung. Kommt die [Deckungsregel](#schutz-bei-direktem-beschuss)
-von 20 % hinzu, beträgt die gesamte Fehlschusschance 28 %. Die Regeln
-für Handgranaten bleiben unverändert.
-
-### Hinterhalt
-
-Wähle Infanterie und drücke **Umschalt + H** oder öffne **Infanterie → Hinterhalt**.
-Klicke auf einen grün markierten Granattrichter oder ein noch stehendes
-Dorfgebäude. Auch beschädigte Häuser und Scheunen kommen infrage. Ein
-bereits dort stehender Infanterietrupp kann sich am Platz verstecken.
-Bei einer Gruppe erhält der Infanterietrupp mit dem kürzesten freien Weg den
-Auftrag. Alle anderen behalten ihre Befehle. **Esc** oder Rechtsklick
-verwirft die Vorschau. **H** allein zentriert weiter das Hauptquartier.
-
-1. **Anmarsch.** Der Trupp geht zum gewählten Feld und zieht bei einem
-   Haus selbstständig ein. Der Einzelbefehl hat auf allen vier
-   Autonomiestufen Vorrang vor Zugaufträgen.
-2. **Vorbereitung.** Am Ziel stellt der Trupp seine Angriffe ein. Er
-   braucht drei Spielsekunden ohne gegnerischen Sichtkontakt. Bei
-   erneuter Beobachtung beginnt die Wartezeit nach Sichtverlust von vorn.
-   Die Einheitenliste zeigt „Gesehen“ oder die verbleibende Zeit.
-3. **Verborgen.** Das Bajonett ist automatisch aktiv. Der Gegner sieht
-   den Trupp weder auf dem Spielfeld noch auf der Minikarte. Wählst du
-   den Trupp aus, siehst du bis zu acht Nachbarfelder einschließlich der
-   Diagonalen. Ein sichtbarer, angreifbarer gegnerischer Fußtrupp auf
-   einem dieser Felder löst den Hinterhalt aus.
-4. **Hinterhalt ausgelöst.** Genau ein Gegner ist betroffen. Ist nach
-   den [Nahkampfregeln](#bajonett) ein Bajonetttreffer möglich, gilt die
-   bestehende Chance von **100 %**. Andernfalls schaltet der erste Schuss
-   den ganzen gegnerischen Trupp mit **90 %** Wahrscheinlichkeit aus.
-   Bei einem Fehlschuss bleibt er unverletzt. Für diesen einen Angriff
-   entfallen Handgranate und zusätzliche Fehlschussprüfungen.
-
-Nach dem Angriff endet die Tarnung auch bei einem Fehlschuss. Der Trupp
-wechselt zu **Stellung halten** und verteidigt sich wieder nach den
-normalen Regeln. Deine manuelle Einstellung unter **X** bleibt erhalten.
-Erleidet der verborgene Trupp Flächenschaden oder stürzt sein Haus ein,
-endet der Hinterhalt. Für einen weiteren Versuch ist ein neuer Befehl
-nötig. **S** oder ein gültiger Folgebefehl bricht den Auftrag ab.
-
-Der **Computergegner** kann auf allen drei Schwierigkeitsstufen einen
-Hinterhalt an einer eigenen, unbestrittenen Zone einrichten. Er wählt
-höchstens einen freien Infanterietrupp und prüft, welche Felder der Zone
-oder ihres Zugangs neben dem Versteck liegen. Auf „Schwer“ berücksichtigt
-er auch längere Wege. Für ihn gelten dieselben Sicht- und Tarnregeln.
-
-Bei Gefahr für sein HQ oder einem drohenden Rückstand im Rennen um
-die Siegpunkte gibt der Computer anderen Aufgaben Vorrang. Bleibt ein
-Hinterhalt ohne Wirkung, endet der KI-Auftrag spätestens nach 32
-Spielsekunden. Deine Trupps warten weiterhin auf deinen Befehl oder einen
-Auslöser, auch auf Autonomiestufe 4. In der **freien Übung** kannst du mit **F3**
-die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
-
-### Grabenangriff und Trommelfeuer
-
-Wähle Infanterie und Flammenwerfer. Wenn du auf einen gegnerischen
-Graben zeigst, erscheint eine rote Umrandung um die verbundene Linie.
-Ein **Linksklick** erteilt den Fußtrupps den Auftrag. Für die Geschütze
-in einer gemischten Auswahl wählst du zusätzlich **Artillerie → Trommelfeuer**
-und klickst auf den gewünschten Graben.
-
-- Infanterie und Flammenwerfer verteilen sich auf unterschiedliche
-  Grabenfelder. Sie versuchen, Abstand zu halten und sichtbare MG-Nester
-  zu umgehen. Engstellen oder ein fehlender Ausweichweg können das verhindern.
-- Jede ausgewählte Artilleriestellung wechselt im **Trommelfeuer** zwischen
-  den für sie erreichbaren Feldern. Auch verschüttete Stellen gehören
-  weiter zur Linie. Scharfschützen und Pioniere behalten ihren Auftrag.
-- Für ein einzelnes Feld wählst du **Artillerie → Dauerfeuer** und klickst
-  das Ziel an. **Umschalt + F** öffnet dieselbe Zielwahl.
-  Das geht im unbekannten Gebiet und läuft auch nach
-  einem Einsturz weiter. Die Anzeige nennt die Zeit bis zum nächsten Schuss.
-- Für **Artillerie → Sperrfeuer** oder **I** ziehst du mit gedrückter
-  linker Maustaste eine Linie. Alternativ klickst du Anfang und Ende
-  an. Beides geht auch auf der Minikarte. Gold markiert auf dem Spielfeld
-  die erreichbaren Felder, Rot die ausgelassenen. Häuser mit eigenen
-  Trupps sind bei der Zielwahl ausgenommen. Bis zur Bestätigung
-  bleibt der bisherige Auftrag bestehen. Mit **Esc** oder Rechtsklick
-  brichst du die Eingabe ab.
-- Beim Sperrfeuer wechselt das Ziel zufällig entlang der Linie. Das
-  zuletzt gewählte Feld wird übersprungen, wenn das nächste Geschütz
-  eine andere Wahl hat. Die [Streuung](#reichweite-und-automatische-deckung) bleibt bestehen.
-  Stellungen ohne erreichbares Feld behalten ihren bisherigen Auftrag.
-- **Artillerie → Feuer einstellen** beendet die Feueraufträge der markierten
-  Geschütze. **Artillerie Stopp** links beendet alle eigenen Feueraufträge
-  der Artillerie, auch nach einem Auswahlwechsel oder in der Kaserne.
-  Der Grabenangriff der Trupps läuft weiter. Mit **S** beendest du nur
-  die Aufträge der aktuellen Auswahl. Bereits abgefeuerte Geschosse
-  schlagen noch ein. Die Stellungen verteidigen sich weiter selbstständig.
-
-Ein gemeinsamer Auftrag für **Trommelfeuer, Sperrfeuer oder Dauerfeuer**
-verteilt die Schüsse über die Zeit. Drei einsatzbereite schwere Geschütze
-geben zusammen alle **10 Spielsekunden** einen Schuss ab. Bei gemischten
-Gruppen ordnet das Spiel langsamere Geschütze in die freien Zeiten ein.
-Jede Stellung behält ihre eigene Wartezeit. Die Einheitenliste zeigt den
-nächsten Termin für jede Stellung an.
-
-### Bewegung und Stellung
-
-Alle Fußtrupps können auf freiem Gelände auch diagonal laufen. Der
-diagonale Schritt dauert wegen des längeren Wegs etwas länger. Die
-beiden Felder neben der durchquerten Ecke müssen frei sein. Hauseingänge,
-Grabenränder und Leitern behalten ihre bisherigen Zugänge.
-
-**Vorrücken** und **Patrouillieren** gelten für die ausgewählten
-Bodentrupps. Wähle die Ziele mit Linksklick auf dem Spielfeld oder auf
-der Minikarte. Esc oder Rechtsklick bricht die Zielwahl ab. Bis zum
-letzten Klick bleibt der bisherige Auftrag bestehen. Mit S beendest du
-einen laufenden Auftrag.
-
-Beim Vorrücken zeigt die orange Linie das Marschziel. Sobald kein
-angreifbarer Gegner mehr in Reichweite ist, geht der Trupp weiter.
-Bei einer Patrouille kannst du beide Punkte frei setzen. Nach dem
-ersten Klick zeigt eine violette Linie den Weg zum Mauszeiger.
-Ein rotes Feld weist auf einen ungültigen Punkt oder einen fehlenden
-Rückweg hin. Auf der Karte sind die Punkte mit 1 und 2 markiert.
-In der Einheitenliste siehst du, welchen Punkt jeder Trupp gerade
-anläuft. Für eine Gruppe verteilt das Spiel die Trupps auf getrennte
-Plätze an beiden Enden und lässt nach Möglichkeit eine Lücke dazwischen.
-
-**Stellung halten** bleibt als Auftrag sichtbar. In automatischer Haltung
-knien die Trupps in Ruhe. Ein besetztes Haus bleibt besetzt. Pioniere
-unterbrechen automatische Reparaturen, solange sie ihren Platz gegen
-Bodenziele verteidigen. **Halt** beendet auch „Stellung halten“.
-
-Bei **In Deckung gehen** verteilen sich die Trupps auf freie Plätze. Wer
-schon geschützt steht, bleibt dort. Intakte und beschädigte Dorfhäuser
-kommen infrage, eingestürzte Grabenstücke und Ruinen scheiden als Ziele
-aus. Geht die Deckung unterwegs verloren, sucht der Trupp erneut. Am Ziel
-bleibt er dort, bis ein neuer Auftrag folgt oder er auf Stufe 4
-eine Aufgabe übernimmt. Die Wege zur Deckung sind hellgrün.
-
-Mit **Kontrollzone einnehmen** bleibt die Gruppe zusammen. Vorrang hat
-die Zone, die die meisten ausgewählten Bodentrupps erreichen können.
-Bei gleicher Anzahl zählt die geringste Gesamtzahl an Schritten.
-Die goldenen Linien zeigen das Ziel. Über die **Buchstaben** neben
-dem Befehl kannst du direkt eine Zone wählen und auch eine eigene
-verstärken. Trupps bleiben nach der Einnahme dort, bis sie einen neuen
-Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
-Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
-freien Platz.
-
-Für den Rückzug zählt der kürzeste begehbare Weg zu fertigen Sandsäcken,
-MG-Nestern oder Artilleriestellungen. Ist kein Platz erreichbar, suchen
-die Trupps getrennte Felder beim eigenen Hauptquartier. Fällt eine Stellung
-unterwegs aus, suchen sie ein neues Ziel. Erst bei der Ankunft beginnt
-die [automatische Verteilung](#automatische-verteilung). Die Karte zeigt Rückzugswege in
-Türkis und Angriffsziele in Orange. Ein neuer Rechtsklick auf die Karte
-ersetzt den jeweiligen Auftrag.
-
-## Einheiten und Bauten
-
-Im HQ-Gefecht und in der Grabenherrschaft beginnen beide Seiten mit je
-einem Trupp Infanterie, Scharfschützen und Flammenwerfern.
-Die Bauleiste zeigt Gebäude und Befestigungen mit Kosten und Bauzeit.
-Klicke eine fertige Kaserne, Waffenfabrik oder einen Flugplatz an, um
-die dort verfügbaren Einheiten zu bestellen. Ihre Tasten gelten für
-das ausgewählte Gebäude. Beim Offizier kannst du wie bisher Trupps
-direkt für seinen Zug bestellen.
-
-| Taste | Auswahl | Funktion im Spiel |
-| --- | --- | --- |
-| 1 | Infanterie | Robuster Trupp für die Zonenkontrolle, 28 Nachschub und 4 Sekunden |
-| 2 | Scharfschütze | Großes Sichtfeld und hohe Reichweite |
-| 3 | Flammenwerfer | Kurze Reichweite und Bonus gegen Gebäude |
-| 4 | Sandsäcke | Mindern Schaden an eigenen Trupps und Bauten im Umkreis |
-| 5 | MG-Nest | Verteidigt auch gegen Flugzeuge |
-| 6 | Leichte Artillerie | Schnelle Angriffsfolge, 2 × 2 Felder |
-| 7 | Feldartillerie | Flächenschaden auf 3 × 3 Feldern |
-| 8 | Schwere Artillerie | Hohe Reichweite, Gebäudebonus und 4 × 4 Felder |
-| 9 | Flugplatz | Ein fester Platz für einen Doppeldecker |
-| 0 | Doppeldecker | Fliegt zum Ziel und kehrt nach dem Auftrag zurück |
-| W | Stacheldraht | Sperrt eine Strecke für Bodentruppen beider Seiten |
-| P | Pionier | Ermöglicht den Bau vor Ort und repariert eigene Stellungen und Ballone |
-| B | Beobachtungsballon | Erweitert die Sicht auf 12 Felder um den Standort, kostet 100 Nachschub und dauert 8 Sekunden |
-| O | Offizier | Führt bis zu zehn weitere Einheiten, kostet 100 Nachschub und dauert 8 Sekunden |
-| Y | Sanitäter | Versorgt je einen verwundeten Fußtrupp, kostet 70 Nachschub und dauert 5 Sekunden |
-| N | Kaserne | Bildet alle sechs Bodentruppentypen aus, kostet 120 Nachschub und dauert 8 Sekunden |
-| Umschalt + N | Waffenfabrik | Baut alle drei Geschützklassen, kostet 180 Nachschub und dauert 12 Sekunden |
-
-Im Gefecht kostet jeder Bauabschnitt bei Baubeginn Nachschub und kann schon beim Aufbau
-zerstört werden. Wähle eine Baustelle und drücke die Löschtaste, um die
-Hälfte der Kosten zurückzuerhalten. Fertige Stellungen lassen sich ohne
-Erstattung räumen. Das Hauptquartier kann weder ersetzt noch abgerissen
-werden. Ein Schloss am HQ kennzeichnet in der Grabenherrschaft den Schutz
-vor jeglichem Schaden.
-
-### Kaserne und Warteschlange
-
-Jede fertige Kaserne hat eine eigene Warteschlange. Wähle sie auf der
-Karte aus. Für **10 Infanterietrupps, 5 Flammenwerfer und 2 Pioniere**
-klickst du in dieser Reihenfolge auf **+10**, **+5** und zweimal auf
-**+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
-werden zusammengefasst. Mit Esc oder **Zurück** verlässt du die Leiste.
-Die Ausbildung läuft weiter.
-
-- Nachschub wird für jeden Trupp erst bei Ausbildungsbeginn abgebucht.
-  Fehlt er, wartet die Kaserne und setzt die Reihe automatisch fort.
-- Die Anzeige zählt den laufenden Trupp mit. Rechtsklick auf einen Auftrag
-  entfernt einen Trupp. Ein Klick auf **×** streicht den ganzen Auftrag. Wird dabei der
-  laufende Trupp abgebrochen, erhältst du die Hälfte seiner Kosten zurück.
-- Jeder neue Trupp erscheint direkt neben der Kaserne und macht nach
-  Möglichkeit den Ausgang frei. Sind alle vier Nachbarfelder belegt, wartet
-  er ohne weitere Kosten. Bei Zerstörung oder Rückbau entfällt die dortige
-  Warteschlange. Bereits ausgerückte Trupps bleiben im Spiel.
-- **1**, **2**, **3**, **P**, **O** und **Y** bestellen je einen Trupp in der gewählten Kaserne.
-  Auch neue Scharfschützen kommen ausschließlich aus der Kaserne. Du kannst
-  sie mit **+1**, **+5** und **+10** in jede gemischte Reihe einfügen.
-
-### Automatische Verteilung
-
-Jede Kaserne hat eine eigene Einstellung für **Infanterie, Scharfschützen
-und Flammenwerfer**. Die Bauvorschau zeigt die Vorgabe. Wähle die fertige
-Kaserne und klicke unter **Ausrücken** auf die gewünschte Option oder
-wechsle mit **G**. Es zählt die Einstellung, wenn der Trupp die Kaserne
-verlässt. So kannst du auch während einer Serie wechseln. Bereits
-ausgerückte Trupps behalten ihre Aufgabe.
-
-| Vorgabe ab Stufe 3 | Wo sie gilt | Was die Trupps tun |
-| --- | --- | --- |
-| **Gehe in den Graben** | Hinter der eigenen Grabenlinie oder im Baubereich des HQ (fünf Felder) | Sie besetzen zuerst die vorderste eigene Grabenlinie. Der erste Trupp geht möglichst auf Höhe des HQ in den Graben. Die nächsten füllen die Lücken zu beiden Seiten. |
-| **Verteile dich und verteidige die Stellung** | Vor der eigenen Grabenlinie im Niemandsland, auch an eroberten Punkten außerhalb des HQ-Bereichs | Sie verteilen sich auf freie Plätze zwei bis sechs Felder um die Kaserne und verteidigen den Ort. Sie bleiben dort auch dann, wenn hinten ein Grabenplatz frei wird oder die Kaserne verloren geht. |
-
-Die Trupps berücksichtigen bereits vergebene Plätze, auch wenn mehrere
-Kasernen gleichzeitig Trupps entsenden.
-
-- Bei **Gehe in den Graben** besetzen die Trupps die hinteren Gräben,
-  sobald vorne kein freier Platz erreichbar ist.
-- **Reserve** bedeutet, dass gerade kein freier Grabenplatz erreichbar ist.
-  Der Trupp wartet bei der Kaserne und rückt bei einer Lücke nach. Zerstörte
-  Abschnitte bleiben frei. Im vollen Graben machen automatisch platzierte
-  Trupps auf dem Weg zur Leiter Platz, indem sie mit einem befehligten
-  Trupp die Plätze tauschen.
-- **Flammenwerfer** halten bei beiden Einstellungen möglichst auch
-  diagonal ein Feld Abstand zu anderen Trupps. Bei wenig Platz kann der
-  Abstand kleiner ausfallen.
-- **Pioniere** sammeln sich bei beiden Einstellungen meist drei bis vier
-  Felder von der Kaserne entfernt und halten die Ausgänge frei. Dort
-  können sie wie gewohnt bauen und automatisch reparieren.
-
-Auf **Stufe 1 und 2** gibt es keine automatische Verteilung nach der Ausbildung.
-Auf **Stufe 4** können freie Trupps bei beiden Einstellungen selbstständig
-andere Ziele wählen. Die grüne Statuszeile in der Truppenliste zeigt die Automatik an.
-Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
-eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
-Nach **Rückzug (T)** gilt bei Ankunft die bisherige Grabenverteilung
-unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
-
-### Schutz bei direktem Beschuss
-
-Bei allen Fußtrupps beider Seiten kann ein direkter Angriff sein Ziel
-verfehlen. Die Chance beträgt **20 Prozent**, wenn der Trupp in einem
-Trichter, einer Ruine, einem Haus oder im Schutz eigener fertiger
-Sandsäcke steht. Ein Baum schützt nur, wenn sein Stamm auf dem nächsten
-Feld in Richtung des Angreifers steht. Im **intakten Graben** gilt
-die Chance ausschließlich bei **mehr als zwei Feldern** Abstand zum
-Angreifer. Verschüttete Grabenfelder bieten keinen Schutz.
-
-Es gibt pro Angriff höchstens eine solche Prüfung. Der bisherige
-Schadensabzug durch das Gelände bleibt bei Treffern erhalten.
-Flächenschaden bleibt unverändert. Die Regel gilt auch für Trupps ohne
-Offizier. Knien allein gewährt keinen zusätzlichen Schutz.
-
-### Waffenfabrik und mobile Artillerie
-
-**Umschalt + N** öffnet die Vorschau. Die Fabrik braucht vier freie Felder
-im Quadrat. Halte an der markierten Torseite mindestens eine Ausfahrt frei.
-Nach zwölf Sekunden kannst du die Fabrik auf jedem ihrer vier Felder auswählen.
-**6**, **7** und **8** bestellen leichte, Feld- und schwere Artillerie.
-Jede Fabrik hat eine eigene Warteschlange mit **+1**, **+5** und **+10**.
-Abrechnung und Storno funktionieren wie in der Kaserne. Ist das Tor blockiert,
-bleibt das fertige Geschütz ohne weitere Kosten im Werk.
-
-Ohne eigenen Befehl verteilen sich die Geschütze hinter dem eigenen Graben.
-Ist die vordere Linie abgeschnitten, nutzen sie erreichbare Plätze hinter der
-weiter hinten gelegenen Linie. Ein **Rechtsklick** auf freien Boden verlegt
-die Auswahl mit halber Infanteriegeschwindigkeit. Gräben einschließlich
-Leitern und Einbruchstellen, Trichter und die Talsenke sind gesperrt.
-
-Geschütze feuern nur auf Befehl. **F** wählt einen sichtbaren Gegner,
-**Umschalt + F** ein Feld und **I** eine Linie. Diese Befehle findest du
-auch im Artilleriemenü. Ein Feuerauftrag beendet die Fahrt nach dem aktuellen
-Schritt. Erst im Stand kann das Geschütz feuern. Mit **S** hältst du es an.
-
-### Reichweite und automatische Deckung
-
-Der rote Innenring einer Artilleriestellung markiert den Mindestabstand.
-Der äußere Ring zeigt die maximale Reichweite. Beide Grenzen zählen mit.
-
-| Artillerie | Beaumont-Hamel | Pozières | Schadensfläche |
-| --- | ---: | ---: | ---: |
-| Leichte Artillerie | 4 bis 15 Felder | 4 bis 17 Felder | 2 × 2 Felder |
-| Feldartillerie | 4 bis 25 Felder | 4 bis 27 Felder | 3 × 3 Felder |
-| Schwere Artillerie | 10 bis 84 Felder | 10 bis 84 Felder | 4 × 4 Felder |
-
-Steht die Stellung ein Feld hinter dem vorderen eigenen Graben, reicht
-die leichte Artillerie ungefähr 30 Prozent ins Niemandsland und die
-Feldartillerie etwa bis zur Mitte. Maßgeblich ist der mittlere Abstand
-der vorderen Grabenlinien auf der jeweiligen Karte. Der angezeigte
-Radius zählt vom aktuellen Standort des Geschützes.
-
-Die schwere Artillerie kostet **630 Nachschub** und kann alle **30 Sekunden**
-feuern. Von geeigneten Standorten rund um das eigene HQ erreicht sie auf
-beiden Karten auch die hinteren gegnerischen Gräben. Das gegnerische HQ
-ist für sie als direktes Ziel gesperrt, auch von vorgezogenen Stellungen.
-Im HQ-Gefecht können zufällige Treffer und Flächenschaden das HQ beschädigen.
-
-Nur die schwere Artillerie streut. Das Spiel wählt das Einschlagfeld
-zufällig aus einem Quadrat von **5 × 5 Feldern** rund um das Ziel.
-Am Kartenrand zählen nur Felder auf der Karte. Nach dem Abschuss bleibt
-der Einschlagort fest, auch wenn der anvisierte Trupp weiterläuft.
-Ein helles Fluglicht folgt dem Bogen bis zum tatsächlichen Einschlag.
-Bei gegnerischen Schüssen siehst du nur den Teil in deinem Sichtbereich.
-
-Ein Pfeifton und ein **!** warnen vor einem Einschlag. Alle sechs
-Bodentruppentypen beider Seiten können ab Stufe 2 reagieren, sofern
-sie keinen direkten Auftrag haben. In den
-**1,5 Sekunden** bis zum Einschlag suchen sie einen freien Graben,
-einen Trichter oder ein Dorfgebäude, das sie noch erreichen können.
-Im eigenen Graben suchen sie nach einem freien Bunker. Ohne erreichbare
-Deckung legen sich freie Trupps in automatischer Haltung hin. Ein direkter
-Auftrag gilt auch während der Warnung.
-
-Ab Stufe 3 halten freie Trupps nach Möglichkeit Abstand, besonders zu eigenen
-Flammenwerfern. Scharfschützen suchen bei Sichtkontakt auch vor dem ersten
-Treffer nach geschützten Plätzen, von denen sie aus der Distanz wirken
-können. Bei Beschuss durch Fußtrupps oder ein MG-Nest hat das Weiterkämpfen
-Vorrang. Ein Trupp wechselt auf ein benachbartes Deckungsfeld, wenn er den
-Angreifer von dort aus weiter bekämpfen kann. Mit **Stellung halten**
-bleibt er bei diesem Beschuss am Platz.
-
-### Flächenschaden und Rauch
-
-Artillerieeinschläge treffen eigene und gegnerische Bodentruppen, Stellungen, Bauten
-und Dorfhäuser im Quadrat. Das direkte Ziel erhält seinen Treffer einmal,
-weitere Ziele die Hälfte des Grundschadens. Deckung gilt weiterhin.
-Bei gerader Kantenlänge liegt das zusätzliche Feld in Einschlagsrichtung,
-bei gleicher Koordinate in Richtung der höheren Feldnummer.
-
-Wenn kein Bajonetttreffer möglich ist, setzt Infanterie gegen gegnerische
-Bodentrupps in bis zu zwei Feldern Entfernung automatisch **Handgranaten** ein.
-Vor dem Wurf prüft sie
-das Zielfeld und mögliche Fehlwürfe auf eigene Einheiten. Ohne sichere
-Möglichkeit bleibt es beim normalen Angriff. Die Handgranate ersetzt einen
-Angriff und hat **8 Sekunden Abklingzeit**. Bei Auswahl eines Trupps siehst
-du die Restzeit. Mit **70 %** Wahrscheinlichkeit landet die Granate auf
-dem anvisierten Feld. Nach einer halben Sekunde erhalten alle Bodenziele
-im tatsächlichen Quadrat von **2 × 2 Feldern** je 28 Schadenspunkte vor
-Abzug der Deckung. Auch neu hineingelaufene Trupps können getroffen werden.
-Der Rauch verzieht sich innerhalb von vier Sekunden. Für beide Seiten
-gelten dieselben Regeln.
-
-Beim normalen Angriff verursachen Flammenwerfer pro Sekunde rund 27 Prozent
-mehr Schaden als Infanterie. Geht ein solcher Trupp verloren, explodiert er mit
-**80 Prozent Wahrscheinlichkeit**. Die Explosion trifft weitere Ziele
-auf **2 × 2 Feldern** einschließlich des Verlustfelds. Der Schaden beträgt
-vor Abzug der Deckung 40 Punkte.
-Eine Explosion kann weitere auslösen.
-
-Für Handgranaten, die drei Artillerieklassen und Flammenwerfer gibt es
-je vier zufällig ausgewählte Explosionsformen. Die Handgranate erzeugt
-den kleinsten Effekt. Bei der Artillerie wächst die Explosion mit der
-Größe der betroffenen Fläche. Die Variante hat keinen Einfluss auf
-Schaden oder Sicht.
-
-Erde fliegt hoch und Rauch zieht über das Gelände. Die Wolken werden
-breiter und lösen sich innerhalb von elf Spielsekunden auf. Überlagerungen
-verdichten den Rauch. Sobald die Sichtlinie zu dicht verqualmt ist, verlieren
-beide Seiten den Sichtkontakt und die automatische Zielerfassung für
-Bodentrupps. Auf unmittelbar benachbarten Feldern bleiben sie erkennbar.
-
-### Gebäude und Ruinen
-
-Das **Hauptquartier belegt 2 × 2 Felder**. Auf jedem dieser Felder kannst
-du dasselbe Gebäude auswählen. Es hat einen gemeinsamen Lebensbalken.
-In Beaumont-Hamel weht am alliierten HQ der Union Jack, in Pozières die
-australische Blue Ensign. Beide deutschen HQs zeigen Schwarz-Weiß-Rot.
-Kasernen, Waffenfabriken und Flugplätze tragen bis zur Zerstörung dieselbe Flagge wie ihr HQ.
-Die [Quellen zu den Flaggen](docs/Somme-1916.md#flaggen-der-hauptquartiere)
-erläutern die Auswahl für Juli 1916.
-
-Schäden erkennst du schon am Dach. Mit weiteren Treffern brechen Wände
-ein, Sparren liegen frei und am Ende bleiben Mauerreste und Balken liegen.
-In Pozières sind einige Häuser und Scheunen bereits zu Beginn beschädigt.
-Wenn du die Maus über ein Haus bewegst, siehst du die verbleibenden Lebenspunkte.
-
-**Besetzen.** Wähle einen Bodentrupp und klicke mit rechts auf ein freies
-Haus oder eine Scheune. Solange das Gebäude steht, kann ein Trupp hinein.
-Das gilt für alle sechs Bodentruppentypen beider Seiten. Bei einer Gruppenauswahl geht der Trupp mit dem kürzesten Weg hinein.
-Die anderen behalten ihre Aufträge. Hauptquartiere, Kasernen, Waffenfabriken
-und Flugplätze bleiben ihren eigenen Aufgaben vorbehalten.
-
-**Im Haus.** Bewaffnete Soldaten gehen in Deckung und schießen selbstständig
-aus den Fenstern. Der obere Balken am Haussymbol zeigt die Gesundheit des
-Trupps, der untere den Gebäudezustand. Ein intaktes Haus verringert den
-Schaden durch Treffer um 50 Prozent. Mit zunehmenden Schäden sinkt der
-Schutz auf 45, 40 und schließlich 30 Prozent.
-
-**Verlassen.** Klicke auf das besetzte Haus oder sein Symbol. Ein Rechtsklick
-auf ein freies Feld schickt den Trupp dorthin. Mit **E** oder **Gebäude
-verlassen** wechselt er auf ein freies Nachbarfeld. Mit **S** brichst du
-einen laufenden Auftrag ab. Ein Trupp im Haus bleibt dabei in Deckung.
-
-**Angreifen.** Mit **Alt (⌥) + Rechtsklick** greifst du auch ein leeres
-Haus an. Bei sichtbarer gegnerischer Besatzung genügt ein Rechtsklick.
-Nahe Artillerieeinschläge können das Haus ebenfalls beschädigen.
-
-**Einsturz.** Die Besatzung verliert einmalig 40 Prozent ihrer maximalen
-Lebenspunkte. Das kann einen angeschlagenen Trupp vollständig ausschalten.
-Überlebende stehen zunächst in den Trümmern. Ein bereits bestätigter
-Marsch oder eine Patrouille läuft weiter. Mit Rechtsklick kannst du auch
-andere Bodentruppen in eine freie Ruine schicken. Dort erleiden
-sie rund **20 Prozent weniger Schaden**. Die Trupps können auch durch die
-Trümmer laufen. Du kannst im eigenen Baubereich auf einer freien Ruine
-bauen. Der Neubau räumt die Trümmer sofort weg. Die Ausbildung eines
-Trupps erhält die Deckung. Beim freiwilligen Rückbau entsteht keine Ruine.
-
-Nach dem HQ-Gefecht führt **Schlachtfeld** zum zerstörten Hauptquartier.
-In der Grabenherrschaft öffnet sich die Ansicht bei Graben B.
-Du kannst die Kamera bewegen und zoomen. Mit **Esc** oder
-**Zur Auswertung** kehrst du zum Ergebnis zurück.
-
-### Baubereiche
-
-Der Bauradius von fünf Feldern zählt ab dem nächsten der vier HQ-Felder.
-Gehaltene Zonen, fertige MG-Nester und stehende Geschütze öffnen im
-Umkreis von drei Feldern einen Baubereich. Während der Ausfahrt und
-Fahrt entfällt der Radius des Geschützes bis zum Stillstand. Die freien
-Felder für die gewählte Karte sind türkis markiert.
-
-Schicke einen Pionier mit Rechtsklick an einen Bauplatz. Sobald er dort
-steht, kannst du im Umkreis von drei Feldern Gebäude und Befestigungen errichten.
-Das umfasst Sandsäcke, Draht, MG-Nester, Waffenfabriken, Kasernen, Flugplätze und die
-Bodenstation des Beobachtungsballons.
-Die zusätzlichen Felder sind goldfarben. Wählst du den Pionier oder eine
-fertige Stellung aus, zeigt ein goldener Kreis ihren Bauradius.
-
-Zieht der Pionier weiter oder geht eine Stellung verloren, entfällt der
-jeweilige Baubereich. Bereits begonnene Bauabschnitte werden fertiggestellt.
-Eine fertige Stellung eröffnet dort wieder alle Bauoptionen.
-
-### Doppeldecker
-
-Drücke **9** für den Flugplatz. **Eingabe** bestätigt den weiß markierten
-Bauplatz beim HQ. Der Vorschlag hält nach Möglichkeit Abstand zum
-Grabenrand. Du kannst auch ein freies, farbig markiertes Feld
-anklicken. Mit **H** kommst du zum Vorschlag zurück. Das HQ selbst
-bleibt belegt. Im Gefecht kostet der Flugplatz 150 Nachschub.
-
-Klicke den fertigen Platz an und bestelle mit **+1** oder **0** einen
-Doppeldecker für 95 Nachschub. Nach sechs Sekunden rollt er aus dem
-Hangar und wartet startbereit. Wähle die Maschine auf dem Vorfeld, in
-der Einheitenliste oder mit **0** am Flugplatz. Rechtsklick gibt ein
-Ziel vor. Über einem leeren Zielfeld dreht sie eine Runde. An einem
-besetzten Ziel bleibt sie, bis der Gegner das Feld verlässt oder
-ausgeschaltet ist. **S**, **T** oder Rechtsklick auf einen eigenen
-Flugplatz ruft sie zum Heimatflugplatz zurück.
-
-Nach jedem Auftrag landet die Maschine auf ihrem eigenen Platz. Ein neuer
-Auftrag im Landeanflug wartet bis zum Ende des Ausrollens. Auch während
-des Flugs bleibt der Platz belegt. Erst nach einem Abschuss kannst du
-Ersatz bestellen. Geht der Platz verloren, verlierst du auch die Maschine.
-Am Boden gibt sie keine zusätzliche Sicht.
-
-### Befestigungen und Reparaturen
-
-Wähle **4** für Sandsäcke oder **W** für Stacheldraht. Ziehe eine Linie
-oder klicke Anfang und Ende an. Die Vorschau zeigt alle Abschnitte und
-den Gesamtpreis. Beide Enden zählen mit, auch schräge Linien schließen
-über gemeinsame Feldkanten an. Rot markierte Felder musst du vor der
-Bestätigung vermeiden. **Esc** oder Rechtsklick verwirft die Vorschau.
-
-Pro Seite wird jeweils ein Abschnitt bezahlt und gebaut. Draht kostet
-20 Nachschub und dauert zwei Sekunden, Sandsäcke kosten 35 und dauern drei.
-Fehlt Nachschub, wartet die Reihe. Wird ein Feld nach der Bestätigung belegt
-oder fällt es aus dem Baubereich, entfällt dieser Abschnitt kostenlos.
-Mit Umschalt bleibt die Baukarte für die nächste Linie aktiv.
-
-Fertige Sandsäcke verbinden sich mit eigenen Sandsäcken, fertiger
-Stacheldraht mit eigenem Stacheldraht. Eine gemeinsame Feldkante genügt.
-Ecken, Abzweigungen und Kreuzungen passen sich automatisch an. Jeder
-Abschnitt bleibt einzeln auswählbar, abbaubar und zerstörbar.
-
-Ein Pionier kostet 75 Nachschub und braucht 5 Sekunden. Ab Stufe 3 repariert
-er innerhalb von drei Feldern automatisch ein beschädigtes eigenes MG-Nest,
-eine der drei Artilleriestellungen oder einen Beobachtungsballon. Er beginnt
-mit dem niedrigsten verbleibenden Anteil an Lebenspunkten. Ein grünes Plus
-markiert die laufende Reparatur. Sie kostet keinen Nachschub und stellt
-acht Lebenspunkte pro Sekunde wieder her. Mehrere Pioniere können sich auf
-unterschiedliche Ziele verteilen. Pro Ziel arbeitet ein Trupp.
-
-Wähle den Pionier und klicke mit der rechten Maustaste auf eine beschädigte
-Stellung, die Hülle oder die Bodenstation eines Ballons. Dieser Auftrag hat
-Vorrang. Der Pionier läuft bei Bedarf in Reichweite. Ein neuer Marschbefehl
-unterbricht die Reparatur. Mit **S** beendest du den Auftrag und hältst
-den Trupp an. **J** gibt ihn wieder frei.
-
-### Beobachtungsballon
-
-Wähle die Karte „Ballon“ oder drücke **B**. Klicke auf einen freien eigenen
-Bauplatz, auch beim Pionier. Der Ballon ist mit einem Seil an seine
-Bodenstation gebunden und steigt während des Baus auf. Seine Sicht wird
-mit der Fertigstellung aktiv. Sie erlaubt dir, weitere gegnerische Einheiten
-zu sehen. Der Baubereich bleibt unverändert.
-
-Klicke auf die Hülle oder die Bodenstation, um den Ballon auszuwählen.
-Die Sichtweite erscheint auch auf der Minikarte. Das britische Zeichen
-besteht aus blau-weiß-roten Kreisen, das deutsche aus einem hell umrandeten
-schwarzen Kreuz. Ein Ballon hat 90 Lebenspunkte und keinen eigenen Angriff.
-
-Nur Infanterie, MG-Nester und Doppeldecker können im Spiel
-gegnerische Ballone treffen. Bei einem Rechtsklick auf einen sichtbaren
-Ballon behalten andere Truppentypen in der Auswahl ihre bisherigen Aufträge.
-Bei Abschuss oder Rückbau entfällt die zusätzliche Sicht sofort. Der Platz
-wird wieder frei.
-
-### Haltung und Granattrichter
-
-Wähle einen oder mehrere Bodentrupps. Über der Bauleiste findest du
-**A** für Automatik, **K** für Knien und **L** für Liegen. Du kannst die
-Schaltflächen anklicken oder die Tasten drücken. Beim Marsch stehen die
-Soldaten auf und nehmen am Ziel die gewählte Haltung wieder ein.
-
-Im Automatikmodus reagieren die Trupps auf Gelände, eigene Angriffe und
-eingehende Treffer. Im Graben ducken sie sich und richten sich beim
-Schießen auf. Die gewählte Haltung beeinflusst die Animation. Der
-Schadensschutz hängt vom Gelände ab.
-
-Ein Rechtsklick in einen Granattrichter schickt den Trupp in Deckung.
-Dort nimmt er rund 20 Prozent weniger Schaden. Das Verlassen dauert
-eine halbe Sekunde länger. Gebäude brauchen ebenen Boden.
-
-### Schützengräben
-
-Beaumont-Hamel hat **78 × 32 Felder**, Pozières **76 × 32 Felder**.
-Zwischen den vordersten Gräben liegen im Mittel rund 48 beziehungsweise
-52 Felder. Ein Rechtsklick in den Graben lässt den Trupp über die Kante
-springen. Im intakten Graben nimmt er ein Viertel weniger
-Schaden. Gib ihm ein Ziel außerhalb, dann führt ihn die Wegfindung automatisch
-über eine Leiter oder eine eingestürzte Stelle. Bei näherem Zoom erkennst du
-Leitern am goldenen Leitersymbol und Einbruchstellen am hellblauen Winkel.
-An den drei Zielgräben stehen Leitern auf beiden Seiten, an den übrigen
-Ausstiegen jeweils eine Leiter. Das Ausstiegsfeld
-kannst du weiter in beide Richtungen verlassen.
-
-Bei Artilleriewarnung laufen freie Fußtrupps ab Stufe 2 im eigenen Graben zum
-nächsten erreichbaren Bunker. Die kleinen Dachzeichen markieren die Eingänge.
-Jeder Bunker bietet **drei Trupps** Platz. Die Zahl zeigt die eigene Belegung,
-die fünf Striche zeigen den verbleibenden Schutz. Unter der Erde sind die
-Trupps geschützt, können aber weder beobachten noch kämpfen.
-
-Nach **zehn Sekunden** kehren die Trupps an ihre Plätze zurück. Ein
-direkter Befehl holt sie sofort heraus. Nähert sich ein gegnerischer Bodentrupp der verbundenen
-Grabenlinie auf **zehn Felder** oder weniger, kommen sie sofort heraus.
-Solange der Gegner so nah ist, bleiben sie oben.
-
-Ein gewöhnlicher Grabenabschnitt stürzt beim ersten direkten Artillerietreffer
-ein. Ein Bunker hält fünf direkte Treffer aus und stürzt beim sechsten ein.
-Nahe Einschläge zählen dafür nicht. Am eingestürzten Abschnitt entfällt die Deckung.
-Beide Seiten können dort bis zum Ende der Partie herausklettern.
-
-### Kamera und Pause
-
-Bewege den Zeiger zum Rand der sichtbaren Spielfläche. Je näher du
-dem Rand kommst, desto schneller schwenkt die Kamera. Über der
-Einheitenliste, den Befehlslisten und den Bedienleisten stoppt das Scrollen.
-Ziehe die Karte mit der mittleren Maustaste oder verschiebe sie per
-Trackpad mit zwei Fingern. Beim Heranzoomen wird das Wischen feiner.
-Die Bewegung läuft kurz und weich aus. Ein Klick stoppt sie.
-Mausrad und Spreizgeste zoomen zum Mauszeiger. Die Pfeiltasten bewegen
-die Ansicht direkt. H springt zum Hauptquartier. Ein Klick auf die
-Minikarte fährt zum gewählten Ort, ein Rechtsklick gibt einen Auftrag.
-
-Halte **Komma** oder **Punkt** gedrückt, um die Karte frei zu drehen.
-Auf dem Trackpad hältst du **Umschalt** und wischst mit zwei Fingern
-waagerecht. Mit der Maus hältst du **Umschalt** und ziehst mit der
-mittleren Maustaste. **Tab** wechselt zwischen der schrägen 3D-Ansicht
-und der senkrechten Draufsicht. Ausrichtung und Auswahl bleiben erhalten.
-Die Minikarte behält ihre Orientierung und zeigt den gedrehten Ausschnitt.
-
-Abgedunkelte Gebiete liegen außerhalb der Sichtweite. Beide Hauptquartiere
-und die Kontrolle über die Ziele sind immer bekannt. Die Leertaste pausiert.
-Im laufenden oder pausierten Gefecht fragen **R** und **Neu starten**
-vor dem Zurücksetzen nach. **Abbrechen** ist vorausgewählt. **Esc**
-kehrt zum bisherigen Spiel oder zur Pause zurück. Zum Bestätigen klickst
-du auf **Neu starten** oder drückst **→** und **Eingabe**. In der freien
-Übung, im Übungsheft und nach Partieende startet **R** sofort neu.
-Mit „Zur Auswahl“ geht es zurück ins Menü.
-„Beenden“ schließt das Spiel auch im Vollbild. Der Knopf befindet sich im
-Hauptmenü, in der Einweisung, in der Pause und im Ergebnisfenster.
+<details>
+<summary><strong>Zu B</strong> · Ich will den zweiten Graben.</summary>
+
+Gehören dir B und C, bekommst du jede Sekunde zwei Punkte. Der Gegner
+bekommt für A nur einen. Du kannst einen eroberten Graben sogar verlassen
+und punktest weiter, bis die andere Seite ihn zurückerobert.
+
+</details>
+
+<details>
+<summary><strong>Zu C</strong> · Ich will den Vorsprung sichern.</summary>
+
+Auch mit zwei Trupps dauert es noch sechs Sekunden. Fällt einer aus,
+läuft die Uhr weiter, solange der andere allein im Abschnitt bleibt.
+
+</details>
+
+In **Redoubt** erlebst du die Schlacht an der Somme im Ersten Weltkrieg
+aus alliierter oder deutscher Sicht. Mit einem Klick wählst du einen ganzen
+Zug. Einem einzelnen Trupp kannst du jederzeit ein eigenes Ziel geben.
+Mit <kbd>F2</kbd> entscheidest du, wie selbstständig er handelt.
+**Dein direkter Befehl hat Vorrang.**
+
+## Fünf Orte an der Somme
+
+In **Beaumont-Hamel** und **Pozières** spielst du gegen den Computer
+auf Leicht, Normal oder Schwer. In der [Grabenherrschaft](docs/Spielhandbuch.md#grabenherrschaft)
+zählt jeder Abschnitt im Rennen auf 300 Punkte. Im [HQ-Gefecht](docs/Spielhandbuch.md#schnellstart-im-gefecht)
+baust du deine Basis aus und versuchst, das gegnerische Hauptquartier zu zerstören.
+
+*Klicke auf ein Bild für die volle Auflösung oder auf einen Ortsnamen für die historischen Quellen.*
+
+| [Beaumont-Hamel · 1. Juli](docs/Somme-1916.md#beaumont-hamel--1-juli-1916-vormittag) | [Pozières · 23. Juli](docs/Somme-1916.md#pozières--23-juli-1916-tagesverlauf) |
+| :--- | :--- |
+| [![Ein Einschlag erhellt den Graben neben einem kahlen Baum in Beaumont-Hamel.](docs/screenshots/spiel/beaumont-hamel.jpg)](docs/screenshots/spiel/beaumont-hamel.jpg) | [![In Pozières nähern sich Trupps einem besetzten Graben, über dem noch Rauch liegt.](docs/screenshots/spiel/pozieres.jpg)](docs/screenshots/spiel/pozieres.jpg) |
+| Vom Hang zur Y-Schlucht liegt fast alles offen. Ein kahler Baum hilft dir, dich zwischen den Trichtern zu orientieren. | Folge der Dorfstraße zwischen Häusern und Gärten zum Höhenrücken. Dreh die Kamera, bis du in den Graben blicken kannst. |
+
+In der [freien Übung](docs/Spielhandbuch.md#freie-übung) kommen **La Boisselle**,
+**Longueval** und **Serre** dazu. Wechsle mit <kbd>F3</kbd> die Seite.
+Die Kamera bleibt stehen. Was war eben noch zu sehen und verschwindet
+jetzt im Dunkeln?
+
+| [La Boisselle · 1. Juli](docs/Somme-1916.md#la-boisselle--1-juli-1916-vormittag) | [Longueval · 15. Juli](docs/Somme-1916.md#longueval-und-delville-wood--15-juli-1916-morgens) |
+| :--- | :--- |
+| [![Der helle Kreiderand des Lochnagar-Kraters in der freien Übung.](docs/screenshots/spiel/la-boisselle.png)](docs/screenshots/spiel/la-boisselle.png) | [![Ein Sanitäter und drei verwundete Trupps an einer Kreuzung in Longueval.](docs/screenshots/spiel/longueval.png)](docs/screenshots/spiel/longueval.png) |
+| Setze ein Ziel jenseits des Lochnagar-Kraters. Die gestrichelte Linie zeigt den Umweg um die Mulde. | An der Kreuzung warten drei Verwundete. Wie schnell erreicht der Sanitäter sie, wenn du ihn selbst entscheiden lässt? |
+
+### [Serre · 1. Juli](docs/Somme-1916.md#serre-und-railway-hollow--1-juli-1916-morgens)
+
+**Drei Züge, 33 Einheiten.** Im Übungsheft wartet der **Infanteriemassenangriff**.
+Halte B für 30 Sekunden und erreiche anschließend C. Spiele dieselbe
+Aufgabe ein zweites Mal mit 33 einzeln geführten Einheiten. Wie viele
+Befehle sparst du, wenn du mit einem Klick den ganzen Zug auswählst?
+
+| Die drei Züge im Überblick | Die Trupps aus der Nähe |
+| :---: | :---: |
+| [![In Serre ist der zweite Zug mit allen elf Mitgliedern ausgewählt.](docs/Serre-Auswahl.png)](docs/Serre-Auswahl.png) | [![Die drei Züge in Serre bei Zoom 10 mit den einzelnen Trupps und ihren Markierungen.](docs/screenshots/spiel/serre.png)](docs/screenshots/spiel/serre.png) |
+
+<details open>
+<summary><strong>Noch näher heran</strong> · Sechs Detailaufnahmen aus dem Spiel</summary>
+
+| Am Hauptquartier | Im Dorf | Am Graben |
+| :---: | :---: | :---: |
+| [![Britische Flagge über dem Hauptquartier](docs/screenshots/ausbau/hauptquartier-nachher.jpg)](docs/screenshots/ausbau/hauptquartier-nachher.jpg) | [![Hauszeile mit roten Ziegeldächern](docs/screenshots/ausbau/dorf-nachher.jpg)](docs/screenshots/ausbau/dorf-nachher.jpg) | [![Beleuchteter Eingang eines Unterstands](docs/screenshots/ausbau/unterstand-nachher.jpg)](docs/screenshots/ausbau/unterstand-nachher.jpg) |
+| **Auf dem Marsch** | **In Feldgrau** | **Über den Linien** |
+| [![Zwei Soldaten mit Marschgepäck von hinten](docs/screenshots/ausbau/gepaeck-nachher.jpg)](docs/screenshots/ausbau/gepaeck-nachher.jpg) | [![Ein deutscher Trupp in feldgrauer Uniform](docs/screenshots/ausbau/feldgrau-nachher.jpg)](docs/screenshots/ausbau/feldgrau-nachher.jpg) | [![Ein Doppeldecker über dem Graben](docs/screenshots/ausbau/flieger-nachher.jpg)](docs/screenshots/ausbau/flieger-nachher.jpg) |
+
+[Wie die Modelle in Blender entstanden sind](docs/Gelaende.md#modelle-und-oberflächen-aus-blender) · [Vorher und nachher](docs/Abnahme.md#blender-ausbau--14-dezember-2026)
+
+</details>
+
+## Reichen acht Punkte Vorsprung?
+
+**Wettlauf um 300** ist eine von [zehn Aufgaben im Übungsheft](docs/Spielhandbuch.md#übungsheft).
+Du hältst in Serre einen Graben, der Gegner zwei. Beide Seiten punkten
+gleichzeitig. Wie endet die Partie, wenn kein Graben mehr die Seite wechselt?
+
+| | Punkte | Jede Sekunde |
+| :--- | ---: | ---: |
+| Du | **288** | +1 |
+| Gegner | **280** | +2 |
+
+<details>
+<summary><strong>Sieg</strong> · Mein Vorsprung reicht.</summary>
+
+Dir fehlen zwölf Punkte. Dafür brauchst du zwölf Sekunden.
+Der Gegner braucht für seine letzten zwanzig Punkte nur zehn Sekunden.
+
+</details>
+
+<details>
+<summary><strong>Unentschieden</strong> · Der Gegner holt mich genau am Ziel ein.</summary>
+
+Nach acht Sekunden steht es tatsächlich **296 zu 296**.
+Die Wertung läuft aber noch zwei Sekunden weiter.
+
+</details>
+
+<details>
+<summary><strong>Niederlage</strong> · Der Gegner zieht noch vorbei.</summary>
+
+**Richtig. Nach zehn Sekunden steht es 298 zu 300.** Im Spiel hast du
+damit die Aufgabe gelöst, obwohl du die Partie verlierst.
+
+[![Die Auswertung bestätigt die richtige Prognose und zeigt die Beiträge aller drei Gräben.](docs/screenshots/spiel/wettlauf.png)](docs/screenshots/spiel/wettlauf.png)
+
+</details>
+
+## Deine ersten 90 Sekunden
+
+1. Klicke im Hauptmenü auf **Steuerung lernen** und dann auf **Losspielen**.
+   In Beaumont-Hamel warten zwei Trupps auf dich. Du hast 90 Spielsekunden
+   und spielst ohne Computergegner.
+2. Wähle links die markierte Infanterie. Klicke oben mit der rechten
+   Maustaste auf **B**. Auf dem Trackpad geht auch <kbd>Ctrl</kbd> + Klick.
+3. Sobald der erste Trupp unterwegs ist, schick den zweiten zu **A**.
+   Achte auf die Ringe um die Buchstaben. Schaffst du beide Ziele mit
+   zwei Befehlen?
+
+| Steuerung lernen | Der erste Trupp ist unterwegs |
+| :---: | :---: |
+| [![Hauptmenü mit der Schaltfläche „Steuerung lernen“ oben auf der Karte.](docs/screenshots/spiel/spielauswahl.png)](docs/screenshots/spiel/spielauswahl.png) | [![Die Übung „Zwei Abschnitte“ markiert den zweiten Trupp für A.](docs/screenshots/spiel/zwei-abschnitte.png)](docs/screenshots/spiel/zwei-abschnitte.png) |
+
+> [!TIP]
+> Die <kbd>Leertaste</kbd> pausiert die Partie. Mit <kbd>Tab</kbd> blickst du
+> senkrecht auf die Karte. Zum Zoomen spreizt du zwei Finger auf dem Trackpad
+> oder drehst am Mausrad. <kbd>F1</kbd> öffnet die Hilfe.
+
+[Erstes Gefecht gegen den Computer](docs/Spielhandbuch.md#schnellstart-im-gefecht) ·
+[Alle Befehle](docs/Spielhandbuch.md#gruppen-und-befehle) ·
+[Tastenbelegung als PDF](output/pdf/Redoubt-Tastenbelegung.pdf)
+
+## Auf dem Mac kompilieren
+
+Redoubt unterstützt derzeit ausschließlich **macOS**. Der Build ist auf
+Apple Silicon getestet. Hast du schon eine `Redoubt.app`, öffne sie im Finder.
+Für den ersten Build aus dem Quellcode brauchst du eine Internetverbindung.
+
+### 1. Werkzeuge installieren
+
+- **[Xcode Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools)** für den Metal-Baustein. Falls sie fehlen, führe `xcode-select --install` im Terminal aus und schließe die Installation ab.
+- **[.NET 10 SDK](https://dotnet.microsoft.com/de-de/download/dotnet/10.0)** für macOS. Wähle unter **SDK** den Installer für **Arm64** bei Apple Silicon oder **x64** bei Intel.
+- **[Godot 4.8 .NET](https://godotengine.org/download/archive/4.8-stable/)** für macOS mit C#-Unterstützung. Entpacke `Godot_mono.app`, verschiebe sie nach **Programme** und öffne sie einmal im Finder.
+
+### 2. Quellcode holen
+
+Öffne ein neues Terminal und führe beide Befehle aus.
+
+```sh
+git clone https://github.com/dr-dimitri/redoubt.git
+cd redoubt
+```
+
+<details>
+<summary>Alternativ den Quellcode als ZIP herunterladen</summary>
+
+[Lade das ZIP-Archiv herunter](https://github.com/dr-dimitri/redoubt/archive/refs/heads/main.zip)
+und entpacke es. Tippe im Terminal `cd ` mit einem Leerzeichen am Ende,
+ziehe den Ordner `redoubt-main` hinein und drücke die Eingabetaste.
+Du siehst mit `ls` unter anderem `Game`, `Core` und `Inference`.
+
+</details>
+
+### 3. Kompilieren und starten
+
+Bleib im Projektordner. Der erste Befehl legt den Pfad zur .NET-Ausgabe
+von Godot für dieses Terminal fest. Danach kompiliert .NET den Spielcode.
+Godot importiert die Modelle und Texturen und startet das Spiel.
+
+```sh
+GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot"
+dotnet build Game/Redoubt.csproj
+"$GODOT" --headless --path Game --import
+"$GODOT" --path Game
+```
+
+Beim nächsten Start genügt im selben Terminal die letzte Zeile.
+Im Editor kannst du auch `Game/project.godot` importieren und mit
+<kbd>F5</kbd> oder <kbd>fn</kbd> + <kbd>F5</kbd> spielen.
+
+### Eigene App exportieren
+
+Damit du Redoubt direkt im Finder starten kannst, installiere in Godot unter
+**Editor → Exportvorlagen verwalten** die [Exportvorlagen für 4.8 .NET](https://godotengine.org/download/archive/4.8-stable/).
+Führe nach Schritt 3 im Projektordner die folgenden Befehle aus.
+Das [macOS-Profil](Game/export_presets.cfg) erzeugt eine Universal-App.
+Das Exportziel ist relativ zum Ordner `Game`.
+
+```sh
+GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot"
+mkdir -p build
+"$GODOT" --headless --path Game --export-release macOS ../build/Redoubt.app
+codesign --verify --deep --strict build/Redoubt.app
+open build/Redoubt.app
+```
+
+<details>
+<summary><strong>Der Build hakt?</strong> Werkzeuge und Pfade prüfen</summary>
+
+```sh
+dotnet --list-sdks
+xcrun --find clang++
+"/Applications/Godot_mono.app/Contents/MacOS/Godot" --version
+```
+
+- In der SDK-Liste sollte eine Version `10.0.x` stehen. Öffne nach der Installation ein neues Terminal.
+- `xcrun` sollte den Pfad zu `clang++` ausgeben. Fehlt er, prüfe die Installation der Command Line Tools.
+- Die Godot-Version sollte mit `4.8.stable.mono` beginnen. Liegt die App in einem anderen Ordner oder hast du sie umbenannt, passe den Pfad in den Befehlen an.
+- Fehlt beim Export `macos.zip`, prüfe, ob die Vorlagen zur .NET-Ausgabe des Editors passen.
+
+</details>
 
 ## Entwicklung
 
-[Leitfaden für Erweiterungen und LLMs](docs/Erweiterungen.md) ·
-[Lokales KI-Training und Selbstspiel](docs/KI-Training.md) ·
-[Gelände und Texturherkunft](docs/Gelaende.md) ·
-[Höhenprofile, historische Belege und Maßstab](docs/Hoehenprofile.md)
-
-Die Höhenraster nutzen RGE ALTI® von © IGN (France), Datenstand bis 2024,
-unter der [Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/open-licence.txt).
-
-Benötigt werden Godot 4.8 .NET, die zugehörigen macOS-Exportvorlagen
-und das .NET SDK 10. Das Spiel verwendet Metal mit Forward+ und eine
-orthografische Kamera. Im Projektstamm ausführen, mit der .NET-Ausgabe
-von Godot als `godot` im Suchpfad.
+Redoubt nutzt Godot 4.8 .NET, C#, Forward+ und Metal. Der Spielkern läuft
+ohne Godot. So prüfst du die Regeln und die Aufgaben aus dem Übungsheft
+direkt im Projektordner.
 
 ```sh
-dotnet run --project Checks -- 1916
-dotnet run -c Release --project Checks -- --zielwahl
+dotnet run -c Release --project Checks -- 1916
 dotnet run -c Release --project Checks -- --uebungsheft
-dotnet run -c Release --project Checks -- --uebungslauf 10008 Normal
-dotnet run -c Release --project Checks -- --zuege
-dotnet run -c Release --project Checks -- --wechsel 12
-dotnet run -c Release --project Checks -- --liga 10
-dotnet run -c Release --project Checks -- --spiegel 40
-dotnet run -c Release --project Checks -- --autonomie 20
-dotnet build Game/Redoubt.csproj
-mkdir -p build
-godot --headless --path Game --import
-godot --headless --path Game --export-release macOS ../build/Redoubt.app
-codesign --verify --deep --strict build/Redoubt.app
+dotnet run -c Release --project Checks -- --spiele
 ```
 
-Der Spielkern in `Core` läuft unabhängig vom Szenenbaum. Kosten, Zeiten und
-Einheitenwerte stehen in `Core/Roster.cs`. Das frühere zeitbegrenzte
-Punktespiel existiert nur noch als Vergleichstest unter `Checks`.
-`dotnet run --project Checks -- 1916 Schwer Gold` variiert dessen Startwert,
-Profil und Seite. Die Tests der beiden spielbaren Karten laufen immer mit.
-`--uebungsheft` prüft die vorbereiteten Aufgaben separat. Mit
-`--uebungslauf` erhältst du je eine JSON-Zeile für beide Startseiten
-derselben Variante. [Szenarioformat und Datenaufteilung](docs/Erweiterungen.md#eine-aufgabe-ins-übungsheft-aufnehmen)
-beschreiben die Verwendung für lokale Vergleiche.
+[Erweiterungen](docs/Erweiterungen.md) · [Weitere Tests](docs/Erweiterungen.md#prüfen-auf-macos) ·
+[Grafik und Messwerte](docs/Abnahme.md) · [Lokales KI-Training](docs/KI-Training.md)
 
-Mit dem [Trainingswerkzeug](docs/KI-Training.md) lassen sich Partien
-ohne Grafik parallel simulieren und nach einer Unterbrechung fortsetzen.
-Es trainiert die Zielwahl des Computergegners und freier Trupps auf Stufe 4
-lokal auf CPU oder Apple-GPU. Für einen [Export mit Prüfkandidat](docs/KI-Training.md#modell-im-spiel-prüfen)
-gibt es separate Laufzeittests. Im Spiel werden keine Trainingsdaten aufgezeichnet.
+Die [historischen Quellen](docs/Somme-1916.md) zeigen, wie aus Karten,
+Fotografien und Geländeprofilen die fünf Schauplätze entstanden sind
+und wo das Spiel vom Vorbild abweicht. Die [Höhenraster](docs/Hoehenprofile.md)
+nutzen RGE ALTI® von © IGN (France), Datenstand bis 2024, unter der
+[Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/open-licence.txt).
 
-`--wechsel 12` kombiniert in 96 Durchläufen direkte Aufträge, Freigaben
-und Stufenwechsel und prüft nach jedem Schritt den Vorrang der Befehle.
-Der separate Aufruf mit `--liga 10` spielt 240 Vergleichspartien in
-beiden Siegmodi mit je zehn Startwerten. Mit `--spiegel 40` spielen
-gleiche Gegnerprofile 240 Partien auf den beiden Grabenkarten. Das
-hilft, mögliche Vorteile einer Startseite zu erkennen. `--autonomie 20`
-prüft die Gegner in 240 Partien gegen eine feste Spielereröffnung mit einer
-Kaserne, 16 bestellten Trupps und Stufe 4. Siege zählen aus Sicht der KI.
-
-Die F1-Übersicht liest die eingebettete Datei `Game/Tasten.txt`.
-Nach einer Änderung erzeugt `python3 docs/tasten.py` mit ReportLab
-aus derselben Datei die einseitige A4-Druckfassung.
-
-Für neue Befehle stehen die Simulationsregeln in `Core/Orders.cs`.
-Die Liste `Orders` in `Game/OrderBar.cs` verbindet Beschriftung,
-Tastenkürzel, Schaltflächenbreite und Bedienhinweis. Klick und Tastatur
-rufen dieselbe Funktion auf. Gruppenzuordnungen und Auswahl bleiben in
-`Core/Groups.cs` und `Core/Session.cs` unabhängig vom Szenenbaum.
-
-[Neue Gebäudemodelle, Infanterie und Flugzeuge im Bildvergleich](docs/Abnahme.md#blender-ausbau--14-dezember-2026) ·
-[Blender-Prototyp im Bildvergleich](docs/Abnahme.md#blender-prototyp--14-dezember-2026) ·
-[Abnahme und Grafikmessungen](docs/Abnahme.md) ·
-[Historische Quellen, gestalterische Freiheiten und Bildrechte](docs/Somme-1916.md) ·
-[MIT-Lizenz](LICENSE)
+[MIT-Lizenz](LICENSE) · [Modelle und Texturen](docs/Gelaende.md) ·
+[Bildnachweise](docs/Gelaende.md#eigene-vorschaubilder) · [Zurück zur ersten Entscheidung ↑](#wohin-schickst-du-den-nächsten-trupp)
