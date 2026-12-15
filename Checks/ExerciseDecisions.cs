@@ -56,7 +56,7 @@ internal static partial class ExerciseChecks
         }
     }
 
-    private static void DecisionChecks(Side side)
+    private static void DecisionChecks(Side side,TargetEvaluator? model)
     {
         foreach (var id in new[]{Route,Race})
         {
@@ -119,7 +119,7 @@ internal static partial class ExerciseChecks
         var session=new Session(orders);
         var match=session.Match;
         match.SetTargetEvaluator(side,c=>c.Unit==2 ? throw new Exception("Halt übergangen") :
-            [..c.Options.Select(o=>0f)]);
+            model?.Invoke(c) ?? [..c.Options.Select(o=>0f)]);
         var proposal=orders.Choices(session.View).First(c=>c.Unit==2);
         foreach (var level in Enum.GetValues<Autonomy>())
         {
@@ -160,7 +160,7 @@ internal static partial class ExerciseChecks
         }
         var left=absent.Observe(visibleTo);
         var right=hidden.Match.Observe(visibleTo);
-        Check(TargetChecks.Snapshot(left)==TargetChecks.Snapshot(right) &&
+        Check(TargetChecks.Snapshot(left,model:model)==TargetChecks.Snapshot(right,model:model) &&
             field.Choices(left).Count>=2 && field.Choices(left).SequenceEqual(field.Choices(right)) &&
             new Strategy(left,Difficulty.Schwer,true).Plan().SequenceEqual(new Strategy(right,Difficulty.Schwer,true).Plan()),
             "Verborgene Information in der Zielwahl");
@@ -179,7 +179,7 @@ internal static partial class ExerciseChecks
             {
                 Check(c.Unit!=2 && (c.Tick<8 || c.Unit!=4),"Gebundener Trupp im Modell");
                 calls++;
-                return [..c.Options.Select(o=>o.Zone==0 ? 1f : 0f)];
+                return model?.Invoke(c) ?? [..c.Options.Select(o=>o.Zone==0 ? 1f : 0f)];
             });
             var first=lesson.Plan!.First;
             game.Order([2],id==Drum ? OrderKind.Assault : OrderKind.FireLine,point:first,end:lesson.Plan.Second);
@@ -193,7 +193,7 @@ internal static partial class ExerciseChecks
             var after=variant.Choices(game.View);
             Check(calls>0 && before.Count==4 && after.Count==2 && after.All(c=>c.Unit==3) &&
                 game.View.Own.Single(p=>p.Id==2).Assignment is FireOrder f && f.Group==accepted.Group,"Spezialauftrag geschützt");
-            game.Match.SetTargetEvaluator(side,null);
+            game.Match.SetTargetEvaluator(side,model);
             Steps(game,160);
             var unit=game.View.Own.Single(p=>p.Id==3);
             Console.WriteLine($"{id} {side} · Alternativen {before.Count}/{after.Count} · Wechsel {initial!=unit.Duty?.Zone} · Ziel erreicht {game.View.Map.Zones.Any(z=>z.Contains(unit.Cell))}");

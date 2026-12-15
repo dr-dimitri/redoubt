@@ -18,12 +18,6 @@ if (args.FirstOrDefault()=="--spielserie")
     return;
 }
 
-if (args.FirstOrDefault()=="--spiele")
-{
-    ExerciseChecks.Run();
-    return;
-}
-
 if (args.FirstOrDefault()=="--la-boisselle")
 {
     LaBoisselleChecks.Run();
@@ -55,21 +49,28 @@ if (args.FirstOrDefault() == "--kasernen")
     return;
 }
 
-if (args.FirstOrDefault() == "--eingriffe")
+if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie" or "--eingriffe" or "--wechsel" or "--spiele")
 {
-    Interventions.Run(args.Length > 1 ? int.Parse(args[1]) : 10);
-    return;
-}
-
-if (args.FirstOrDefault() == "--wechsel")
-{
-    CommandChanges.Run(args.Length > 1 ? int.Parse(args[1]) : 12);
-    return;
-}
-
-if (args.FirstOrDefault() is "--liga" or "--spiegel" or "--autonomie")
-{
-    League.Run(args.Length > 1 ? int.Parse(args[1]) : 10,args[0]);
+    var options=args.AsSpan(1);
+    int number=args[0]=="--wechsel" ? 12 : 10;
+    if (args[0]!="--spiele" && !options.IsEmpty && options[0]!="--modell")
+    {
+        number=int.Parse(options[0]);
+        options=options[1..];
+    }
+    TargetEvaluator? model=options switch
+    {
+        []=>null,
+        ["--modell",var path]=>SelfPlay.LoadEvaluator(path),
+        _=>throw new ArgumentException("Optional --modell <weights.json> angeben.")
+    };
+    switch (args[0])
+    {
+        case "--spiele": ExerciseChecks.Run(model); break;
+        case "--eingriffe": Interventions.Run(number,model); break;
+        case "--wechsel": CommandChanges.Run(number,model); break;
+        default: League.Run(number,args[0],model); break;
+    }
     return;
 }
 

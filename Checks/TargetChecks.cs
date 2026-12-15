@@ -26,10 +26,10 @@ internal static class TargetChecks
         return true;
     }
 
-    internal static string Snapshot(BattleView view,bool delegated=true)
+    internal static string Snapshot(BattleView view,bool delegated=true,TargetEvaluator? model=null)
     {
         var seen=new List<TargetChoice>();
-        var plan=new Strategy(view,Difficulty.Schwer,delegated,c=>{ seen.Add(c); return Fastest(c); }).Plan();
+        var plan=new Strategy(view,Difficulty.Schwer,delegated,c=>{ seen.Add(c); return (model ?? Fastest)(c); }).Plan();
         Check(seen.Count>0,"Keine freie Wahl");
         return JsonSerializer.Serialize(new { seen,plan });
     }

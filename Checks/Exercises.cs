@@ -14,12 +14,12 @@ internal static partial class ExerciseChecks
         Open(new(id,1,side,mode==LessonMode.Challenge ? FirstVariant+n : ReferenceSeed,
             mode,computer,level,Source:source,Unbound:free));
 
-    internal static void Run()
+    internal static void Run(TargetEvaluator? model)
     {
         foreach (var side in Enum.GetValues<Side>())
         {
             Variants(side);
-            DecisionChecks(side);
+            DecisionChecks(side,model);
             foreach (var item in Entries.Skip(1))
                 for (int n=0;n<40;n++)
                 {
@@ -32,12 +32,12 @@ internal static partial class ExerciseChecks
                 foreach (var mode in Enum.GetValues<LessonMode>())
                 {
                     var game=new Session(OpenCase(entry.Id,side,mode));
-                    var first=Play(game,false);
+                    var first=Play(game,false,model);
                     game.Restart();
                     Check(game.View.Tick==0 && game.Attempt!.Inputs==0 && game.Attempt.Status=="","Neustart");
-                    Check(Play(game,false)==first,$"Wiederholung {entry.Id}");
+                    Check(Play(game,false,model)==first,$"Wiederholung {entry.Id}");
                     game.Restart();
-                    Play(game,true);
+                    Play(game,true,model);
                     Console.WriteLine($"{entry.Id} {side} {mode} · {first.Ticks} · {first.Report.Replace('\n',' ')}");
                 }
             }
@@ -180,7 +180,7 @@ internal static partial class ExerciseChecks
         for (int i=0;i<ticks && !game.Ended;i++) game.Step();
     }
 
-    private static LessonResult Play(Session game,bool mistake)
+    private static LessonResult Play(Session game,bool mistake,TargetEvaluator? model=null)
     {
         var run=game.Attempt!;
         var lesson=run.Lesson;
@@ -191,6 +191,7 @@ internal static partial class ExerciseChecks
         var a=lesson.Plan!.First;
         var b=lesson.Plan.Second;
         var match=game.Match;
+        if (model!=null) match.SetTargetEvaluator(side,model);
         void Require(bool ok,string info) => Check(ok,$"{label} · {info} · {game.View.Tick} · {run.Status} · {run.Failure} · {run.Report}");
         switch (start.Id)
         {

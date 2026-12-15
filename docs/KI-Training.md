@@ -302,3 +302,59 @@ Modellkennung und den SHA-256 festhalten. Keine Auswahl mit Testwerten.
 - Für jede Rolle getrennt entscheiden. Solange der Nachweis einschließlich
   der Exporttests mit der festgeschriebenen Datei fehlt, bleibt die
   klassische Planung die Vorgabe. Ein Prüfkandidat ist keine Freigabe.
+
+## Abschlussprüfung wiederholen
+
+Die [Abnahme](Abnahme.md#auswertung-von-100000-trainingspartien--15-dezember-2026)
+enthält die Entscheidung für beide Rollen. Die Gewichte und Einzelprotokolle
+bleiben lokal. Mit den gespeicherten Trainingsblöcken und der oben
+eingerichteten Python-Umgebung lässt sich die komplette Prüfung in einem
+eigenen Verzeichnis ausführen. Für den Originalvergleich stammten
+`Training/run.py`, `Checks` und `Core` gemeinsam aus dem eingefrorenen
+Stand `2c4b3bf`. Die folgenden Befehle verwenden den aktuellen Build
+und ein neues Ausgabeverzeichnis.
+
+```sh
+dotnet build -c Release Checks
+sandbox-exec -p '(version 1)(allow default)(deny network*)' python Training/evaluate.py \
+  build/langlauf build/auswertung-neu --collect Training/run.py --decisions
+python -m unittest discover -s Training -v
+```
+
+Ohne `--collect Training/run.py` liest [evaluate.py](../Training/evaluate.py)
+die fertigen Läufe aus dem angegebenen Verzeichnis. Für die ursprüngliche
+Messreihe lautet der Aufruf `python Training/evaluate.py build/langlauf build/auswertung-30`.
+Der Vergleich prüft die Modellkennungen, die Versionen
+der Simulation und die vollständige Reihenfolge aller Paarungen. Ein
+ausgefallenes Paar darf in dieser Prüfung nicht nachrücken. Es gibt vier
+Reihen zu je 4.800 Partien und sechs Übungsreihen zu je acht Versuchen.
+Die zusätzlichen Einzelprotokolle für `--decisions` liefern die Zahl der
+Wechsel bei weiterhin angebotener bisheriger Zone nach der Definition von
+`--switch-cost`. Das ist ein Hinweis auf vermeidbare Wechsel. Ob die
+bisherige Aufgabe noch sinnvoll war, lässt sich daraus allein nicht ablesen.
+
+In [KI-Vergleich.csv](KI-Vergleich.csv) steht jede Zeile aus Sicht der
+beobachteten Seite. `klassisch`, `frueher` (Block 1.563) und `kandidat`
+(Block 3.125) spielen gegen die klassische KI. `direkt` setzt den
+Kandidaten gegen Block 1.563 ein. `S` und `U` zählen Siege und
+Unentschieden. `Eigen` und `Gegen` sind die mittleren verbleibenden
+HQ-Lebenspunkte bzw. Siegpunkte. Zusammenfassungen über beide Modi lassen
+diese Spalten frei. `SD` bezeichnet die Stichprobenstandardabweichung.
+
+Die Differenzen beziehen sich auf die klassische Referenz. In der
+Direktbegegnung ist nur die Differenz der Siegquoten beider Kontrahenten
+angegeben. Siegquote und Leerlauf stehen in Prozentpunkten, Wechsel
+je 1.000 freie Truppschritte, Ankünfte je Partie und Spielzeit in Sekunden.
+`P025` und `P975` begrenzen das 95-%-Intervall. Je Stichprobe zieht NumPy 2.5.5
+mit `default_rng(426)` 100 Startwerte mit Zurücklegen. Alle zugehörigen
+Seiten, Karten, Profile und Vergleichsläufe erhalten dasselbe Gewicht.
+Die Raten werden aus den Summen jeder Stichprobe neu berechnet.
+
+Für die zusätzlichen Regeltests akzeptiert `Checks` nach `--liga 25`,
+`--spiegel 50`, `--autonomie 20`, `--eingriffe 10`, `--wechsel 12` und
+`--spiele` jeweils `--modell build/langlauf/block-0003125/weights.json`.
+Ohne Zusatz gelten die bisherigen klassischen Aufrufe. In der Liga
+wechselt nur das stärkere Profil, beim Spiegel je Durchgang eine Seite.
+Der Modellspiegel spielt deshalb jede Lage zweimal. Bei Autonomie,
+Eingriffen und Wechseln erhält nur die Spielerseite das Modell.
+Die Bilanz von `--autonomie` zählt wie bisher die Siege des Computers.

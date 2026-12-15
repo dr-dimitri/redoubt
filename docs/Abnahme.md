@@ -1,9 +1,277 @@
+# Auswertung von 100.000 Trainingspartien · 15. Dezember 2026
+
+**Für beide Rollen bleibt die klassische Planung aktiv.** Block 3.125
+gewinnt als Computergegner insgesamt 7,25 Prozentpunkte hinzu. In fünf
+von 24 Teilgruppen überschreitet der Verlust jedoch die zulässigen fünf
+Prozentpunkte. Auf Stufe 4 wechseln eigene Trupps 89,75 % seltener die
+Zone. Gegen die Freigabe sprechen der zusätzliche Leerlauf der blauen
+Seite in Beaumont-Hamel und die zwei verfehlten Aufgaben im Wettlauf.
+Der Standardexport enthält weiterhin kein Modell.
+
+## Langlauf und Prüfstand für #30
+
+Die [vorab festgelegten Kriterien](KI-Training.md#vorab-festgelegte-prüfung-für-30)
+und der [Probelauf](#probelauf-für-30) blieben unverändert. Trainiert
+wurde offline unter Netzsperre auf einem Apple M2 Pro mit 12 CPU-Kernen
+und 16 GiB RAM unter macOS 27.2.1, mit .NET 10 und PyTorch 2.6.0.
+Alle 3.125 Blöcke zu 32 Partien verwendeten vier Arbeiter und die CPU.
+Der [Trainingsaufruf](KI-Training.md#eine-serie-planen-und-fortsetzen)
+verwendete Stand `2c4b3bf`, Zufallsstart 426, Spielwerte 20000–99999
+mit Rest 0–15 bei Division durch 20 und alle drei Profile.
+
+| Ort | HQ-Gefecht | Grabenherrschaft |
+| --- | ---: | ---: |
+| Beaumont-Hamel | 25.006 | 25.002 |
+| Pozières | 24.996 | 24.996 |
+
+Die Prüfung aller Zwischenstände ergab 50.000 verschiedene Seitenpaare,
+50.002 Partien als Computergegner und 49.998 mit delegierten Trupps.
+Keine Übung oder Prüfpartie floss ins Training ein. Beim Wiederanlauf
+nach Block 2 wurde der unfertige dritte Block verworfen. In Block 2.068
+erreichte Gold bei 21722 in Beaumont-Hamel (HQ, Schwer, Selbstspiel)
+die Grenze von 7.200 Schritten. Auch Blau mit regulärem Ende nach
+1.769 Schritten wurde ausgeschlossen. Ein Ersatzpaar rückte nach.
+Die Wiederholung mit den Gewichten aus Block 2.067, den beiden
+`Skipped`-Aufträgen und einem Arbeiter ergab dieselben Verlaufshashes.
+
+Von 01:31:00 bis 09:01:22 MEZ vergingen 7 h 30 min 22 s einschließlich
+Wiederanlauf. Die abgeschlossenen Blöcke benötigten 27.001,88 s bei
+3,70 Partien/s. Die Simulation beanspruchte 24.308,70 s, Lesen 1.776,80 s,
+Lernen aus 145.971.534 Beispielen 903,01 s und Sichern 4,55 s.
+Die summierten 359,43 s für Modellabfragen und 3.493,42 s für das
+Schreiben der Protokolle liegen innerhalb der parallelen Simulation.
+Der Bericht benötigte 2,47 s, der Export mit Gegenprüfung 0,25 s.
+Spitzenwerte waren 95,44 MiB für die Simulation und 256,59 MiB für
+den Trainer. Über den Lauf entstanden 13,99 GiB komprimierte
+Einzelprotokolle, die jeweils nach dem Lernschritt entfielen. Der
+verbleibende Datenbestand umfasste 239,58 MiB, auf dem Volume 256 MiB.
+
+Vor der ersten Prüfpartie standen folgende Kennungen fest. Die
+Auswertung verwendet den eingefrorenen Simulationsstand des Trainings.
+Die Testwerte dienten weder dem Lernen noch der Auswahl eines Blocks.
+
+| Datei oder Stand | Kennung |
+| --- | --- |
+| Modell-ID nach 50.016 Partien, Block 1.563 | `4a278566600538e158c8c72b0d92f3a4c11ee7450ba104d4373750225497a246` |
+| Modell-ID nach 100.000 Partien, Block 3.125 | `55b7a4d148c403e26cf543798f1bb796ea6854b4931d40d2e40bf1a2651a620f` |
+| SHA-256 von `candidate.onnx` | `396938cf59d3ca5ccc2e9112453a88fef6dd03b4185f047739f5b60e0d3a2b6f` |
+| SHA-256 von `weights.json` in Block 3.125 | `a06acd6a04fe6bc5019b8e7ea09f1845be330a43b691f36ee35f03fa94917bfd` |
+
+## Vier Prüfserien
+
+Die 100 Prüfwerte sind 20018, 20019, 20038, 20039 bis 20998, 20999.
+Jede Kombination aus Ort, Modus, Profil und Rolle spielt alle Werte
+mit vertauschten Seiten. Die Eröffnung bleibt innerhalb eines Paares
+gleich. Mit acht Arbeitern liefen die **19.200 Prüfpartien** unter
+Netzsperre in 20 min 24 s ohne Ausfälle oder Ersatzpaare. Jede
+Modellpartie enthielt mindestens eine Entscheidung der untersuchten
+Seite. Die [vollständige Tabelle](KI-Vergleich.csv) enthält auch
+Spieldauer, Endstände, Streuung und gepaarte 95-%-Intervalle.
+Die [Auswertung](KI-Training.md#abschlussprüfung-wiederholen) zieht
+10.000 Bootstrap-Stichproben über Startwerte und lässt Seitenpaare
+zusammen. Die Intervalle gelten je Vergleich ohne Korrektur für
+Mehrfachvergleiche.
+
+| Rolle und Planer der beobachteten Seite | Gegenseite | Siege | Unentschieden | Niederlagen | Dauer in s, Mittel ± SD |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Gegner klassisch | Klassisch | 1.200 | 0 | 1.200 | 335,65 ± 194,68 |
+| Gegner Block 1.563 | Klassisch | 1.190 | 1 | 1.209 | 336,82 ± 192,52 |
+| Gegner Block 3.125 | Klassisch | 1.374 | 4 | 1.022 | 331,78 ± 187,98 |
+| Gegner Block 3.125 | Block 1.563 | 1.378 | 3 | 1.019 | 325,17 ± 178,40 |
+| Stufe 4 klassisch | Klassisch | 446 | 0 | 1.954 | 304,29 ± 152,13 |
+| Stufe 4 Block 1.563 | Klassisch | 435 | 0 | 1.965 | 305,74 ± 147,85 |
+| Stufe 4 Block 3.125 | Klassisch | 463 | 0 | 1.937 | 302,33 ± 137,04 |
+| Stufe 4 Block 3.125 | Block 1.563 | 475 | 0 | 1.925 | 301,38 ± 135,11 |
+
+Im direkten Duell der Computergegner hat Block 3.125 einen Vorsprung
+von 14,96 Prozentpunkten [12,21 bis 17,67] gegenüber Block 1.563.
+Bei Stufe 4 spielt eine feste Spielereröffnung gegen die vollständige
+Computerplanung. Für die Wirkung auf die eigenen Trupps sind die
+Zeilen mit derselben klassischen Gegenseite maßgeblich.
+
+## Computergegner
+
+Gegen die klassische KI gewinnt der Kandidat 1.374 von 2.400 Partien
+(57,25 %, vier Unentschieden). Die klassische Referenz gewinnt 1.200
+(50,00 %). Der Zuwachs von 7,25 Prozentpunkten hat ein 95-%-Intervall
+von +5,71 bis +8,79. Die geforderten drei Punkte und die positive
+Untergrenze sind erreicht. Der größte Gewinn liegt bei Blau in
+Beaumont-Hamel im leichten HQ-Gefecht mit 83 statt 35 Siegen.
+Folgende fünf Teilgruppen verfehlen die Verlustgrenze.
+
+| Ort und Modus | Profil und Seite | Siege klassisch → Modell je 100 | Differenz in Prozentpunkten [95 %] |
+| --- | --- | ---: | ---: |
+| Pozières, HQ | Normal, Blau | 32 → 9 | −23 [−33, −12] |
+| Pozières, Graben | Schwer, Blau | 97 → 80 | −17 [−26, −9] |
+| Pozières, Graben | Normal, Blau | 72 → 59 | −13 [−25, −1] |
+| Pozières, Graben | Leicht, Gold | 18 → 7 | −11 [−20, −2] |
+| Beaumont-Hamel, HQ | Schwer, Gold | 91 → 85 | −6 [−15, +3] |
+
+**Wiederholung.** In Pozières bei 20079 gewinnt Blau klassisch nach
+1.398 Schritten mit 552 verbleibenden HQ-Lebenspunkten. Mit Modell
+verliert Blau nach 1.415 Schritten. In Beaumont-Hamel bei 20018
+(HQ, Leicht, Blau) wird eine Niederlage zum Sieg. Beide Beispiele
+ergaben auch mit der aktuellen Prüfausgabe und einem einzelnen Arbeiter
+dieselben vier Verlaufshashes. Für den ersten Fall folgenden Aufruf
+einmal ohne Modell und einmal mit eigenem Zielordner und
+`--model build/langlauf/block-0003125/weights.json` wiederholen.
+
+```sh
+python Training/run.py collect build/klassisch-20079 --games 1 --block 1 --workers 1 \
+  --seed 20079 --last-seed 20079 --subset Test --maps Pozieres --profiles Normal \
+  --side Blue --modes HQ --roles opponent
+```
+
+## Eigene Trupps auf Stufe 4
+
+Bei identischer Spielereröffnung gegen den klassischen Computer sinkt
+die Wechselrate von 0,794 auf 0,081 je 1.000 freie Truppschritte. Die
+relative Abnahme von 89,75 % [89,31 bis 90,18 %] übertrifft die geforderten
+10 %. Das Protokoll zählt alle beobachteten Zonenwechsel, auch sinnvolle.
+Von 17.921 bzw. 1.876 Wechseln zu unterscheiden sind die Entscheidungen
+für eine andere Zone, obwohl die bisherige erreichbar blieb. Diese Zahl
+sinkt von 17.361 auf 1.553. Das Beispiel aus Serre zeigt, wie ein sinnvoller
+Wechsel dabei entfallen kann.
+
+| Je 600 Spiele, klassisch → Modell | Wechsel je 1.000 | Leerlauf | Ankünfte je Partie | Siege |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel, Blau | 0,700 → 0,057 | 11,72 → 13,21 % | 16,36 → 16,37 | 100 → 103 |
+| Beaumont-Hamel, Gold | 0,632 → 0,108 | 10,00 → 9,29 % | 17,79 → 17,86 | 145 → 139 |
+| Pozières, Blau | 1,352 → 0,123 | 10,14 → 10,93 % | 17,05 → 17,62 | 100 → 120 |
+| Pozières, Gold | 0,605 → 0,044 | 14,12 → 12,63 % | 17,56 → 17,68 | 101 → 101 |
+
+Der Leerlauf der blauen Seite in Beaumont-Hamel steigt um **1,49 Prozentpunkte**
+[+1,09 bis +1,90]. Erlaubt ist höchstens ein Prozentpunkt. Über alle 2.400 Partien
+sinkt der Leerlauf leicht von 11,64 % auf 11,56 % (Differenz −0,08
+Prozentpunkte [−0,27 bis +0,11]). Pro Partie erreichen 17,38 statt 17,19
+Trupps mindestens einmal ihren Abschnitt. Die Siegquote steigt von
+18,58 % auf 19,29 % (+0,71 Prozentpunkte [0,00 bis +1,42]).
+Die Grenzen für Ankünfte und Siege werden auch pro Karte und Seite
+eingehalten. Nach der Eröffnung gibt es hier keine manuellen Befehle.
+
+## Getrennte Übungen und Eingriffe
+
+Alle drei Aufgaben aus #51 liefen in Version 1, Herausforderung, mit
+10036–10039 auf beiden Seiten. Nur die eigene Seite wechselt den Planer.
+Für den Weg in Longueval gibt es keinen Gegner, in Serre spielt die
+Gegenseite klassisch auf Normal. Die 48 Versuche zählen gesondert.
+Die Zeit ist das Mittel der gemeinsam gelösten Varianten. Leerlauf und
+Zonenwechsel berücksichtigen alle vier Varianten pro Seite.
+
+| Aufgabe, klassisch → Modell | Seite | Gelöst | Sekunden | Leerlauf | Wechsel gesamt |
+| --- | --- | ---: | ---: | ---: | ---: |
+| #60 `umweg` | Blau | 4 → 4 | 10,25 → 10,25 | 0 → 0 % | 0 → 0 |
+| #60 `umweg` | Gold | 4 → 4 | 10,25 → 10,25 | 0 → 0 % | 0 → 0 |
+| #59 `wettlauf` | Blau | 4 → 3 | 13,00 → 13,33 | 0 → 0 % | 2 → 0 |
+| #59 `wettlauf` | Gold | 4 → 3 | 13,00 → 13,33 | 0 → 0 % | 2 → 0 |
+| #58 `infanteriemassenangriff`, frei | Blau | 4 → 4 | 98,81 → 93,88 | 25,80 → 26,55 % | 5 → 1 |
+| #58 `infanteriemassenangriff`, frei | Gold | 4 → 4 | 99,94 → 99,94 | 26,86 → 26,86 % | 3 → 0 |
+
+Beim Wettlauf 10036 weist der Kandidat Trupp 2 sofort A zu.
+Klassisch geht er zuerst nach B und wechselt bei Schritt 52 auf Blau
+bzw. 56 auf Gold nach A. Klassisch gewinnt Blau mit 301 zu 293 und
+Gold mit 300 zu 294. Mit Modell enden beide Partien 300 zu 300. Die
+Einzelprotokolle unter `wettlauf-{klassisch,kandidat}/block-0000001/part-0`
+(`0000.jsonl.gz` und `0001.jsonl.gz`) blieben bei Wiederholung mit
+einem Arbeiter bytegleich. Bei 10038 benötigen beide Seiten jeweils
+17 statt 16 Sekunden. Der Anstieg von 6,25 % überschreitet im Einzelfall
+die 5-%-Grenze, im Mittel der drei gemeinsamen Lösungen beträgt er 2,56 %.
+Vier Varianten je Seite erlauben nur Aussagen über diese Fälle.
+
+**Feste Prüfungen.** `--spiele` bestand mit und ohne Modell auf beiden
+Seiten. #55 und #56 schützten die laufenden Aufträge, #57 ergab mit und
+ohne verborgenen Trupp dieselben Eingaben und Entscheidungen. #61, #62
+und #63 schützten Zugbindung, direkte Aufträge und Sanitätsdienst.
+Alle sechs Fälle sind vorhanden. `1916`, `--zielwahl` und `--uebungsheft`
+bestanden. Die klassischen Ausgaben aller Reihen blieben bytegleich
+zur Gegenprobe vor der Erweiterung der Prüfprogramme.
+
+| Feste Reihe | Klassisch | Mit Kandidat |
+| --- | --- | --- |
+| `--liga 25`, Siege des höheren Profils bei HQ, je 100 | Normal/Leicht 88, Schwer/Leicht 93, Schwer/Normal 100 | 78, 89, 96 |
+| `--liga 25`, gleiche Reihenfolge im Graben | 100, 100, 73 | 100, 100, 81 |
+| `--spiegel 50`, Graben | 300 Spiele aus Sicht von Blau, 154 Siege | 600 Spiele mit Seitenwechsel, 332 Siege der Modellseite |
+| `--autonomie 20`, Siege der eigenen Trupps gegen Leicht, Normal, Schwer je 80 | 80, 7, 4 | 80, 5, 1 |
+| `--eingriffe 10`, Stufe 4, alle 20 s | 1.072 von 1.116 bestätigt, 54 Siege | 1.101 von 1.136 bestätigt, 50 Siege |
+| `--eingriffe 10`, Stufe 4, jeder Trupp | 2.280 von 2.280 bestätigt, 52 Siege | 2.280 von 2.280 bestätigt, 49 Siege |
+| `--wechsel 12`, 96 Läufe | 16.950 Eingaben, 84.688 Schritte | 16.956 Eingaben, 84.717 Schritte |
+
+Die klassische Liga endet weiterhin mit einem Fehler. Bei 1931 in
+Beaumont-Hamel, HQ, Blau, Normal gegen Leicht steht nach 3.600 Schritten
+kein Sieger fest. Der Modelllauf entscheidet diesen Fall nach 2.591
+Schritten für Blau und beendet alle 600 Partien innerhalb des Limits.
+Das höhere Profil gewinnt in jeder Paarung die Mehrheit. Beim Spiegel
+entsprechen die 300 klassischen Verläufe aus beiden Perspektiven 300
+Siegen in 600 Wertungen. Die zusätzlichen Reihen haben eigene Startwerte
+und zählen getrennt von der Abschlussprüfung.
+
+Von den 960 Eingriffspartien je Durchgang blieben die 720 auf Stufe 1–3
+identisch. Fehlte ein freier Platz, blieb der bestehende Auftrag erhalten.
+Kein bestätigter direkter Befehl wurde übergangen. Die Prüfungen meldeten
+keine unzulässige Wahl und keinen Informationsvorteil.
+
+**Menschliche Versuche.** Für #41 und #58 sind keine menschlichen
+Vergleichspaare dokumentiert. Die festen Befehlsfolgen messen, ob die
+Trupps Eingaben befolgen. Ob Menschen seltener eingreifen müssen, bleibt
+offen.
+
+## macOS und Rückkehr zur klassischen Planung
+
+Auf Grundlage von `defe9e0` entstanden zwei signierte Universal-Exporte
+mit Godot 4.8 .NET, Metal 4 und Forward+. Die strenge Signaturprüfung
+bestand bei beiden. Der Testexport enthält in arm64 und x86_64 jeweils
+genau einmal die geprüfte ONNX-Datei samt Manifest. Die Standardausgabe
+enthält beide Dateien in keiner Architektur. Ausgeführt wurde auf dem
+M2 Pro. Ein Intel-Mac wurde nicht getestet.
+
+Die [Geräte- und Fehlerprüfungen](../InferenceChecks/Program.cs) bestanden
+auf CPU und Metal. Die größte absolute Abweichung der beiden Ausgaben
+bei 32 Eingaben betrug 0,00000143, zulässig sind 0,00002. Bei Ausfall
+der GPU übernahm die CPU. Fehlendes Modell, unpassende Prüfsumme,
+Schemafehler, fehlende Bibliothek, ungültige Zahlen und Ausfall der
+CPU-Auswertung führten zur klassischen Planung. In zwölf vollständigen
+Vergleichsverläufen mit ausgeschaltetem Modell gab es keinen Modellzugriff.
+Pause, F2, Halt, Aus/Ein, Neustart und Variantenwechsel verwarfen
+überholte Antworten.
+
+Unter Netzsperre meldete `--ki-test --modell` bei 1024 × 640 zunächst
+drei CPU-Bewertungen für `55b7a4d1`. Das Abschalten in der Pause
+erhielt Auswahl, Halt, Uhr und Punkte. Nach dem Fortsetzen kamen keine
+Bewertungen hinzu. Anschließend bestand `--ki-test` im Standardexport
+mit „Kein Modell enthalten“ und null Bewertungen. Damit ist der Rückweg
+zur letzten freigegebenen Planung erprobt. Es gibt keine freigegebene
+Gewichtsversion. Der Kandidat bleibt mit `Release=false` lokal.
+
+**Bildzeiten.** Das [Messskript](../InferenceChecks/measure.py) führte
+nach Abschluss der Simulation 30 Durchläufe unter Netzsperre aus.
+Jeder Lauf umfasste 480 Bilder und 32 Simulationsschritte bei
+2880 × 1800 und Zoom 10. Die Referenz verwendet bei aktiver Auswertung
+weiterhin die klassische Wahl, damit der Verlauf gleich bleibt.
+Die beiden Referenzzeilen zeigen je Spalte den Median aus drei
+Durchläufen mit wechselnder Gerätereihenfolge. Alle weiteren Zeilen
+beruhen auf einem Durchlauf je Einstellung.
+
+| Szene | Modellabfragen je aktivem Gerät | Gesamte Auswertungszeit CPU / Metal in ms | Bildzeit P99 Aus / CPU / Metal in ms |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel, Referenz | 261 | 2,41 / 45,77 | 11,77 / 11,59 / 14,43 |
+| Pozières, Referenz | 324 | 2,87 / 59,28 | 10,97 / 11,74 / 18,76 |
+| Serre, gebunden | 0 | 0 / 0 | 17,47 / 23,16 / 23,42 |
+| Serre, frei | 168 | 2,41 / 32,26 | 19,13 / 18,73 / 17,05 |
+| Beaumont-Hamel, aktive Zielwahl | 255 | 2,29 / 45,89 | 17,02 / 17,43 / 20,76 |
+| Pozières, aktive Zielwahl | 324 | 2,61 / 57,72 | 11,75 / 19,96 / 16,48 |
+
+Die Automatik verwendet weiterhin die CPU. In der Pozières-Referenz
+entfielen von 59,28 ms Auswertungszeit auf Metal nur 6,90 ms auf die
+GPU-Rechnung selbst. Bei aktiver Zielwahl können sich die Spielverläufe
+ändern. Aus einzelnen Bildzeitspitzen lässt sich deshalb kein
+Geschwindigkeitsvorteil für den Spielbetrieb ableiten.
+
 # Einstieg und Befehle im macOS-Export · 15. Dezember 2026
 
 Grundlage war `2c4b3bf`. Die signierte App lief offline auf dem M2 Pro
 mit Godot 4.8 .NET, Metal 4 und Forward+. Die [Prüfbefehle](Erweiterungen.md#prüfen-auf-macos)
 verwenden denselben Eingabeweg und dieselbe Spieluhr wie die App.
-Die Prüfpartien sind vom laufenden KI-Training getrennt. Die 24 Endstände
+Die Prüfpartien liefen getrennt vom damaligen KI-Training. Die 24 Endstände
 aus je zwölf HQ- und Grabengefechten waren im kleinen Fenster und im
 Vollbild identisch. Die Kernprüfungen `1916`, `--spiele`, `--uebungsheft`
 und `--zuege` bestanden ebenfalls.

@@ -47,6 +47,23 @@ internal static class SelfPlay
         }
     }
 
+    // The regression series use the same frozen scorer as collect, without sampling.
+    internal static TargetEvaluator LoadEvaluator(string path)
+    {
+        var bytes=File.ReadAllBytes(path);
+        var network=JsonSerializer.Deserialize<Network>(bytes,json) ??
+            throw new InvalidDataException("Leere Gewichte.");
+        network.Validate();
+        Console.WriteLine($"Gewichte SHA-256 {Convert.ToHexStringLower(SHA256.HashData(bytes))}");
+        return choice=>
+        {
+            ImmutableArray<float> scores=[..choice.Options.Select(o=>network.Predict(o).Logit)];
+            if (choice.Select(scores)<0)
+                throw new InvalidDataException($"Ungültige Bewertung für {choice.Unit} bei Schritt {choice.Tick}");
+            return scores;
+        };
+    }
+
     private sealed class Trace(Block block,Job job,Stream log,FileStream file)
     {
         private readonly Random random=new(job.PolicySeed);

@@ -11,7 +11,7 @@ internal static class League
     }
     private record Result(Pair Pair, string Outcome, int Tick, int Difference, int Changes);
 
-    public static void Run(int seeds, string series)
+    public static void Run(int seeds, string series, TargetEvaluator? model)
     {
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         bool mirrored = series=="--spiegel", player = series=="--autonomie";
@@ -22,11 +22,11 @@ internal static class League
                     from other in profiles
                     where mirrored || player ? profile==other : other<profile
                     from side in Enum.GetValues<Side>()
-                    where !mirrored || side==Side.Blue
+                    where !mirrored || model!=null || side==Side.Blue
                     from seed in Enumerable.Range(1916,seeds)
                     select new Pair(map,profile,player ? null : other,side,seed);
 
-        var results = games.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(Play).ToArray();
+        var results = games.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(p=>Play(p,model)).ToArray();
         foreach (var result in results)
         {
             var p = result.Pair;
@@ -47,9 +47,12 @@ internal static class League
             throw new InvalidOperationException("Partien ohne Entscheidung innerhalb von 15 Minuten");
     }
 
-    private static Result Play(Pair pair)
+    private static Result Play(Pair pair,TargetEvaluator? model)
     {
         var match = new Battle(pair.Map,pair.Seed);
+        // The autonomy series reports the computer's outcome. Only its
+        // opponent uses the fixed player opening and delegated target choice.
+        if (model!=null) match.SetTargetEvaluator(pair.Opponent==null ? pair.Side.Other() : pair.Side,model);
         int changes = 0;
         var last = new Dictionary<int,Duty>();
         while (!match.Finished && match.Tick < 900*Battle.TicksPerSecond)
