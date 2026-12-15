@@ -1,0 +1,215 @@
+# Die Zielwahl lokal trainieren
+
+Das [Trainingswerkzeug](../Training/run.py) verwendet die reguläre C#-Simulation
+ohne Godot-Fenster. Es lernt die Wahl eines erreichbaren Gebietes für einen
+freien Trupp. Gegner und delegierte Trupps auf Stufe 4 nutzen dieselbe
+Schnittstelle. Alle anderen Aufgaben bleiben bei den Spielregeln und dem
+Spieler. Die App lädt kein Modell. [Messwerte und Grenzen](Abnahme.md#lokales-ki-training--15-dezember-2026)
+betreffen das Entwicklungswerkzeug.
+
+## Einrichtung auf macOS
+
+Getestet mit .NET SDK 10 und Python 3.12 auf Apple Silicon. Im Projektstamm
+einmalig die Release-Ausgabe und eine getrennte Python-Umgebung einrichten.
+`collect` mit der klassischen KI benötigt nur Python und die Release-Ausgabe.
+
+```sh
+dotnet build -c Release Checks
+python3.12 -m venv build/ki-venv
+source build/ki-venv/bin/activate
+python -m pip install -r Training/requirements.txt
+```
+
+Danach laufen Simulation, Optimierung und Auswertung offline. Es gibt keine
+API-Schlüssel, Downloads im Trainingslauf oder fremden Modellgewichte.
+Ergebnisse gehören unter `build/` und bleiben lokal. Für eine kurze Prüfung
+mit zwei Blöcken und ein Selbstspiel über drei Generationen eignen sich
+folgende Aufrufe.
+
+```sh
+python Training/run.py collect build/probe --games 8 --workers 4 --block 4 --checks
+python Training/run.py train build/lernen --games 12 --workers 4 --block 4 --device cpu --keep --exercises umweg wettlauf
+python Training/run.py train build/metal --games 12 --workers 4 --block 4 --device mps --keep --exercises umweg wettlauf
+python Training/test_series.py -v
+```
+
+`--device mps` verwendet die Apple-GPU für die Lernschritte in Gruppen
+von bis zu 1.024 Entscheidungen (`--batch`). Die Partien und die vielen
+kleinen Modellabfragen darin laufen parallel auf der CPU. Bei fehlender
+GPU protokolliert der Trainer den Grund und arbeitet auf der CPU. Bei
+einem Laufzeitfehler im Metal-Lernschritt spielt er denselben Block mit
+dem vorherigen Optimiererstand auf der CPU nach. Das tatsächliche Gerät,
+die vom Metal-Treiber belegten Bytes und ein etwaiger Wechsel stehen
+im Abschnitt `Training` der jeweiligen `result.json`.
+
+## Eine Serie planen und fortsetzen
+
+Der folgende Befehl plant 100.000 abgeschlossene Trainingspartien. Er ist
+für den späteren Langlauf gedacht. Zuerst mit einer kleineren Zahl in
+einem eigenen Verzeichnis Durchsatz und Platzbedarf messen. Die Schätzung
+in `summary.json` rechnet den beobachteten Aufwand linear hoch.
+
+```sh
+python Training/run.py train build/langlauf --games 100000 --block 32 --workers 4 \
+  --seed 20000 --last-seed 99999 --maps Beaumont Pozieres --modes HQ Graben \
+  --profiles Leicht Normal Schwer --roles opponent delegated --device cpu
+```
+
+- **Fortsetzen** funktioniert durch denselben Aufruf im selben Verzeichnis.
+  Strg+C unterbricht, `--stop-after 2` hält nach dem zweiten Block an.
+  Zum Fortsetzen die Option weglassen. Parallelität, Speichergrenzen und
+  Gerät dürfen wechseln. Programmdateien, Datenaufteilung, Blockgröße,
+  Spielanzahl und Lernparameter bleiben fest. Ein Gerätewechsel kann
+  Rundungsunterschiede verursachen.
+- **Paarung** verwendet beide Seiten mit demselben Startwert, Ort, Profil,
+  Modus und derselben Eröffnung. Gerade Startwerte bedeuten frühe
+  Spezialisten. Beim zweiten Durchgang durch die Kombinationen wechselt
+  die Eröffnung. `--side Blue` oder `--side Gold` erlaubt Einzelversuche.
+  Sonst müssen Spielzahl und Blockgröße gerade sein. Der Standardgegner
+  hat dasselbe Profil, `--rival-profile` kann ihn festlegen.
+- **Rollen** wählt man mit `--roles`. Bei `opponent` spielt der reguläre
+  Computerplaner. Bei `delegated` gilt die feste Spielereröffnung aus
+  [League](../Checks/League.cs) und Stufe 4. Hier bezeichnet das Profil den Gegner.
+  Die eigene Autonomie arbeitet wie im Spiel mit der bisherigen Priorisierung.
+- **Speicher** begrenzen `--workers` (1–16), `--block` (1–256 Spiele),
+  `--batch` und `--memory-mib` (Standard 3.072). Der C#-Prozess erhält
+  ein Heap-Limit. Zusätzlich prüft der Lauf den Speicher während der
+  Simulation sowie die Summe der beiden Prozesshöchstwerte vor Übernahme
+  eines Blocks. Kurzfristige Spitzen und weitere Programme auf dem Mac
+  benötigen Reserven. Die Beispiele werden blockweise von der Platte gelesen.
+- **Plattenplatz** lässt sich mit `--disk-mib` begrenzen (Standard 4.096). Der Lauf reserviert
+  Platz für Metadaten und lässt 128 MiB auf dem Volume frei. Der Rest
+  begrenzt die komprimierten Protokolle je Partie. `collect` behält sie
+  standardmäßig, `--discard` löscht sie nach der Auswertung. `train` entfernt
+  sie nach dem Lernschritt, außer bei `--keep`. Versuchsübersichten,
+  Prüfsummen, Gewichte und Zwischenstände bleiben erhalten.
+- **Abschluss** erfolgt durch Umbenennen von `.partial` in `block-0000001`
+  usw. Beim Neustart entfällt nur der unvollständige Block. Pro Verzeichnis
+  darf nur ein Prozess schreiben. `events.jsonl` protokolliert Start, Git-Stand,
+  Unterbrechungen, Fehler und Zeitüberschreitungen. Die Konfiguration
+  enthält zusätzlich SHA-256 der Programme. Bei einem Fehler bleibt der
+  letzte gültige Stand erhalten. Bei Zeitüberschreitung (`--max-ticks`,
+  Standard 7.200 Schritte für vollständige Partien) entfällt das ganze
+  Paar. Der nächste Startplatz rückt nach. Nach fünf erfolglosen Runden
+  bricht der Block mit einer Diagnose ab.
+
+Die festen Startwerte der Spielprüfungen liegen außerhalb der Serie.
+Ab 20000 entscheidet der Rest bei Division durch 20 vorab über die
+Teilmenge. 0–15 gehören zum Training, 16–17 zur Validierung und 18–19
+zum Abschlusstest. `--subset Validation` und `--subset Test` sind nur
+für `collect` zulässig. Die Abschlusswerte bleiben bis zur Prüfung einer
+vorher festgeschriebenen Version zurückgehalten.
+
+## Übungsheft und Vergleich
+
+`--lesson` startet eine gesonderte Serie über `LessonBook.Open` und
+`Session.Step` in der Herausforderung. Aufstellung, Spieltakt und Ende
+stammen aus derselben Definition wie im Spiel. `umweg` hat keinen Gegner,
+`infanteriemassenangriff` verwendet freie Trupps. Bei `wettlauf` und
+`beaumont-abschnitte` sowie beim Massenangriff ist ein klassischer Gegner
+voreingestellt. `--no-opponent` lässt ihn weg. Bei `train` fügt
+`--exercises` pro Generation je ein Seitenpaar aus jeder angegebenen
+Aufgabe hinzu. Die Varianten laufen ab 10008 durch die 24 Trainingswerte.
+
+```sh
+python Training/run.py collect build/wege --lesson umweg --version 1 --seed 10008 --side Blue --games 1
+python Training/run.py collect build/wettlauf --lesson wettlauf --games 8 --subset Validation
+python Training/run.py collect build/referenz --subset Validation --games 32 --block 16
+python Training/run.py collect build/kandidat --subset Validation --games 32 --block 16 \
+  --model build/lernen/block-0000003/weights.json
+python Training/compare.py build/referenz build/kandidat --detail
+```
+
+Das Werkzeug verwendet für Übungen nur 10008–10031, 10032–10035 und
+10036–10039 aus der [Aufteilung des Hefts](Erweiterungen.md#abgrenzung-zum-ki-training).
+Weitere Wiederholungen einer Lage verbleiben in derselben Teilmenge.
+`--checks` zählt die drei festen Prüfläufe `--zielwahl`, `--spiele` und
+`--uebungsheft` gesondert. Menschliche Versuche und Bestzeiten werden
+nirgends eingelesen. Übungsversuche zählen auch bei regulärem Sieg
+getrennt von vollständigen Partien.
+
+`compare.py` prüft jede Paarung gegen die klassische Referenz. Es wertet
+die beobachtete Seite aus und verlangt einen unveränderten klassischen
+Gegenpart. Für einen gesonderten Lauf gegen eine frühere Version kann
+`collect` zusätzlich `--rival-model` erhalten. `summary.json` trennt
+Ort bzw. Aufgabe, Siegmodus, Profile, Rolle, Seite und Modellgegner.
+`Changes` zählt Änderungen der zuletzt beobachteten Zone je Trupp.
+`IdleTicks` zählt freie Truppschritte ohne Ziel und ohne Aufgabe.
+`Reached` zählt Trupps, die ihren zugewiesenen Abschnitt mindestens einmal
+erreichten. `NoChoice` und `NoModel` weisen Läufe ohne zwei Zonenalternativen
+bzw. ohne Modellentscheidung der untersuchten Seite aus.
+
+## Eingabeschema 1
+
+[TargetChoice](../Core/TargetChoice.cs) enthält Sichtseite, Rolle, Profil,
+Schritt, Trupp-ID, Index der klassischen Wahl und unveränderliche Optionen.
+An das Netz geht pro Option genau eine Zeile `float32[24]`. Die Optionen
+folgen der Zonenreihenfolge. Falls nötig folgt der bisherige erreichbare
+Zielplatz, zum Schluss Abwarten (`Zone = -1`). Abwarten lässt einen
+bestehenden Auftrag weiterlaufen. Die Reihenfolge freier Trupps,
+HQ-Aufgaben, Reservierungen und Sonderaufträge bleiben regelbasiert.
+
+| Spalten ab 0 | Inhalt und Skalierung |
+| --- | --- |
+| 0–3 | Grabenherrschaft, delegiert, Profilindex / 2, eigene Gesundheit relativ zum Maximum |
+| 4–7 | Eigene und fremde Siegpunkte / 300, dann Anzahl eigener und fremder Gebiete / 3 |
+| 8–9 | Verbleibende Wertungssekunden bei konstantem Besitz, aufgerundet und durch 300 geteilt. Ohne laufende Punkteuhr gilt −1. |
+| 10–11 | Geschätzte Wegzeit in Schritten / 300 und bereits vergebene Aufgaben der Zone / 10 |
+| 12–15 | Eigener und fremder Besitz, aktueller Fortschritt / 40 mit Vorzeichen aus eigener Sicht, umkämpft |
+| 16–19 | Sichtbare gegnerische Teilnehmer im Umkreis von fünf Feldern / 10, Trupp im Gebiet, gleiche Zone, genau bisheriger Zielplatz |
+| 20–23 | Abwarten, klassische Wahl, klassische Zonenpriorität / 100, Übernahme bis zur gegnerischen Schlusswertung möglich |
+
+Kennzeichen sind 0 oder 1. Die Wegzeit umfasst die erste mögliche Bewegung
+und die Folgeschritte nach `Scenario.TravelTicks` auf dem erreichbaren Weg.
+Die Schätzung berücksichtigt weder künftigen Verkehr noch Gefechtsereignisse.
+Der Kern akzeptiert nur eine endliche Zahl je zulässiger Option. Bei
+Gleichstand gewinnt die erste. Nach einer Änderung der Sicht, des Auftrags,
+der Stufe oder des Bewerters während der Berechnung verfällt die Zuteilung.
+
+## Lernschritt und Export
+
+Eine vollständig verbundene Schicht mit 16 Tanh-Neuronen speist zwei
+Ausgänge je Alternative. `logit` ist der unnormierte Auswahlwert. Softmax
+über die zulässigen Optionen liefert die Wahrscheinlichkeiten. `value`
+liegt durch Tanh zwischen −1 und 1. Sein Mittel über dieselben Optionen
+schätzt die Lage. Für die anfängliche Orientierung erhalten die Merkmale
+klassische Wahl, Abwarten und Beibehalten Startgewichte, die mitlernen.
+
+Die aktuelle Version spielt gegen sich selbst, die klassische KI und ab
+der zweiten Generation auch gegen den vorherigen Stand. Nur die aktuelle
+Version im Training zieht aus der Verteilung. Ein eigener Startwert
+`PolicySeed` je Partie trennt das Ziehen vom Spielzufall. Beim Vergleich
+und bei älteren Gegnern gewinnt immer der größte Auswahlwert.
+Das [C#-Werkzeug](../Checks/SelfPlay.cs) protokolliert je Entscheidung die
+projizierte Sicht samt Optionen, Auswahl und bei Modellaufrufen
+Wahrscheinlichkeiten und Lagewert als komprimierte JSON-Zeilen. Erst die
+letzte Zeile enthält den Ausgang. `Trajectory` ist die SHA-256 der
+eigenen Positionen, Ziele, Zustände und Spielstände über die Schritte.
+
+Sieg gibt +1, Niederlage −1 und Unentschieden 0 nach den jeweiligen
+Siegregeln. Ohne reguläres Ergebnis zählt bei der Wegaufgabe die frühe
+Ankunft (1 minus Anteil der verstrichenen Zeit, bei Ausbleiben −1).
+Sonst zählt der Unterschied im Anteil besessener Gebiete. Heftpunkte,
+Hinweise, zeitgesteuerte Befehle und Lösungen sind keine Lernsignale.
+Übungen ohne tatsächliche Modellentscheidung oder Alternativen bleiben
+aus dem Lernschritt heraus. Optional zieht `--switch-cost 0.05` beim
+Wechsel von einem noch angebotenen Gebiet 0,05 von der Rückmeldung ab.
+Standard ist 0.
+
+[PyTorch](../Training/learn.py) gewichtet die Entscheidungen je lernender
+Seite und Partie, multipliziert die negative Log-Wahrscheinlichkeit der
+gewählten Aktion mit dem Vorteil gegenüber der Lageschätzung und ergänzt
+den halben quadratischen Schätzfehler. Ein Adam-Schritt pro Block
+aktualisiert beide Schichten. `state.pt` enthält Gewichte, Optimierer,
+Zufallszustand, vorherige Version, Serienposition und den Verweis auf
+die gesicherte Konfiguration samt Aufteilung. `weights.json` dient der
+C#-Simulation. Das Werkzeug prüft Wahrscheinlichkeiten und Lagewerte
+während des Lernens gegen die protokollierten C#-Werte.
+
+`candidate.onnx` verwendet Opset 17 mit `options[N,24]` und zwei Ausgaben
+der Länge N. `candidate.json` enthält Prüfsumme, Schema, Konfiguration,
+Herkunft, Rechte und Vergleichswerte. `LICENSE` liegt daneben. Für 32
+feste Eingabezeilen prüft ONNX Runtime auf der CPU beide Ausgaben gegen
+PyTorch. Die absolute Fehlerschranke beträgt jeweils 0,00002. Diese Datei
+ist ein Prüfkandidat. Die Freigabe und Integration in die App erfordern
+die getrennten Spiel- und Plattformprüfungen aus #27 bis #30.

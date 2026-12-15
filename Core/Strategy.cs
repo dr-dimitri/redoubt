@@ -5,7 +5,8 @@ namespace Redoubt;
 // eligible squads and without orders to assault the opposing headquarters.
 internal readonly record struct Directive(int Id, Cell Goal, Duty Duty);
 
-internal sealed class Strategy(BattleView view, Difficulty difficulty, bool delegated)
+internal sealed partial class Strategy(BattleView view, Difficulty difficulty, bool delegated,
+    TargetEvaluator? evaluate = null, Action<TargetChoice,int>? record = null)
 {
     private readonly Cell home = view.Map.Base(view.Side);
     private readonly Cell rival = view.Map.Base(view.Side.Other());
@@ -210,41 +211,79 @@ internal sealed class Strategy(BattleView view, Difficulty difficulty, bool dele
             }
             if (best == null)
                 break;
-            var objective = view.Map.Zones[zone];
-            // A long section may be contested with the occupants too far
-            // apart to interact. Close the gap within the scoring area.
-            var contact = view.Contacts.Where(p => p.Kind.Captures() && objective.Contains(p.Cell))
-                .MinBy(p => p.Cell.Distance(best.Cell));
-            var sites = objective.Sites().OrderBy(c => contact != null && !best.Stats.Reaches(c,contact.Cell))
-                .ThenBy(c => c != best.Cell)
-                .ThenBy(c => c != best.Target).ThenBy(c => c.Distance(best.Cell));
-            if (Destination(best,sites) is not Cell goal)
+            if (ZoneDestination(best,zone,out int travel) is not Cell goal)
             {
                 // Once all sites are reserved, the remaining squads would
                 // each try the same full section in this planning pass.
-                if (objective.Sites().All(c => reserved.Contains(c) || fixedSites.Contains(c) || !view.Board.Open(c)))
+                if (view.Map.Zones[zone].Sites().All(c => reserved.Contains(c) || fixedSites.Contains(c) || !view.Board.Open(c)))
                     full[zone] = true;
                 else
                     blocked.Add((best.Id,zone));
                 continue;
             }
+            slots--;
+            // Special computer duties (e.g. leaving a house) still follow
+            // their ordinary rules. Only free squads cross the model boundary.
+            if ((evaluate!=null || record!=null) && CanDirect(best,true))
+            {
+                var choice=Alternatives(best,zone,goal,travel);
+                int index=evaluate==null ? choice.Reference : choice.Select(evaluate(choice));
+                record?.Invoke(choice,index);
+                if (index<0 || choice.Options[index].Zone<0)
+                {
+                    // An invalid reply or a pass never cancels a valid order.
+                    available.Remove(best);
+                    reserved.Add(best.Target ?? best.Cell);
+                    if (best.Duty is { Kind:DutyKind.Zone } old) Count(old.Zone);
+                    continue;
+                }
+                zone=choice.Options[index].Zone;
+                goal=choice.Options[index].Goal;
+            }
             Issue(best,goal,new(DutyKind.Zone,zone));
+            Count(zone);
+        }
+
+        void Count(int zone)
+        {
             priorities[zone] -= assigned[zone] == 0 ? 46 : 26;
             assigned[zone]++;
-            slots--;
         }
     }
 
-    private Cell? Destination(Piece unit, IEnumerable<Cell> candidates)
+    private Cell? ZoneDestination(Piece unit,int zone,out int travel)
     {
+        var area=view.Map.Zones[zone];
+        // Close the gap to a visible contact within a long section.
+        var contact=view.Contacts.Where(p=>p.Kind.Captures() && area.Contains(p.Cell))
+            .MinBy(p=>p.Cell.Distance(unit.Cell));
+        var sites=area.Sites().OrderBy(c=>contact!=null && !unit.Stats.Reaches(c,contact.Cell))
+            .ThenBy(c=>c!=unit.Cell).ThenBy(c=>c!=unit.Target).ThenBy(c=>c.Distance(unit.Cell));
+        return Destination(unit,sites,out travel);
+    }
+
+    private Cell? Destination(Piece unit, IEnumerable<Cell> candidates) => Destination(unit,candidates,out _);
+
+    private Cell? Destination(Piece unit, IEnumerable<Cell> candidates,out int travel)
+    {
+        travel=0;
         foreach (var cell in candidates)
         {
             if (reserved.Contains(cell) || fixedSites.Contains(cell) || !view.Board.Open(cell) ||
                 view.Own.Any(p => p.Id != unit.Id && !p.Kind.Airborne() && p.Occupies(cell)))
                 continue;
-            if (unit.Cell == cell || view.Board.Route(unit.Cell,cell,fixedSites,view.Breaches,
-                leaveHouse:unit.Garrisoned) != null)
-                return cell;
+            if (unit.Cell==cell) return cell;
+            var path=view.Board.Route(unit.Cell,cell,fixedSites,view.Breaches,leaveHouse:unit.Garrisoned);
+            if (path==null) continue;
+            if (evaluate!=null || record!=null)
+            {
+                // First move on the next free tick. Cooldowns follow each step
+                // except the last, when the unit is already inside the zone.
+                travel=Math.Max(1,unit.MoveAt-view.Tick);
+                for (int i=0;i<path.Length-1;i++)
+                    travel+=view.Map.TravelTicks(i==0 ? unit.Cell : path[i-1],path[i]);
+            }
+            return cell;
         }
         return null;
     }

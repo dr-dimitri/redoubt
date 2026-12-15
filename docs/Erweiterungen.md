@@ -23,6 +23,7 @@ Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs), [Hinterhalt](../Core/AmbushPlanner.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs), [Hinterhalt](../Checks/AmbushPlanner.cs) |
+| Zielwahl und [lokales KI-Training](KI-Training.md) | [TargetChoice.cs](../Core/TargetChoice.cs), [SelfPlay.cs](../Checks/SelfPlay.cs), [Trainer](../Training/run.py) | [Zielwahl](../Checks/TargetChecks.cs), [Serien und Wiederaufnahme](../Training/test_series.py) |
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
@@ -107,6 +108,12 @@ die Startseite gebunden.
 
 ### Abgrenzung zum KI-Training
 
+- `BattlePlanner.Play` und `DelegateOrders` rufen `Battle.PlanTargets` auf.
+  `Strategy` bestimmt die Reihenfolge der Trupps und die klassische
+  Referenz. Nur im Entwicklungswerkzeug setzt `SetTargetEvaluator` einen
+  Bewerter je Seite. Bei neuen Merkmalen oder geänderter Bedeutung
+  `TargetChoice.Version` erhöhen und [Eingabe, Tests und Export](KI-Training.md)
+  gemeinsam anpassen.
 - Für #23 und #24 liefert `lesson.Choices(view, busy)` erreichbare
   Zonen je freiem Trupp in fester Reihenfolge. Übergib nur die
   `BattleView` der handelnden Seite und bereits gebundene IDs. Auf der
@@ -134,8 +141,9 @@ die Startseite gebunden.
   nicht über die Grenzen hinweg wiederholen. Die Ausgabe enthält
   zulässige Zielpaare beim Start, Wechsel, Schritte ohne Zuweisung,
   beibehaltene Ziele und die erste Ankunft je Trupp. Der klassische
-  Planer liefert die Referenz. `ModelDecisions` bleibt bis zur
-  Anbindung eines Modells null. Der Prüflauf ist von der Liga getrennt.
+  Planer liefert die Referenz. `ModelDecisions` bleibt in diesem
+  Prüflauf null. Für Modellvergleiche `Training/run.py collect --lesson`
+  mit Laufverzeichnis, Kennung und `--model` verwenden.
 - Die übrigen sechs Aufgaben sind Regeltests. Für den Sichtvergleich
   erhält der Planer dieselbe Beobachtung mit und ohne verborgenen
   Trupp. Für die beiden Linienaufgaben ergänzt nur die Gegenprobe
@@ -301,7 +309,7 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   und der kosmetische Rang verbrauchen keine Zufallswerte der bestehenden
   Gefechtsregeln. Der Schutz bei der Zielwahl hat keine Wirkung auf
   bereits ausgelösten Flächenschaden.
-- **Schnittstelle zur geplanten KI.** Für #24 bis #26 bleiben zulässige
+- **Schnittstelle zum Training.** Für #24 bis #26 bleiben zulässige
   Entscheidungen, Simulation und Beobachtung in C# reproduzierbar.
   `Strategy.CanDirect` schließt gebundene Trupps und freie Unterstützer
   aus der allgemeinen Zielvergabe aus. Das gilt auch für eine spätere
@@ -403,6 +411,7 @@ die ausführbare Datei der .NET-Ausgabe.
 
 ```sh
 dotnet run -c Release --project Checks -- 1916
+dotnet run -c Release --project Checks -- --zielwahl
 dotnet run -c Release --project Checks -- --uebungsheft
 dotnet run -c Release --project Checks -- --spiele
 dotnet run -c Release --project Checks -- --spielserie 10008

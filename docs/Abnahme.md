@@ -1,3 +1,146 @@
+# Lokales KI-Training · 15. Dezember 2026
+
+**Die klassische KI bleibt im Spiel aktiv.** Das neue Entwicklungswerkzeug
+für #24–#26 verändert durch Selbstspiel die Zielwahl. In der kleinen
+Validierung gewann kein Kandidat häufiger als die Referenz. Die Aufgaben
+#27–#29 zur Laufzeit im Spiel und der Freigabelauf #30 bleiben offen.
+Alle folgenden Zahlen stammen aus automatischen Partien. Sie erlauben
+keine Aussage über die Entlastung menschlicher Spieler.
+
+## Prüfung des Spielkerns und der Fortsetzung
+
+Ausgangspunkt war `1cdf0ea`. Die vollständigen Standardausgaben von
+`1916`, `--wechsel 12`, `--liga 25`, `--spiegel 50` und `--autonomie 20`
+waren vor und nach dem Umbau bytegleich. **`--liga 25` meldet auf beiden
+Ständen einen Fehler.** In einer von 600 Partien blieb beim Diagnoselimit
+von 3.600 Schritten das Ergebnis offen (Beaumont-Hamel, HQ, Startwert 1931,
+Blue Normal gegen Leicht, Differenz −172). Das Zeitlimit blieb unverändert.
+Die anderen vier Aufrufe bestanden. `--eingriffe 10`, `--spiele`,
+`--uebungsheft`, `--spielserie 10008` und `--uebungslauf 10008 Normal`
+liefen ebenfalls durch. Der Godot-4.8-.NET-Export für macOS bestand
+`codesign --verify --deep --strict` ohne Modell oder Trainingsumgebung im Paket.
+
+`--zielwahl` vergleicht bei beiden Eröffnungen und Seiten jeden Schritt
+mit einem Bewerter, der die klassische Wahl zurückgibt. Eine erste Fassung
+behandelte Sonderaufgaben beim Zuschalten anders. Jetzt bleibt die
+Reihenfolge der Teilnehmer gleich und nur freie Trupps erreichen das
+Netz. Die Prüfungen umfassen einen festen Umweg, Longueval, verändertes
+Punktetempo in Serre, verdeckte Trupps, geheime Aufträge, gebundene
+Einheiten, ungültige Antworten und einen Halt während der Auswertung.
+
+[Die fünf Integrationstests](../Training/test_series.py) prüfen unter
+anderem die **Planung** von 50.000 eindeutigen Paaren, die Trennung der
+Startwerte, den Ersatz eines Paares nach Zeitüberschreitung und die
+Wiederaufnahme mit anderer Parallelität. Einzel-, Parallel- und
+fortgesetzte Läufe lieferten bei vollständigen Partien, Wettlauf und
+Umweg identische Protokolle. Zusätzlich wurde der CPU-Trainer im zweiten
+Block mit SIGINT unterbrochen. Nach Wiederaufnahme stimmten die Prüfsummen
+aller 24 Protokolle und die ONNX-Datei mit dem durchgehenden Lauf überein.
+
+## CPU und Metal im Entwicklungswerkzeug
+
+Apple Silicon, macOS 27.2.1, Python 3.12.16, PyTorch 2.6.0, vier parallele
+Partien, Blockgröße vier, Lernschritte mit bis zu 1.024 Beispielen.
+Die [kurzen Aufrufe](KI-Training.md#einrichtung-auf-macos) verwendeten je
+zwölf vollständige Partien und zwölf Übungen aus Umweg und Wettlauf.
+Für den Metal-Lauf sperrte `sandbox-exec` mit `(deny network*)` den
+Netzzugriff einschließlich der C#-Kindprozesse. Bei ausgeblendeter GPU
+meldete das Werkzeug die fehlende Verfügbarkeit und wählte die CPU.
+
+| Tatsächliches Gerät | Simulation inkl. Protokoll | Lesen | Lernen | Stand sichern | Blockzeit gesamt | Spitzenwerte Simulation / Trainer |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CPU nach Rückfall | 7,33 s | 0,32 s | 0,14 s | 0,005 s | 7,80 s | 84 / 248 MiB |
+| Metal `mps:0` | 6,91 s | 0,33 s | 0,90 s | 0,021 s | 8,21 s | 83 / 456 MiB |
+
+Die maximal gemeldete Metal-Treiberbelegung betrug 31,4 MiB. Beide
+Läufe verarbeiteten 22.876 Entscheidungen. Die drei Updates änderten
+die bevorzugte Aktion bei 7, 46 und 0 der jeweils 1.024 ersten identischen
+Beobachtungen vor und nach dem Schritt. Die 24 Verläufe stimmten über
+beide Geräte überein. Die Gewichte unterschieden sich numerisch.
+Die maximale absolute Abweichung zwischen C# und PyTorch betrug 1,79 × 10⁻⁷,
+zwischen PyTorch und ONNX Runtime 2,68 × 10⁻⁷ bei einer Grenze von
+2 × 10⁻⁵. Parallele Prüfläufe, kurze Messdauer und Initialisierung
+begrenzen die Aussagekraft des Zeitvergleichs.
+
+## Wirkung zusätzlicher Übungen und Wechselkosten
+
+Die drei CPU-Reihen nutzten dieselbe Initialisierung (426), Normal, beide
+Orte, Siegmodi und Seiten sowie beide Eröffnungen (20000 und 20001).
+Jede Reihe trainierte acht Generationen mit je vier vollständigen
+Partien. Zwölf Partien waren Selbstspiel, zehn gegen die Referenz und
+zehn gegen frühere Stände. Mit Übungen kamen 48 gesonderte Versuche
+in den drei freigegebenen Aufgaben hinzu (Version 1, 10008–10015).
+Jeder Versuch enthielt Modellentscheidungen zwischen erreichbaren Zonen.
+In der dritten Reihe kam zum Spielergebnis ein Abzug von 0,05
+für einen Wechsel hinzu. Er bleibt standardmäßig deaktiviert.
+
+```sh
+python Training/run.py train build/basis --games 32
+python Training/run.py train build/uebungen --games 32 --exercises umweg wettlauf infanteriemassenangriff
+python Training/run.py train build/wechsel --games 32 --switch-cost 0.05
+python Training/run.py collect build/klassisch --subset Validation --games 32 --block 16
+for lauf in basis uebungen wechsel; do
+  python Training/run.py collect "build/vergleich-$lauf" --subset Validation --games 32 --block 16 \
+    --model "build/$lauf/block-0000008/weights.json"
+done
+python Training/compare.py build/klassisch build/vergleich-basis build/vergleich-uebungen build/vergleich-wechsel
+```
+
+Die Basisreihe brauchte für 53.894 Lernbeispiele 14,06 s, davon
+13,01 s für die Simulation und 0,37 s für das Lernen. Die einzelnen
+Partien meldeten zusammen 170 ms Modellabfrage und 1.521 ms Schreiben
+der Entscheidungszeilen. Diese Zeiten überlappen sich bei vier parallelen Partien.
+Es entstanden 6,43 MiB komprimierte Protokolle vor dem Löschen.
+Die lineare Schätzung für 100.000 Partien unter denselben Bedingungen
+beträgt 12,2 Stunden und rund 958 MiB bleibende Dateien. Der dokumentierte
+[Befehl für 100.000 Spiele](KI-Training.md#eine-serie-planen-und-fortsetzen)
+verwendet größere Blöcke und alle drei Profile. Als Funktionsprüfung
+lief mit `--stop-after 1` nur der erste Block mit 32 Partien in 6,58 s
+ohne Zeitüberschreitung. Der vollständige Langlauf und die abschließende
+Prüfung stehen aus.
+
+Die Validierung setzte jeweils nur auf der betrachteten Seite die letzte
+Generation ein. Für jeden Lauf galten dieselben 32 Partien mit 20016
+und 20017. Der klassische Gegenpart blieb unverändert. Leerlauf ist der
+Anteil der freien Truppschritte ohne Ziel oder Aufgabe. Ankünfte zählen
+je Trupp nur einmal. Die letzte Spalte zählt gegenüber der klassischen
+Referenz geänderte Verläufe. `--detail` schlüsselt nach Karte, Modus,
+Profil und Seite auf.
+
+| Rolle | Reihe | Siege / 16 | Wechsel | Leerlauf | Ankünfte | Andere Verläufe |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Gegner | Klassisch | 8 | 125 | 0,45 % | 251 | 0 |
+| Gegner | Basis | 8 | 125 | 0,45 % | 251 | 1 |
+| Gegner | Mit Übungen | 7 | 49 | 0,43 % | 258 | 13 |
+| Gegner | Mit Wechselkosten | 7 | 129 | 0,43 % | 259 | 7 |
+| Stufe 4 | Klassisch | 1 | 142 | 11,73 % | 268 | 0 |
+| Stufe 4 | Basis | 1 | 142 | 11,73 % | 268 | 0 |
+| Stufe 4 | Mit Übungen | 1 | 34 | 12,14 % | 280 | 16 |
+| Stufe 4 | Mit Wechselkosten | 1 | 126 | 11,65 % | 259 | 12 |
+
+Bei Wechselkosten erzielte der Gegner außerdem ein Unentschieden.
+Kein Kandidat wählte in der Validierung ausdrücklich Abwarten. Trotzdem
+stieg bei der Reihe mit Übungen der Leerlauf auf Stufe 4. In der
+Grabenherrschaft gewann dieser Gegner in Beaumont-Hamel drei von vier
+Partien gegenüber zwei der Referenz, in Pozières keine gegenüber zwei.
+Für belastbare Aussagen zur Spielstärke sind zwei Startwerte zu wenig.
+
+Zusätzlich liefen die zurückgehaltenen Übungen 10032–10035 je Seite
+einmal klassisch und einmal mit dem Übungsmodell. Pro Aufgabe dient
+`collect --subset Validation --games 8 --block 8 --lesson <Kennung>`
+mit und ohne `--model build/uebungen/block-0000008/weights.json` als
+Gegenprobe. Alle Modellversuche enthielten mehrere erreichbare Zonen.
+
+| Aufgabe | Gelöst klassisch / Modell | Mittlere Spielzeit Blue klassisch / Modell | Mittlere Spielzeit Gold klassisch / Modell |
+| --- | ---: | ---: | ---: |
+| Wettlauf | 8 / 4 | 14,50 / 14,00 s | 14,50 / 13,25 s |
+| Umweg | 8 / 8 | 10,00 / 10,00 s | 10,00 / 10,00 s |
+| Massenangriff mit freien Trupps | 8 / 8 | 79,50 / 87,50 s | 100,38 / 101,81 s |
+
+Damit genügt die seltenere Neuzuweisung allein nicht für eine Freigabe.
+Der Wettlauf verschlechterte sich auf beiden Seiten. Die endgültigen
+Testwerte bleiben zurückgehalten. Kein Kandidat wird ausgeliefert.
+
 # Übungsspiele, Longueval und Serre · 15. Dezember 2026
 
 Die neun Aufgaben #55 bis #63 verwenden das Heft aus #51 und die

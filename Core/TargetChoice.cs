@@ -1,0 +1,126 @@
+using System.Collections.Immutable;
+
+namespace Redoubt;
+
+// Only the projected observation crosses this boundary. In particular there
+// are no references to a battle, mutable view arrays, random streams or goals
+// from the exercise book. Scores have the same order as Options.
+public delegate ImmutableArray<float> TargetEvaluator(TargetChoice choice);
+
+public readonly record struct TargetOption(int Zone, Cell Goal, int TravelTicks, ImmutableArray<float> Input);
+
+public sealed record TargetChoice(int Tick, Side Side, bool Delegated, Difficulty Difficulty,
+    int Unit, int Reference, ImmutableArray<TargetOption> Options)
+{
+    public const int Version=1;
+    public static ImmutableArray<string> Features { get; } = [
+        "trench","delegated","difficulty","health","score","rival_score","rate","rival_rate",
+        "seconds_left","rival_seconds_left","travel","assigned","owned","rival_owned",
+        "claim","contested","contacts","inside","same_zone","keep","wait","reference",
+        "priority","before_deadline"
+    ];
+
+    public int Select(ImmutableArray<float> scores)
+    {
+        if (scores.IsDefaultOrEmpty || scores.Length!=Options.Length) return -1;
+        int best=0;
+        for (int i=0;i<scores.Length;i++)
+        {
+            if (!float.IsFinite(scores[i])) return -1;
+            if (scores[i]>scores[best]) best=i;
+        }
+        return best;
+    }
+}
+
+internal sealed partial class Strategy
+{
+    // Keep the classical order of participants, defence and HQ assignments.
+    // Re-evaluate the legal zone alternatives after each reservation.
+    private TargetChoice Alternatives(Piece unit,int reference,Cell goal,int ticks)
+    {
+        var options=ImmutableArray.CreateBuilder<TargetOption>();
+        int original=0;
+        int ours=view.Control.Count(s=>s==view.Side), theirs=view.Control.Count(s=>s==view.Side.Other());
+        int left=view.Map.TrenchVictory ? Seconds(view.Score,ours) : -1;
+        int rivalLeft=view.Map.TrenchVictory ? Seconds(view.RivalScore,theirs) : -1;
+        static int Seconds(int score,int rate) => rate==0 ? -1 : (Battle.VictoryScore-score+rate-1)/rate;
+        for (int i=0;i<assigned.Length;i++)
+        {
+            if (i==reference)
+            {
+                original=options.Count;
+                Add(i,goal,ticks,true);
+            }
+            else if (ZoneDestination(unit,i,out int travel) is Cell site)
+                Add(i,site,travel,false);
+        }
+        // Keep the precise destination if the ordinary planner would now
+        // move the unit within its section. A pass never issues a stop.
+        if (unit.Duty is { Kind:DutyKind.Zone } duty &&
+            !options.Any(o=>o.Zone==duty.Zone && o.Goal==(unit.Target ?? unit.Cell)) &&
+            Destination(unit,[unit.Target ?? unit.Cell],out int remaining) is Cell current &&
+            view.Map.Zones[duty.Zone].Contains(current))
+            Add(duty.Zone,current,remaining,false);
+        Add(-1,unit.Target ?? unit.Cell,0,false);
+        return new(view.Tick,view.Side,delegated,difficulty,unit.Id,original,options.ToImmutable());
+
+        void Add(int i,Cell site,int travel,bool classic)
+        {
+            bool wait=i<0;
+            var zone=wait ? null : view.Map.Zones[i];
+            var owner=wait ? null : view.Control[i];
+            var capture=wait ? default : view.Captures[i];
+            bool same=!wait && unit.Duty?.Zone==i;
+            int contacts=zone==null ? 0 : view.Contacts.Count(p=>p.Kind.Captures() && p.Cell.Within(zone.Cell,5));
+            int claim=capture.Claimant==null ? 0 : capture.Claimant==view.Side ? capture.Ticks : -capture.Ticks;
+            int deadline=rivalLeft*Battle.TicksPerSecond-view.Tick%Battle.TicksPerSecond;
+            int delay=owner!=view.Side ? Battle.CaptureTicks-Math.Max(0,claim) : 0;
+            int conversion=delay==0 ? travel : Math.Max(0,travel-1)+delay;
+            options.Add(new(i,site,travel,[
+                view.Map.TrenchVictory ? 1 : 0, delegated ? 1 : 0, (int)difficulty/2f, (float)unit.Health/unit.Stats.Health,
+                (float)view.Score/Battle.VictoryScore, (float)view.RivalScore/Battle.VictoryScore, ours/3f, theirs/3f,
+                left<0 ? -1 : (float)left/Battle.VictoryScore, rivalLeft<0 ? -1 : (float)rivalLeft/Battle.VictoryScore,
+                travel/300f, wait ? 0 : assigned[i]/10f, owner==view.Side ? 1 : 0, owner==view.Side.Other() ? 1 : 0,
+                claim/(float)Battle.CaptureTicks, capture.Contested ? 1 : 0, contacts/10f,
+                zone?.Contains(unit.Cell)==true ? 1 : 0, same ? 1 : 0, same && site==(unit.Target ?? unit.Cell) ? 1 : 0,
+                wait ? 1 : 0, classic ? 1 : 0, wait ? 0 : Priority(i)/100f,
+                !wait && view.Map.TrenchVictory && (rivalLeft<0 || conversion<=deadline) ? 1 : 0
+            ]));
+        }
+    }
+}
+
+public sealed partial class Battle
+{
+    private readonly TargetEvaluator?[] evaluators=new TargetEvaluator?[2];
+    private int evaluatorRevision;
+    internal Action<TargetChoice,int>? RecordTarget { get; set; }
+
+    public void SetTargetEvaluator(Side side,TargetEvaluator? evaluator)
+    {
+        evaluators[(int)side]=evaluator;
+        evaluatorRevision++;
+    }
+
+    internal void PlanTargets(BattleView view,Difficulty difficulty,bool delegated,IReadOnlySet<int>? busy=null)
+    {
+        var evaluator=evaluators[(int)view.Side];
+        int revision=evaluatorRevision;
+        // Computer orders issued earlier in the same pass are already in
+        // busy. Use exactly the classical snapshot for both evaluations.
+        var before=evaluator!=null && !delegated ? Observe(view.Side) : view;
+        var plan=new Strategy(view,difficulty,delegated,evaluator,RecordTarget).Plan(busy);
+        if (evaluator!=null)
+        {
+            // Evaluation can be interrupted by a command, pause or F2 change.
+            // Reject the whole allocation before committing any reservation.
+            var now=Observe(view.Side);
+            if (Paused || Finished || Tick!=view.Tick || revision!=evaluatorRevision ||
+                now.DefaultAutonomy!=before.DefaultAutonomy || !now.Own.SequenceEqual(before.Own) ||
+                !now.Contacts.SequenceEqual(before.Contacts) || now.Board!=before.Board ||
+                !now.Breaches.SetEquals(before.Breaches)) return;
+        }
+        foreach (var action in plan) AssignDuty(view.Side,action);
+    }
+}
