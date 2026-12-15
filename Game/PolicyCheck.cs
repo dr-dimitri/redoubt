@@ -36,6 +36,7 @@ public partial class Lobby
             var active=game!;
             active.SetProcess(false);
             Press(Key.Enter);
+            if (present) active.Current.Match.SetAutonomy(active.Current.Player,Autonomy.Independent);
             active._Process(Session.StepSeconds);
             var run=active.Current;
             var troop=run.View.Own.First(p=>p.Kind.GroundTroop());

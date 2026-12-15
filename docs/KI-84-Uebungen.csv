@@ -1,0 +1,73 @@
+Rolle,Version,Übung,Seite,Lauf,Gelöst,Startwerte_gelöst,Klassisch_s,Sekunden,Wechsel,Leerlauf_pct,Ankünfte,Vermeidbar,Rechtzeitig,Wahlen
+opponent,2,umweg,Blue,klassisch,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,umweg,Blue,block3125,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,umweg,Blue,kandidat,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,umweg,Gold,klassisch,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,umweg,Gold,block3125,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,umweg,Gold,kandidat,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+opponent,2,wettlauf,Blue,klassisch,4,11028 11029 11030 11031,17.0,17.0,2,0.0,8,0,2,136
+opponent,2,wettlauf,Blue,block3125,4,11028 11029 11030 11031,17.0,18.75,0,0.0,8,0,0,128
+opponent,2,wettlauf,Blue,kandidat,4,11028 11029 11030 11031,17.0,17.0,0,0.0,8,0,0,136
+opponent,2,wettlauf,Gold,klassisch,4,11028 11029 11030 11031,17.25,17.25,2,0.0,8,0,2,121
+opponent,2,wettlauf,Gold,block3125,4,11028 11029 11030 11031,17.25,18.75,0,0.0,6,0,0,105
+opponent,2,wettlauf,Gold,kandidat,4,11028 11029 11030 11031,17.25,17.25,0,0.0,8,0,0,121
+opponent,2,infanteriemassenangriff,Blue,klassisch,4,11028 11029 11030 11031,101.1875,101.1875,6,27.79349,94,4,0,8525
+opponent,2,infanteriemassenangriff,Blue,block3125,4,11028 11029 11030 11031,101.1875,99.8125,2,27.96654,94,1,0,8419
+opponent,2,infanteriemassenangriff,Blue,kandidat,4,11028 11029 11030 11031,101.1875,99.8125,0,27.96654,94,0,0,8418
+opponent,2,infanteriemassenangriff,Gold,klassisch,4,11028 11029 11030 11031,103.4375,103.4375,7,22.51307,94,7,0,8713
+opponent,2,infanteriemassenangriff,Gold,block3125,4,11028 11029 11030 11031,103.4375,103.4375,0,22.51307,94,0,0,8712
+opponent,2,infanteriemassenangriff,Gold,kandidat,4,11028 11029 11030 11031,103.4375,103.4375,0,22.51307,94,0,0,8701
+opponent,1,umweg,Blue,klassisch,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,umweg,Blue,block3125,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,umweg,Blue,kandidat,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,umweg,Gold,klassisch,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,umweg,Gold,block3125,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,umweg,Gold,kandidat,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+opponent,1,wettlauf,Blue,klassisch,4,10036 10037 10038 10039,14.0,14.0,2,0.0,8,0,2,103
+opponent,1,wettlauf,Blue,block3125,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,8,0,0,97
+opponent,1,wettlauf,Blue,kandidat,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,8,0,0,97
+opponent,1,wettlauf,Gold,klassisch,4,10036 10037 10038 10039,14.0,14.0,2,0.0,8,0,2,101
+opponent,1,wettlauf,Gold,block3125,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,6,0,0,91
+opponent,1,wettlauf,Gold,kandidat,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,6,0,0,91
+opponent,1,infanteriemassenangriff,Blue,klassisch,4,10036 10037 10038 10039,98.8125,98.8125,5,25.79923,96,5,0,8336
+opponent,1,infanteriemassenangriff,Blue,block3125,4,10036 10037 10038 10039,98.8125,93.875,1,26.55401,92,1,0,7915
+opponent,1,infanteriemassenangriff,Blue,kandidat,4,10036 10037 10038 10039,98.8125,93.875,0,26.55401,92,0,0,7916
+opponent,1,infanteriemassenangriff,Gold,klassisch,4,10036 10037 10038 10039,99.9375,99.9375,3,26.85734,90,3,0,8420
+opponent,1,infanteriemassenangriff,Gold,block3125,4,10036 10037 10038 10039,99.9375,99.9375,0,26.85734,90,0,0,8419
+opponent,1,infanteriemassenangriff,Gold,kandidat,4,10036 10037 10038 10039,99.9375,99.9375,0,26.85734,90,0,0,8412
+delegated,2,umweg,Blue,klassisch,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,umweg,Blue,block3125,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,umweg,Blue,kandidat,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,umweg,Gold,klassisch,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,umweg,Gold,block3125,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,umweg,Gold,kandidat,4,11028 11029 11030 11031,10.125,10.125,0,0.0,4,0,0,42
+delegated,2,wettlauf,Blue,klassisch,4,11028 11029 11030 11031,17.0,17.0,2,0.0,8,0,2,136
+delegated,2,wettlauf,Blue,block3125,4,11028 11029 11030 11031,17.0,18.75,0,0.0,8,0,0,128
+delegated,2,wettlauf,Blue,kandidat,4,11028 11029 11030 11031,17.0,17.0,0,0.0,8,0,0,136
+delegated,2,wettlauf,Gold,klassisch,4,11028 11029 11030 11031,17.25,17.25,2,0.0,8,0,2,121
+delegated,2,wettlauf,Gold,block3125,4,11028 11029 11030 11031,17.25,18.75,0,0.0,6,0,0,105
+delegated,2,wettlauf,Gold,kandidat,4,11028 11029 11030 11031,17.25,17.25,0,0.0,8,0,0,121
+delegated,2,infanteriemassenangriff,Blue,klassisch,4,11028 11029 11030 11031,101.1875,101.1875,6,27.79349,94,4,0,8525
+delegated,2,infanteriemassenangriff,Blue,block3125,4,11028 11029 11030 11031,101.1875,99.8125,2,27.96654,94,1,0,8419
+delegated,2,infanteriemassenangriff,Blue,kandidat,4,11028 11029 11030 11031,101.1875,102.0625,0,27.78305,95,0,0,8600
+delegated,2,infanteriemassenangriff,Gold,klassisch,4,11028 11029 11030 11031,103.4375,103.4375,7,22.51307,94,7,0,8713
+delegated,2,infanteriemassenangriff,Gold,block3125,4,11028 11029 11030 11031,103.4375,103.4375,0,22.51307,94,0,0,8712
+delegated,2,infanteriemassenangriff,Gold,kandidat,4,11028 11029 11030 11031,103.4375,103.4375,0,22.49972,94,0,0,8709
+delegated,1,umweg,Blue,klassisch,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,umweg,Blue,block3125,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,umweg,Blue,kandidat,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,umweg,Gold,klassisch,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,umweg,Gold,block3125,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,umweg,Gold,kandidat,4,10036 10037 10038 10039,10.25,10.25,0,0.0,4,0,0,43
+delegated,1,wettlauf,Blue,klassisch,4,10036 10037 10038 10039,14.0,14.0,2,0.0,8,0,2,103
+delegated,1,wettlauf,Blue,block3125,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,8,0,0,97
+delegated,1,wettlauf,Blue,kandidat,4,10036 10037 10038 10039,14.0,14.0,0,0.0,8,0,0,103
+delegated,1,wettlauf,Gold,klassisch,4,10036 10037 10038 10039,14.0,14.0,2,0.0,8,0,2,101
+delegated,1,wettlauf,Gold,block3125,3,10037 10038 10039,13.0,13.333333333333334,0,0.0,6,0,0,91
+delegated,1,wettlauf,Gold,kandidat,4,10036 10037 10038 10039,14.0,14.0,0,0.0,8,0,0,101
+delegated,1,infanteriemassenangriff,Blue,klassisch,4,10036 10037 10038 10039,98.8125,98.8125,5,25.79923,96,5,0,8336
+delegated,1,infanteriemassenangriff,Blue,block3125,4,10036 10037 10038 10039,98.8125,93.875,1,26.55401,92,1,0,7915
+delegated,1,infanteriemassenangriff,Blue,kandidat,4,10036 10037 10038 10039,98.8125,87.8125,0,27.32899,93,0,0,7404
+delegated,1,infanteriemassenangriff,Gold,klassisch,4,10036 10037 10038 10039,99.9375,99.9375,3,26.85734,90,3,0,8420
+delegated,1,infanteriemassenangriff,Gold,block3125,4,10036 10037 10038 10039,99.9375,99.9375,0,26.85734,90,0,0,8419
+delegated,1,infanteriemassenangriff,Gold,kandidat,4,10036 10037 10038 10039,99.9375,98.125,1,26.37992,89,0,0,8269

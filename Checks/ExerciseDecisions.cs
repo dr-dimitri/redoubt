@@ -89,6 +89,16 @@ internal static partial class ExerciseChecks
                 Check(choices.All(c=>view.Own.Single(p=>p.Id==c.Unit) is {Kind:Kind.Infantry,PlatoonNumber:null}) &&
                     choices.GroupBy(c=>c.Unit).Any(g=>g.Count()>=2),"Freie Alternativen "+id);
             }
+            // Audit the split by layout, without playing or scoring a test case.
+            for (int n=0;n<32;n++)
+            {
+                var lesson=Open(new(id,2,side,11000+n,LessonMode.Challenge,
+                    id==Route ? null : Difficulty.Normal,Autonomy.Independent,
+                    Source:RunSource.Simulation,Unbound:id==Mass));
+                var key=string.Join("/",lesson.Units)+string.Join("/",lesson.Sections)+lesson.Map.Terrain(new(36,13));
+                Check(seen.TryAdd(key,lesson.Set) && lesson.Set==(n<24 ? SampleSet.Training :
+                    n<28 ? SampleSet.Validation : SampleSet.Test),$"Neue Übungsvarianten {id} {n}");
+            }
             Check(seen.Values.Distinct().Count()==4,"Vier Teilmengen");
         }
         foreach (var id in new[]{Drum,Line,Hide,Leader,Release,Aid})

@@ -17,20 +17,27 @@ TOLERANCE = 2e-5
 
 
 class Policy(nn.Module):
-    def __init__(self, features):
+    def __init__(self, features, deep=False):
         super().__init__()
-        self.hidden = nn.Linear(len(features), 16)
-        self.heads = nn.Linear(16, 2)
+        self.hidden = nn.Linear(len(features), 64 if deep else 16)
+        self.middle = nn.Linear(64, 32) if deep else None
+        self.heads = nn.Linear(32 if deep else 16, 2)
         # A weak prior keeps the first generation moving. Both layers,
         # including these initial weights, are trained by the same optimiser.
         with torch.no_grad():
             for i, (name, weight) in enumerate([("reference", .7), ("wait", -1.5), ("keep", .8)]):
                 self.hidden.weight[i].zero_()
                 self.hidden.weight[i, features.index(name)] = 1
+                if self.middle is not None:
+                    self.middle.weight[i].zero_()
+                    self.middle.weight[i, i] = 1
                 self.heads.weight[0, i] = weight
 
     def forward(self, x):
-        y = self.heads(self.hidden(x).tanh())
+        h = self.hidden(x).tanh()
+        if self.middle is not None:
+            h = self.middle(h).tanh()
+        y = self.heads(h)
         return y[..., 0], y[..., 1].tanh()
 
 
@@ -38,6 +45,8 @@ def weights(model, schema):
     result = dict(Version=schema["Version"], Features=schema["Features"],
                   Hidden=model.hidden.weight.tolist(), Bias=model.hidden.bias.tolist(),
                   Heads=model.heads.weight.tolist(), Offset=model.heads.bias.tolist())
+    if model.middle is not None:
+        result.update(Middle=model.middle.weight.tolist(), MiddleBias=model.middle.bias.tolist())
     result["ID"] = hashlib.sha256(json.dumps(result, sort_keys=True, allow_nan=False).encode()).hexdigest()
     return result
 
@@ -150,7 +159,11 @@ def binary_batches(stage, games, features, switch_cost, limit, device):
                 if not counts.all():
                     raise ValueError("Unerwartete Modellseite.")
                 rewards[used:used+count] = np.where(part["own"], result["Reward"], -result["Reward"])
-                scales[used:used+count] = 1. / ((1 + both) * counts)
+                if "Adjustment" in game:
+                    if both:
+                        raise ValueError("Rollenbezogene Rückmeldung nur für die untersuchte Seite.")
+                    rewards[used:used+count] += game["Adjustment"]
+                scales[used:used+count] = game.get("Weight", 1.) / ((1 + both) * counts)
                 remaining -= count
                 used += count
                 if used == limit:
@@ -176,13 +189,14 @@ class Trainer:
         self.fallback = None
         torch.set_num_threads(1)
         torch.manual_seed(args.random_seed)
-        self.model = Policy(self.features)
+        self.deep = getattr(args, "deep", False)
+        self.model = Policy(self.features, self.deep)
         if previous:
             record = json.loads((previous / "result.json").read_text())
             if digest(previous / "state.pt") != record["Training"]["StateSHA256"]:
                 raise ValueError("Prüfsumme des Zwischenstands stimmt nicht.")
             state = torch.load(previous / "state.pt", map_location="cpu", weights_only=True)
-            if state["config"] != digest(args.output / "config.json") or state["cursor"] != record["Cursor"]:
+            if state["config"] != digest(previous.parent / "config.json") or state["cursor"] != record["Cursor"]:
                 raise ValueError("Zwischenstand gehört nicht zu diesem Lauf.")
             self.model.load_state_dict(state["model"])
             torch.set_rng_state(state["rng"])
@@ -203,6 +217,8 @@ class Trainer:
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=args.lr, foreach=False)
         if previous:
             self.optimizer.load_state_dict(state["optimizer"])
+            for group in self.optimizer.param_groups:
+                group["lr"] = args.lr
         print(f"PyTorch {torch.__version__} · Gerät {next(self.model.parameters()).device}" +
               (f" · Rückfall auf CPU ({self.fallback})" if self.fallback else ""), flush=True)
 
@@ -231,7 +247,7 @@ class Trainer:
             print(f"Metal-Fehler, wiederhole Lernschritt auf CPU ({err})", flush=True)
             backup.seek(0)
             model, optimizer = torch.load(backup, map_location="cpu", weights_only=True)
-            self.model = Policy(self.features)
+            self.model = Policy(self.features, self.deep)
             self.model.load_state_dict(model)
             self.optimizer = torch.optim.Adam(self.model.parameters(), lr=self.args.lr, foreach=False)
             self.optimizer.load_state_dict(optimizer)
@@ -324,7 +340,7 @@ class Trainer:
         if len(actual) != 2 or not all(err <= TOLERANCE for err in errors):
             raise ValueError(f"ONNX-Vergleich fehlgeschlagen ({errors})")
         save(out / "candidate.json", dict(SHA256=digest(path), Schema=self.schema["Version"],
-             Features=self.features, Inputs="options float32 [N,24]", Outputs=["logit", "value"],
+             Features=self.features, Inputs=f"options float32 [N,{len(self.features)}]", Outputs=["logit", "value"],
              Model=weights(model, self.schema)["ID"], Checkpoint=previous.name, License="MIT",
              Origin="Redoubt, lokale Simulation, keine fremden Gewichte oder Spieldaten",
              Configuration=json.loads((out / "config.json").read_text()), Tolerance=TOLERANCE,

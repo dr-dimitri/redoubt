@@ -112,8 +112,10 @@ die Startseite gebunden.
 
 - `BattlePlanner.Play` und `DelegateOrders` rufen `Battle.PlanTargets` auf.
   `Strategy` bestimmt die Reihenfolge der Trupps und die klassische
-  Referenz. Nur im Entwicklungswerkzeug setzt `SetTargetEvaluator` einen
-  Bewerter je Seite. Bei neuen Merkmalen oder geänderter Bedeutung
+  Referenz. `SetTargetEvaluator` setzt einen Bewerter je Seite. Im Spiel
+  unterscheidet `Policy` anhand von `TargetChoice.Delegated` die beiden
+  Rollen. Fehlt eine davon, gilt für sie die klassische Wahl. Bei neuen
+  Merkmalen oder geänderter Bedeutung
   `TargetChoice.Version` erhöhen und [Eingabe, Tests und Export](KI-Training.md)
   gemeinsam anpassen.
 - Für #23 und #24 liefert `lesson.Choices(view, busy)` erreichbare
@@ -146,6 +148,10 @@ die Startseite gebunden.
   Planer liefert die Referenz. `ModelDecisions` bleibt in diesem
   Prüflauf null. Für Modellvergleiche `Training/run.py collect --lesson`
   mit Laufverzeichnis, Kennung und `--model` verwenden.
+- Die zweite [Übungsserie für #84](KI-Studie.md) verwendet nur für
+  `Simulation` die Version 2 und neue Aufstellungen. 11000–11023,
+  11024–11027 und 11028–11031 gehören zum Training, zur Validierung
+  und zum Abschlusstest. Das Übungsheft im Spiel bleibt auf Version 1.
 - Die übrigen sechs Aufgaben sind Regeltests. Für den Sichtvergleich
   erhält der Planer dieselbe Beobachtung mit und ohne verborgenen
   Trupp. Für die beiden Linienaufgaben ergänzt nur die Gegenprobe

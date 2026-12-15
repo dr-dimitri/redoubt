@@ -8,13 +8,16 @@ namespace Redoubt.Inference;
 
 public enum Device { Auto, Cpu, Gpu }
 
-internal sealed record Model(byte[] Graph, string Version)
+internal sealed record Model(byte[] Graph,string Version,int Schema,string? Role,
+    ImmutableHashSet<OpponentGroup> ClassicalGroups)
 {
-    internal static Model Read(Assembly source)
+    public int Width => TargetChoice.Schema(Schema).Length;
+
+    internal static Model Read(Assembly source,string prefix)
     {
         byte[] ReadResource(string name)
         {
-            using var stream=source.GetManifestResourceStream(name)
+            using var stream=source.GetManifestResourceStream(prefix+name)
                 ?? throw new FileNotFoundException(name);
             if (stream.Length>65536) throw new InvalidDataException("Modelldatei zu groß");
             var buffer=new byte[stream.Length];
@@ -29,15 +32,23 @@ internal sealed record Model(byte[] Graph, string Version)
         using var doc=JsonDocument.Parse(manifest);
         var meta=doc.RootElement;
         string? version=meta.GetProperty("Model").GetString();
+        int schema=meta.GetProperty("Schema").GetInt32();
+        var features=TargetChoice.Schema(schema);
+        string? role=meta.GetProperty("Configuration").TryGetProperty("design",out var design)
+            ? design.GetProperty("Role").GetString() : null;
         if (version is not {Length:64} || !version.All(Uri.IsHexDigit) ||
-            meta.GetProperty("Schema").GetInt32()!=TargetChoice.Version ||
-            !meta.GetProperty("Features").EnumerateArray().Select(p=>p.GetString()).SequenceEqual(TargetChoice.Features) ||
-            meta.GetProperty("Inputs").GetString()!="options float32 [N,24]" ||
+            role is not (null or "opponent" or "delegated") ||
+            !meta.GetProperty("Features").EnumerateArray().Select(p=>p.GetString()).SequenceEqual(features) ||
+            meta.GetProperty("Inputs").GetString()!=$"options float32 [N,{features.Length}]" ||
             !meta.GetProperty("Outputs").EnumerateArray().Select(p=>p.GetString()).SequenceEqual(["logit","value"]))
             throw new InvalidDataException("Modellversion oder Merkmale unpassend");
         if (meta.GetProperty("SHA256").GetString()!=Convert.ToHexStringLower(SHA256.HashData(graph)))
             throw new InvalidDataException("Prüfsumme des Modells stimmt nicht");
-        return new(graph,version);
+        var groups=meta.TryGetProperty("ClassicalGroups",out var labels)
+            ? OpponentGroup.Parse(labels.EnumerateArray().Select(p=>p.GetString())) : [];
+        if (role!="opponent" && groups.Count>0)
+            throw new InvalidDataException("Rückfallgruppen nur für den Computergegner.");
+        return new(graph,version,schema,role,groups);
     }
 }
 
@@ -61,22 +72,37 @@ internal interface IBackend : IDisposable
 // to one battle only, even when the new battle reuses the same unit IDs.
 public sealed class Policy : IDisposable
 {
-    private readonly Func<Model> load;
+    private sealed class Slot(Func<Model> load,string? expected)
+    {
+        internal readonly Func<Model> Load=load;
+        internal readonly string? Expected=expected;
+        internal string? Role=expected;
+        internal IBackend? Cpu,Gpu;
+        internal int Width;
+        internal ImmutableHashSet<OpponentGroup> ClassicalGroups=[];
+        internal string Version="",Reason="";
+        internal string DeviceName => Gpu!=null ? "GPU (Metal)" : Cpu!=null ? "CPU" : "Klassisch";
+        internal string Label => Role switch { "opponent"=>"Gegner", "delegated"=>"Stufe 4", _=>"Modell" };
+    }
+
+    private readonly Func<Slot[]> sources;
+    private Slot[] slots=[];
     private readonly Func<Model,IBackend> openCpu;
     private readonly Func<Model,IBackend> openGpu;
-    private IBackend? cpu, gpu;
     private Battle? battle;
     private int binding;
     private bool busy;
     private readonly List<IDisposable> retired=[];
     public bool Enabled { get; private set; }
     public Device Preference { get; private set; }
-    public bool Active => cpu!=null;
-    public string Actual => gpu!=null ? "GPU (Metal)" : cpu!=null ? "CPU" : "Klassisch";
-    public string Version { get; private set; }="";
-    public string Reason { get; private set; }="";
-    public string Status => !Enabled ? "Klassische Zielwahl" : Actual+
-        (cpu==null ? "" : $" · Modell {Version[..8]}")+(Reason=="" ? "" : $" · {Reason}");
+    public bool Active => slots.Any(s=>s.Cpu!=null);
+    public string Actual => Active ? string.Join(" / ",slots.Where(s=>s.Cpu!=null)
+        .Select(s=>s.DeviceName).Distinct()) : "Klassisch";
+    public string Version => string.Join("/",slots.Where(s=>s.Cpu!=null).Select(s=>s.Version));
+    public string Reason => string.Join(" · ",slots.Where(s=>s.Reason!="").Select(s=>s.Reason));
+    public string Status => !Enabled ? "Klassische Zielwahl" : string.Join(" · ",slots.Select(s=>
+        s.Label+" "+s.DeviceName+(s.Cpu==null ? "" : $" {s.Version[..8]}")+
+        (s.Reason=="" ? "" : $" · {s.Reason}")));
     public int Reads { get; private set; }
     public int Sessions { get; private set; }
     public int GpuStarts { get; private set; }
@@ -87,12 +113,23 @@ public sealed class Policy : IDisposable
     public double GpuMs { get; private set; }
     public bool ReferenceOnly { get; init; }
 
-    public Policy(Assembly source) : this(()=>Model.Read(source),m=>new OnnxCpu(m),
-        m=>new MetalNetwork(m)) { }
-
-    internal Policy(Func<Model> load,Func<Model,IBackend> openCpu,Func<Model,IBackend> openGpu)
+    public Policy(Assembly source)
     {
-        this.load=load;
+        sources=()=>
+        {
+            var names=source.GetManifestResourceNames();
+            var roles=new[]{"opponent","delegated"}.Where(role=>names.Contains(role+".candidate.json"))
+                .Select(role=>new Slot(()=>Model.Read(source,role+"."),role)).ToArray();
+            return roles.Length==0 ? [new(()=>Model.Read(source,""),null)] : roles;
+        };
+        openCpu=m=>new OnnxCpu(m);
+        openGpu=m=>new MetalNetwork(m);
+    }
+
+    internal Policy(Func<Model> load,Func<Model,IBackend> openCpu,Func<Model,IBackend> openGpu,
+        Func<Model>? delegated=null)
+    {
+        sources=()=>delegated==null ? [new(load,null)] : [new(load,"opponent"),new(delegated,"delegated")];
         this.openCpu=openCpu;
         this.openGpu=openGpu;
     }
@@ -103,7 +140,7 @@ public sealed class Policy : IDisposable
         if (battle!=null)
             foreach (var side in Enum.GetValues<Side>()) battle.SetTargetEvaluator(side,null);
         battle=next;
-        if (next==null || cpu==null) return;
+        if (next==null || !Active) return;
         int token=binding;
         foreach (var side in Enum.GetValues<Side>())
             next.SetTargetEvaluator(side,choice=>Evaluate(choice,token));
@@ -118,27 +155,42 @@ public sealed class Policy : IDisposable
         else old.Dispose();
     }
 
+    private void CloseAll()
+    {
+        foreach (var slot in slots)
+        {
+            Close(ref slot.Gpu);
+            Close(ref slot.Cpu);
+        }
+        slots=[];
+    }
+
     public void Configure(bool enabled,Device preference)
     {
         if (Enabled==enabled && Preference==preference) return;
         var current=battle;
         Bind(null);
-        Close(ref gpu);
-        Close(ref cpu);
+        CloseAll();
         Enabled=enabled;
         Preference=preference;
-        Reason=Version="";
         LoadMs=0;
         if (enabled)
         {
             long start=Stopwatch.GetTimestamp();
+            slots=sources();
+            foreach (var slot in slots)
             try
             {
                 Reads++;
-                var model=load();
-                Version=model.Version;
+                var model=slot.Load();
+                if (slot.Expected!=null && slot.Expected!=model.Role)
+                    throw new InvalidDataException("Modell für die falsche Rolle");
+                slot.Role=model.Role;
+                slot.ClassicalGroups=model.ClassicalGroups;
+                slot.Width=model.Width;
+                slot.Version=model.Version;
                 Sessions++;
-                cpu=openCpu(model);
+                slot.Cpu=openCpu(model);
                 // Automatic stays on CPU unless the combined rendering test
                 // establishes a benefit for this network on Apple Silicon.
                 if (preference==Device.Gpu)
@@ -146,20 +198,20 @@ public sealed class Policy : IDisposable
                     try
                     {
                         GpuStarts++;
-                        gpu=openGpu(model);
-                        MetalNetwork.Compare(cpu,gpu);
+                        slot.Gpu=openGpu(model);
+                        MetalNetwork.Compare(slot.Cpu,slot.Gpu,model.Width);
                     }
                     catch (Exception)
                     {
-                        Close(ref gpu);
-                        Reason="GPU nicht verfügbar oder Test fehlgeschlagen";
+                        Close(ref slot.Gpu);
+                        slot.Reason="GPU nicht verfügbar oder Test fehlgeschlagen";
                     }
                 }
             }
             catch (Exception e)
             {
-                Close(ref cpu);
-                Reason=e.GetBaseException() switch
+                Close(ref slot.Cpu);
+                slot.Reason=e.GetBaseException() switch
                 {
                     FileNotFoundException f when f.Message.StartsWith("candidate.") => "Kein Modell enthalten",
                     DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or
@@ -175,42 +227,46 @@ public sealed class Policy : IDisposable
 
     private ImmutableArray<float> Evaluate(TargetChoice choice,int token)
     {
-        if (token!=binding || cpu==null) return Classic();
+        string role=choice.Delegated ? "delegated" : "opponent";
+        var slot=slots.FirstOrDefault(s=>s.Role==null || s.Role==role);
+        if (token!=binding || slot?.Cpu==null || battle==null ||
+            !choice.Delegated && slot.ClassicalGroups.Contains(new(battle.Map,choice.Difficulty,choice.Side)))
+            return Classic();
         long start=Stopwatch.GetTimestamp();
         busy=true;
         try
         {
             int n=choice.Options.Length;
-            var input=new float[n*TargetChoice.Features.Length];
-            for (int i=0;i<n;i++) choice.Options[i].Input.CopyTo(input,i*TargetChoice.Features.Length);
+            var input=new float[n*slot.Width];
+            for (int i=0;i<n;i++) choice.Options[i].Input.AsSpan()[..slot.Width].CopyTo(input.AsSpan(i*slot.Width));
             Evaluations++;
             Scores scores;
-            if (gpu!=null)
+            if (slot.Gpu!=null)
             {
                 try
                 {
-                    scores=gpu.Run(input).Check(n);
+                    scores=slot.Gpu.Run(input).Check(n);
                     Dispatches++;
                     GpuMs+=scores.GpuMs;
                 }
                 catch (Exception)
                 {
                     if (token!=binding) return Classic();
-                    Close(ref gpu);
-                    Reason="GPU ausgefallen, CPU übernimmt";
-                    scores=cpu.Run(input).Check(n);
+                    Close(ref slot.Gpu);
+                    slot.Reason="GPU ausgefallen, CPU übernimmt";
+                    scores=slot.Cpu.Run(input).Check(n);
                 }
             }
-            else scores=cpu.Run(input).Check(n);
+            else scores=slot.Cpu.Run(input).Check(n);
             return token!=binding || ReferenceOnly ? Classic() : [..scores.Logits];
         }
         catch (Exception)
         {
             if (token==binding)
             {
-                Close(ref gpu);
-                Close(ref cpu);
-                Reason="Modellantwort ungültig oder Berechnung fehlgeschlagen";
+                Close(ref slot.Gpu);
+                Close(ref slot.Cpu);
+                slot.Reason="Modellantwort ungültig oder Berechnung fehlgeschlagen";
             }
             return Classic();
         }
@@ -228,7 +284,6 @@ public sealed class Policy : IDisposable
     public void Dispose()
     {
         Bind(null);
-        Close(ref gpu);
-        Close(ref cpu);
+        CloseAll();
     }
 }

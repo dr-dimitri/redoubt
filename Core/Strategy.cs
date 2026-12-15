@@ -262,6 +262,9 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
                 var choice=Alternatives(best,zone,goal,travel);
                 int index=evaluate==null ? choice.Reference : choice.Select(evaluate(choice));
                 record?.Invoke(choice,index);
+                int next=index<0 ? -1 : choice.Options[index].Zone;
+                if (next<0) next=best.Duty?.Zone ?? -1;
+                if (next>=0) Journeys[best.Id]=ObserveJourney(best,next);
                 if (index<0 || choice.Options[index].Zone<0)
                 {
                     // An invalid reply or a pass never cancels a valid order.

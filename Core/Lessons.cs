@@ -141,6 +141,13 @@ public static partial class LessonBook
 
     public static Lesson Open(LessonStart start)
     {
+        // A separate bank of simulation-only layouts. Never change the
+        // version, records or available challenges in the player's book.
+        if (start.Version==2 && start.Source==RunSource.Simulation &&
+            start.Mode==LessonMode.Challenge && start.Seed is >=11000 and <11032 && start.Part==0 &&
+            (start.Id==Mass && start.Unbound || !start.Unbound &&
+                (start.Id==Race || start.Id==Route && start.Opponent==null)))
+            return start.Id switch { Mass=>Platoons(start), Race=>Score(start), _=>Detour(start) };
         var entry = Entries.SingleOrDefault(e=>e.Id==start.Id && e.Version==start.Version)
             ?? throw new ArgumentException($"Unbekannte Übung {start.Id} in Version {start.Version}.");
         bool variable = start.Mode==LessonMode.Challenge;

@@ -17,45 +17,74 @@ internal static class SelfPlay
         SampleSet Set,string? Lesson,int Version,bool Unbound,bool NoOpponent);
 
     private sealed record Block(Job[] Games,Dictionary<string,Network> Models,int Workers,
-        int MaxTicks,long BytesPerGame,int MemoryMiB,string Directory=".",bool LongFirst=false,bool Binary=false);
+        int MaxTicks,long BytesPerGame,int MemoryMiB,string Directory=".",bool LongFirst=false,bool Binary=false,
+        bool Study=false)
+    {
+        // The training transport uses the learner's schema. Diagnostic logs
+        // retain all observations even when replaying an older reference.
+        public int Schema => Binary || Games.Any(j=>j.Explore) ? Models["current"].Version :
+            Study || Models.Values.Any(m=>m.Version==TargetChoice.Version) ? TargetChoice.Version : 1;
+    }
 
-    // The development worker uses the same two affine layers and tanh as
-    // the trainer. No runtime, model files or dependencies enter the game.
+    // Schema 1 uses the original prefix, including for the frozen #30 baseline.
     private sealed record Network(int Version,string[] Features,float[][] Hidden,float[] Bias,
-        float[][] Heads,float[] Offset)
+        float[][] Heads,float[] Offset,float[][]? Middle=null,float[]? MiddleBias=null)
     {
         public void Validate()
         {
-            if (Version!=TargetChoice.Version || !TargetChoice.Features.SequenceEqual(Features) ||
-                Hidden.Length!=16 || Bias.Length!=16 || Hidden.Any(row=>row.Length!=Features.Length) ||
-                Heads.Length!=2 || Offset.Length!=2 || Heads.Any(row=>row.Length!=16) ||
-                Hidden.Concat(Heads).Append(Bias).Append(Offset).SelectMany(row=>row).Any(x=>!float.IsFinite(x)))
+            if (!TargetChoice.Schema(Version).SequenceEqual(Features) ||
+                Hidden.Length!=(Middle==null ? 16 : 64) || Bias.Length!=Hidden.Length ||
+                Hidden.Any(row=>row.Length!=Features.Length) ||
+                (Middle==null ? MiddleBias!=null : Middle.Length!=32 || MiddleBias?.Length!=32 ||
+                    Middle.Any(row=>row.Length!=64)) ||
+                Heads.Length!=2 || Offset.Length!=2 || Heads.Any(row=>row.Length!=(Middle==null ? 16 : 32)) ||
+                Hidden.Concat(Middle ?? []).Concat(Heads).Append(Bias).Append(MiddleBias ?? []).Append(Offset)
+                    .SelectMany(row=>row).Any(x=>!float.IsFinite(x)))
                 throw new InvalidDataException("Ungültiges Netz oder Eingabeschema.");
         }
 
         public (float Logit,float Value) Predict(TargetOption option)
         {
-            Span<float> hidden=stackalloc float[16];
+            Span<float> hidden=stackalloc float[Hidden.Length];
             for (int i=0;i<hidden.Length;i++)
                 hidden[i]=MathF.Tanh(Dot(option.Input.AsSpan(),Hidden[i],Bias[i]));
+            if (Middle!=null)
+            {
+                Span<float> intermediate=stackalloc float[32];
+                for (int i=0;i<intermediate.Length;i++)
+                    intermediate[i]=MathF.Tanh(Dot(hidden,Middle[i],MiddleBias![i]));
+                return (Dot(intermediate,Heads[0],Offset[0]),MathF.Tanh(Dot(intermediate,Heads[1],Offset[1])));
+            }
             return (Dot(hidden,Heads[0],Offset[0]),MathF.Tanh(Dot(hidden,Heads[1],Offset[1])));
         }
 
         private static float Dot(ReadOnlySpan<float> input,float[] weights,float bias)
         {
-            for (int i=0;i<input.Length;i++) bias+=input[i]*weights[i];
+            for (int i=0;i<weights.Length;i++) bias+=input[i]*weights[i];
             return bias;
         }
     }
 
     // The regression series use the same frozen scorer as collect, without sampling.
-    internal static TargetEvaluator LoadEvaluator(string path)
+    internal static TargetEvaluator LoadEvaluator(string path,string? manifest,out IReadOnlySet<OpponentGroup>? groups)
     {
         var bytes=File.ReadAllBytes(path);
         var network=JsonSerializer.Deserialize<Network>(bytes,json) ??
             throw new InvalidDataException("Leere Gewichte.");
         network.Validate();
-        Console.WriteLine($"Gewichte SHA-256 {Convert.ToHexStringLower(SHA256.HashData(bytes))}");
+        string hash=Convert.ToHexStringLower(SHA256.HashData(bytes));
+        groups=null;
+        if (manifest!=null)
+        {
+            using var doc=JsonDocument.Parse(File.ReadAllBytes(manifest));
+            var meta=doc.RootElement;
+            if (meta.GetProperty("WeightsSHA256").GetString()!=hash)
+                throw new InvalidDataException("Gewichte und Manifest passen nicht zusammen.");
+            groups=OpponentGroup.Parse(meta.GetProperty("ClassicalGroups").EnumerateArray().Select(p=>p.GetString()));
+            if (groups.Count>0 && meta.GetProperty("Configuration").GetProperty("design").GetProperty("Role")
+                .GetString()!="opponent") throw new InvalidDataException("Falsche Rolle für Rückfallgruppen.");
+        }
+        Console.WriteLine($"Gewichte SHA-256 {hash}");
         return choice=>
         {
             ImmutableArray<float> scores=[..choice.Options.Select(o=>network.Predict(o).Logit)];
@@ -65,9 +94,47 @@ internal static class SelfPlay
         };
     }
 
-    private sealed class Trace(Block block,Job job,Stream log,FileStream file,IncrementalHash decisions)
+    // Extra audit counters never cross the boundary to a player or model.
+    internal sealed class Feedback
+    {
+        public int Avoidable { get; private set; }
+        public int Timely { get; private set; }
+        public int Stuck { get; private set; }
+        public int LongIdle { get; private set; }
+        public int Choices { get; private set; }
+        private readonly Dictionary<int,(int Tick,int Duration)> idle=[];
+
+        public void Idle(int id,int tick)
+        {
+            int duration=idle.TryGetValue(id,out var prior) && prior.Tick==tick-1 ? prior.Duration+1 : 1;
+            idle[id]=(tick,duration);
+            if (duration>20) LongIdle++;
+        }
+
+        public void Observe(TargetChoice choice,int selected)
+        {
+            Choices++;
+            var next=choice.Options[selected];
+            foreach (var old in choice.Options)
+            {
+                if (old.Input[18]==0) continue; // same_zone
+                bool stalled=old.Input[26]>=1;
+                if (next.Zone<0 || next.Zone==old.Zone)
+                {
+                    if (stalled) Stuck++;
+                }
+                else if (stalled || next.Input[12]>0 && next.Input[14]<0 ||
+                    old.Input[23]==0 && next.Input[23]>0) Timely++;
+                else if (old.Input[17]==0) Avoidable++;
+                return;
+            }
+        }
+    }
+
+    private sealed class Trace(Block block,Job job,Stream log,FileStream file,IncrementalHash decisions,Feedback? feedback)
     {
         private readonly Random random=new(job.PolicySeed);
+        private readonly int width=TargetChoice.Schema(block.Schema).Length;
         private float[]? probabilities;
         private float value;
         public int Count, ModelDecisions, RivalDecisions, Alternatives, Deviations, Waits;
@@ -113,6 +180,7 @@ internal static class SelfPlay
             bool model=actor!="classic";
             if (choice.Side==job.Side)
             {
+                feedback?.Observe(choice,selected);
                 if (model) ModelDecisions++;
                 if (choice.Options.Any(o=>o.Zone>=0 && o.Zone!=choice.Options[choice.Reference].Zone))
                     Alternatives++;
@@ -132,10 +200,12 @@ internal static class SelfPlay
                 key[2]=option.Goal.Y;
                 key[3]=option.TravelTicks;
                 decisions.AppendData(MemoryMarshal.AsBytes(key[..4]));
-                decisions.AppendData(MemoryMarshal.AsBytes(option.Input.AsSpan()));
+                decisions.AppendData(MemoryMarshal.AsBytes(option.Input.AsSpan()[..width]));
             }
             if (!block.Binary)
             {
+                if (width!=TargetChoice.Features.Length)
+                    choice=choice with { Options=[..choice.Options.Select(o=>o with { Input=o.Input[..width] })] };
                 JsonSerializer.Serialize(log,new { Choice=choice, Actor=actor, Selected=selected,
                     Probabilities=model ? probabilities : null, Value=model ? (float?)value : null },json);
                 log.WriteByte((byte)'\n');
@@ -153,7 +223,6 @@ internal static class SelfPlay
         private void WriteSample(TargetChoice choice,int selected)
         {
             const int capacity=5;
-            int width=TargetChoice.Features.Length;
             if (choice.Options.Length>capacity)
                 throw new InvalidDataException("Zu viele Alternativen für RDB1.");
             Span<float> row=stackalloc float[4+capacity+capacity*width];
@@ -165,12 +234,12 @@ internal static class SelfPlay
             row[3]=value;
             probabilities.AsSpan().CopyTo(row[4..]);
             for (int i=0;i<choice.Options.Length;i++)
-                choice.Options[i].Input.AsSpan().CopyTo(row[(4+capacity+i*width)..]);
+                choice.Options[i].Input.AsSpan()[..width].CopyTo(row[(4+capacity+i*width)..]);
             log.Write(MemoryMarshal.AsBytes(row));
         }
     }
 
-    private sealed class Behaviour(IncrementalHash trajectory)
+    private sealed class Behaviour(IncrementalHash trajectory,Feedback? feedback)
     {
         private readonly Dictionary<int,int> last=[];
         private readonly HashSet<int> arrived=[];
@@ -216,7 +285,11 @@ internal static class SelfPlay
                         arrived.Add(p.Id);
                     }
                 }
-                else if (p.Target==null && p.Duty==null) IdleTicks++;
+                else if (p.Target==null && p.Duty==null)
+                {
+                    IdleTicks++;
+                    feedback?.Idle(p.Id,match.Tick);
+                }
             }
         }
     }
@@ -253,12 +326,13 @@ internal static class SelfPlay
             Stream log=gzip ?? (Stream)file;
             if (block.Binary) log.Write("RDB1"u8);
             using var decisions=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var trace=new Trace(block,job,log,file,decisions) { WriteMs=Stopwatch.GetElapsedTime(writing).TotalMilliseconds };
+            Feedback? feedback=block.Study ? new() : null;
+            var trace=new Trace(block,job,log,file,decisions,feedback) { WriteMs=Stopwatch.GetElapsedTime(writing).TotalMilliseconds };
             match.RecordTarget=trace.Record;
             if (job.Model!="classic") match.SetTargetEvaluator(job.Side,trace.Evaluate);
             if (job.Rival!="classic") match.SetTargetEvaluator(job.Side.Other(),trace.Evaluate);
             using var trajectory=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var behaviour=new Behaviour(trajectory);
+            var behaviour=new Behaviour(trajectory,feedback);
             var audit=new SimulationProfile.Counter();
             int limit=exercise?.Attempt!.Lesson.Limit ?? block.MaxTicks;
             while (!(exercise?.Ended ?? match.Finished) && match.Tick<limit)
@@ -309,7 +383,7 @@ internal static class SelfPlay
             trace.WriteMs+=Stopwatch.GetElapsedTime(writing).TotalMilliseconds;
             if (file.Position>block.BytesPerGame) throw new IOException("Partie überschreitet Platzgrenze.");
             double total=clock.Elapsed.TotalMilliseconds;
-            return new { Result=result, File=path, Bytes=file.Position, block.Binary, DecisionSHA256=decisionHash,
+            return new { Result=result, Feedback=feedback, File=path, Bytes=file.Position, block.Binary, DecisionSHA256=decisionHash,
                 trace.InferenceMs, trace.WriteMs, SimulationMs=total-trace.WriteMs-trace.InferenceMs-audit.Milliseconds,
                 profile.Paths, profile.Views, profile.Visibility, AuditMs=audit.Milliseconds,
                 AllocatedBytes=GC.GetAllocatedBytesForCurrentThread()-allocated,
@@ -347,7 +421,8 @@ internal static class SelfPlay
             Execute(Console.In.ReadToEnd());
             return;
         }
-        Console.WriteLine(JsonSerializer.Serialize(new { TargetChoice.Version,TargetChoice.Features },json));
+        Console.WriteLine(JsonSerializer.Serialize(new { Version=1,Features=TargetChoice.Original,
+            Extended=new { TargetChoice.Version,TargetChoice.Features } },json));
         while (Console.ReadLine() is string line) Execute(line);
     }
 
@@ -370,7 +445,8 @@ internal static class SelfPlay
             System.Collections.Concurrent.EnumerablePartitionerOptions.NoBuffering),
             new ParallelOptions { MaxDegreeOfParallelism=block.Workers },
             i=>results[i]=Play(block,block.Games[i],i));
-        Console.WriteLine(JsonSerializer.Serialize(new { TargetChoice.Version,TargetChoice.Features,Games=results,
+        int version=block.Schema;
+        Console.WriteLine(JsonSerializer.Serialize(new { Version=version,Features=TargetChoice.Schema(version),Games=results,
             PlaySeconds=Stopwatch.GetElapsedTime(start).TotalSeconds, PeakBytes=PeakBytes() },json));
     }
 }

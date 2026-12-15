@@ -7,6 +7,13 @@ Schnittstelle. Alle anderen Aufgaben bleiben bei den Spielregeln und dem
 Spieler. [Messwerte und Grenzen](Abnahme.md) trennen den Spielbetrieb
 vom Training. Das Spiel verwendet ausschließlich lokal eingebaute Gewichte.
 
+Für die getrennten Modelle von Computergegner und freien eigenen Trupps
+beschreibt die [Studie zu #84](KI-Studie.md) die Aufteilung der 300.000
+Partien, Eingabeschema 2, Auswahl, Wiederanlauf und Abschlussprüfung.
+Die [Abnahme](Abnahme.md#getrennte-zielwahl-nach-300000-trainingspartien--15-dezember-2026)
+enthält die beiden Freigabeentscheidungen und die gemessenen Grenzen.
+Die folgenden Aufrufe für einzelne Serien verwenden weiterhin Schema 1.
+
 ## Einrichtung auf macOS
 
 Getestet mit .NET SDK 10 und Python 3.12 auf Apple Silicon. Im Projektstamm
@@ -328,7 +335,8 @@ die gesicherte Konfiguration samt Aufteilung. `weights.json` dient der
 C#-Simulation. Das Werkzeug prüft Wahrscheinlichkeiten und Lagewerte
 während des Lernens gegen die protokollierten C#-Werte.
 
-`candidate.onnx` verwendet Opset 17 mit `options[N,24]` und zwei Ausgaben
+`candidate.onnx` verwendet Opset 17 mit `options[N,24]` bei Schema 1
+oder `options[N,27]` bei Schema 2 und zwei Ausgaben
 der Länge N. `candidate.json` enthält Prüfsumme, Schema, Konfiguration,
 Herkunft, Rechte und Vergleichswerte. `LICENSE` liegt daneben. Für 32
 feste Eingabezeilen prüft ONNX Runtime auf der CPU beide Ausgaben gegen
@@ -369,8 +377,8 @@ Wahl. So bleiben Kamera, Spielschritte und Entscheidungen gleich.
 Die [CPU-Sitzung](../Inference/OnnxCpu.cs) überprüft Namen, Datentypen,
 Dimensionen und eingebettete Metadaten nach der Prüfung des Manifests
 und der Dateiprüfsumme. Die CPU steht auch bei GPU-Wahl bereit.
-[MetalNetwork](../Inference/MetalNetwork.cs) liest die vier Gewichtsfelder
-direkt aus demselben ONNX. Der SHA-256 des Graphen mit genullten Feldern
+[MetalNetwork](../Inference/MetalNetwork.cs) liest die vier oder sechs
+Gewichtsfelder direkt aus demselben ONNX. Die SHA-256 des Graphen mit genullten Feldern
 bindet die Bytepositionen an das mit PyTorch 2.6 exportierte Layout.
 Ändert sich die Serialisierung, bleibt die CPU aktiv, bis Layout,
 Rechenvorschrift und Vergleich geprüft sind. Der Selbsttest vergleicht

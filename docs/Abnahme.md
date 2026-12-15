@@ -1,3 +1,337 @@
+# Getrennte Zielwahl nach 300.000 Trainingspartien · 15. Dezember 2026
+
+**Beide Rollen bleiben klassisch.** Der [Computergegner](#computergegner-im-abschlusstest)
+gewinnt mit der vorab gewählten Kombination 58,625 % der Partien statt
+50 %. Er verfehlt die geforderten 60 % und verliert in einer Teilgruppe
+sechs Prozentpunkte. Auf [Stufe 4](#freie-eigene-trupps-auf-stufe-4)
+sinken die vermeidbaren Wechsel um 95,98 %. Der Leerlauf steigt jedoch
+insgesamt und auf Blau auf beiden Karten. Gold verliert in Beaumont-Hamel
+3,17 Prozentpunkte bei den Siegen. Kein Prüfmodell gehört zum
+Standardexport.
+
+## Training und Auswahl für #84
+
+Der [vor dem Lauf festgelegte Plan](KI-Studie.md) teilt alle Phasen
+gleichmäßig zwischen Gegner und freien eigenen Trupps auf. Je Rolle
+liefen 5.000 Partien in den Vorversuchen, 25.000 Grundlagenpartien, je 50.000 zur
+Spezialisierung und im Selbstspiel sowie 20.000 zur Feinabstimmung.
+Die [Blockprüfung](../Training/exam.py) kontrollierte alle 9.406 Blöcke,
+einschließlich der Übergänge zwischen Trainingsabschnitten, der
+Gewichte, Optimierer, Rollen und Seitenpaare. Sieben Zeitüberschreitungen
+im Gegnertraining führten zum Ausschluss von sieben vollständigen
+Seitenpaaren. Sie sind in den 300.000 abgeschlossenen Trainingspartien
+nicht enthalten.
+
+| Messung | Gegner | Stufe 4 |
+| --- | ---: | ---: |
+| Trainingspartien | 150.000 | 150.000 |
+| Davon Pozières / Grabenmodus / frühe Eröffnung | 74.916 / 74.950 / 75.004 | 74.904 / 74.942 / 75.000 |
+| Klassische Gegenseite / Spiegel / Archiv / bisher bester Stand | 33.814 / 40.952 / 36.786 / 38.448 | 33.816 / 40.958 / 36.780 / 38.446 |
+| Doppelt gewichtete Partien | 14.580 | 14.588 |
+| Zusätzliche Trainingsübungen | 96 | 9.182 |
+| Einzelentscheidungen im Training einschließlich Übungen | 78.621.017 | 347.385.930 |
+| Validierung in vollständigen Partien | 22.656 | 5.856 |
+| Zusätzliche Validierungsübungen | 744 | 744 |
+| Blockzeit in Sekunden | 5.027,61 | 5.876,63 |
+| Trainingspartien je Sekunde Blockzeit | 29,84 | 25,52 |
+
+Auf dem M2 Pro mit 16 GiB unter macOS 27.2.1 dauerten Training und
+reguläre Validierung offline 3 h 14 min 37 s. Während eines Teils
+dieser Zeit lief die zusätzliche Gegenprobe parallel. Die Konfiguration
+aus [#83](#durchsatz-des-ki-trainings) verwendete acht Arbeiter, 32
+Partien je vollem Block und binäre Übergabe an PyTorch 2.6.0 auf der
+CPU. Die getrennten Spitzenwerte betrugen 306,2 MiB beim Trainer und
+124,7 MiB bei der Simulation. Die Serie belegte rund 1 GiB, die
+Gegenprobe zusätzlich 35 MiB. Bei einem gesonderten Test mit 96
+Partien unterbrach SIGINT den zweiten Block. Die Fortsetzung mit acht
+statt einem Arbeiter verwarf den angefangenen Block. Entscheidungen,
+Verläufe, Rückmeldungen, Gewichte und ONNX waren identisch mit dem
+durchgehenden Lauf.
+
+### Vergleich der Ansätze
+
+Die [Validierungstabelle](KI-84-Validierung.csv) enthält die Ergebnisse
+jedes Versuchs. Je Ansatz wurden 500 ganze Partien trainiert und 96
+andere ausgewertet. Die Spalten für die drei Aufgaben zählen je acht
+Validierungsversuche. Die vier Zusatzsignale und drei Übungsarten
+wurden einzeln zum Netz mit 27 Eingaben und 16 Neuronen hinzugefügt.
+Alle Ansätze verwendeten dieselben 250 Seitenpaare. Die Übungsansätze
+enthalten jeweils 32 weitere Versuche. Die kleinen Stichproben erlauben
+eine Vorauswahl. Kleine Unterschiede sind damit kaum belastbar.
+
+| Ansatz | Gegner, Siege in % | Stufe 4, vermeidbar je 1.000 | Stufe 4, Leerlauf in % | Stufe 4, Ankünfte |
+| --- | ---: | ---: | ---: | ---: |
+| Schema 1 mit 16 Neuronen | 50,00 | 0,121 | 11,50 | 17,28 |
+| Schema 2 mit 16 Neuronen | 53,13 | 0,040 | 11,46 | 17,34 |
+| Schema 2 mit 64 und 32 Neuronen | 50,00 | 0,496 | 10,97 | 17,13 |
+| Ankunft | 50,00 | 0,036 | 11,44 | 17,38 |
+| Längerer Leerlauf | 47,92 | 0,036 | 11,45 | 17,39 |
+| Vermeidbarer Wechsel | 51,04 | 0,015 | 11,42 | 17,40 |
+| Erfolgloses Festhalten | 48,96 | 0,030 | 11,45 | 17,40 |
+| Umweg | 50,00 | 0,015 | 11,43 | 17,43 |
+| Wettlauf | 54,17 | 0,015 | 11,42 | 17,40 |
+| Freie Trupps aus #58 | 46,88 | 0,015 | 11,42 | 17,40 |
+
+Beim Gegner lagen das kleine Netz mit Verlauf und die Variante mit
+Wettlauf nach Abzug der Teilgruppenverluste gleichauf. Der frühere
+Versuch mit Verlauf gewann. Auf Stufe 4 gewann der Umweg. Die
+Siegquote von Stufe 4 lag in allen zehn Vorversuchen bei 17,71 %.
+
+Die [Rangfolge](KI-Studie.md#rangfolge-auf-der-validierung) erfasst
+auch Fehlanreize. Im dritten Abschnitt der Spezialisierung wählte
+Stufe 4 immer Abwarten, erreichte kein Ziel und gewann keine der 240
+Validierungspartien. Im vierten Selbstspielabschnitt wechselte sie
+3,04-mal je 1.000 freie Schritte gegenüber 0,77 klassisch. Beide
+Stände schieden aus. Die zweite Feinabstimmung gewann mit 0,022
+vermeidbaren Wechseln je 1.000 Schritte und 17,50 Ankünften pro Partie.
+Beim Gegner gewann der dritte Selbstspielabschnitt mit 60,42 % Siegen
+auf den 240 Validierungspartien.
+
+Die [zusätzliche Validierung](KI-Studie.md#festgelegte-gegnerwahl-nach-der-gegenprobe)
+legte für drei Gruppen die klassische Planung fest. In der Gegenprobe
+erzielte diese Variante 31 Siege mehr als das reine Netz. Die
+[Festlegung beider Kandidaten](KI-84-Pruefstand.json) enthält Kennungen,
+Schemata und Prüfsummen vor dem Abschlusstest. Der Git-Stand dafür
+ist `072155a`.
+
+## Unabhängiger Abschlusstest für #84
+
+Die 100 neuen Startwerte mit den Resten 18 und 19 zwischen 900018
+und 900999 liefen jeweils auf beiden Karten, in beiden Modi, für
+alle drei Profile und beide Seiten. Nur eine Seite wechselte die
+Planung. Die jeweils andere Seite blieb für die ganze Vergleichsreihe
+klassisch oder verwendete durchgehend Block 3.125 aus #30. Alle
+28.800 Partien in zwölf Reihen wurden vollständig gespielt. Kein
+Ersatzpaar rückte nach. Die Abschlussprüfung dauerte 19 min 43 s und
+belegte mit den Einzelprotokollen 4,2 GiB. Bei der Wiederholung
+der Auswertung blieben alle sechs CSV- und drei JSON-Dateien bytegleich.
+Die 95-%-Intervalle beruhen auf 10.000 gepaarten Bootstrap-Stichproben
+über Startwerte. Alle Partien beider Seiten mit demselben Startwert
+bleiben in derselben Stichprobe.
+
+Die Tabellen für [den kombinierten Gegner](KI-84-Gegner.csv),
+[das reine Gegnernetz](KI-84-Gegnernetz.csv) und [Stufe 4](KI-84-Stufe4.csv)
+zeigen alle Einzelgruppen. Die beiden Gegnerauswertungen teilen sich
+die drei Kontrollreihen. `Bezug` bezeichnet den Vergleichsplaner.
+Die Zeilen für den Kandidaten mit zwei Bezugsgrößen beruhen auf
+denselben Partien. `S` und `U` zählen Siege und Unentschieden. `Eigen`
+und `Gegen` bezeichnen die verbleibenden HQ-Lebenspunkte bzw. die
+Siegpunkte. Daher fehlen sie bei Zusammenfassungen über beide Modi.
+`SD` ist die Stichprobenstandardabweichung. `Delta`, `P025` und `P975`
+geben Differenz und Intervallgrenzen an. Die Wechselraten beziehen
+sich auf 1.000 freie Truppschritte. Abwarten und Festhalten sind
+Prozentanteile aller Zielwahlen der untersuchten Seite.
+
+### Computergegner im Abschlusstest
+
+| Planung | Gegenseite | Siege | Unentschieden | Niederlagen | Sekunden ± SD |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Klassisch | Klassisch | 1.200 | 0 | 1.200 | 333,20 ± 191,81 |
+| #30 | Klassisch | 1.359 | 1 | 1.040 | 332,68 ± 189,96 |
+| Reines Netz | Klassisch | 1.371 | 4 | 1.025 | 336,32 ± 197,10 |
+| Kombiniert | Klassisch | 1.407 | 4 | 989 | 337,42 ± 197,14 |
+| Klassisch | #30 | 1.040 | 1 | 1.359 | 332,68 ± 189,96 |
+| Reines Netz | #30 | 1.218 | 0 | 1.182 | 309,72 ± 154,77 |
+| Kombiniert | #30 | 1.190 | 1 | 1.209 | 310,96 ± 154,43 |
+
+Gegen die klassische KI gewinnt die vorab gewählte Kombination **58,625 %**.
+Der Zuwachs beträgt 8,625 Prozentpunkte mit einem 95-%-Intervall von
++7,375 bis +9,917. Gegenüber dem Einsatz des alten Netzes auf derselben
+Seite sind es +2,000 Punkte (+0,667 bis +3,375). Das reine neue Netz
+erreicht 57,125 % und verbessert die klassische Referenz um 7,125 Punkte
+(+5,875 bis +8,375). Der Rückfall gewinnt hier 36 zusätzliche Partien
+oder 1,500 Punkte (+0,916 bis +2,125).
+
+Spielt die Gegenseite mit #30, verbessert die Kombination die klassische
+Planung von 43,33 auf 49,58 % (+6,250 Punkte, +4,625 bis +7,875).
+Das reine Netz erreicht in dieser Reihe 50,75 %. Der Rückfall kostet
+hier 28 Siege oder 1,167 Punkte (−2,000 bis −0,292). Die Auswahl bleibt
+für beide Vergleichsgegner unverändert.
+
+| Pozières auf Blau, Siege je 100 gegen klassisch | Klassisch | #30 | Netz | Kombiniert |
+| --- | ---: | ---: | ---: | ---: |
+| HQ, Normal | 32 | 4 | 13 | 32 |
+| Graben, Normal | 75 | 61 | 63 | 75 |
+| Graben, Schwer | 94 | 88 | 89 | 94 |
+| Graben, Leicht | 91 | 81 | 85 | 85 |
+
+**Keine Freigabe.** Zur geforderten Siegquote von 60 % fehlen 33 Siege.
+Die Kombination verliert in einer von 24 Teilgruppen mehr als fünf
+Prozentpunkte, das reine Netz in drei. Der Rückgang auf Leicht beträgt
+sechs Punkte (−15 bis +3). Das Intervall lässt die Richtung offen. Für
+die vorab festgelegte Grenze zählt der beobachtete Wert. In der ersten
+Validierungsreihe hatte diese Gruppe die Bedingung für den klassischen
+Rückfall nicht erfüllt. Eine nachträgliche Änderung anhand der Testwerte
+würde die Unabhängigkeit der Prüfung aufheben.
+
+### Freie eigene Trupps auf Stufe 4
+
+Alle Reihen verwenden dieselbe Spielereröffnung. Nur die Zielwahl
+der freien eigenen Trupps ist ausgetauscht. Keine menschliche Eingabe
+floss in das Training oder die Bewertung ein.
+
+| Planung | Gegenseite | Siege | Unentschieden | Niederlagen | Sekunden ± SD |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Klassisch | Klassisch | 457 | 0 | 1.943 | 302,71 ± 151,38 |
+| #30 | Klassisch | 462 | 0 | 1.938 | 302,79 ± 138,06 |
+| Stufe 4 aus #84 | Klassisch | 440 | 0 | 1.960 | 313,43 ± 150,56 |
+| Klassisch | #30 | 481 | 0 | 1.919 | 304,27 ± 155,70 |
+| Stufe 4 aus #84 | #30 | 472 | 1 | 1.927 | 307,67 ± 149,91 |
+
+Gegen die klassische KI sinkt die Rate der vermeidbaren Wechsel von
+0,527 auf 0,021 je 1.000 freie Truppschritte. Der Rückgang beträgt
+**95,98 %** (95-%-Intervall 95,67 bis 96,29 %). Alle beobachteten
+Zonenwechsel sinken von 0,809 auf 0,105. Auch die gesondert gezählten
+Wechsel bei geänderter Lage gehen von 0,156 auf 0,011 zurück. Diese
+Zählregel allein weist die Zweckmäßigkeit einer Entscheidung nicht
+nach. Der Anteil erfolglosen Festhaltens sinkt von 4,80 auf 3,05 %
+aller Entscheidungen. Der ausgewählte Stand wählt kein Abwarten.
+
+| Gruppe | Vermeidbar je 1.000, klassisch → Modell | Leerlauf in %, klassisch → Modell | Ankünfte je Partie, klassisch → Modell | Siege, Änderung in Prozentpunkten |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel, Blau | 0,513 → 0,015 | 11,73 → 12,71 | 16,19 → 17,09 | 0,00 |
+| Beaumont-Hamel, Gold | 0,343 → 0,016 | 10,15 → 9,67 | 17,85 → 18,00 | −3,17 |
+| Pozières, Blau | 0,967 → 0,050 | 9,71 → 10,94 | 16,99 → 17,56 | +0,33 |
+| Pozières, Gold | 0,379 → 0,008 | 14,06 → 13,68 | 17,56 → 17,76 | 0,00 |
+| Gesamt | 0,527 → 0,021 | 11,59 → 11,85 | 17,15 → 17,60 | −0,71 |
+
+**Keine Freigabe.** Bei 0,452 zusätzlichen Ankünften pro Partie
+(+0,400 bis +0,506) steigt der Leerlauf um 0,265 Prozentpunkte
+(+0,102 bis +0,429). Auf Blau sind es in Beaumont-Hamel +0,984
+(+0,638 bis +1,329), in Pozières +1,228 (+0,942 bis +1,517).
+Die Siegquote sinkt insgesamt um 0,708 Punkte (−1,333 bis −0,125).
+Auf Gold in Beaumont-Hamel geht sie von 25,50 auf 22,33 % zurück
+(−5,50 bis −1,00 Punkte). Der beobachtete Verlust übersteigt
+die zulässigen zwei Punkte.
+
+Gegen dieselbe klassische Gegenseite liefert das Modell aus #84
+gegenüber #30 pro 1.000 Schritten 0,014 weniger vermeidbare Wechsel
+(−0,016 bis −0,011), aber 0,275 Punkte mehr Leerlauf (+0,111 bis
++0,447). Spielt #30 auf der Gegenseite, steigt der Leerlauf gegenüber
+der klassischen eigenen Planung um 0,433 Punkte (+0,249 bis +0,615).
+Die Siegquote ändert sich um −0,375 Punkte (−1,167 bis +0,417).
+
+## Neue Übungen und Regression
+
+Der [Übungsvergleich](KI-84-Uebungen.csv) umfasst 144 neue Versuche
+und 144 Wiederholungen mit bekannten Varianten. Je Netz wurden beide
+Versionen mit der klassischen Wahl und #30 verglichen. Jede Aufgabe
+lief für vier Startwerte je Seite. Die Zeiten sind Mittelwerte der
+jeweils gemeinsam gelösten Fälle. In Longueval gab es keinen Gegner,
+in Serre spielte die klassische KI auf Normal.
+
+| Version 2, 11028–11031 | Seite | Klassisch in s | Stufe 4 in s | Gegnernetz als Vergleich in s |
+| --- | --- | ---: | ---: | ---: |
+| Umweg | Blau | 10,125 | 10,125 | 10,125 |
+| Umweg | Gold | 10,125 | 10,125 | 10,125 |
+| Wettlauf | Blau | 17,00 | 17,00 | 17,00 |
+| Wettlauf | Gold | 17,25 | 17,25 | 17,25 |
+| Freie Trupps aus #58 | Blau | 101,19 | 102,06 | 99,81 |
+| Freie Trupps aus #58 | Gold | 103,44 | 103,44 | 103,44 |
+
+Die klassische Wahl und beide neuen Netze lösten in Version 2 alle
+24 Aufgaben je Reihe. Der größte Anstieg der mittleren Dauer betrug
+0,86 % bei den freien Trupps auf Blau. In Version 1 mit 10036–10039
+lösten die klassische Planung und das Stufe-4-Netz alle 24 Fälle.
+Beim Gegnernetz als Vergleich und bei #30 fehlte je eine Lösung im
+Wettlauf auf beiden Seiten.
+
+**Wettlauf 10036.** Klassisch wechselt Trupp 2 von B nach A bei
+Schritt 52 auf Blau bzw. 56 auf Gold. Das Netz für Stufe 4 wählt
+gleich B und bleibt dort. Es gewinnt wie klassisch mit 301 zu 293
+bzw. 300 zu 294. #30 und das neue Gegnernetz wählen A und enden
+jeweils bei 300 zu 300. Die neue Stufe 4 gewinnt den bekannten Fall
+somit ohne den klassischen Wechsel. Ob sie in jeder Lage rechtzeitig
+wechselt, bleibt offen. Die [Auswertung](../Training/exam.py) liest
+die Aufträge aus den Protokollen in `v1-wettlauf` und hält sie in
+`Race10036` fest. Keine dieser Varianten diente der Auswahl.
+
+## Schutzfälle und Schwierigkeitsstufen
+
+Die Ausgaben der 15 festen Reihen mit klassischer Planung und dem
+Kandidaten aus #30 blieben bytegleich zum archivierten Vergleich.
+`1916`, `--zielwahl`, `--uebungsheft` und `--spiele` bestanden. Die sechs
+Schutzfälle aus #55, #56, #57, #61, #62 und #63 bestanden auch mit den
+beiden neuen Netzen. Die Prüfungen meldeten weder eine unzulässige Wahl
+noch einen übergangenen Auftrag oder einen Informationsvorteil. 192
+zusätzlich wiederholte Validierungspartien mit dem zuletzt gebauten
+Prüfprogramm ergaben dieselben Entscheidungen, Rückmeldungen, Verläufe
+und komprimierten Protokolle wie die eingefrorene Simulation.
+
+| Feste Reihe | Klassisch | #30 | Gegner #84 | Stufe 4 #84 |
+| --- | ---: | ---: | ---: | ---: |
+| Liga HQ, Siege Normal/Leicht, Schwer/Leicht, Schwer/Normal je 100 | 88, 93, 100 | 78, 89, 96 | 88, 88, 100 | 86, 94, 100 |
+| Liga Graben in derselben Reihenfolge | 100, 100, 73 | 100, 100, 81 | 100, 100, 78 | 100, 100, 73 |
+| Spiegel im Graben, Siege / Partien | 154 / 300 | 332 / 600 | 343 / 600 | 251 / 600 |
+| Stufe 4, Siege gegen Leicht, Normal, Schwer je 80 | 80, 7, 4 | 80, 5, 1 | 80, 12, 1 | 80, 6, 4 |
+| Eingriffe alle 20 s, bestätigt / versucht | 1.072 / 1.116 | 1.101 / 1.136 | 1.088 / 1.127 | 1.112 / 1.133 |
+| Eingriffe alle 20 s, Siege | 54 | 50 | 48 | 45 |
+| Eingriffe bei jedem Trupp, Siege | 52 | 49 | 48 | 49 |
+| Wechsel, Eingaben / Schritte in 96 Läufen | 16.950 / 84.688 | 16.956 / 84.717 | 17.079 / 85.332 | 16.973 / 84.800 |
+
+Bei Eingriffen an jedem Trupp wurden in allen Reihen 2.280 von 2.280
+Aufträgen bestätigt. Die 720 Partien auf den Stufen 1 bis 3 verliefen
+jeweils identisch. Der Spiegel zählt klassisch nur Blau, mit Modell
+beide Seiten. Die Übertragung des Stufe-4-Netzes auf den Gegner und
+des Gegnernetzes auf freie eigene Trupps dient nur der Gegenprobe. Die
+Spielversion bindet beide Modelle an ihre jeweilige Rolle.
+
+**Zeitgrenze der Liga.** Der gewählte Gegner entschied alle 600 Partien
+innerhalb von 3.600 Schritten. Das jeweils höhere Profil gewann in jeder
+Paarung die Mehrheit. Klassisch meldet `--liga 25` weiterhin den offenen
+Fall 1931 in Beaumont-Hamel, HQ, Blau, Normal gegen Leicht. Der Gegner
+aus #84 gewinnt dort nach 2.412 Schritten. Beim zusätzlichen Einsatz
+des Stufe-4-Netzes als Computergegner blieben 1919 und 1931 offen.
+Ein separater Lauf mit verlängerter Zeit entschied 1919 nach 3.932
+Schritten für Blau und 1931 nach 3.713 für Gold, letzteres auch
+klassisch. Die beiden ursprünglichen Ligafehler bleiben in der Wertung.
+
+**Menschliche Versuche.** Für #41 und #58 sind jeweils keine menschlichen
+Vergleichspaare dokumentiert. Die festen Abläufe prüfen den Vorrang
+direkter Befehle. Eine Entlastung menschlicher Spieler ist damit
+nicht belegt.
+
+## Geräte, Modellwechsel und Auslieferung
+
+Die beiden Prüfexporte verwenden die vorab festgehaltenen Manifeste
+einschließlich der Gegnergruppen. CPU und Metal verglichen für jedes
+Netz beide Ausgaben auf 32 Eingabezeilen. Die zulässige absolute
+Abweichung betrug 0,00002. Die Tests schlossen Schema 1 mit 16 Neuronen
+und Schema 2 mit 16 sowie mit 64 und 32 Neuronen ein.
+
+| Ausgewählte Rolle | Größte Abweichung PyTorch zu ONNX auf CPU | Größte Abweichung CPU zu Metal |
+| --- | ---: | ---: |
+| Gegner | 7,15 × 10⁻⁷ | 9,54 × 10⁻⁷ |
+| Stufe 4 | 2,38 × 10⁻⁷ | 7,15 × 10⁻⁷ |
+
+Die [Sitzungsprüfungen](../InferenceChecks/Program.cs) bestätigten den
+Rückfall bei nicht verfügbarer oder ausgefallener GPU auf die CPU und
+bei ungültiger CPU-Antwort auf die klassische Planung. Beim Ausfall
+einer Rolle blieb die andere aktiv. Ein Start mit ausgeschalteter KI
+öffnete keine Modelle. Pause, F2, Halt, Wechsel der Übung, Deaktivierung
+und Neustart während einer Berechnung verwarfen die veraltete Antwort.
+Der gemeinsame Ausschalter trennte beide Rollen.
+
+Godot 4.8 .NET exportierte vier universelle macOS-Pakete. Alle bestanden
+`codesign --verify --deep --strict` und den automatisierten Spieltest mit
+Forward+ und Metal auf dem M2 Pro. Die Bibliotheken beider Architekturen
+enthielten jeweils genau die erwarteten Manifest- und Modellbytes. Der
+Intel-Anteil wurde nur im Paket geprüft.
+
+| Prüfexport | Modellbewertungen im ersten Spielschritt |
+| --- | ---: |
+| Standard ohne Modell | 0 |
+| Nur Gegner | 3 |
+| Nur Stufe 4 | 3 |
+| Beide Rollen | 6 |
+
+Die Simulation, der Lernlauf und die Spieltests liefen mit gesperrtem
+Netzwerk. Beim Export durfte der Editor lokal mit dem .NET-Build
+kommunizieren. Der Spieltest lief anschließend wieder ohne Netzwerk.
+Die Release-Builds von `Checks`, `InferenceChecks` und dem Spiel liefen
+ohne Warnungen. Alle 16 Python-Tests bestanden. Die [Aufrufe](KI-Studie.md#reproduktion-auf-macos)
+trennen die lokale Prüfung von der Auslieferung.
+
 # Durchsatz des KI-Trainings
 
 **Für #84 empfehlen sich acht parallele Simulationen auf der CPU und
