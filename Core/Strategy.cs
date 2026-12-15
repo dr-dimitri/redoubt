@@ -257,24 +257,23 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             slots--;
             // Special computer duties (e.g. leaving a house) still follow
             // their ordinary rules. Only free squads cross the model boundary.
-            if ((evaluate!=null || record!=null) && CanDirect(best,true))
+            if (CanDirect(best,true))
             {
-                var choice=Alternatives(best,zone,goal,travel);
-                int index=evaluate==null ? choice.Reference : choice.Select(evaluate(choice));
-                record?.Invoke(choice,index);
-                int next=index<0 ? -1 : choice.Options[index].Zone;
-                if (next<0) next=best.Duty?.Zone ?? -1;
-                if (next>=0) Journeys[best.Id]=ObserveJourney(best,next);
-                if (index<0 || choice.Options[index].Zone<0)
+                var selection=ChooseZone(best,zone,goal,travel);
+                if (selection==null)
                 {
                     // An invalid reply or a pass never cancels a valid order.
                     available.Remove(best);
                     reserved.Add(best.Target ?? best.Cell);
-                    if (best.Duty is { Kind:DutyKind.Zone } old) Count(old.Zone);
+                    if (best.Duty is { Kind:DutyKind.Zone } old)
+                    {
+                        Journeys[best.Id]=ObserveJourney(best,old.Zone);
+                        Count(old.Zone);
+                    }
                     continue;
                 }
-                zone=choice.Options[index].Zone;
-                goal=choice.Options[index].Goal;
+                (zone,goal)=selection.Value;
+                Journeys[best.Id]=ObserveJourney(best,zone);
             }
             Issue(best,goal,new(DutyKind.Zone,zone));
             Count(zone);
@@ -285,6 +284,73 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             priorities[zone] -= assigned[zone] == 0 ? 46 : 26;
             assigned[zone]++;
         }
+    }
+
+    private (int Zone,Cell Goal)? ChooseZone(Piece unit,int ranked,Cell goal,int travel)
+    {
+        var proposed=ReviewZone(unit,ranked,goal,travel);
+        if (evaluate==null && record==null) return (proposed.Zone,proposed.Goal);
+        var choice=Alternatives(unit,ranked,proposed.Zone,proposed.Goal,proposed.Travel);
+        int index=evaluate==null ? choice.Reference : choice.Select(evaluate(choice));
+        record?.Invoke(choice,index);
+        if (index<0 || choice.Options[index].Zone<0) return null;
+        var selected=choice.Options[index];
+        return (selected.Zone,selected.Goal);
+    }
+
+    // Review only the winning assignment. Most squads keep their zone in
+    // the first pass, so ordinary play need not project every alternative.
+    private (int Zone,Cell Goal,int Travel) ReviewZone(Piece unit,int zone,Cell goal,int travel)
+    {
+        var proposed=(zone,goal,travel);
+        if (delegated && !view.Map.TrenchVictory) return proposed;
+        if (unit.Duty is { Kind:DutyKind.Zone, Zone:var old })
+        {
+            if (old==zone) return proposed;
+            if (ZoneDestination(unit,old,out int remaining) is Cell current)
+                return KeepZone(unit,old,remaining,zone,travel) ? (old,current,remaining) : proposed;
+        }
+
+        // Keep the sole squad on the priority objective. Compare reachable
+        // sites after earlier reservations, not just distances to centres.
+        if (delegated || view.Control[zone]!=view.Side.Other() ||
+            available.Count==1 && assigned.All(n=>n==0)) return proposed;
+        for (int i=0;i<assigned.Length;i++)
+        {
+            if (view.Control[i]!=view.Side || ZoneDestination(unit,i,out int ticks) is not Cell site ||
+                ticks>=travel) continue;
+            // Avoid oscillating between HQ duty and a nearby post. Within
+            // one slow planning interval require progress towards the HQ.
+            if (unit.Duty?.Kind==DutyKind.Headquarters && site.Distance(rival)>=unit.Cell.Distance(rival) &&
+                (ticks<4*Battle.TicksPerSecond || site.Distance(home)<=unit.Cell.Distance(home))) continue;
+            (zone,goal,travel)=(i,site,ticks);
+        }
+        return (zone,goal,travel);
+    }
+
+    private bool KeepZone(Piece unit,int old,int remaining,int zone,int travel)
+    {
+        if (ObserveJourney(unit,old).Stalled>=3) return false;
+        if (!view.Map.TrenchVictory)
+        {
+            // Occupation gives immediate income. Let the original allocation
+            // split the squads if another already covers a rival objective.
+            return view.Control[old]!=view.Side.Other() || assigned[old]==0;
+        }
+        if (view.Control[zone]==view.Side && view.Captures[zone].Claimant==view.Side.Other())
+            return false;
+        int left=Seconds(view.RivalScore,view.Control.Count(c=>c==view.Side.Other()));
+        if (!BeforeDeadline(old,remaining,left) && BeforeDeadline(zone,travel,left))
+            return false;
+        if (view.Map.Zones[old].Contains(unit.Cell))
+            return view.Captures[old].Claimant==view.Side;
+        // A free player squad can change course once its original section
+        // belongs to us and the planner has picked a section yet to take.
+        if (delegated) return view.Control[old]!=view.Side || view.Control[zone]==view.Side;
+        // The computer can send a spare squad to a neutral section, unless
+        // the first section is itself still contested and unclaimed.
+        return view.Control[zone]!=null || assigned[old]==0 ||
+            view.Control[old]==null && view.Captures[old].Contested;
     }
 
     private Cell? ZoneDestination(Piece unit,int zone,out int travel)
@@ -311,14 +377,11 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             if (unit.Cell==cell) return cell;
             var path=Routes.Route(unit,cell);
             if (path==null) continue;
-            if (evaluate!=null || record!=null)
-            {
-                // First move on the next free tick. Cooldowns follow each step
-                // except the last, when the unit is already inside the zone.
-                travel=Math.Max(1,unit.MoveAt-view.Tick);
-                for (int i=0;i<path.Length-1;i++)
-                    travel+=view.Map.TravelTicks(i==0 ? unit.Cell : path[i-1],path[i]);
-            }
+            // First move on the next free tick. Cooldowns follow each step
+            // except the last, when the unit is already inside the zone.
+            travel=Math.Max(1,unit.MoveAt-view.Tick);
+            for (int i=0;i<path.Length-1;i++)
+                travel+=view.Map.TravelTicks(i==0 ? unit.Cell : path[i-1],path[i]);
             return cell;
         }
         return null;

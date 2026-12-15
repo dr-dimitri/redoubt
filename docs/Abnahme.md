@@ -1,3 +1,125 @@
+# Klassische Zielwahl · 15. Dezember 2026
+
+Der **Computergegner** gewann gegen die bisherige Planung 1.388 von
+2.400 Partien. Das sind 188 zusätzliche Siege. Bei den **eigenen Trupps
+auf Stufe 4** sank die Wechselrate in der Grabenherrschaft um 42,8 %.
+Dabei erreichten im Mittel 16,12 statt 15,74 Trupps je Partie ihr Ziel.
+
+| Untersuchte Seite | Partien je Fassung | Siegquote alt | Siegquote neu | Änderung in Prozentpunkten | 95-%-Intervall |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Gegner insgesamt | 2.400 | 50,00 % | 57,83 % | +7,83 | +6,63 bis +9,04 |
+| Gegner in Beaumont-Hamel | 1.200 | 50,00 % | 61,75 % | +11,75 | +10,25 bis +13,25 |
+| Gegner in Pozières | 1.200 | 50,00 % | 53,92 % | +3,92 | +2,17 bis +5,75 |
+| Stufe 4 in der Grabenherrschaft | 1.200 | 38,83 % | 40,83 % | +2,00 | +0,58 bis +3,42 |
+
+Der Gegner gewann in 16 von 24 Gruppen häufiger. Der größte Rückgang
+im Abschlusstest betraf Blau in Pozières bei der Grabenherrschaft auf
+Normal mit 70 statt 76 Siegen. Gold auf Leicht gewann dort sechs statt
+elf Partien. Schon im ersten Vergleich waren es drei statt elf.
+Die Wechselrate des Gegners sank insgesamt von 1,55 auf 1,12 je 1.000
+freie Truppschritte. Im HQ-Gefecht stieg sie von 0,52 auf 0,61.
+
+Auf Stufe 4 gewannen die eigenen Trupps in der Grabenherrschaft 490
+statt 466 Partien. Die Wechselrate sank von 1,93 auf 1,10 je 1.000 freie
+Truppschritte. Beide Fassungen hatten dort null Leerlauf.
+Der größte Gewinn entfiel auf Blau in Pozières gegen Normal mit
+33 statt zwei Siegen. Gold in Beaumont-Hamel gewann gegen Normal
+40 statt 37 Partien, gegen Schwer aber nur zehn statt 19.
+Alle 1.200 HQ-Verläufe blieben paarweise identisch. Bei zusammengefassten
+Spielmodi verändern sich die Leerlaufquoten durch unterschiedliche
+Partiedauern. Auf Gold steigen sie je Karte um weniger als 0,04
+Prozentpunkte. Die Zahl der Leerlaufschritte bleibt gleich.
+
+Die [Freigabegrenzen für die Netze](KI-Studie.md#zählweise-und-freigabe)
+aus #84 werden auch mit diesen Regeln nicht durchgehend erreicht.
+Unter anderem liegt die Siegquote des Gegners unter 60 %. Beide
+Prüfmodelle bleiben außerhalb des Standardexports.
+
+## Von der Modellbeobachtung zur Regel
+
+Die beiden [Prüfmodelle aus #84](KI-84-Pruefstand.json) bewerteten
+je 480 klassische Partien, ohne Befehle zu geben. Bei 1.972 von 2.276
+[vermeidbaren Wechseln](KI-Studie.md#zählweise-und-freigabe) des Gegners
+und 2.146 von 2.302 auf Stufe 4 bevorzugten sie den bisherigen Abschnitt.
+War die bisherige Zone keine Option, wich das Gegnernetz in 2.423 Fällen
+von der klassischen Zielzone ab. Davon entfielen 2.279 auf eine eigene
+Zone. Auf Stufe 4 wählte das Netz bei allen 9.334 neuen Zuteilungen
+dieselbe Zone wie die klassische KI.
+
+Daraus entstanden zwei Regeln für freie Trupps. Sie verfolgen einen
+erreichbaren Auftrag länger und dürfen bei ausbleibendem Fortschritt
+oder dringendem Bedarf umplanen. Nur der Computergegner prüft bei
+neuen Zuteilungen, ob eine eigene Zone schneller erreichbar ist.
+Entscheidend ist der Weg zu einem verfügbaren Platz. Die Regeln gelten
+auf beiden Karten und Seiten. Das Spiel benötigt dafür keine Gewichte.
+
+Ein erster Vergleich ab 920018 ergab 1.375 statt 1.200 Siege für den
+Gegner. Auf Stufe 4 fiel Gold in Beaumont-Hamel bei der Grabenherrschaft
+gegen Normal von 40 auf 22 Siege je 100 Partien. Daraufhin verglichen
+wir weitere Regeln auf 60 getrennten Validierungswerten ab 940016.
+Am besten schnitt für eigene Trupps der Wechsel zu einem noch zu
+erobernden Abschnitt ab, sobald der bisherige der eigenen Seite gehört.
+Er brachte 292 statt 270 Siege in 720 Partien bei null Leerlauf.
+Beim Gegner blieb die bereits geprüfte Variante mit 419 statt 358 Siegen.
+In keiner der zwölf Gruppen sank ihre Zahl der Siege um mehr als drei
+je 60 Partien.
+
+## Prüfverfahren
+
+Der [Prüflauf](Erweiterungen.md#abgrenzung-zum-ki-training) vergleicht
+die Regeln auf 100 weiteren Startwerten von 960018, 960019 bis 960998,
+960999. Pro Rolle gibt es 2.400 Paare aus zwei Karten, zwei Spielmodi,
+drei Profilen und zwei Seiten. Nur die beobachtete Seite ändert ihre
+Zielwahl. Die Gegenseite behält die ursprüngliche Zuteilung. Für die
+eigenen Trupps gilt die feste Spieleröffnung auf Stufe 4.
+192 Referenzpartien stimmten mit dem Spielkern von `a5295a1` in den
+Verlaufsprüfsummen und den verglichenen Zählern überein. Bei erneuter
+Ausführung der ersten 384 Partien waren die JSON-Zeilen bytegleich.
+Alle 9.600 Partien endeten innerhalb der 14.400 erlaubten Schritte.
+65 davon dauerten länger als 15 Spielminuten. Für die Liga gilt eine
+eigene, kürzere Grenze.
+
+Die [Tabelle](KI-Regelvergleich.csv) zeigt Siege und Remis je Variante.
+Siegquote und Leerlauf sind Prozentwerte. Die Differenz der Siegquoten
+und ihre 95-%-Grenzen stehen in Prozentpunkten. Die [Auswertung](../Training/rules.py)
+zieht 10.000 gepaarte Stichproben über Startwerte mit Zufallsstart 426.
+Alle zugehörigen Partien bleiben zusammen. Wechsel und vermeidbare Wechsel
+zählen je 1.000 freie Truppschritte. Ankünfte erfassen je Partie jeden
+Trupp, der mindestens einmal sein Ziel erreicht. Die Simulation enthält
+keine menschlichen Vergleichspartien.
+
+## Übungen und Schwierigkeit
+
+In der Liga mit den Startwerten 1916–1940 endeten alle 600
+Partien innerhalb von 15 Spielminuten. Das höhere Profil gewann in
+jeder Paarung die Mehrheit. Im HQ-Gefecht verringert sich der Abstand
+zu Leicht. Die alte Vergleichsreihe ließ eine HQ-Partie offen.
+
+| Siege des höheren Profils je 100 | HQ alt | HQ neu | Graben alt | Graben neu |
+| --- | ---: | ---: | ---: | ---: |
+| Normal gegen Leicht | 88 | 79 | 100 | 100 |
+| Schwer gegen Leicht | 93 | 74 | 100 | 100 |
+| Schwer gegen Normal | 100 | 99 | 73 | 80 |
+
+Wenn beide Rollen die neuen Regeln verwenden, gewinnt die feste
+Spieleröffnung auf Stufe 4 in der Grabenherrschaft 80 von 80 Partien
+gegen Leicht, 14 gegen Normal und eine gegen Schwer. Die entsprechende
+alte Reihe ergab 80, sieben und vier Siege.
+
+In allen vier Kombinationen aus alter und neuer Zielwahl beider Rollen
+blieben die 48 Fälle der Übungsserien 10036–10039 und 11028–11031 lösbar.
+Den Wettlauf 10036 gewinnt Blau mit 301 zu 293, Gold mit 300 zu 294.
+In der reinen Simulationsvariante 11028 brauchte Gold für die Aufgabe
+mit freien Trupps 296,5 statt 102 Sekunden. Allein der neue Gegner
+erhöhte die Zeit auf 292,25 Sekunden. Allein die neue Stufe 4 blieb
+bei 102 Sekunden.
+
+Im Test der Spielerbefehle auf Stufe 4 bestätigte das Spiel 2.280 von
+2.280 Aufträgen bei einzelnen Befehlen an jeden Trupp. Bei Eingriffen
+alle 20 Sekunden waren es 1.078 von 1.107. In den übrigen Fällen war
+kein Platz in der gewählten Zone frei. Kein bestätigter Auftrag wurde
+von der KI überschrieben.
+
 # Kompakte Bedienleisten · 15. Dezember 2026
 
 Die linke Leiste ist jetzt 176 statt 216 Einheiten breit, die untere

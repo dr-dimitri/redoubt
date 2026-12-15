@@ -104,6 +104,15 @@ Auf den Stufen 1 bis 3 brauchen auch neu ausgebildete Trupps deinen
 Auftrag, um einen der Zielgräben zu erobern. Wähle sie aus und klicke
 mit rechts auf A, B oder C.
 
+Bei der **Grabenherrschaft** behalten freie Trupps auf Stufe 4 unterwegs
+in der Regel ihren Zielgraben. Sie können umplanen, wenn der Weg versperrt
+ist oder sie bei drei Prüfungen in Folge dem Ziel nicht näher kommen.
+Gehört der Zielgraben bereits dir, können sie sich einem noch offenen
+oder gegnerischen Abschnitt zuwenden.
+Ein Wechsel bleibt auch möglich, wenn du gerade einen anderen Graben
+verlierst oder vor der letzten gegnerischen Wertung nur noch ein anderes
+Ziel rechtzeitig erreichbar ist.
+
 **Bau und Ausbildung bleiben bei dir.** Auch bei Stufe 4 gibst du den
 Angriff auf das gegnerische HQ selbst in Auftrag. Links stehen automatische
 Ziele als „Auto · A“ oder „Auto · HQ“. Die Haltung unter A, K und L ist
@@ -130,8 +139,13 @@ Er plant auf „Leicht“ alle vier Sekunden, auf „Normal“ alle zwei Sekunde
 und auf „Schwer“ jede Sekunde neu. Auf allen Stufen
 gelten dieselben Sichtregeln, Baukosten und Einheitenwerte. Im HQ-Gefecht
 wägt er Gebietskontrolle, Schutz der Basis und den Abschluss der Partie ab.
-In der Grabenherrschaft wechselt er zwischen den Abschnitten. Auf „Normal“
-und „Schwer“ variiert er den Zeitpunkt für die ersten Spezialisten und
+Bei neuen Aufträgen kann er einen freien Trupp in eine eigene Zone
+schicken, wenn der Weg dorthin weniger Zeit kostet als der Weg in eine
+gegnerische Zone. Unterwegs behält er ein erreichbares Ziel in der Regel
+bei. In der Grabenherrschaft kann er einen weiteren Trupp zu einem
+freien Abschnitt umleiten, wenn der bisherige bereits Verstärkung erhält.
+
+Auf „Normal“ und „Schwer“ variiert er den Zeitpunkt für die ersten Spezialisten und
 bestellt bei Bedarf Verstärkung, sobald die Kaserne frei wird. Auf „Schwer“
 berücksichtigt er zusätzlich, wer beim aktuellen Punktetempo zuerst
 gewinnen würde. Gegnerische Befehle und unsichtbare Trupps bleiben geheim.

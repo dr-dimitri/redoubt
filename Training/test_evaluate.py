@@ -8,10 +8,25 @@ import unittest
 import numpy as np
 
 from evaluate import LESSONS, RUNS, fixtures, interval, load_run, measures, report, samples
+from rules import paired
 from series import save
 
 
 class EvaluationTests(unittest.TestCase):
+    def test_rule_comparison(self):
+        games = [dict(Seed=960018, Name="Beaumont-Hamel", TrenchVictory=False, Profile="Leicht",
+                      Side="Blue", Delegated=own, Revised=revised, Outcome="Sieg", Trajectory="same")
+                 for own in (False, True) for revised in (False, True)]
+        series = paired(games, 960018)
+        self.assertEqual(next(series), tuple(games[:2]))
+        self.assertEqual(next(series), tuple(games[2:]))
+        with self.assertRaises(ValueError):
+            next(series)  # The remaining fixtures are missing.
+        with self.assertRaisesRegex(ValueError, "Abweichende Partie"):
+            next(paired(games[1:], 960018))
+        with self.assertRaisesRegex(ValueError, "HQ-Gefecht"):
+            list(paired([*games[:3], dict(games[3], Trajectory="changed")], 960018))
+
     def test_schedule(self):
         games = list(fixtures(None, True, None))
         self.assertEqual(len(games), 4800)

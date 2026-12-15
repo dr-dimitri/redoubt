@@ -118,6 +118,31 @@ die Startseite gebunden.
   Merkmalen oder geänderter Bedeutung
   `TargetChoice.Version` erhöhen und [Eingabe, Tests und Export](KI-Training.md)
   gemeinsam anpassen.
+- `Strategy.ReviewZone` prüft für den ausgewählten freien Trupp den
+  bisherigen Auftrag und die Wegzeit zu noch verfügbaren Plätzen.
+  `Reference` und das Merkmal `reference` bezeichnen die so geprüfte
+  klassische Wahl. Die interne `RankedZone` hält nur für den Vergleich
+  die ursprüngliche Zuteilung fest. Sie fehlt in den Modelldaten.
+  Bei der Grabenherrschaft nutzen die Regel und das Merkmal
+  `before_deadline` dieselbe Berechnung der verbleibenden Zeit.
+- [`--regelvergleich`](../Checks/RuleComparison.cs) spielt jeden Fall
+  zweimal gegen die ursprüngliche Zuteilung. Nur die untersuchte Seite
+  wechselt zur neuen Regel. Der erste Startwert muss mindestens 20000
+  betragen und bei Division durch 20 den Rest 16 für die Validierung
+  oder 18 für den Abschlusstest haben. Die Anzahl der Startwerte muss
+  gerade sein. Auf 960018 und 960019 folgen 960038 und 960039.
+  Der [Vergleich](Abnahme.md#klassische-zielwahl--15-dezember-2026)
+  verwendet 100 Startwerte und schreibt 9.600 JSON-Zeilen. Die
+  [Auswertung](../Training/rules.py) erwartet alle 100 Startwerte
+  in derselben Reihenfolge und nutzt die [Python-Umgebung](KI-Training.md#einrichtung-auf-macos).
+
+  ```sh
+  mkdir -p build/regelvergleich
+  dotnet build -c Release Checks
+  dotnet Checks/bin/Release/net10.0/Checks.dll --regelvergleich 960018 100 > build/regelvergleich/partien.jsonl
+  build/ki-venv/bin/python Training/rules.py build/regelvergleich/partien.jsonl 960018 build/regelvergleich/vergleich.csv
+  ```
+
 - Für #23 und #24 liefert `lesson.Choices(view, busy)` erreichbare
   Zonen je freiem Trupp in fester Reihenfolge. Übergib nur die
   `BattleView` der handelnden Seite und bereits gebundene IDs. Auf der

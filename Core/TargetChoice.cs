@@ -32,6 +32,9 @@ public readonly record struct OpponentGroup(Scenario Map,Difficulty Profile,Side
 public sealed record TargetChoice(int Tick, Side Side, bool Delegated, Difficulty Difficulty,
     int Unit, int Reference, ImmutableArray<TargetOption> Options)
 {
+    // The test runner can replay the allocation before the route review.
+    // This diagnostic is neither a model input nor part of the JSON trace.
+    internal int RankedZone { get; init; }
     public const int Version=2;
     public static ImmutableArray<string> Original { get; } = [
         "trench","delegated","difficulty","health","score","rival_score","rate","rival_rate",
@@ -79,9 +82,25 @@ internal sealed partial class Strategy
             Stalled=distance==0 || distance<prior.Best ? 0 : prior.Stalled+1 };
     }
 
+    private static int Seconds(int score,int rate) =>
+        rate==0 ? -1 : (Battle.VictoryScore-score+rate-1)/rate;
+
+    // The arrival step already counts towards capture. An owned section
+    // needs no conversion time. A stopped rival clock imposes no deadline.
+    private bool BeforeDeadline(int zone,int travel,int rivalLeft)
+    {
+        if (!view.Map.TrenchVictory) return false;
+        if (rivalLeft<0) return true;
+        int deadline=rivalLeft*Battle.TicksPerSecond-view.Tick%Battle.TicksPerSecond;
+        var capture=view.Captures[zone];
+        int progress=capture.Claimant==view.Side ? capture.Ticks : 0;
+        int delay=view.Control[zone]==view.Side ? 0 : Battle.CaptureTicks-progress;
+        return (delay==0 ? travel : Math.Max(0,travel-1)+delay)<=deadline;
+    }
+
     // Keep the classical order of participants, defence and HQ assignments.
     // Re-evaluate the legal zone alternatives after each reservation.
-    private TargetChoice Alternatives(Piece unit,int reference,Cell goal,int ticks)
+    private TargetChoice Alternatives(Piece unit,int ranked,int reference,Cell goal,int ticks)
     {
         var options=ImmutableArray.CreateBuilder<TargetOption>();
         var journey=ObserveJourney(unit,unit.Duty?.Zone ?? -1);
@@ -89,7 +108,6 @@ internal sealed partial class Strategy
         int ours=view.Control.Count(s=>s==view.Side), theirs=view.Control.Count(s=>s==view.Side.Other());
         int left=view.Map.TrenchVictory ? Seconds(view.Score,ours) : -1;
         int rivalLeft=view.Map.TrenchVictory ? Seconds(view.RivalScore,theirs) : -1;
-        static int Seconds(int score,int rate) => rate==0 ? -1 : (Battle.VictoryScore-score+rate-1)/rate;
         for (int i=0;i<assigned.Length;i++)
         {
             if (i==reference)
@@ -108,7 +126,8 @@ internal sealed partial class Strategy
             view.Map.Zones[duty.Zone].Contains(current))
             Add(duty.Zone,current,remaining,false);
         Add(-1,unit.Target ?? unit.Cell,0,false);
-        return new(view.Tick,view.Side,delegated,difficulty,unit.Id,original,options.ToImmutable());
+        return new(view.Tick,view.Side,delegated,difficulty,unit.Id,original,options.ToImmutable())
+            { RankedZone=ranked };
 
         void Add(int i,Cell site,int travel,bool classic)
         {
@@ -119,9 +138,6 @@ internal sealed partial class Strategy
             bool same=!wait && unit.Duty?.Zone==i;
             int contacts=zone==null ? 0 : view.Contacts.Count(p=>p.Kind.Captures() && p.Cell.Within(zone.Cell,5));
             int claim=capture.Claimant==null ? 0 : capture.Claimant==view.Side ? capture.Ticks : -capture.Ticks;
-            int deadline=rivalLeft*Battle.TicksPerSecond-view.Tick%Battle.TicksPerSecond;
-            int delay=owner!=view.Side ? Battle.CaptureTicks-Math.Max(0,claim) : 0;
-            int conversion=delay==0 ? travel : Math.Max(0,travel-1)+delay;
             options.Add(new(i,site,travel,[
                 view.Map.TrenchVictory ? 1 : 0, delegated ? 1 : 0, (int)difficulty/2f, (float)unit.Health/unit.Stats.Health,
                 (float)view.Score/Battle.VictoryScore, (float)view.RivalScore/Battle.VictoryScore, ours/3f, theirs/3f,
@@ -130,7 +146,7 @@ internal sealed partial class Strategy
                 claim/(float)Battle.CaptureTicks, capture.Contested ? 1 : 0, contacts/10f,
                 zone?.Contains(unit.Cell)==true ? 1 : 0, same ? 1 : 0, same && site==(unit.Target ?? unit.Cell) ? 1 : 0,
                 wait ? 1 : 0, classic ? 1 : 0, wait ? 0 : Priority(i)/100f,
-                !wait && view.Map.TrenchVictory && (rivalLeft<0 || conversion<=deadline) ? 1 : 0,
+                !wait && BeforeDeadline(i,travel,rivalLeft) ? 1 : 0,
                 unit.Duty?.Kind==DutyKind.Zone ? Math.Min(1,(view.Tick-journey.Start)/120f) : 0,
                 (journey.Distance-journey.Best)/(float)Math.Max(1,journey.Distance),
                 Math.Min(1,journey.Stalled/3f)
