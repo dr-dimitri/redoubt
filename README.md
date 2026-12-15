@@ -1,4 +1,4 @@
-# ![Redoubt – Somme 1916](docs/screenshots/spiel/redoubt.jpg)
+![Redoubt – Somme 1916](docs/screenshots/spiel/redoubt.jpg)
 
 <p align="center">
   <strong>Echtzeittaktik für macOS</strong> &nbsp;·&nbsp; Einzelspieler &nbsp;·&nbsp; Spielbarer Prototyp<br>
@@ -9,9 +9,11 @@
   <a href="docs/Spielhandbuch.md">Spielhandbuch</a>
 </p>
 
-**Noch sechs Sekunden, dann gehört dir Graben C.** Am anderen Ende von
-Pozières braucht der Gegner noch neun Sekunden für A. Dazwischen liegt B.
-Wohin schickst du deinen nächsten Trupp?
+# Wohin schickst du den nächsten Trupp?
+
+**Pozières, 23. Juli 1916.** Noch sechs Sekunden, dann gehört dir Graben C.
+Am anderen Ende des Dorfes braucht der Gegner noch neun Sekunden für A.
+Dazwischen liegt B. Der Graben ist noch frei.
 
 [![Pozières in der Grabenherrschaft. Oben laufen die Uhren für A und C, links stehen die Ziele der sechs Trupps.](docs/Grabenherrschaft.png)](docs/Grabenherrschaft.png)
 
@@ -258,4 +260,4 @@ nutzen RGE ALTI® von © IGN (France), Datenstand bis 2024, unter der
 [Licence Ouverte 2.0](https://github.com/etalab/licence-ouverte/blob/master/open-licence.txt).
 
 [MIT-Lizenz](LICENSE) · [Modelle und Texturen](docs/Gelaende.md) ·
-[Bildnachweise](docs/Gelaende.md#eigene-vorschaubilder) · [Zurück zur Galerie ↑](#fünf-orte-an-der-somme)
+[Bildnachweise](docs/Gelaende.md#eigene-vorschaubilder) · [Zurück zur ersten Entscheidung ↑](#wohin-schickst-du-den-nächsten-trupp)
