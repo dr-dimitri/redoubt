@@ -11,7 +11,7 @@ internal static class Interventions
     private record Result(Trial Trial, string Outcome, int? First, int? FirstOwn, int Changes,
         int Attempts, int Accepted, string Points);
 
-    public static void Run(int seeds)
+    public static void Run(int seeds,TargetEvaluator? model)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(seeds,1);
         var trials = from map in Somme.TrenchMaps
@@ -21,7 +21,7 @@ internal static class Interventions
                      from all in new[] { false, true }
                      from seed in Enumerable.Range(1916,seeds)
                      select new Trial(map,player,opponent,level,all,seed);
-        var results = trials.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(Play).ToArray();
+        var results = trials.AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(t=>Play(t,model)).ToArray();
         foreach (var r in results)
         {
             var t = r.Trial;
@@ -36,10 +36,11 @@ internal static class Interventions
                 $"Aufträge {group.Sum(r=>r.Accepted)}/{group.Sum(r=>r.Attempts)}");
     }
 
-    private static Result Play(Trial t)
+    private static Result Play(Trial t,TargetEvaluator? model)
     {
         var session = new Session(()=>new Battle(t.Map,t.Seed),t.Player,t.Opponent);
         var battle = session.Match;
+        if (model!=null) battle.SetTargetEvaluator(t.Player,model);
         var sent = new HashSet<int>();
         int changes = 0, accepted = 0;
         int? first = null, firstOwn = null;

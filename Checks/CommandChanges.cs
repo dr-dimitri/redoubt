@@ -4,7 +4,7 @@ using Redoubt;
 // the invariants immediately after input and after each simulation step.
 internal static class CommandChanges
 {
-    public static void Run(int seeds)
+    public static void Run(int seeds,TargetEvaluator? model)
     {
         if (seeds < 1) throw new ArgumentOutOfRangeException(nameof(seeds));
         var matches = from map in Somme.Maps.Concat(Somme.TrenchMaps)
@@ -12,16 +12,17 @@ internal static class CommandChanges
                       from seed in Enumerable.Range(810,seeds)
                       select (map,side,seed);
         var results = matches.AsParallel().WithDegreeOfParallelism(4)
-            .Select(m => Play(m.map,m.side,m.seed)).ToArray();
+            .Select(m => Play(m.map,m.side,m.seed,model)).ToArray();
         Console.WriteLine($"Wechseltest bestanden · {results.Length} Durchläufe, " +
             $"{results.Sum(r=>r.Inputs)} Eingaben, {results.Sum(r=>r.Steps)} Schritte");
     }
 
-    private static (int Inputs,int Steps) Play(Scenario map,Side side,int seed)
+    private static (int Inputs,int Steps) Play(Scenario map,Side side,int seed,TargetEvaluator? model)
     {
         var random = new Random(seed);
         var session = new Session(() => new Battle(map,seed),side,(Difficulty)(seed%3));
         var game = session.Match;
+        if (model!=null) game.SetTargetEvaluator(side,model);
         var initial = session.View;
         var spot = map.Board.Cells().First(c=>Battle.PlacementError(initial,Kind.Barracks,c)==null);
         if (game.Build(side,Kind.Barracks,spot) is string failure)
