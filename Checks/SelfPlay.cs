@@ -239,7 +239,7 @@ internal static class SelfPlay
         }
     }
 
-    private sealed class Behaviour(IncrementalHash trajectory,Feedback? feedback)
+    internal sealed class Behaviour(IncrementalHash trajectory,Feedback? feedback)
     {
         private readonly Dictionary<int,int> last=[];
         private readonly HashSet<int> arrived=[];

@@ -15,11 +15,13 @@ internal static class TargetChecks
     private static bool Same(Piece[] a,Piece[] b)
     {
         if (a.Length!=b.Length) return false;
-        // ImmutableArray equality compares storage, not the ordered cells.
+        // Orders and shelter visits both contain immutable paths. Compare
+        // their cells even when two identical runs use different arrays.
         foreach (var (x,y) in a.Zip(b))
         {
             if (x==y) continue;
-            if (x with { Assignment=y.Assignment }!=y ||
+            if (x with { Assignment=y.Assignment, Response=y.Response }!=y ||
+                JsonSerializer.Serialize(x.Response)!=JsonSerializer.Serialize(y.Response) ||
                 JsonSerializer.Serialize<object?>(x.Assignment)!=JsonSerializer.Serialize<object?>(y.Assignment))
                 return false;
         }
@@ -47,6 +49,11 @@ internal static class TargetChecks
             "......T..........",
             "......T..........",
             ".................");
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            Reinforcements(field,side);
+            TrenchOrders(side);
+        }
         foreach (var side in Enum.GetValues<Side>())
         foreach (int seed in new[]{1916,1917})
         {
@@ -128,6 +135,83 @@ internal static class TargetChecks
             }
         }
         Console.WriteLine("Zielwahl, Umweg, Sicht, Befehlsvorrang und klassische Verläufe bestanden.");
+    }
+
+    private static void Reinforcements(Scenario field,Side side)
+    {
+        var first=new Piece(8,side,Kind.Infantry,new(8,3),100);
+        var second=first with { Id=9, Cell=field.Base(side) };
+        var view=field.Create().Observe(side) with
+        {
+            Own=[first,second], Contacts=[], Control=[side.Other(),side],
+            DefaultAutonomy=Autonomy.Independent
+        };
+        // The distances to the two centres are equal, but A requires a detour.
+        // The computer may use B for a reinforcement, never for its sole squad.
+        static int Zone(BattleView state,bool delegated=false) =>
+            new Strategy(state,Difficulty.Normal,delegated).Plan().Single(o=>o.Id==8).Duty.Zone;
+        Check(Zone(view)==1 && Zone(view with { Own=[first] })==0 && Zone(view,true)==0,
+            $"Wegzeit, einzelner Trupp oder eigene HQ-Aufträge {side}");
+        var blocked=view with { Board=new Board(field.Board.Width,field.Board.Height,field.Zones[1].Sites()) };
+        Check(Zone(blocked)==0,$"Gesperrte eigene Zone {side}");
+        var plan=new Strategy(view,Difficulty.Normal,false).Plan();
+        Check(plan.Select(o=>o.Goal).Distinct().Count()==2,$"Doppelte Reservierung {side}");
+
+        TargetChoice? seen=null;
+        var replay=new Strategy(view,Difficulty.Normal,false,c=>
+        {
+            if (c.Unit==first.Id) seen=c;
+            return RuleComparison.Previous(c);
+        }).Plan();
+        Check(seen is { RankedZone:0 } && seen.Options[seen.Reference].Zone==1 &&
+            seen.Options[seen.Reference].Input[TargetChoice.Features.IndexOf("reference")]==1 &&
+            !JsonSerializer.SerializeToElement(seen).TryGetProperty(nameof(TargetChoice.RankedZone),out _) &&
+            replay.Single(o=>o.Id==first.Id).Duty.Zone==0,$"Regelvergleich und Modellreferenz {side}");
+    }
+
+    private static void TrenchOrders(Side side)
+    {
+        var map=Somme.TrenchMaps[0];
+        var start=Board.Cardinal(map.Zones[1].Cell).First(c=>map.Board.Open(c) && !map.ObjectiveTrench(c));
+        var unit=new Piece(8,side,Kind.Infantry,start,100) { Duty=new(DutyKind.Zone,0) };
+        var view=map.Create().Observe(side) with
+        {
+            Own=[unit], Contacts=[], Control=[null,side.Other(),side],
+            DefaultAutonomy=Autonomy.Independent
+        };
+        foreach (bool delegated in new[]{false,true})
+        {
+            Strategy Plan(BattleView state,Strategy? prior=null) =>
+                new(state,Difficulty.Schwer,delegated) { Previous=prior?.Journeys };
+            static int Zone(Strategy strategy) => strategy.Plan().Single().Duty.Zone;
+
+            // Advance the observation history without recording or a model.
+            Strategy? previous=null;
+            for (int pass=0;pass<=3;pass++)
+            {
+                var next=Plan(view with { Tick=pass*Battle.TicksPerSecond },previous);
+                Check(Zone(next)==(pass<3 ? 0 : 1),$"Stillstand {side} {delegated} {pass}");
+                previous=next;
+            }
+            var threatened=view with
+            {
+                Control=[null,side,side.Other()],
+                Captures=[default,new(side.Other(),30,false),default]
+            };
+            Check(Zone(Plan(threatened))==1,$"Drohender Verlust {side} {delegated}");
+            var secured=view with { Control=[side,side.Other(),side] };
+            if (delegated)
+                Check(Zone(Plan(secured))==1,$"Eigener Zielgraben bereits gesichert {side}");
+            var race=view with { RivalPoints=[0,290,0] };
+            Check(Zone(Plan(race))==1 && Zone(Plan(race with { Tick=1 }))==0,
+                $"Letzter rechtzeitiger Schritt {side} {delegated}");
+            var full=view with
+            {
+                Own=[unit,..map.Zones[0].Sites().Select((c,i)=>unit with
+                    { Id=20+i,Cell=c,Duty=null,PlatoonNumber=1 })]
+            };
+            Check(Zone(Plan(full))==1,$"Belegtes bisheriges Ziel {side} {delegated}");
+        }
     }
 
     private static void HistoryChecks()

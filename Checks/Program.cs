@@ -12,6 +12,12 @@ if (args.FirstOrDefault()=="--zielwahl")
     return;
 }
 
+if (args.FirstOrDefault()=="--regelvergleich")
+{
+    RuleComparison.Run(args);
+    return;
+}
+
 if (args.FirstOrDefault()=="--spielserie")
 {
     ExerciseChecks.Series(args);
