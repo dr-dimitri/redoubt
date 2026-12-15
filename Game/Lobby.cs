@@ -233,14 +233,35 @@ public partial class Lobby : Control
         }
     }
 
+    // Keep these revisions in sync with THIRD_PARTY_NOTICES.md when upgrading the binaries.
+    private static readonly (string Name, string Url)[] MplSources =
+    [
+        ("Eigen · ONNX Runtime 1.23.2", "https://github.com/eigen-mirror/eigen/tree/1d8b82b0740839c0de7f1242a3585e3390ff5f33"),
+        ("CA-Zertifikate · Godot 4.8", "https://github.com/godotengine/godot/blob/4.8-stable/thirdparty/certs/ca-bundle.crt")
+    ];
+
     private void ShowLicenses()
     {
         var window = new AcceptDialog { Title = "Lizenzen", OkButtonText = "Schließen" };
-        var content = new TextEdit
+        var content = new VBoxContainer { CustomMinimumSize = new Vector2(620, 420) };
+        content.AddThemeConstantOverride("separation", 10);
+        var links = new HBoxContainer();
+        links.AddThemeConstantOverride("separation", 18);
+        links.AddChild(new Label { Text = "Quellcode (MPL 2.0)" });
+        foreach (var (name, url) in MplSources)
+        {
+            var link = new LinkButton { Text = name, Uri = url, TooltipText = url };
+            link.AddThemeColorOverride("font_color", accent);
+            links.AddChild(link);
+        }
+        content.AddChild(links);
+        var notices = new TextEdit
         {
             Editable = false, WrapMode = TextEdit.LineWrappingMode.Boundary,
-            Text = LicenseText(), CustomMinimumSize = new Vector2(620, 420)
+            Text = LicenseText(), SizeFlagsVertical = SizeFlags.ExpandFill
         };
+        notices.AddThemeColorOverride("font_readonly_color", light);
+        content.AddChild(notices);
         window.AddChild(content);
         AddChild(window);
         window.VisibilityChanged += () =>
@@ -266,6 +287,10 @@ public partial class Lobby : Control
             .AppendLine("© IGN (France), RGE ALTI® · Datenstand bis 2024, Katalog vom 01.10.2026")
             .AppendLine("https://www.data.gouv.fr/datasets/rge-alti-r")
             .AppendLine("Licence Ouverte / Open Licence 2.0 · https://github.com/etalab/licence-ouverte/blob/master/LO.md");
+        text.AppendLine("\nQuellcode unter der Mozilla Public License 2.0");
+        foreach (var (name, url) in MplSources)
+            text.AppendLine(name).AppendLine(url);
+        text.AppendLine();
         text.AppendLine("Godot Engine").AppendLine(Engine.GetLicenseText());
         foreach (var component in Engine.GetCopyrightInfo())
         {

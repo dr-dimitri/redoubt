@@ -8,9 +8,10 @@ Die ergänzende [Wiesentextur](../Game/Meadow.png) entstand am 14. Dezember 2026
 
 Für den [Grafikvergleich](Abnahme.md) vom 14. Dezember 2026 entstanden
 alle neuen Formen und Texturen im Projekt. Die Python-Skripte
-verwenden keine externen Modelle oder Bildvorlagen. Die Skripte, ihre
-[Ergebnisse](../Game/Workshop) und die Spielaufnahmen des [Prototyps](screenshots/blender)
-und des [Ausbaus](screenshots/ausbau)
+verwenden keine externen Modelle oder Bildvorlagen. Für die Blender-Skripte
+gilt die [Lizenzwahl zwischen MIT und GPL ab Version 3](../THIRD_PARTY_NOTICES.md#blender-skripte).
+Die [Modelle und Texturen](../Game/Workshop) sowie die Spielaufnahmen des
+[Prototyps](screenshots/blender) und des [Ausbaus](screenshots/ausbau)
 stehen unter der [MIT-Lizenz](../LICENSE).
 
 * [copse.py](../art/copse.py) erzeugt für

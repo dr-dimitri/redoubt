@@ -556,6 +556,10 @@ und [Grabenabstände](../Checks/Trenches.cs) laufen im Standardtest.
 
 Modelliere und rendere jedes neue Spielobjekt in Blender. Die
 Blender-Quellen und die fertigen [Grafikdateien](../Game/Workshop) gehören zum Projekt.
+[workshop.py](../art/workshop.py) zeigt, wie die Skripte Urheberschaft und
+[Lizenzwahl](../THIRD_PARTY_NOTICES.md#blender-skripte) im SPDX-Kopf angeben.
+Die eigenen Grafikdateien bleiben unter MIT.
+
 Der normale Export braucht kein Blender. Für Änderungen an den
 [Modellen oder Oberflächen](Gelaende.md#modelle-und-oberflächen-aus-blender)
 im Projektstamm das jeweilige Skript starten (getestet mit Blender 5.3.1).

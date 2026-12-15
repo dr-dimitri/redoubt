@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Redoubt trench fittings, field props and debris. Run with Blender in background mode."""
 from math import atan2, cos, pi, sin, tau
 from pathlib import Path

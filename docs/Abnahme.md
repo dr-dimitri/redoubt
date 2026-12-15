@@ -2480,7 +2480,15 @@ Die längste dieser Partien dauerte 1612 Schritte. Die Obergrenze von
 Das ältere Testfeld für Zonenpunkte läuft weiterhin separat
 mit den Startwerten 1916 bis 1925 auf beiden Seiten.
 
-Die App enthält eine Lizenzansicht für Redoubt, Godot, .NET und deren
-Drittkomponenten. `Game/DotnetNotices.txt` stammt aus LICENSE.TXT und
+Der Lauf mit `--abnahme` öffnet im Hauptmenü **Lizenzen**. Er prüft die
+Hinweise zu Redoubt, IGN, Godot, .NET und ONNX Runtime sowie die beiden
+[MPL-Quellcodeverweise](../THIRD_PARTY_NOTICES.md#quellcode-unter-der-mozilla-public-license-20)
+für Eigen und die CA-Zertifikate. Die Adressen müssen als sichtbare Links
+und als kopierbarer Text vorliegen. Die Prüfung öffnet keinen Browser.
+Mit `--aufnahme=…` entsteht zusätzlich `Lizenzen.png`.
+
+Bei einem Versionswechsel die [Drittanbieterhinweise](../THIRD_PARTY_NOTICES.md),
+die Quellstände im [Lizenzfenster](../Game/Lobby.cs) und die
+[Exportprüfung](../Game/ExportCheck.cs) mit den ausgelieferten Paketen abgleichen.
+[`Game/DotnetNotices.txt`](../Game/DotnetNotices.txt) stammt aus LICENSE.TXT und
 THIRD-PARTY-NOTICES.TXT des verwendeten Microsoft.NETCore.App.Runtime-Pakets.
-Bei einem Laufzeitwechsel sind die Hinweise abzugleichen.

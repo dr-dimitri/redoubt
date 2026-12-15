@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Original game silhouettes and three-dimensional impact sculptures for Redoubt.
 Run in Blender. The two mesh resolutions sample the same lobes and spray paths.
 """

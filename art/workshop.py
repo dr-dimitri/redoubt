@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 dr-dimitri
+# SPDX-License-Identifier: MIT OR GPL-3.0-or-later
+
 """Source for the Redoubt prototype meshes. Run with Blender in background mode.
 Author in (east, up, south) like the game. Convert only on entering Blender.
 """
