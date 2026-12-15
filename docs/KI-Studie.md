@@ -115,6 +115,7 @@ offline_redoubt dotnet build -c Release Checks -m:1 -p:UseSharedCompilation=fals
 offline_redoubt python -m unittest discover -s Training -v
 offline_redoubt caffeinate -i python -u Training/study.py build/studie --pilots-only
 offline_redoubt caffeinate -i python -u Training/study.py build/studie
+offline_redoubt caffeinate -i python -u Training/validation.py build/studie build/vergleich
 offline_redoubt python Training/exam.py build/studie build/langlauf build/pruefung --freeze-only
 offline_redoubt caffeinate -i python -u Training/exam.py build/studie build/langlauf build/pruefung
 ```
@@ -129,13 +130,30 @@ wiederholen. Vollständige Blöcke bleiben erhalten. Nur die Arbeit in
 die Prüfsumme seines Ausgangszustands, die Gegnerkennungen und die
 doppelt gewichteten Teilgruppen fest.
 
+[validation.py](../Training/validation.py) benötigt nur den fertig
+trainierten Gegner. Der [zusätzliche Vergleich](#ergänzung-vor-dem-abschlusstest--15-dezember-2026)
+steht im Schwesterverzeichnis `vergleich` der Serie. Er speichert die
+Kennung des Netzes vor der Suche nach Schwächen, dann die Gruppen vor
+der Gegenprobe und zuletzt die Auswahl in `selection.json`. Die
+kombinierte Variante spielt alle Partien selbst. Jede einzelne muss
+denselben Verlauf und dasselbe Ergebnis wie der für sie ausgewählte
+Vergleichslauf liefern.
+
 [exam.py](../Training/exam.py) kontrolliert die Seitenpaare, Datenmengen,
 Modelle, Blockzahlen und Optimiererstände. Erst `frozen.json` legt die
 beiden Kandidaten und die Referenz samt Prüfsummen fest. Die Option
 `--freeze-only` hält an dieser Stelle an. Der nächste Aufruf kontrolliert
 die Festlegung erneut. Die Entscheidung bleibt bei einem Neustart
-unverändert. Zu jeder Rolle entstehen eine CSV mit Teilgruppen und ein
-JSON-Bericht mit den Ergebnissen der Übungen. Die komprimierten
+unverändert. `models` enthält die zwei Prüfexporte mit `Release: false`.
+Das unveränderte Netz erhält im Manifest die Prüfsumme der Gewichte und
+die Liste `ClassicalGroups`. Beim Gegner umfasst sie nur die vorab
+ausgewählten Gruppen, bei Stufe 4 bleibt sie leer. Die Liste verwendet
+die Kartenindizes 0 für Beaumont-Hamel und 1 für Pozières, Modus, Profil
+und Seite. Der Spielstand und der Startwert gehen nicht in die Wahl der
+Gruppe ein. Die Prüfsumme des gesamten Manifests steht in `frozen.json`.
+Zu jeder Rolle entstehen eine CSV mit Teilgruppen und ein JSON-Bericht
+mit den Ergebnissen der Übungen. `opponent-pure.csv` weist die Ergebnisse
+des reinen Netzes gesondert aus. Die komprimierten
 Einzelprotokolle der Abschlussprüfung stehen im jeweiligen Block unter
 `part-0`. Die Serien verwenden die bisherige [Paarbildung](KI-Training.md#eine-serie-planen-und-fortsetzen).
 Die Reihenfolge der Startwerte kann sich zwischen den Kombinationen
@@ -221,14 +239,8 @@ Testexport ein. Für einen Test mit nur einer Rolle die jeweils andere
 Variable weglassen und ein eigenes Ausgabeverzeichnis wählen.
 
 ```sh
-modellpfad_redoubt() {
-  python -c 'from pathlib import Path
-import json, sys
-root = Path("build/studie") / sys.argv[1]
-print((root / json.loads((root / "complete.json").read_text())["Path"]).resolve())' "$1"
-}
-gegner=$(modellpfad_redoubt opponent)
-eigene=$(modellpfad_redoubt delegated)
+gegner="$PWD/build/pruefung/models/opponent"
+eigene="$PWD/build/pruefung/models/delegated"
 dotnet build -c Release InferenceChecks
 for modell in "$gegner" "$eigene"; do
   offline_redoubt dotnet InferenceChecks/bin/Release/net10.0/InferenceChecks.dll "$modell" --metal
@@ -246,7 +258,10 @@ Für den älteren gemeinsamen Prüfkandidaten gibt es weiterhin
 `RedoubtModel`. Die Regelprüfungen verwenden jeweils die
 `weights.json` des im Manifest angegebenen Blocks. Für die vollständigen
 Reihen jeweils mit klassischer Planung und danach mit den beiden
-Prüfkandidaten wiederholen.
+Prüfkandidaten wiederholen. Liga und Spiegel verwenden beim Gegner
+die im Manifest festgelegten Ausnahmen. In den Übungen, Eingriffs- und
+Autonomiereihen dient auch das Gegnernetz zum Vergleich bei freien
+Aufträgen. Im Spiel bleibt es auf die Gegnerrolle beschränkt.
 
 ```sh
 pruefe_rolle_redoubt() {
@@ -259,9 +274,14 @@ pruefe_rolle_redoubt() {
   offline_redoubt dotnet "$checks" --liga 25 "$@"
 }
 pruefe_rolle_redoubt
-for modell in "$gegner" "$eigene"; do
-  block=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["Checkpoint"])' "$modell/candidate.json")
-  pruefe_rolle_redoubt --modell "$modell/$block/weights.json"
+for rolle in opponent delegated; do
+  modell="build/pruefung/models/$rolle"
+  gewichte=$(python -c 'from pathlib import Path
+import json, sys
+root = Path("build/studie") / sys.argv[1]
+row = json.loads((root / "complete.json").read_text())
+print(root / row["Path"] / row["Checkpoint"] / "weights.json")' "$rolle")
+  pruefe_rolle_redoubt --modell "$gewichte" --manifest "$modell/candidate.json"
 done
 ```
 
@@ -294,3 +314,34 @@ Validierungsreihen und die Abschlussprüfung verwenden einheitlich eine
 Obergrenze von 14.400 Schritten je Partie. Das lässt nach den beobachteten
 Zeitüberschreitungen im Training mehr Zeit für lange HQ-Partien.
 Im Training bleiben es 7.200 Schritte. Keine Prüfpartie darf ersetzt werden.
+
+### Festgelegte Gegnerwahl nach der Gegenprobe
+
+Für den Abschlusstest gilt **das Netz mit klassischer Planung in drei
+Gruppen**. Die Auswahl steht vor dem ersten Zugriff auf die Testpartien
+fest. Die erste Reihe umfasste 9.600 Partien. Die folgenden Grenzen
+beziehen sich auf die Differenz der Siegquoten von Netz und klassischer
+Planung in Prozentpunkten. Die letzten Spalten zeigen die Siege in der
+unabhängigen Gegenprobe je 100 Partien.
+
+| Gruppe in Pozières auf Blau | Differenz | 95-%-Intervall | Klassisch | Netz | Kombiniert |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| HQ, Normal | −15,5 | −23,5 bis −8,0 | 37 | 23 | 37 |
+| Graben, Normal | −9,0 | −17,5 bis −0,5 | 77 | 62 | 77 |
+| Graben, Schwer | −14,5 | −20,5 bis −8,5 | 92 | 90 | 92 |
+
+Die [24 Teilgruppen](KI-84-Gegenprobe.csv) zeigen auch die beiden
+negativen Schätzungen mit Intervallen über null hinaus. Dort bleibt
+das Netz zuständig. In der Gegenprobe über 7.200 Partien gewann das Netz
+1.388 von 2.400 Partien (57,83 %), die kombinierte Variante 1.419
+(59,125 %). Die Wertung betrug 7,042 und 9,125. Die klassische Referenz
+gewann 1.200 Partien. Alle 2.400 Verläufe der kombinierten Variante
+stimmten mit der jeweils festgelegten Planung überein.
+
+| Festlegung | Kennung oder SHA-256 |
+| --- | --- |
+| Gegner, `selfplay-3`, Block 313 | `f9580b28ea083b2dbbeb292e543592723df7e934f0c8e6fb1ab0dcfed6206fb7` |
+| Gewichte | `5e004c565490b8fea914b3528cbeef96f7fed86bc6e4006af8afcdb23bd5e4cc` |
+| ONNX | `8910cd018a4436af3692b93f965d219c009f184f066b3acb3e1929ca854abe63` |
+| Gruppen vor der Gegenprobe | `614537246dec4251f253bfd57295f1336b1fc2ced695028c3b3b116cf1b97b35` |
+| Auswahl nach der Gegenprobe | `5cc0358b32e5d61911fe28caad1c1522325484efa0462b2569d55fb151929984` |
