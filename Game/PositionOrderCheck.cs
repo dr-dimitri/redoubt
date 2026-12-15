@@ -114,7 +114,7 @@ public partial class Lobby
             active.AdvanceCamera(.25f);
             Verify(start.DistanceTo(At())<.2f,"Schwenk über Seitenleiste");
         }
-        Press(Key.R);
+        RestartGame();
         GD.Print($"KAMERA OK {active.Location.Name}   Maus {first:F1} / {full:F1} px   Trackpad {travel:F1} px   Zoom {ratio:F3}");
     }
 
@@ -181,7 +181,7 @@ public partial class Lobby
         Verify(match.View.Own.Single(p => p.Id == infantry.Id).Target == next, "Zielfeld nach Drehung");
         Press(Key.Tab);
         Verify(active.Screen(next).DistanceTo(rotated) < .2f, "Zoom oder Drehung nach Tab verändert");
-        Press(Key.R);
+        RestartGame();
         Verify(initial.DistanceTo(active.Screen(home)) < .1f, "Neustart");
         GD.Print($"DREHUNG UND DRAUFSICHT OK {map.Name} {match.Player}");
     }
@@ -217,7 +217,7 @@ public partial class Lobby
             active._Process(1d/30);
             await active.SaveFilmFrame($"{output}/Befehle-{frame:D4}.jpg");
         }
-        Press(Key.R);
+        RestartGame();
         GD.Print("BEFEHLSFILM OK");
     }
 
@@ -270,7 +270,7 @@ public partial class Lobby
             active._Process(.25);
         Check(Group().Length==3 && Group().All(p=>match.View.Cover(p.Cell) &&
             p.Assignment?.Kind==OrderKind.Hold),"Ankunft in Deckung");
-        Press(Key.R);
+        RestartGame();
         GD.Print($"STELLUNGSBEFEHLE OK {active.Location.Name} {match.Player}");
     }
 }

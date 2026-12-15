@@ -64,7 +64,7 @@ public partial class Main
         var args = OS.GetCmdlineUserArgs();
         var path = args.FirstOrDefault(a=>a.StartsWith("--spieltest=",StringComparison.Ordinal))?.Split('=',2)[1];
         if (!string.IsNullOrWhiteSpace(path) && !args.Contains("--benchmark"))
-            playtest = new(path,view.DefaultAutonomy,args.Contains("--abnahme"));
+            playtest = new(path,view.DefaultAutonomy,args.Contains("--abnahme") || args.Contains("--bedienung"));
     }
 
     private void EndPlaytest(string reason)
@@ -90,10 +90,17 @@ public partial class Main
         playtest?.Record(tick,action,ids,feedback,target);
     }
 
-    private string IssueOrder(IEnumerable<int> participants, OrderKind kind, int? zone = null,
+    private string IssueOrder(int[] participants, OrderKind kind, int? zone = null,
         Cell? point = null, Cell? end = null,bool mini=false)
     {
         var result = session.Order(participants,kind,zone,point,end,mini);
+        if (zone is int target && kind==OrderKind.Capture)
+        {
+            if (!view.Own.Any(p=>participants.Contains(p.Id) && p.Kind.Captures()))
+                result=$"Für {Letter(target)} zuerst einen Trupp wählen, der einnehmen kann.";
+            else if (participants.Length<session.Selection.Count)
+                result+=$"   ·   {session.Selection.Count-participants.Length} weitere nicht beteiligt";
+        }
         playtest?.Record(view.Tick,zone is int i ? $"{kind} {Letter(i)}" : kind.ToString(),
             participants,result,point,end);
         return result;

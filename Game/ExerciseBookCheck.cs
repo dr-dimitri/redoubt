@@ -9,15 +9,18 @@ public partial class Main
 {
     internal Vector2 ExercisePoint(Cell c) => MiniPoint(c);
 
-    internal async Task MeasureMass()
+    internal async Task MeasureMass(bool close)
     {
-        // Use the middle platoon for a fixed camera, with no yaw. The
-        // regular formation controller keeps moving during the sample.
-        yaw=0;
-        Center(view.Own.Single(p=>p.Id==19).Cell);
+        // Both views start with fresh formations at tick zero. At zoom 10
+        // center the middle platoon with no yaw, as in the original sample.
+        if (close)
+        {
+            yaw=0;
+            Center(view.Own.Single(p=>p.Id==19).Cell);
+        }
         int VisibleCount() => view.Own.Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p)));
         if (VisibleCount()!=33 || view.Platoons.Length!=3 || Rows().Take(3).Any(r=>r.Group==null))
-            throw new Exception("Drei vollständige Züge bei Zoom 10");
+            throw new Exception($"Drei vollständige Züge bei Zoom {camera.Size}");
         int minimum=33, maximum=0;
         var times=new double[120];
         ulong last=Time.GetTicksUsec();
@@ -45,6 +48,43 @@ public partial class Main
 
 public partial class Lobby
 {
+    private async Task CheckOverview(Main active,string tag)
+    {
+        var session=active.Current;
+        var original=session.View.Own;
+        Require(active.Markers.Select(m=>m.Number).SequenceEqual([1,2,3]) &&
+            active.Markers.All(m=>m.Count==11 && m.Selected==0),"Zugnummern "+tag);
+        Vector2 center=active.Marker(original.Single(p=>p.Id==4));
+        var from=center-Vector2.One*8;
+        var to=center+Vector2.One*8;
+        foreach (bool down in new[]{true,false})
+        {
+            var point=down ? from : to;
+            using var input=new InputEventMouseButton { ButtonIndex=MouseButton.Left,Pressed=down,Position=point,GlobalPosition=point };
+            GetViewport().PushInput(input,true);
+        }
+        await Drawn();
+        Require(active.Markers[0].Selected is >0 and <11,"Teilauswahl per Rahmen");
+        var selected=session.Selection.ToArray();
+        Press(Key.Key1,meta:true);
+        Click(active.UnitRow(1).GetCenter());
+        await Drawn();
+        Require(active.Markers[1].Selected==11,"Ganzer Zug");
+        await Capture(tag+"-Zug",true);
+        Click(active.DirectButton(Key.M).GetCenter());
+        Require(active.Advancing,"Zug vorrücken");
+        Press(Key.Escape);
+        Press(Key.Key1,alt:true);
+        await Drawn();
+        Require(session.Selection.SetEquals(selected) && active.Markers[0].Selected==selected.Length &&
+            original.SequenceEqual(session.View.Own),"Auswahlgruppe und Vorschau");
+        await Capture(tag+"-Teil",true);
+        Click(active.Marker(original.Single(p=>p.Id==4)));
+        Require(session.Selection.SetEquals([4]),"Einzelauswahl");
+        Click(active.Marker(original.Single(p=>p.Id==4)),shift:true);
+        Require(session.Selection.Count==0,"Messung ohne Auswahl");
+    }
+
     private async Task CheckExercises()
     {
         try
@@ -138,7 +178,15 @@ public partial class Lobby
                             Press(Key.S);
                             break;
                         case LessonBook.Mass:
-                            await active.MeasureMass();
+                            await active.MeasureMass(false);
+                            Press(Key.R);
+                            await Frame();
+                            run=session.Attempt!;
+                            Press(Key.Enter);
+                            await Drawn();
+                            await CheckOverview(active,tag);
+                            await active.MeasureMass(true);
+                            Check(active.Markers.Count==0,"Einzeldarstellung");
                             Click(active.UnitRow(0).GetCenter());
                             Check(session.Selection.Count==11,"Zugzeile");
                             await Capture(tag+"-Großgefecht");
@@ -159,7 +207,8 @@ public partial class Lobby
                             Unit(2);
                             Press(Key.S);
                             Unit(3);
-                            Press(Key.V);
+                            if (player==Side.Blue) Click(active.DirectButton(Key.V).GetCenter());
+                            else Press(Key.V);
                             Unit(4);
                             Click(active.Screen(new(a.X+(side==Side.Blue ? 6 : -6),22)),MouseButton.Right);
                             Unit(2,true);
@@ -167,7 +216,12 @@ public partial class Lobby
                             Press(Key.F2);
                             Press(Key.Tab);
                             Press(Key.Key4);
-                            Press(Key.J);
+                            var moving=session.View.Own.Single(p=>p.Id==4);
+                            Check(session.View.Own.Count(p=>p.CanRelease)==2,"Zwei gebundene Trupps");
+                            await Capture(tag+"-Freigeben");
+                            if (player==Side.Blue) Click(active.DirectButton(Key.J).GetCenter());
+                            else Press(Key.J);
+                            Check(session.View.Own.All(p=>!p.CanRelease) && session.View.Own.Contains(moving),"Marsch nach Freigabe");
                             break;
                         case LessonBook.Aid:
                             Unit(2);
@@ -193,6 +247,9 @@ public partial class Lobby
                         session=active.Current;
                         Check(session.View.Platoons.Length==0 && session.View.Own.Count(p=>p.Kind.GroundTroop())==33,"Vergleich");
                         Press(Key.Enter);
+                        await Drawn();
+                        Check(active.Markers.Count==0,"Keine erfundenen Zugnummern");
+                        await Capture(tag+"-Frei");
                         Unit(3);
                         Click(active.ZoneBadge(1),MouseButton.Right);
                         active._Process(55);

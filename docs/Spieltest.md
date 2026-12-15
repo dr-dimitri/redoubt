@@ -12,6 +12,23 @@ die Stufen tauschen, damit Übung und Startseite unterscheidbar bleiben.
 | Beaumont-Hamel | Deutsches Reich | Schwer | 3 | 2 |
 | Pozières | Alliierte | Normal | 4 | 1 |
 
+## Erster Einstieg ohne Einweisung
+
+Vor weiteren Aufgaben das Hauptmenü zeigen und nur das Ziel nennen.
+Die Person soll die Steuerung lernen und den ersten Auftrag bestätigen
+lassen. Zeit vom sichtbaren Hauptmenü bis zur Bestätigung messen. Jeden
+Wechsel in eine unpassende Spielweise oder Aufgabe zählen. Bei einem
+Abbruch die letzte sichtbare Rückmeldung und die bis dahin vergangene
+Zeit festhalten. Jede Person hat nur einen Erstversuch.
+
+| Versuch | Bildgröße | Eingabegerät | Zeit bis zur Bestätigung | Falsche Menüwechsel | Erste Schwierigkeit |
+| --- | --- | --- | --- | --- | --- |
+| | | | | | |
+
+Die Ausgabe `EINSTIEG` aus `--bedienung` misst den programmierten Weg
+einschließlich Ladezeit. Sie sagt nichts darüber aus, wie lange eine
+Person zum Finden und Verstehen der Bedienelemente braucht.
+
 ## Protokoll starten
 
 Nach dem [macOS-Export](../README.md#entwicklung) im Projektordner ausführen.
@@ -42,7 +59,7 @@ auch eine Sammelbestellung. 0 und J sind darin enthalten. Öffnen des
 F2-Menüs zählt separat. Auswahl, Kamera und abgebrochene Vorschauen zählen
 nicht. Unter `Inputs` stehen Schritt, Truppnummern, Auftrag, Ziele und
 Rückmeldung. Für Sekunden die Schritte durch `TicksPerSecond` teilen.
-Der Schalter `--abnahme` am Spiel markiert die automatisierten Läufe.
+Die Schalter `--abnahme` und `--bedienung` markieren automatisierte Läufe.
 Nur `python3 docs/spieltest.py --abnahme build/P01` wertet diese separat aus.
 
 ## Aufgaben und Beobachtungen

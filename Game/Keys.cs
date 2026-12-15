@@ -5,7 +5,8 @@ using System.Linq;
 public partial class Lobby
 {
     private readonly Control reference = new() { Visible=false, MouseFilter=MouseFilterEnum.Stop };
-    private bool resumeAfterKeys;
+    private bool resumeAfterKeys, allKeys;
+    private Rect2 SwitchKeys => new(SheetOrigin+new Vector2(719,28),new Vector2(281,42));
     private static readonly string[][] bindings = ReadKeys();
     private static string[][] ReadKeys()
     {
@@ -50,6 +51,13 @@ public partial class Lobby
             ToggleKeys();
         else if (!reference.Visible)
             return false;
+        else if (input is InputEventKey {Pressed:true,Echo:false,Keycode:Key.Tab} ||
+            input is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Left} change &&
+            SwitchKeys.HasPoint(change.Position))
+        {
+            allKeys=!allKeys;
+            reference.QueueRedraw();
+        }
         else if (input is InputEventKey {Pressed:true,Echo:false,Keycode:Key.Escape or Key.Enter} ||
             input is InputEventMouseButton {Pressed:true,ButtonIndex:MouseButton.Left} click &&
             CloseKeys.HasPoint(click.Position))
@@ -71,10 +79,36 @@ public partial class Lobby
         reference.DrawRect(sheet,ink);
         reference.DrawRect(sheet,accent,false,1.5f);
         Text("REDOUBT     /     SOMME 1916",38,36,14,accent,true);
-        Text("Tastenbelegung",37,75,31,light,true);
+        Text(allKeys ? "Tastenbelegung" : "Erste Handgriffe",37,75,31,light,true);
+        reference.DrawRect(SwitchKeys,new Color("374746"));
+        Text(allKeys ? "Erste Handgriffe     Tab" : "Alle Tasten     Tab",740,55,17,accent,true);
         reference.DrawRect(CloseKeys,new Color("374746"));
         Text("Schließen    F1 / Esc",1035,55,15,light,true);
-        for (int col=0;col<3;col++)
+        if (!allKeys)
+        {
+            void Row(int y,string action,string meaning)
+            {
+                Text(action,51,y,20,light,true);
+                Text(meaning,402,y,20,muted);
+            }
+            void Heading(int y,string heading)
+            {
+                Text(heading,50,y,22,accent,true);
+                reference.DrawLine(o+new Vector2(51,y+12),o+new Vector2(1186,y+12),rule,2);
+            }
+            Heading(135,"01     Auswählen und beauftragen");
+            Row(192,"Klick oder Rahmen ziehen","Wähle eigene Trupps auf der Karte oder links in der Liste.");
+            Row(236,"Rechtsklick oder Ctrl-Klick","Auf den Boden klicken schickt die Auswahl dorthin.");
+            Row(280,"Rauten A, B und C","Klick zentriert die Kamera. Rechtsklick oder Ctrl-Klick gibt den Auftrag.");
+            Row(324,"Zielbuchstaben","Klicke die Raute an. Die Buchstaben sind keine Befehlstasten.");
+            Heading(393,"02     Orientieren und korrigieren");
+            Row(448,"Trackpad","Mit zwei Fingern wischen verschiebt die Karte. Spreizen zoomt.");
+            Row(492,"C   /   H","C zentriert die Auswahl, H zeigt dein Hauptquartier.");
+            Row(536,"Esc   /   S   /   J","Esc verwirft die Zielwahl, S hält an, J gibt Halt oder Stellung frei.");
+            Row(580,"Leertaste","Spiel pausieren oder fortsetzen.");
+            Row(624,"R   ·   Neu starten","Im Gefecht erst bestätigen. In Übungen und nach Spielende sofort.");
+        }
+        else for (int col=0;col<3;col++)
         {
             float x=38+col*397, y=116;
             for (int part=0;part<2;part++)
@@ -92,6 +126,7 @@ public partial class Lobby
                 y+=50;
             }
         }
+        if (allKeys) Text("R im Gefecht bestätigen, sonst sofort neu starten.",831,683,12,muted);
         Text("Gelernte KI   ·   Aus lässt F2 unverändert. Ein nutzt das Modell für Gegner und freie Trupps auf Stufe 4. Automatisch / CPU / GPU in der Pause.",38,707,14,accent);
         Text("Mac    ·    Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick",38,730,14,muted);
     }

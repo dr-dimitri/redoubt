@@ -8,7 +8,31 @@ public partial class Main
     private int[] lastCapture = [];
 
     internal Vector2 ZoneBadge(int i) =>
-        new(Size.X*.5f + (i-(Location.Zones.Count-1)*.5f)*46,30);
+        new(Size.X*.5f + (i-(Location.Zones.Count-1)*.5f)*(Location.TrenchVictory ? 78 : 46),
+            Location.TrenchVictory ? 20 : 30);
+
+    private static int Remaining(CaptureState capture) =>
+        Mathf.CeilToInt((Battle.CaptureTicks-capture.Ticks)*Session.StepSeconds);
+
+    internal string Countdown(int i)
+    {
+        if (!Location.TrenchVictory || view.Captures[i] is not { Contested:false, Claimant:Redoubt.Side taking } capture)
+            return "";
+        return $"{(taking==Player ? "Du" : "Gegner")} {Remaining(capture)} s";
+    }
+
+    private void HeaderObjective(int i)
+    {
+        var at=ZoneBadge(i);
+        ZoneMarker(i,at,Location.TrenchVictory ? 16 : 20);
+        if (!Location.TrenchVictory) return;
+        if (Guide.Zone==i)
+        {
+            Arrow(at-Vector2.Right*28,1,Brass);
+            Arrow(at+Vector2.Right*28,-1,Brass);
+        }
+        Text(Countdown(i),at.X,55,13,view.Captures[i].Claimant==Player ? Mine : Enemy,true);
+    }
 
     private (Vector2 Edge,Vector2 Badge) MarkerPosition(Zone zone)
     {
@@ -35,6 +59,14 @@ public partial class Main
     internal Vector2 MiniBadge(int i)
     {
         var spot = MiniPoint(Location.Zones[i].Cell);
+        // Keep the starting formation clear. Pin the labels to the far side
+        // of the trenches so they never jump when selection or orders change.
+        if (Location.TrenchVictory)
+        {
+            float side=Player==Redoubt.Side.Blue ? 1 : -1;
+            float offset=Math.Max(14,12+(MiniMap.GetCenter().X-spot.X)*side);
+            return spot+Vector2.Right*(side*offset);
+        }
         // Keep the centre of the minimap clear for ordinary camera trips.
         return spot + Vector2.Right * (spot.X < MiniMap.GetCenter().X ? -13 : 13);
     }
@@ -43,6 +75,7 @@ public partial class Main
     {
         for (int i=0; i<Location.Zones.Count; i++)
             if (point.DistanceSquaredTo(ZoneBadge(i)) <= 22*22 ||
+                Location.TrenchVictory && new Rect2(ZoneBadge(i).X-38,38,76,21).HasPoint(point) ||
                 blueprint==null && plotting==null && expanded==null &&
                 (MiniMap.HasPoint(point) && point.DistanceSquaredTo(MiniBadge(i)) <= 8*8 ||
                  OnMap(point) && point.DistanceSquaredTo(MapBadge(i)) <= 17*17))
@@ -58,7 +91,7 @@ public partial class Main
         var capture = view.Captures[i];
         if (capture.Contested) return owner + "   ·   Umkämpft";
         if (capture.Claimant == null) return owner;
-        int remaining = Mathf.CeilToInt((Battle.CaptureTicks-capture.Ticks)*Session.StepSeconds);
+        int remaining = Remaining(capture);
         string who = capture.Claimant == Player ? "Eigene Einnahme" : "Gegner übernimmt";
         return $"{owner}   ·   {who} in {remaining} s";
     }
@@ -96,13 +129,13 @@ public partial class Main
     {
         void Score(float left, string title, int points, Color tint)
         {
-            Text(title,left,25,14,tint);
-            Text(view.Finished ? $"{points} Pkt." : $"{points} / {Battle.VictoryScore}",left+108,25,15,Ivory);
-            Fill(new(left,35,183,7),Trim);
-            Fill(new(left,35,183*Math.Min(1,points/(float)Battle.VictoryScore),7),tint);
+            Text(title,left,25,13,tint);
+            Text(view.Finished ? $"{points} Pkt." : $"{points} / {Battle.VictoryScore}",left+83,25,13,Ivory);
+            Fill(new(left,35,149,7),Trim);
+            Fill(new(left,35,149*Math.Min(1,points/(float)Battle.VictoryScore),7),tint);
         }
-        Score(middle-273,$"Du   +{view.Control.Count(c=>c==Player)}/s",view.Score,Mine);
-        Score(middle+90,$"Gegner   +{view.Control.Count(c=>c==Player.Other())}/s",view.RivalScore,Enemy);
+        Score(middle-278,$"Du   +{view.Control.Count(c=>c==Player)}/s",view.Score,Mine);
+        Score(middle+129,$"Gegner   +{view.Control.Count(c=>c==Player.Other())}/s",view.RivalScore,Enemy);
     }
 
     private void DrawCaptureNotice()

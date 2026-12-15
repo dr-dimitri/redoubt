@@ -1,3 +1,131 @@
+# Einstieg und Befehle im macOS-Export · 15. Dezember 2026
+
+Grundlage war `2c4b3bf`. Die signierte App lief offline auf dem M2 Pro
+mit Godot 4.8 .NET, Metal 4 und Forward+. Die [Prüfbefehle](Erweiterungen.md#prüfen-auf-macos)
+verwenden denselben Eingabeweg und dieselbe Spieluhr wie die App.
+Die Prüfpartien sind vom laufenden KI-Training getrennt. Die 24 Endstände
+aus je zwölf HQ- und Grabengefechten waren im kleinen Fenster und im
+Vollbild identisch. Die Kernprüfungen `1916`, `--spiele`, `--uebungsheft`
+und `--zuege` bestanden ebenfalls.
+
+## Erster Auftrag und Hilfen
+
+Der automatische Durchlauf `--bedienung` beginnt im sichtbaren Hauptmenü.
+Er öffnet **Steuerung lernen**, wartet auf **Losspielen**, klickt links
+die erste Truppzeile an und beauftragt B per Rechtsklick. Die Zeit endet
+nach dem Zeichnen von „Graben B · 1 von 1 bestätigt“. Die Prüfung liest
+auch den Auftrag im Spielkern und die Zahl der Eingaben aus.
+
+| Automatischer Erstversuch | Einstieg | Bis zur Bestätigung einschließlich Laden | Falsche Menüwechsel |
+| --- | --- | ---: | ---: |
+| Fenster 1024 × 640 | Maus | 1,13 s | 0 |
+| Vollbild 3456 × 1922 | ↑ und Eingabe, dann Maus | 1,17 s | 0 |
+| Randloses Fenster 3456 × 2168 | ↑ und Eingabe, dann Maus | 1,19 s | 0 |
+
+**Menschliche Erstversuche** stehen noch aus. Der automatisierte Ablauf
+kennt den richtigen Weg. Eine [eigene Erhebung](Spieltest.md#erster-einstieg-ohne-einweisung)
+ist für die Beurteilung der Auffindbarkeit vorgesehen.
+
+Auf beiden Startseiten blieb die Uhr in der Einweisung bei null. Der
+zweite Trupp erhielt A fünf Spielsekunden nach dem Auftrag für B. Die
+Anleitung erkannte A beim Zielwechsel und die Aufgabe endete nach genau
+zwei Aufträgen. Zeitlupe schloss eine Bestzeit aus. Geprüft wurden auch
+Halt, Wiederholung, „Nur Ziel 2“, F3 und die selbstständige Variante.
+Nach der Rückkehr blieben Ort, Seite, Gegner, Spielweise und Autonomie
+der regulären Partie erhalten.
+
+F1, Tab, Klick und Esc wechselten zwischen Kurzhilfe, vollständiger Liste
+und Spiel. Während der Zielwahl blieben Vorschau, Auswahl, Auftrag und
+Uhr erhalten. Aus der Pause führte F1 in die Pause zurück. Die vollständige
+Liste und der Druck nutzen weiterhin `Game/Tasten.txt`.
+
+## Befehlsleiste und Neustart
+
+Beide Bilder zeigen dieselbe Auswahl in Beaumont-Hamel bei 1024 × 640.
+Die Infanterie hat den Auftrag für A, die beiden anderen Trupps sind
+automatisch unterwegs. Das aufgeklappte Menü beginnt jetzt sechs
+logische Einheiten rechts von der Leiste. Vorher überdeckte es 92.
+
+| Vorher | Nachher |
+| --- | --- |
+| ![Teilweise verdeckte Truppzeilen](Infanterie-vorher.png) | ![Alle drei Zeilen und die zehn Befehle sichtbar](Infanterie-nachher.png) |
+
+Die Prüfung umfasst beide Gefechtsarten und die höhere Kopfzeile im Heft.
+Nach dem Falten und nach F11 wurden die sichtbaren Schaltflächen, der
+Hinweis zum Ziel und der erteilte Auftrag geprüft. Die letzte Zeile
+startet die Zielwahl, Esc beendet sie. Ein Rechtsklick im Menü löste
+keinen Auftrag auf der Karte aus.
+
+M, D und V verwenden denselben Ausführungspfad wie die Direktknöpfe.
+In der gemischten Gruppe behielt die Artillerie ihren Auftrag. In „Halt
+und Freigabe“ lösten Knopf und J jeweils zwei Bindungen. Der dritte Trupp
+setzte seinen Marsch fort. In Serre ließ ein abgebrochenes Vorrücken den
+gesamten Zug unverändert.
+
+Bei R und „Neu starten“ blieben Zeit, Auswahl, Gruppen, Kamera und
+Aufträge bis zur Bestätigung erhalten. Erneutes R, F1 sowie Kombinationen
+mit ⌘, Ctrl, ⌥ und Umschalt bestätigten nichts. Esc, Eingabe auf dem
+Anfangsfokus und Klick auf „Abbrechen“ kehrten zum vorherigen Zustand
+zurück. Die Bestätigung im laufenden HQ-Gefecht erfolgte per Tastatur,
+im pausierten Grabengefecht per Maus. Im getrennten Protokollordner
+jedes Bedienlaufs entstand genau ein Neustart bei Schritt 4.
+
+## Rauten und Einnahme
+
+Rechtsklick und Ctrl-Klick an Kopfzeile, Spielfeld und Minikarte
+ergaben je eine Eingabe. Bei ruhendem Zeiger war die Korrektur nach
+2,75 Sekunden noch sichtbar. Nach drei Sekunden erschien wieder der
+Hinweis zum Zentrieren. Der nächste Auftrag ersetzte die Meldung direkt.
+Ein Sanitäter allein erhielt eine Korrektur. Mit einem Infanterietrupp
+zusammen erschien „1 von 2 bestätigt“. Nur der Infanterietrupp hatte
+den Auftrag.
+
+In Pozières zeigten die Vergleichsbilder in Farbe und Graustufen
+gleichzeitig „Gegner 10 s“ bei A und „Du 6 s“ bei C. In der Nahansicht
+stimmten Ring, Kopfzeile und [Detailtext](Grabenherrschaft.png) überein.
+Punkt und Kreuz blieben dem bisherigen Besitzer zugeordnet. Leere und
+umkämpfte Abschnitte hatten keine Restzeit. Der Kerntest unterbricht
+die Einnahme nach 39 von 40 Schritten und prüft den vollständigen
+Neubeginn sowie die spätere Rückeroberung. Im HQ-Gefecht blieb die
+Zeitanzeige leer.
+
+Der automatische Spieltest verglich beide Orte, beide Seiten und drei
+Stufen. In zwölf beendeten Grabengefechten je Größe stimmten alle 43
+Besitzmeldungen einschließlich sieben Übernahmen mit Abschnitt
+und Seite in `Captures` überein. Bei Abtastung einmal pro Spielsekunde
+lag die Erkennung null bis drei Schritte hinter dem protokollierten
+Wechsel. `docs/spieltest.py --abnahme` prüfte die Punktestände.
+Zur Wahrnehmung durch Menschen gibt es keine Messung.
+
+## Drei Züge in Serre
+
+Die [Übersicht](Serre-Auswahl.png) zeigt je elf Mitglieder einschließlich
+Offizier. Eine Teilauswahl zeigt einen Bruch auf dunklem Hintergrund,
+ein vollständiger Zug ein helles Schild. Rahmenwahl, gespeicherte Gruppe,
+Truppzeile und Zugzeile wurden auf beiden Seiten geprüft. Beim Wechsel
+zu Zoom 10 verschwanden die Sammelmarken. Ohne Zugbindung blieben alle
+33 Einzeltrupps erhalten. Die freie Übung prüfte den Sichtwechsel per F3.
+
+Der Lauf `--spiele` startet jede Messung mit frischen Formationen.
+Je 20 Bilder Vorlauf und 120 Messbilder mit 1/60 Spielsekunde je Bild,
+35 aktive Einheiten, keine Modellentscheidungen. Nebenher liefen bis zu
+vier Trainingspartien parallel auf der CPU. Angaben in Millisekunden.
+
+| Modus | Seite | Übersicht Zoom 29 Median | P95 | Zoom 10 Median | P95 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1024 × 640 | Alliierte | 8,62 | 9,29 | 8,32 | 9,39 |
+| 1024 × 640 | Deutsches Reich | 8,49 | 8,99 | 8,50 | 8,87 |
+| 3456 × 1922 | Alliierte | 14,16 | 14,92 | 12,66 | 13,62 |
+| 3456 × 1922 | Deutsches Reich | 14,13 | 14,91 | 12,64 | 14,90 |
+
+Bei Zoom 10 waren im kleinen Fenster während der Bewegung 32 bis 33
+Trupps im Bild, sonst alle 33. Der Bildschirm war gesperrt. macOS
+meldete nach F11 den Moduswechsel bei gleichbleibenden 1024 × 640.
+Der separate Vollbildstart mit `--resolution 3456x2168 --fullscreen`
+lieferte 3456 × 1922. Der zusätzliche Bedienlauf bei 3456 × 2168
+fand in einem randlosen Fenster statt. Die reguläre macOS-Animation
+in die native Vollbildfläche ließ sich in dieser Sitzung nicht prüfen.
+
 # Gelernte KI im macOS-Export · 15. Dezember 2026
 
 **Automatisch verwendet die CPU.** Der kleine Prüfkandidat benötigte in

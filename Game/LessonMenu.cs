@@ -5,6 +5,33 @@ using System.Linq;
 
 public partial class Lobby
 {
+    private Button learn=null!, independent=null!;
+    private bool introActive, repeatIntro;
+
+    private void SetupIntro()
+    {
+        var entry=LessonBook.Entries.Single(e=>e.Id==LessonBook.Sections);
+        void Begin(LessonMode mode) => Launch(LessonBook.Open(new(entry.Id,entry.Version,side,
+            LessonBook.ReferenceSeed,mode,Level:Autonomy.Support,Source:LessonRecords.Source)),true);
+        learn=Choice("Steuerung lernen",307,86,267,()=>Begin(LessonMode.Guided));
+        places[0].FocusNeighborTop=places[0].GetPathTo(learn);
+        independent=Choice("Selbstständig",442,86,132,()=>Begin(LessonMode.Independent));
+        foreach (var b in new[]{learn,independent})
+        {
+            b.AddThemeFontSizeOverride("font_size",16);
+            b.AddThemeStyleboxOverride("normal",Box(ink));
+            b.AddThemeStyleboxOverride("focus",Box(Colors.Transparent,3));
+        }
+    }
+
+    private void RefreshIntro()
+    {
+        learn.Visible=!book;
+        independent.Visible=!book && repeatIntro;
+        learn.Text=repeatIntro ? "Wiederholen" : "Steuerung lernen";
+        learn.Size=new(repeatIntro ? 128 : 267,45);
+    }
+
     private bool book;
     private readonly Button[] practiceModes = new Button[2];
     private readonly Button[] lessonModes = new Button[3];
@@ -126,7 +153,7 @@ public partial class Lobby
 
 internal static class LessonRecords
 {
-    internal static RunSource Source => OS.GetCmdlineUserArgs().Any(a=>a is "--abnahme" or "--spiele") ? RunSource.Check : RunSource.Player;
+    internal static RunSource Source => OS.GetCmdlineUserArgs().Any(a=>a is "--abnahme" or "--spiele" or "--bedienung") ? RunSource.Check : RunSource.Player;
     private static string Path => Source==RunSource.Check
         ? "user://uebungsheft-test.cfg" : "user://uebungsheft.cfg";
 

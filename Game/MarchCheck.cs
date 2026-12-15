@@ -38,7 +38,7 @@ public partial class Lobby
             active._Process(1d/12);
             await active.SaveFilmFrame($"{folder}/Marsch-{frame:D4}.jpg");
         }
-        Press(Key.R);
+        RestartGame();
         GD.Print("MARSCHFILM OK");
     }
 
@@ -108,14 +108,14 @@ public partial class Lobby
         for (int i=0; i<24 && Unit().Assignment!=null; i++)
             active._Process(.25);
         Check(Unit().Cell==second && Unit().Target==null,"Ankunft");
-        Press(Key.R);
+        RestartGame();
         Press(Key.Q);
         Action(OrderKind.Advance);
         Click(active.Screen(active.Location.Zones[0].Cell));
         Check(match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Advance)==3,"Gruppenmarsch");
         if (capture)
             await Capture($"{active.Location.Name}-Vorruecken");
-        Press(Key.R);
+        RestartGame();
         GD.Print($"MARSCH OK {active.Location.Name} {match.Player}");
     }
 }

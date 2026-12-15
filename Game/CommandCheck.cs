@@ -87,7 +87,7 @@ public partial class Lobby
         }
         Click(Group(0),twice:true);
         Press(Key.C);
-        Press(Key.R);
+        RestartGame();
         Check(match.Selection.Count==0 && Enumerable.Range(0,Session.GroupCount).All(i=>match.Group(i).Count==0),
             "Neustart");
         // Fill more rows than fit and scroll independently of world zoom.
@@ -124,7 +124,7 @@ public partial class Lobby
                 active._Process(.08);
             await Capture($"{active.Location.Name}-Gruppen");
         }
-        Press(Key.R);
+        RestartGame();
         GD.Print($"GRUPPEN OK {active.Location.Name} {match.Player}");
     }
 }

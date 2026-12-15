@@ -154,7 +154,15 @@ unveränderte Aufnahme der macOS-App vom 15. Dezember 2026 bei
 1024 × 640 Pixeln. `--spiele --klein --aufnahme=…` erzeugt sie als
 `umweg-Blue-Start.png`. Für die Aufnahme gilt die MIT-Lizenz dieses Projekts.
 
-Das [Spielbild in der Anleitung](Grabenherrschaft.png) ist eine unveränderte Aufnahme der macOS-App vom 14. Dezember 2026 bei 1024 × 640 Pixeln. `--abnahme --klein --aufnahme=…` erzeugt sie unter dem Namen `Pozières-Einnahme.png`. Für die Aufnahme gilt wie für die Vorschauen die MIT-Lizenz dieses Projekts.
+Die folgenden Bilder sind eigene, unveränderte Aufnahmen der macOS-App
+bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
+
+| Aufnahme | Datum | Prüflauf mit `--klein --aufnahme=…` | Dateiname im Prüflauf |
+| --- | --- | --- | --- |
+| [Grabenherrschaft](Grabenherrschaft.png) | 15. Dezember 2026 | `--abnahme` | `Pozières-Einnahme.png` |
+| [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
+| [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
+| [Zugauswahl in Serre](Serre-Auswahl.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
 
 Godot rendert die Menübilder mit derselben Kamera, denselben Materialien und derselben Geometrie wie in einer Partie. `--benchmark --macbook --kompakt --aufnahme=…` erzeugt die Ansicht für Beaumont-Hamel. Mit `--pozieres` wechselt der Ort, mit `--graeben` die Variante. Die [Kartenprüfung](../Game/LaBoisselleCheck.cs) erzeugt mit `--la-boisselle --aufnahme=…` im Vollbild `LaBoisselle.png`. [Benchmark.cs](../Game/Benchmark.cs) schneidet die Ansichten für das Menü auf bis zu 1524 × 450 Pixel zu. `--uebungskarten --aufnahme=…` erzeugt entsprechend `Longueval.png` und `Serre.png`. Alle sieben Dateien liegen unter `Game`.
 

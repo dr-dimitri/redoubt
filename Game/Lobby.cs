@@ -58,6 +58,7 @@ public partial class Lobby : Control
         modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
         modes[2] = Choice("Üben", 419, 673, 154, () => SetMode(2));
         SetupBook();
+        SetupIntro();
         sides[0] = Choice("Alliierte", 682, 416, 249, () => SetSide(Side.Blue));
         sides[1] = Choice("Deutsches Reich", 941, 416, 249, () => SetSide(Side.Gold));
         foreach (var level in Enum.GetValues<Difficulty>())
@@ -99,9 +100,11 @@ public partial class Lobby : Control
         var args = OS.GetCmdlineUserArgs();
         // Keep the existing throughput benchmark uncapped. The practice
         // measurement, in contrast, must run with normal player settings.
-        limitFrames = !args.Contains("--spiele") && !args.Contains("--la-boisselle") && !args.Contains("--uebungskarten") && (!args.Contains("--benchmark") || args.Contains("--uebung"));
+        limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
+            (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--ki-test")) _ = CheckPolicy();
+        if (args.Contains("--bedienung")) _ = CheckControls();
+        else if (args.Contains("--ki-test")) _ = CheckPolicy();
         else if (args.Contains("--spiele")) _ = CheckExercises();
         else if (args.Contains("--la-boisselle") || args.Contains("--uebungskarten"))
             _ = CheckPracticeMaps();
@@ -214,6 +217,11 @@ public partial class Lobby : Control
 
     public override void _Input(InputEvent input)
     {
+        if (game?.RestartInput(input)==true)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (HandleKeys(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
@@ -362,6 +370,7 @@ public partial class Lobby : Control
         foreach (var level in Enum.GetValues<Autonomy>())
             autonomy[(int)level].TooltipText = level.Description(trenchRules,practice && !book);
         RefreshBook();
+        RefreshIntro();
         start.Text = book ? "Aufgabe starten   →" : practice ? "Übung starten   →" : "Partie starten   →";
         start.Disabled = !book && (Map.Zones.Count != (trenches ? 3 : 2) || Preview == null);
         panel.QueueRedraw();
@@ -400,15 +409,17 @@ public partial class Lobby : Control
             window.ContentScaleSize = design;
     }
 
-    private void Start()
+    private void Start() => Launch(book ? SelectedLesson : null);
+
+    private void Launch(Lesson? lesson,bool intro=false)
     {
         if (start.Disabled || game != null)
             return;
         panel.Hide();
         Hide();
-        var lesson = book ? SelectedLesson : null;
+        introActive=intro;
         game = new Main { Location = lesson?.Map ?? Map, InitialSide = side, Level = lesson?.Start.Opponent ?? difficulty,
-            Practice = practice && !book, Exercise = lesson,
+            Practice = practice && lesson==null, Exercise = lesson,
             InitialAutonomy = defaultAutonomy, Policy=policy, Preferences=preferences };
         UpdateScale();
         game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
@@ -421,6 +432,7 @@ public partial class Lobby : Control
     {
         if (game == null)
             return;
+        repeatIntro=introActive;
         if (game.Current.Attempt is { } run)
         {
             game.Current.Abort();
@@ -437,7 +449,7 @@ public partial class Lobby : Control
         Show();
         panel.Show();
         Refresh();
-        start.GrabFocus();
+        (repeatIntro ? learn : start).GrabFocus();
     }
 
     private void Label(string text, float x, float y, int size, Color color, bool strong = false)
@@ -472,6 +484,7 @@ public partial class Lobby : Control
         }
         Label(PolicyControls.Hint,682,686,14,paper);
         if (book) return;
+        Label(repeatIntro ? "Zwei Abschnitte   ·   Ohne Gegner" : "Geführt   ·   Ohne Computergegner",308,155,15,ink);
         Label(Map.Name, 682, 111, 38, light, true);
         Label(Map.Date, 682, 143, 18, paper);
         if (Preview is Texture2D preview)
@@ -530,8 +543,8 @@ public partial class Lobby : Control
         Label("Albert", 128, 629, 18, ink);
         Label("Thiepval", 323, 376, 16, ink);
         Label("Ancre", 204, 447, 15, new Color("44656d"));
-        Label("N", 539, 75, 17, ink, true);
-        panel.DrawColoredPolygon([new(546, 83), new(555, 121), new(546, 114), new(537, 121)], ink);
+        Label("N", 386, 30, 17, ink, true);
+        panel.DrawColoredPolygon([new(393, 38), new(402, 76), new(393, 69), new(384, 76)], ink);
         for (int i = 0; i < places.Length; i++)
         {
             if (!places[i].Visible) continue;

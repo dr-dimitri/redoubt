@@ -9,7 +9,7 @@ using Side = Redoubt.Side;
 // as interactive play. Disable automatic processing only while driving the clock.
 public partial class Lobby
 {
-    private async Task Capture(string name)
+    private async Task Capture(string name,bool grayscale=false)
     {
         var output = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--aufnahme="))?.Split('=', 2)[1];
         if (output == null)
@@ -18,6 +18,20 @@ public partial class Lobby
         using var frame = GetViewport().GetTexture().GetImage();
         if (frame.SavePng($"{output}/{name}.png") != Error.Ok)
             throw new Exception($"Aufnahme {name} fehlgeschlagen");
+        if (grayscale)
+        {
+            frame.AdjustBcs(1,1,0);
+            if (frame.SavePng($"{output}/{name}-Grau.png")!=Error.Ok)
+                throw new Exception($"Graustufen {name} fehlgeschlagen");
+        }
+    }
+
+    private static Vector2I? TestSize(string flag)
+    {
+        var option=OS.GetCmdlineUserArgs().FirstOrDefault(a=>a.StartsWith(flag+"="));
+        if (option==null) return null;
+        var dimensions=option.Split('=')[1].Split('x');
+        return new Vector2I(int.Parse(dimensions[0]),int.Parse(dimensions[1]));
     }
 
     private async Task WaitFor(Window.ModeEnum expected, Vector2I? target = null, int seconds = 12,
@@ -25,7 +39,7 @@ public partial class Lobby
     {
         var window = GetWindow();
         bool fullscreen = expected==Window.ModeEnum.Fullscreen;
-        if (fullscreen) target ??= DisplayServer.GetDisplaySafeArea(window.CurrentScreen).Size;
+        if (fullscreen) target ??= TestSize("--vollbild") ?? DisplayServer.GetDisplaySafeArea(window.CurrentScreen).Size;
         var previous = (window.Mode,window.Size);
         ulong deadline = Time.GetTicksMsec()+1000UL*(ulong)seconds;
         ulong since = Time.GetTicksMsec();
@@ -69,7 +83,8 @@ public partial class Lobby
     // The normal display test still requires an actual full-screen surface.
     private async Task CheckStartSize()
     {
-        if (!OS.GetCmdlineUserArgs().Contains("--fensterstart"))
+        var args=OS.GetCmdlineUserArgs();
+        if (!args.Contains("--fensterstart"))
         {
             await InitialFullscreen();
             return;
@@ -77,8 +92,15 @@ public partial class Lobby
         // The configured full-screen mode can still win the first frame
         // over --windowed. Let the native animation finish before resizing.
         await ToSignal(GetTree().CreateTimer(1.5),SceneTreeTimer.SignalName.Timeout);
-        GetWindow().Mode=Window.ModeEnum.Windowed;
+        var window=GetWindow();
+        window.Mode=Window.ModeEnum.Windowed;
         await WaitFor(Window.ModeEnum.Windowed);
+        if (TestSize("--randlos") is Vector2I size)
+        {
+            window.Borderless=true;
+            window.Size=size;
+            await WaitFor(Window.ModeEnum.Windowed,size);
+        }
     }
 
     private async Task InitialFullscreen()
@@ -245,14 +267,14 @@ public partial class Lobby
 
     private async Task Frame() => await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-    private void Click(Vector2 position, MouseButton button = MouseButton.Left, bool alt = false, bool shift = false, bool twice = false)
+    private void Click(Vector2 position, MouseButton button = MouseButton.Left, bool alt = false, bool shift = false, bool twice = false, bool ctrl = false)
     {
         foreach (bool pressed in new[] { true, false })
         {
             using var input = new InputEventMouseButton
             {
                 ButtonIndex = button, Pressed = pressed, Position = position, GlobalPosition = position,
-                AltPressed = alt, ShiftPressed = shift, DoubleClick = twice && pressed
+                AltPressed = alt, ShiftPressed = shift, CtrlPressed=ctrl, DoubleClick = twice && pressed
             };
             GetViewport().PushInput(input, true);
         }
@@ -270,12 +292,23 @@ public partial class Lobby
             active.AdvanceCamera(1f/60);
     }
 
-    private void Press(Key key, bool meta = false, bool alt = false, bool shift = false)
+    private void RestartGame()
+    {
+        var active=game!;
+        bool confirm=!active.Practice && active.Exercise==null && !active.Current.Ended;
+        Press(Key.R);
+        Require(active.ConfirmingRestart==confirm,"Neustartabfrage im richtigen Modus");
+        if (!confirm) return;
+        Press(Key.Right);
+        Press(Key.Enter);
+    }
+
+    private void Press(Key key, bool meta = false, bool alt = false, bool shift = false, bool ctrl = false)
     {
         foreach (bool pressed in new[] { true, false })
         {
             using var input = new InputEventKey { Keycode = key, Pressed = pressed, MetaPressed = meta,
-                AltPressed = alt, ShiftPressed = shift };
+                AltPressed = alt, ShiftPressed = shift, CtrlPressed=ctrl };
             GetViewport().PushInput(input, true);
         }
     }
@@ -296,7 +329,7 @@ public partial class Lobby
         if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==proposed) ||
             match.View.Supply != supply - (active.Practice ? 0 : Kind.Airfield.Info().Cost))
             throw new Exception("Flugplatz am HQ mit Eingabe nicht gebaut");
-        Press(Key.R);
+        RestartGame();
         var area = map.Headquarters(match.Player);
         var site = home with { Y = area.Top - 1 };
         Press(Key.H);
@@ -323,7 +356,7 @@ public partial class Lobby
         Click(point);
         if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==site))
             throw new Exception($"Flugplatz mit 9 neben HQ fehlt · {site} · {Battle.PlacementError(match.View,Kind.Airfield,site)}");
-        Press(Key.R);
+        RestartGame();
         Press(Key.H);
         using var turn = new InputEventPanGesture { Position = active.FieldArea.GetCenter(),
             Delta = Vector2.Left * 22.5f, ShiftPressed = true };
@@ -341,7 +374,7 @@ public partial class Lobby
         if (!match.View.Own.Any(p=>p.Kind==Kind.Airfield && p.Cell==edge))
             throw new Exception($"Ecke des erlaubten Baufelds verfehlt · {edge}");
         GD.Print($"FLUGPLATZ MIT 9 OK {map.Name} {match.Player} {site}");
-        Press(Key.R);
+        RestartGame();
     }
 
     private async Task CheckMatch(int mapIndex, Side player, Difficulty level)
@@ -439,10 +472,10 @@ public partial class Lobby
             Press(Key.H);
             var buildSite = Site(Kind.Barracks,home with { Y=home.Y+2 });
             await CheckTraining(active,buildSite,capture);
-            Press(Key.R);
+            RestartGame();
             Press(Key.H);
             await CheckLine(active,capture);
-            Press(Key.R);
+            RestartGame();
             Press(Key.H);
             Build(Kind.Barracks,buildSite);
             Piece Pioneer() => match.View.Own.Single(p => p.Kind == Kind.Pioneer);
@@ -476,7 +509,7 @@ public partial class Lobby
                 await Capture($"{map.Name}-Pionier");
             Click(active.StanceButton(0).GetCenter());
             CheckPosture(Posture.Auto);
-            Press(Key.R);
+            RestartGame();
             Press(Key.H);
             var mooring = Site(Kind.Balloon, new(home.X + (player == Side.Blue ? 2 : -2), home.Y + 1));
             Press(Key.B);
@@ -498,7 +531,7 @@ public partial class Lobby
             if (match.View.Own.Any(p => p.Kind == Kind.Balloon))
                 throw new Exception("Rückbau des Ballons fehlgeschlagen");
             Build(Kind.Balloon, mooring);
-            Press(Key.R);
+            RestartGame();
             Press(Key.H);
             if (player == Side.Blue && !map.IsVillage)
             {
@@ -523,7 +556,7 @@ public partial class Lobby
                     throw new Exception("Pionier hat Reparatur nicht begonnen");
                 if (capture)
                     await Capture("Reparatur");
-                Press(Key.R);
+                RestartGame();
                 Press(Key.H);
             }
             var strip = Site(Kind.Airfield, home with { Y = home.Y + 2 });
@@ -548,7 +581,7 @@ public partial class Lobby
             active._Process(1);
             if (Plane().Flight?.Phase != FlightPhase.Takeoff)
                 throw new Exception("Erneuter Start fehlt");
-            Press(Key.R);
+            RestartGame();
             active._Process(1);
             Press(Key.H);
             var trench = map.Board.Trenches.Where(c => !map.Board.Ladders.Contains(c) && !map.Bunkers.Contains(c))
@@ -611,7 +644,7 @@ public partial class Lobby
                 throw new Exception($"Grabenschaden fehlt {position} → {trench}");
             if (capture)
                 await Capture($"{map.Name}-Ausstieg");
-            Press(Key.R);
+            RestartGame();
             if (match.View.Breaches.Count > 0 || match.View.Tick != 0)
                 throw new Exception("Grabenschaden nach Neustart");
             if (map.IsVillage)
@@ -646,7 +679,7 @@ public partial class Lobby
                     active._Process(.1);
                     await Capture("Pozières-Deckung");
                 }
-                Press(Key.R);
+                RestartGame();
                 Click(active.Screen(troop.Cell));
                 Click(active.Screen(house), MouseButton.Right);
                 if (!match.View.Own.Single(p => p.Id == troop.Id).Entering)
@@ -675,7 +708,7 @@ public partial class Lobby
                 if (match.View.Occupant(house) != null || player == Side.Blue &&
                     match.View.Own.Single(p=>p.Id==troop.Id).Cell != troop.Cell)
                     throw new Exception($"Besatzung bleibt im Haus {house}");
-                Press(Key.R);
+                RestartGame();
                 Click(active.Screen(troop.Cell));
                 Click(active.Screen(house), MouseButton.Right,alt:true);
                 active._Process(20);
@@ -684,7 +717,7 @@ public partial class Lobby
                 Build(Kind.Sandbags,house);
                 if (match.View.Houses.ContainsKey(house) || match.View.Ruin(house))
                     throw new Exception("Neubau hat Trümmer nicht geräumt");
-                Press(Key.R);
+                RestartGame();
                 if (match.View.Houses[house] != original)
                     throw new Exception("Hausschaden nach Neustart");
             }

@@ -134,10 +134,46 @@ public partial class Main
     {
         UnitList.Infantry => infantry, UnitList.Artillery => artillery, UnitList.Other => others, UnitList.Platoon => administration, _ => []
     };
-    internal Rect2 ListButton(UnitList list) => new(124+(int)list*209,BottomEdge+5,203,Bar-10);
+    private bool QuickOrders => view.Own.Any(p=>p.Kind.GroundTroop() && p.Commandable(view.Tick) && session.Selection.Contains(p.Id));
+    private int ListStep => QuickOrders ? 121 : 209;
+    internal Rect2 ListButton(UnitList list) => new(124+(int)list*ListStep,BottomEdge+5,ListStep-6,Bar-10);
+    private static readonly Key[] directKeys = [Key.M,Key.D,Key.V,Key.J];
+    internal Rect2 DirectButton(Key key)
+    {
+        float left=ListButton(UnitList.Platoon).End.X+10;
+        float step=(Size.X-276-left)/directKeys.Length;
+        return new(left+Array.IndexOf(directKeys,key)*step,BottomEdge+5,step-5,Bar-10);
+    }
+
+    private int Releasable => SelectedTroops().Count(p=>p.CanRelease);
+    private void DrawDirectButtons()
+    {
+        int held=Releasable;
+        foreach (var key in directKeys)
+        {
+            var r=DirectButton(key);
+            bool enabled=key!=Key.J || held>0;
+            string label=key switch
+            {
+                Key.M=>"Vorrücken", Key.D=>"Deckung", Key.V=>"Stellung halten",
+                _=>held==0 ? "Freigeben" : $"Freigeben ({held})"
+            };
+            Fill(r,enabled && r.HasPoint(cursor) ? Hover : key==Key.J && enabled ? Active : Slate);
+            Frame(r,key==Key.J && enabled ? Mine : Trim);
+            float y=r.GetCenter().Y+5;
+            Text(label,r.Position.X+8,y,13,enabled ? Ivory : Patina);
+            Text(key.ToString(),r.End.X-13,y,13,enabled ? Brass : Patina,true);
+        }
+    }
+
+    private void DirectOrder(Key key)
+    {
+        if (key==Key.J) ReleaseSelection();
+        else Issue(Orders.Single(o=>o.Key==key),list:UnitList.Infantry);
+    }
     private int MenuHeight => OpenList.Length*37+8+(expanded==UnitList.Platoon ? StrengthHeight : 0);
     private Rect2 MenuArea => expanded is UnitList list
-        ? new(ListButton(list).Position.X,BottomEdge-MenuHeight,316,MenuHeight) : default;
+        ? new(Math.Max(LeftEdge+6,ListButton(list).Position.X),BottomEdge-MenuHeight,316,MenuHeight) : default;
     internal Rect2 Entry(int index) => new(MenuArea.Position+new Vector2(4,4+index*37),new Vector2(MenuArea.Size.X-8,36));
     internal Rect2 OrderRect(OrderKind? kind) => kind==null ? new(Size.X-160,BottomEdge+5,151,Bar-10)
         : kind==OrderKind.Stop && expanded==null ? new(Size.X-276,BottomEdge+5,110,Bar-10)
@@ -162,6 +198,7 @@ public partial class Main
             Text("BEFEHLE",13,BottomEdge+18,12,Brass);
             Text($"{session.Selection.Count} gewählt",13,BottomEdge+34,13,Mine);
         }
+        bool compact=QuickOrders;
         foreach (var list in Enum.GetValues<UnitList>())
         {
             int count = Participants(list).Length;
@@ -172,19 +209,20 @@ public partial class Main
             Frame(r,open ? Brass : Trim);
             var mid = r.GetCenter();
             var badge = mid-Vector2.Right*81;
-            PanelIcon(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,UnitList.Platoon=>Kind.Officer,_=>Kind.Biplane},
+            if (!compact) PanelIcon(list switch {UnitList.Infantry=>Kind.Infantry,UnitList.Artillery=>Kind.Field,UnitList.Platoon=>Kind.Officer,_=>Kind.Biplane},
                 badge,.54f,count==0 ? Patina : Brass);
             string label = list switch {UnitList.Infantry=>"Infanterie",UnitList.Artillery=>"Artillerie",UnitList.Platoon=>"Zug",_=>"Weitere"};
-            Text(label,mid.X-58,mid.Y+5,15,color);
-            Text(count.ToString(),mid.X+51,mid.Y+5,14,count>0 ? Mine : Patina,true);
-            var arrow = mid+Vector2.Right*81;
+            Text(label,compact ? r.Position.X+6 : mid.X-58,mid.Y+5,compact ? 13 : 15,color);
+            Text(count.ToString(),compact ? r.End.X-33 : mid.X+51,mid.Y+5,14,count>0 ? Mine : Patina,true);
+            var arrow = new Vector2(r.End.X-(compact ? 12 : 20),mid.Y);
             var peak = arrow+Vector2.Up*(open ? -3 : 3);
             Line(arrow-Vector2.Right*5,peak,color,1.4f);
             Line(peak,arrow+Vector2.Right*5,color,1.4f);
         }
         float x = 969;
         var guns = view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Kind.Artillery()).ToArray();
-        if (guns.Length>0 && Size.X>1460)
+        if (compact) DrawDirectButtons();
+        else if (guns.Length>0 && Size.X>1460)
         {
             int next = guns.Where(p=>p.Assignment is FireOrder).Select(p=>p.NextShot)
                 .DefaultIfEmpty(guns.Min(p=>p.FireAt)).Min();
@@ -316,6 +354,11 @@ public partial class Main
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
             return true;
         }
+        if (QuickOrders && directKeys.Contains(key.Keycode))
+        {
+            DirectOrder(key.Keycode);
+            return true;
+        }
         if (key.Keycode==bombard.Key && key.ShiftPressed)
         {
             Issue(bombard,list:UnitList.Artillery);
@@ -379,6 +422,13 @@ public partial class Main
                         Notify("Zuerst passende Einheiten markieren");
                     return true;
                 }
+        if (!right && QuickOrders)
+            foreach (var key in directKeys)
+                if (DirectButton(key).HasPoint(cursor))
+                {
+                    if (key!=Key.J || Releasable>0) DirectOrder(key);
+                    return true;
+                }
         bool close = expanded!=null;
         expanded = null;
         if (!OrderBar.HasPoint(cursor))
@@ -418,6 +468,11 @@ public partial class Main
                     UnitList.Platoon=>"Offizier und bis zu zehn Trupps auswählen · Zug bilden, führen oder ergänzen",
                     _=>"Befehle für markierte MG-Nester und Doppeldecker"
                 };
+        if (QuickOrders)
+            foreach (var key in directKeys)
+                if (DirectButton(key).HasPoint(cursor))
+                    return key==Key.J ? $"Nur Halt oder Stellung lösen   ·   {Releasable} freigebbar   ·   Laufende Aufträge bleiben bestehen" :
+                        $"Nur Bodentrupps ({Participants(UnitList.Infantry).Length})   ·   {Orders.Single(o=>o.Key==key).Hint}";
         if (OrderRect(null).HasPoint(cursor)) return ButtonFor(null).Hint;
         if (expanded==null && OrderRect(OrderKind.Stop).HasPoint(cursor)) return ButtonFor(OrderKind.Stop).Hint;
         if (FoldButton.HasPoint(cursor))
