@@ -10,6 +10,8 @@ vom Training. Das Spiel verwendet ausschließlich lokal eingebaute Gewichte.
 Für die getrennten Modelle von Computergegner und freien eigenen Trupps
 beschreibt die [Studie zu #84](KI-Studie.md) die Aufteilung der 300.000
 Partien, Eingabeschema 2, Auswahl, Wiederanlauf und Abschlussprüfung.
+Die [Abnahme](Abnahme.md#getrennte-zielwahl-nach-300000-trainingspartien--15-dezember-2026)
+enthält die beiden Freigabeentscheidungen und die gemessenen Grenzen.
 Die folgenden Aufrufe für einzelne Serien verwenden weiterhin Schema 1.
 
 ## Einrichtung auf macOS
