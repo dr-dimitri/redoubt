@@ -4,8 +4,8 @@ cd "$(dirname "$0")"
 
 # Die beiden Builds teilen sich Core/obj. Erst die fertigen Prüfungen
 # dürfen parallel zum Debug-Build des Spiels laufen.
-dotnet build -c Release Checks
-dotnet build Game/Redoubt.csproj &
+python3 build.py checks
+python3 build.py debug &
 game=$!
 
 # Nur diesen kurzen Testlauf sofort optimieren. Ausgabe beider Läufe trennen.

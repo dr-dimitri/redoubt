@@ -540,6 +540,8 @@ angefordertes Release.
 
 Für die tägliche Arbeit startet `./pruefen.sh` im Projektstamm den
 Debug-Build des Spiels und die Release-Prüfungen des Spielkerns.
+Vor jedem Build entfernt das Skript die Ausgaben der jeweiligen Konfiguration
+aus `bin` und `obj`, einschließlich der nativen Metal-Bibliothek beim Spiel.
 Das Skript baut zuerst `Checks`. Dadurch schreiben die beiden Builds
 ihre Paketinformationen für `Core` nacheinander. Während das Spiel
 kompiliert, laufen die fertigen Tests. Nur für diesen kurzen Testprozess
@@ -572,8 +574,7 @@ dotnet "$checks" --autonomie 20
 dotnet "$checks" --eingriffe 10
 mkdir -p build/abnahme build/bilder
 godot --headless --path Game --import
-godot --headless --path Game --export-release macOS ../build/Redoubt.app
-codesign --verify --deep --strict build/Redoubt.app
+python3 build.py macos
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --bedienung --klein --aufnahme="$PWD/build/abnahme"

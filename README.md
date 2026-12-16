@@ -194,6 +194,7 @@ Für den ersten Build aus dem Quellcode brauchst du eine Internetverbindung.
 ### 1. Werkzeuge installieren
 
 - **[Xcode Command Line Tools](https://developer.apple.com/documentation/xcode/installing-the-command-line-tools)** für den Metal-Baustein. Falls sie fehlen, führe `xcode-select --install` im Terminal aus und schließe die Installation ab.
+- **Python 3.9 oder neuer** für die Build-Skripte. Prüfe die Version mit `python3 --version`.
 - **[.NET 10 SDK](https://dotnet.microsoft.com/de-de/download/dotnet/10.0)** für macOS. Wähle unter **SDK** den Installer für **Arm64** bei Apple Silicon oder **x64** bei Intel.
 - **[Godot 4.8 .NET](https://godotengine.org/download/archive/4.8-stable/)** für macOS mit C#-Unterstützung. Entpacke `Godot_mono.app`, verschiebe sie nach **Programme** und öffne sie einmal im Finder.
 
@@ -224,7 +225,7 @@ Godot importiert die Modelle und Texturen und startet das Spiel.
 
 ```sh
 GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot"
-dotnet build Game/Redoubt.csproj
+python3 build.py debug
 "$GODOT" --headless --path Game --import
 "$GODOT" --path Game
 ```
@@ -239,13 +240,11 @@ Damit du Redoubt direkt im Finder starten kannst, installiere in Godot unter
 **Editor → Exportvorlagen verwalten** die [Exportvorlagen für 4.8 .NET](https://godotengine.org/download/archive/4.8-stable/).
 Führe nach Schritt 3 im Projektordner die folgenden Befehle aus.
 Das [macOS-Profil](Game/export_presets.cfg) erzeugt eine Universal-App.
-Das Exportziel ist relativ zum Ordner `Game`.
+Das Skript entfernt vor dem Export die bisherige `build/Redoubt.app` und
+die zugehörigen Zwischenergebnisse. Danach prüft es die Signatur der neuen App.
 
 ```sh
-GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot"
-mkdir -p build
-"$GODOT" --headless --path Game --export-release macOS ../build/Redoubt.app
-codesign --verify --deep --strict build/Redoubt.app
+GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot" python3 build.py macos
 open build/Redoubt.app
 ```
 
