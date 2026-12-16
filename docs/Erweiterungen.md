@@ -574,7 +574,7 @@ dotnet "$checks" --autonomie 20
 dotnet "$checks" --eingriffe 10
 mkdir -p build/abnahme build/bilder
 godot --headless --path Game --import
-python3 .github/build.py macos
+python3 build.py macos
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --bedienung --klein --aufnahme="$PWD/build/abnahme"

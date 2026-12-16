@@ -8,11 +8,9 @@ import subprocess
 import sys
 import zipfile
 
-from build import ROOT, build_debug, clean_export, remove_output
-
 
 MAC = sys.platform == "darwin"
-WORK = ROOT / "build/release"
+WORK = Path("build/release").resolve()
 GODOT_URL = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_"
 
 
@@ -58,21 +56,15 @@ def install_godot():
 
 
 def export(editor):
-    platform = "macOS" if MAC else "Windows"
-    bundle = WORK / ("Redoubt.app" if MAC else "Redoubt")
-    archive = WORK / ("Redoubt-macOS-Universal.zip" if MAC else "Redoubt-Windows-x64.zip")
-    unpacked = WORK / "unpacked"
-    log = WORK / "pakettest.log"
-    build_debug()
-    clean_export()
-    for path in (bundle, archive, unpacked / bundle.name, log):
-        remove_output(path)
-
+    run("dotnet", "build", "Game/Redoubt.csproj")
     run(editor, "--headless", "--path", "Game", "--import")
-    output = bundle if MAC else bundle / "Redoubt.exe"
+    platform = "macOS" if MAC else "Windows"
+    output = WORK / ("Redoubt.app" if MAC else "Redoubt/Redoubt.exe")
     output.parent.mkdir(exist_ok=True)
     run(editor, "--headless", "--path", "Game", "--export-release", platform, output)
+    unpacked = WORK / "unpacked"
     if MAC:
+        archive = WORK / "Redoubt-macOS-Universal.zip"
         run("ditto", "-c", "-k", "--norsrc", "--keepParent", output, archive)
         run("ditto", "-x", "-k", archive, unpacked)
         app = unpacked / "Redoubt.app"
@@ -83,13 +75,15 @@ def export(editor):
             for binary in (game, data / "libRedoubtMetal.dylib", data / "libcoreclr.dylib"):
                 run("lipo", binary, "-verify_arch", arch)
     else:
+        archive = WORK / "Redoubt-Windows-x64.zip"
         shutil.make_archive(str(archive.with_suffix("")), "zip", WORK, "Redoubt")
         shutil.unpack_archive(archive, unpacked)
         game = unpacked / "Redoubt/Redoubt.exe"
-        if list((unpacked / bundle.name).rglob("*.dylib")):
+        if list(unpacked.rglob("*.dylib")):
             raise RuntimeError("Mac-Bibliothek im Windows-Paket")
 
     print(f"{archive.name} · {archive.stat().st_size:,} Bytes", flush=True)
+    log = WORK / "pakettest.log"
     run(game, "--headless", "--log-file", log, "--", "--pakettest", cwd=unpacked, timeout=120)
     report = log.read_text(encoding="utf-8")
     if "PAKETTEST OK" not in report or "ERROR:" in report:
@@ -100,7 +94,6 @@ def export(editor):
 
 
 if __name__ == "__main__":
-    os.chdir(ROOT)
     if sys.platform not in ("darwin", "win32"):
         sys.exit("Der Export benötigt macOS oder Windows.")
     if os.getenv("GITHUB_REF_TYPE") == "tag":
@@ -111,5 +104,5 @@ if __name__ == "__main__":
             expected = version + (".0" if key in ("file_version", "product_version") else "")
             if f'application/{key}="{expected}"' not in presets:
                 sys.exit(f"Tag {tag} passt nicht zu application/{key}.")
-    WORK.mkdir(parents=True, exist_ok=True)
+    WORK.mkdir(parents=True)
     export(install_godot())

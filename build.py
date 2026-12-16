@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 
 
 def remove_output(path):
@@ -27,15 +27,11 @@ def clean_game(configuration):
     remove_output(ROOT / "Inference/obj/native" / configuration)
 
 
-def clean_checks():
+def build_checks():
     for project in ("Checks", "Core"):
         for folder in ("bin", "obj"):
             remove_output(ROOT / project / folder / "Release")
-
-
-def clean_export():
-    clean_game("ExportRelease")
-    remove_output(ROOT / "Game/.godot/exported")
+    subprocess.run(["dotnet", "build", "-c", "Release", "Checks"], cwd=ROOT, check=True)
 
 
 def build_debug():
@@ -46,7 +42,8 @@ def build_debug():
 def export_mac():
     editor = os.environ.get("GODOT", "godot")
     output = ROOT / "build/Redoubt.app"
-    clean_export()
+    clean_game("ExportRelease")
+    remove_output(ROOT / "Game/.godot/exported")
     remove_output(output)
     output.parent.mkdir(exist_ok=True)
     subprocess.run([editor, "--headless", "--path", ROOT / "Game",
@@ -56,10 +53,10 @@ def export_mac():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["checks"]:
-        clean_checks()
+        build_checks()
     elif sys.argv[1:] == ["debug"]:
         build_debug()
     elif sys.argv[1:] == ["macos"] and sys.platform == "darwin":
         export_mac()
     else:
-        sys.exit("Aufruf: python3 .github/build.py checks | debug | macos")
+        sys.exit("Aufruf: python3 build.py checks | debug | macos")

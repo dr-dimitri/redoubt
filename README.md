@@ -225,7 +225,7 @@ Godot importiert die Modelle und Texturen und startet das Spiel.
 
 ```sh
 GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot"
-python3 .github/build.py debug
+python3 build.py debug
 "$GODOT" --headless --path Game --import
 "$GODOT" --path Game
 ```
@@ -244,7 +244,7 @@ Das Skript entfernt vor dem Export die bisherige `build/Redoubt.app` und
 die zugehörigen Zwischenergebnisse. Danach prüft es die Signatur der neuen App.
 
 ```sh
-GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot" python3 .github/build.py macos
+GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot" python3 build.py macos
 open build/Redoubt.app
 ```
 
