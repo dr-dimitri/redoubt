@@ -164,7 +164,7 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 > die Taste los. Du springst mit demselben Zoom zum neuen Ort.
 > <kbd>F4</kbd> öffnet die [Tonregler](docs/Spielhandbuch.md#ton-und-lautstärke).
 > Drehst du die Karte, hörst du Einschläge und Schritte aus der neuen Richtung.
-> Du kannst alle zwölf Spuren einzeln anhören, regeln und abschalten.
+> Du kannst alle zehn Spuren einzeln anhören, regeln und abschalten.
 > Auch Befehlsbestätigungen und Bewegungsrufe haben getrennte Regler.
 > Die <kbd>Leertaste</kbd> pausiert die Partie. <kbd>F1</kbd> öffnet die Hilfe.
 

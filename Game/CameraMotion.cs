@@ -23,25 +23,29 @@ public partial class Main
 
     private void RearmEdge()
     {
-        if (drag==null && OnMap(cursor) && !Stopped && trip==null)
-            edgeActive = true;
+        if (drag==null && lineDrag==null && (!Stopped || Inspecting) && trip==null)
+            edgeActive=true;
     }
 
     private void ScrollEdge(float dt)
     {
-        if (!edgeActive || !OnMap(cursor) || drag!=null || Stopped && !Inspecting)
+        if (!edgeActive) return;
+        // The HUD runs up to the window edges. Only use its outer margin
+        // so that hovering a button or the unit list stops the camera.
+        bool onMap = OnMap(cursor);
+        var field = onMap ? FieldArea : GetViewport().GetVisibleRect();
+        float band = onMap ? Mathf.Clamp(field.Size.Y*.055f,28,44) : 5;
+        if (!onMap && (cursor!=cursor.Clamp(field.Position,field.End) || field.Grow(-band).HasPoint(cursor)))
         {
             StopEdge();
             return;
         }
-        var field = FieldArea;
-        float band = Mathf.Clamp(field.Size.Y*.055f,28,44);
         float Axis(float a, float b) => Mathf.SmoothStep(0,band,band-b)-Mathf.SmoothStep(0,band,band-a);
         var left = cursor-field.Position;
         var right = field.End-cursor;
         var heading = new Vector2(Axis(left.X,right.X),Axis(left.Y,right.Y)).LimitLength();
         dt = Mathf.Min(.06f,dt);
-        float speed = Mathf.Lerp(230, 355, ScrollScale);
+        float speed = Mathf.Lerp(460, 710, ScrollScale);
         edgeSpeed = edgeSpeed.Lerp(heading*speed,1-Mathf.Exp(-dt/.105f));
         if (edgeSpeed.LengthSquared()>.25f)
             Pan(edgeSpeed*dt);

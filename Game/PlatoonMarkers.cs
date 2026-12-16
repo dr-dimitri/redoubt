@@ -27,8 +27,13 @@ public partial class Main
         for (int i=0;i<Location.Zones.Count;i++)
             reserved.Add(new(MapBadge(i)-Vector2.One*21,Vector2.One*42));
         foreach (var p in view.Own)
+        {
             if (p.WarningUntil>view.Tick && !p.Underground(view.Tick))
                 reserved.Add(new(Marker(p)+new Vector2(5,-34),new(24,24)));
+            // A platoon label intercepts clicks, including Shift-selection.
+            if (p.Kind.Artillery())
+                reserved.Add(new Rect2(Marker(p),Vector2.Zero).Grow(5));
+        }
         foreach (var platoon in view.Platoons)
         {
             var members=view.Members(platoon.Number).ToArray();

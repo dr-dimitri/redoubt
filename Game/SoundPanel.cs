@@ -34,7 +34,9 @@ public partial class Lobby
         soundShade.AddChild(sheet);
         sheet.SetAnchorsAndOffsetsPreset(LayoutPreset.Center);
         sheet.OffsetLeft=-405; sheet.OffsetRight=405;
-        sheet.OffsetTop=-357; sheet.OffsetBottom=357;
+        const int firstRow=133, rowHeight=39, masterGap=18;
+        int height=firstRow+switches.Length*rowHeight+masterGap+56;
+        sheet.OffsetTop=-height/2f; sheet.OffsetBottom=height/2f;
         sheet.AddThemeStyleboxOverride("panel",Box(ink,1));
         void Caption(string value,int x,int y,int size,Color color)
         {
@@ -62,9 +64,9 @@ public partial class Lobby
         foreach (var id in Enum.GetValues<Sound>())
         {
             int i=(int)id;
-            int y=133+i*39+(i>0 ? 18 : 0);
+            int y=firstRow+i*rowHeight+(i>0 ? masterGap : 0);
             var check=switches[i]=new CheckBox { Text=SoundBank.Names[i], ButtonPressed=sounds.Enabled[i],
-                Position=new(33,y), Size=new(254,39) };
+                Position=new(33,y), Size=new(254,rowHeight) };
             var slider=faders[i]=new HSlider { Position=new(309,y+6),Size=new(258,27),
                 MinValue=0,MaxValue=100,Step=1,Value=sounds.Levels[i],TooltipText=SoundBank.Names[i] };
             var value=new Label { Position=new(573,y+7),Size=new(70,24),HorizontalAlignment=HorizontalAlignment.Right };
@@ -89,8 +91,8 @@ public partial class Lobby
             button.Pressed+=()=>PlaySample(id);
         }
         Link(soundDone);
-        sheet.AddChild(new ColorRect { Color=new("657064"),Position=new(38,181),Size=new(730,1) });
-        soundHint.Position=new(38,661);
+        sheet.AddChild(new ColorRect { Color=new("657064"),Position=new(38,firstRow+rowHeight+masterGap/2),Size=new(730,1) });
+        soundHint.Position=new(38,height-53);
         soundHint.AddThemeColorOverride("font_color",paper);
         sheet.AddChild(soundHint);
     }

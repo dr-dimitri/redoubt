@@ -65,7 +65,7 @@ dokumentiert.
 
 ### Ton und Lautstärke
 
-![Tonmenü mit Gesamtregler und zwölf einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
+![Tonmenü mit Gesamtregler und zehn einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
 
 **F4** öffnet die Tonregler im Hauptmenü und im Spiel. Du findest sie
 auch unter **Ton** im Startmenü und während der Pause. Die Partie wartet,
@@ -73,11 +73,14 @@ bis du **Fertig** oder **Esc** wählst. War sie vorher pausiert, bleibt sie
 angehalten.
 
 - Der obere Schalter und Regler gelten für den gesamten Spielton.
-- Jede der zwölf Spuren hat einen Schalter, einen Regler von 0 bis 100 Prozent
+- Jede der zehn Spuren hat einen Schalter, einen Regler von 0 bis 100 Prozent
   und **Anhören**. Klicke erneut, um weitere Aufnahmen zu hören. Beim
   Abschalten bleibt der eingestellte Wert erhalten. Redoubt speichert
   die Mischung beim Schließen in `user://ton.cfg`.
 - **Explosionen** und **Gefechtsgeräusche** lassen sich getrennt regeln.
+  Den Abschuss deiner Artillerie hörst du über **Gefechtsgeräusche**,
+  den Einschlag über **Explosionen**. Das gilt auch für Ziele außerhalb
+  deiner Sicht. Der Klang verrät dir dabei nicht, ob du etwas getroffen hast.
   Beim ersten Start mit einer älteren Einstellung übernehmen beide
   Spuren den bisherigen Wert für **Fernes Gefecht**, auch bei Stummschaltung.
 - Unter **Befehlsbestätigung** hörst du „Jawohl!“, „Verstanden!“, „Zu Befehl!“,
@@ -92,7 +95,7 @@ angehalten.
   die Glocken bei Einnahme und Verlust kommen aus der jeweiligen Richtung.
 - Aus der Nähe hörst du den Unterschied zwischen Gras, Wegen und weichem
   Boden. Alle Stimmen funktionieren offline.
-  Wind, Regen und die drei Klavierstücke bilden einen Stereohintergrund.
+  Im Hintergrund wechseln sich drei Klavierstücke in Stereo ab.
   Bei umkämpften Zielen wird die Musik lauter.
 
 Für den Richtungseindruck eignen sich Kopfhörer oder zwei getrennte
@@ -1156,9 +1159,10 @@ verzögern. Erst der Rechtsklick oder Ctrl-Klick gibt den Auftrag.
 
 ### Kamera und Pause
 
-Bewege den Zeiger zum Rand der sichtbaren Spielfläche. Je näher du
-dem Rand kommst, desto schneller schwenkt die Kamera. Über der
-Einheitenliste, den Befehlslisten und den Bedienleisten stoppt das Scrollen.
+Bewege den Zeiger an einen der vier Bildschirmränder. Im Fenstermodus
+genügt der Fensterrand. Auch am Rand der sichtbaren Spielfläche schwenkt
+die Kamera. Über Listen und Schaltflächen hält sie an, bis du den Zeiger
+ganz an den äußeren Rand bewegst.
 Ziehe die Karte mit der mittleren Maustaste oder verschiebe sie per
 Trackpad mit zwei Fingern. Beim Heranzoomen wird das Wischen feiner.
 Die Bewegung läuft kurz und weich aus. Ein Klick stoppt sie.

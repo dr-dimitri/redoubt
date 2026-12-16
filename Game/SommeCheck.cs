@@ -58,7 +58,7 @@ public partial class Lobby
                 Require(sample.Playing && firstTake!=sample.Stream,"Andere Hörprobe "+id);
                 Hit(switches[i]);
                 Require(!sample.Playing && sounds.Gain(Sound.Master)>0,"Stopp "+id);
-                if (id!=Sound.Rain) Hit(switches[i]);
+                if (id!=Sound.Loss) Hit(switches[i]);
             }
             Hit(switches[0]);
             Require(Enum.GetValues<Sound>().All(id=>sounds.Gain(id)==0),"Gesamt aus");
@@ -72,6 +72,8 @@ public partial class Lobby
             // Older profiles shared one setting for each pair of effects.
             using (var old=new ConfigFile())
             {
+                old.SetValue("Wind","pegel",97);
+                old.SetValue("Rain","aktiv",false);
                 old.SetValue("Distance","aktiv",false);
                 old.SetValue("Distance","pegel",23);
                 old.SetValue("Order","aktiv",false);

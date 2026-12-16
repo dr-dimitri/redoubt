@@ -11,25 +11,22 @@ public partial class Main
     private readonly bool hasOutput=DisplayServer.GetName()!="headless";
     private int heardUntil=-1, nextStep, nextGear, nextOrder;
     private float tension;
-    private Ambience[] backgrounds=[];
+    private MusicTrack music=null!;
 
     private void SetupSounds()
     {
         if (!hasOutput) return;
         SetupSpatial();
-        backgrounds=[new(Sound.Wind),new(Sound.Rain),new(Sound.Music)];
-        foreach (var track in backgrounds)
-        {
-            AddChild(track.Current);
-            AddChild(track.Incoming);
-        }
+        music=new MusicTrack();
+        AddChild(music.Current);
+        AddChild(music.Incoming);
     }
 
     internal void ResetSounds()
     {
         if (!hasOutput) return;
         foreach (var slot in sources) slot.Player.Stop();
-        foreach (var track in backgrounds) track.Stop();
+        music.Stop();
         heardUntil=-1;
         nextStep=nextGear=nextOrder=0;
         tension=0;
@@ -77,7 +74,7 @@ public partial class Main
             if (previous.Control[i]==Player && view.Control[i]!=Player)
                 EmitAt(Sound.Loss,Location.Zones[i].Cell);
         }
-        ImpactsAt(view);
+        ImpactsAt(view,previous);
         if (view.Tick<nextStep || camera.Size>=22 || Tactical) return;
         // A group moving together should not produce dozens of simultaneous steps.
         var movers=view.Own.Where(p=>p.Kind.GroundTroop() && !p.Underground(view.Tick) &&
@@ -100,18 +97,16 @@ public partial class Main
         }
     }
 
-    private void ImpactsAt(BattleView seen)
+    private void ImpactsAt(BattleView seen,BattleView previous)
     {
-        // Only use the player's snapshot. Smoke can persist for many ticks.
-        // Each new blast already includes a transient and a reverberating tail.
-        if (seen.Explosions.Count>0 && Sounds.Gain(Sound.Blast)>0)
-            foreach (var blast in seen.Explosions.Where(e=>e.Born==seen.Tick)
-                .OrderBy(e=>DistanceToFocus(e.At)).Take(4))
-                EmitAt(Sound.Blast,blast.At);
-        if (seen.Impacts.Length==0 || Sounds.Gain(Sound.Distance)<=0) return;
-        foreach (var cell in seen.Impacts.Where(i=>!i.Melee && i.Loss==null &&
-            !seen.Explosions.Any(e=>e.Born==seen.Tick && e.At==i.At))
-            .Select(i=>i.At).Distinct().OrderBy(DistanceToFocus).Take(2))
+        if (Sounds.Gain(Sound.Blast)>0)
+            foreach (var cell in seen.BlastSounds(previous).OrderBy(DistanceToFocus).Take(4))
+                EmitAt(Sound.Blast,cell);
+        if (Sounds.Gain(Sound.Distance)<=0) return;
+        // A visible blast already includes the impact sound.
+        var hits=seen.Impacts.Where(i=>!i.Melee && i.Loss==null &&
+            !seen.Explosions.Any(e=>e.Born==seen.Tick && e.At==i.At)).Select(i=>i.At);
+        foreach (var cell in seen.FiringGuns().Concat(hits).Distinct().OrderBy(DistanceToFocus).Take(2))
             EmitAt(Sound.Distance,cell);
     }
 
@@ -121,8 +116,7 @@ public partial class Main
         bool busy=view.Impacts.Length>0 || view.Captures.Any(c=>c.Contested || c.Claimant==Player.Other());
         if (!Stopped) tension=Mathf.MoveToward(tension,busy ? 1 : 0,delta*(busy ? .65f : .15f));
         UpdateSpatial();
-        foreach (var track in backgrounds)
-            track.Mix(Sounds,Stopped,track.Id==Sound.Music ? .48f+.52f*tension : 1);
+        music.Mix(Sounds,Stopped,.48f+.52f*tension);
         if (Stopped || view.Tick<heardUntil) return;
         var alerted=view.Own.Where(p=>p.WarningUntil>view.Tick && !p.Underground(view.Tick))
             .MinBy(p=>DistanceToFocus(p.Cell));
@@ -133,13 +127,11 @@ public partial class Main
         }
     }
 
-    // Only the stereo ambience and the score have no single point of origin.
     // Use audio playback time so pausing also freezes an in-progress crossfade.
-    private sealed class Ambience(Sound id)
+    private sealed class MusicTrack
     {
-        public Sound Id => id;
-        public AudioStreamPlayer Current=new() { Bus=SoundBank.Bus(id) };
-        public AudioStreamPlayer Incoming=new() { Bus=SoundBank.Bus(id) };
+        public AudioStreamPlayer Current=new() { Bus=SoundBank.Bus(Sound.Music) };
+        public AudioStreamPlayer Incoming=new() { Bus=SoundBank.Bus(Sound.Music) };
         private const float FadeSeconds=2;
 
         public void Stop()
@@ -150,7 +142,7 @@ public partial class Main
 
         public void Mix(SoundBank sounds,bool paused,float gain)
         {
-            if (sounds.Gain(id)<=0) { Stop(); return; }
+            if (sounds.Gain(Sound.Music)<=0) { Stop(); return; }
             if (Current.StreamPaused!=paused && (Current.Playing || !paused)) Current.StreamPaused=paused;
             if (Incoming.StreamPaused!=paused && (Incoming.Playing || !paused)) Incoming.StreamPaused=paused;
             if (paused) return;
@@ -159,7 +151,7 @@ public partial class Main
                 if (Incoming.Playing) (Current,Incoming)=(Incoming,Current);
                 else
                 {
-                    Current.Stream=sounds.Next(id);
+                    Current.Stream=sounds.Next(Sound.Music);
                     Current.VolumeLinear=gain;
                     Current.Play();
                 }
@@ -167,7 +159,7 @@ public partial class Main
             float remaining=(float)Current.Stream.GetLength()-Current.GetPlaybackPosition();
             if (remaining<=FadeSeconds && !Incoming.Playing)
             {
-                Incoming.Stream=sounds.Next(id);
+                Incoming.Stream=sounds.Next(Sound.Music);
                 Incoming.VolumeDb=-80;
                 Incoming.Play();
             }

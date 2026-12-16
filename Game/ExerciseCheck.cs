@@ -22,6 +22,7 @@ public partial class Lobby
         active._Process(Kind.Heavy.Info().Seconds+1);
         await Capture("Ausfahrt");
         active._Process(2*Kind.Heavy.Info().Seconds+59);
+        await Drawn();
         if (match.View.Own.Count(p=>p.Kind==Kind.Heavy && !p.InTransit(match.View.Tick))!=3)
             throw new Exception("Drei Geschütze nicht aufgestellt");
         var members = match.View.Own.Where(p=>p.Kind==Kind.Heavy).Concat(
@@ -43,6 +44,8 @@ public partial class Lobby
             match.View.Own.Any(p=>p.Kind.GroundTroop() && p.Assignment!=null))
             throw new Exception("Dauerfeuer über die Artillerieliste");
         var guns = match.View.Own.Where(p=>p.Kind==Kind.Heavy).ToArray();
+        var fired=guns.Single(p=>p.LastAim==unseen);
+        Require(active.PlayingAt(Sound.Distance,fired.Cell),"Abschuss bei nicht aufgeklärtem Ziel");
         int next=guns.Min(p=>p.NextShot);
         if (next-match.View.Tick!=10*Battle.TicksPerSecond)
             throw new Exception("Dauerfeuer nicht gestaffelt");
@@ -74,7 +77,12 @@ public partial class Lobby
         Press(Key.I);
         Click(Mini(last));
         Click(Mini(unseen));
-        active._Process(10);
+        active._Process((Battle.WarningTicks-1)*Session.StepSeconds);
+        var landing=match.View.Shots(1).Single().Position;
+        var landingCell=new Cell((int)landing.X,(int)landing.Z);
+        active._Process(Session.StepSeconds);
+        Require(!match.View.Visible(landingCell) && active.PlayingAt(Sound.Blast,landingCell),"Einschlag außerhalb der Sicht");
+        active._Process(10-Battle.WarningTicks*Session.StepSeconds);
         if (match.View.Own.Count(p=>p.Assignment is FireOrder fire && fire.Section.SequenceEqual(line.Reverse()))!=3 ||
             !match.View.Own.Any(p=>p.Kind==Kind.Heavy && p.LastAttack==next && p.LastAim is Cell at && line.Contains(at)))
             throw new Exception("Sperrfeuer auf der Minikarte oder Folgetermin nach Zielwechsel");
