@@ -88,6 +88,9 @@ def export(editor):
     report = log.read_text(encoding="utf-8")
     if "PAKETTEST OK" not in report or "ERROR:" in report:
         raise RuntimeError(report)
+    if not MAC:
+        # The Windows GUI executable doesn't write to the runner's console.
+        print(report)
 
 
 if __name__ == "__main__":

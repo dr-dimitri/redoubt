@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - platform: macOS-Universal
-            runner: macos-15
+            runner: macos-26
             python: python3
           - platform: Windows-x64
             runner: windows-2025
