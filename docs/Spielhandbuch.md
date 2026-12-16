@@ -8,21 +8,81 @@ beginne mit dem [Schnellstart im Gefecht](#schnellstart-im-gefecht).
 
 | Was möchtest du tun? | Kapitel |
 | --- | --- |
-| Eine Partie einrichten | [Spielweisen](#drei-spielweisen) · [Grabenherrschaft](#grabenherrschaft) · [Computergegner](#computergegner) |
+| Eine Partie einrichten | [Spielweisen](#fünf-spielweisen) · [Kampagne](#kampagne-die-somme) · [Ton](#ton-und-lautstärke) · [Grabenherrschaft](#grabenherrschaft) · [Computergegner](#computergegner) |
 | Die Steuerung lernen | [Übungsheft](#übungsheft) · [Freie Übung](#freie-übung) · [Tastenbelegung](#tastenbelegung) · [Kamera und Pause](#kamera-und-pause) |
 | Trupps führen | [Gruppen und Befehle](#gruppen-und-befehle) · [Zugführung](#einen-zug-führen-lassen) · [Autonomie](#autonomie-der-eigenen-bodentrupps) · [Sanitätsdienst](#sanitätsdienst) |
 | Die Basis ausbauen | [Einheiten und Bauten](#einheiten-und-bauten) · [Ausbildung](#kaserne-und-warteschlange) · [Baubereiche](#baubereiche) · [Reparaturen](#befestigungen-und-reparaturen) |
 
-## Drei Spielweisen
+## Fünf Spielweisen
 
 | Spielweise | Ziel | Wer kontrolliert die markierten Gebiete? |
 | --- | --- | --- |
 | HQ-Gefecht | Das gegnerische Hauptquartier zerstören und das eigene schützen. | A und B gehören der Seite, die dort allein steht. Leere und umkämpfte Zonen sind neutral. |
 | Grabenherrschaft | Mit drei Gräben um 300 Punkte spielen. Beide HQs bleiben unzerstörbar. | Zehn Sekunden ohne Gegner im Abschnitt sichern den Besitz bis zur Rückeroberung. |
+| [Wechselnde Front](#wechselnde-front) | Zwei Runden gewinnen. | In jeder Runde zählt die Besitzzeit an einem anderen Graben. |
+| [Kampagne „Die Somme“](#kampagne-die-somme) | Fünf Missionen abschließen und bis zu 15 Sterne sammeln. | Die Einweisung nennt Ziel und Zeitlimit. |
 | Üben | In der freien Übung beide Seiten führen oder im Übungsheft eine kurze Aufgabe wiederholen. | In der freien Übung gelten die Zonenregeln des HQ-Gefechts. Im Heft steht das Regelwerk bei der Aufgabe. |
 
-Gefechte und freie Übung haben kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
+HQ-Gefecht, Grabenherrschaft und freie Übung haben kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
 selben Schritt, endet die Partie unentschieden.
+
+### Wechselnde Front
+
+Wähle Beaumont-Hamel oder Pozières. Der weiße Ring markiert das Ziel.
+Die erste Runde zählt für B, danach folgen A und C. Nach C beginnt die
+Folge von vorn. Oben siehst du die verbleibende Zeit und wie lange beide
+Seiten das Ziel schon gehalten haben. **15 Sekunden vor dem Wechsel**
+erscheint das nächste Ziel für dich und den Computer.
+
+Nach **75 Sekunden** entscheidet die längere Besitzzeit. Bei Gleichstand
+wechselt das Ziel ohne Rundensieg. Die erste Seite mit **zwei Rundensiegen**
+gewinnt. Zum Rundenwechsel bleiben Trupps, Aufträge, Nachschub und eroberte
+Gräben erhalten. Für die Einnahme gelten die zehn Sekunden der
+Grabenherrschaft. Alle gehaltenen Gräben liefern weiter Nachschub.
+
+### Kampagne „Die Somme“
+
+Im Hauptmenü kannst du vor jeder Mission die Seite wählen. Ein Sieg bringt
+einen Stern und schaltet die nächste Mission frei. **Weiter** beginnt sie
+direkt. Unter **Zur Auswahl** kannst du freigeschaltete Missionen wiederholen.
+Der höchste Sternestand pro Mission bleibt lokal in `user://somme.cfg`
+gespeichert und gilt für beide Seiten und alle Schwierigkeitsstufen.
+Jeder Versuch beginnt mit einer neuen Aufstellung.
+
+| Ort | Siegziel | Zusatzstern für Tempo | Zweiter Zusatzstern |
+| --- | --- | --- | --- |
+| La Boisselle | A in 90 s erreichen | höchstens 45 s | Vorher B erreichen |
+| Beaumont-Hamel | In 240 s mindestens zwei Gräben 15 s durchgehend halten | höchstens 90 s | Am Ende B halten |
+| Longueval | In 150 s zwei Starttrupps jeweils über A nach B führen | höchstens 75 s | Alle drei Starttrupps über A führen |
+| Serre | Mit drei Zügen beginnen und innerhalb von 300 s B für 30 s halten | höchstens 105 s | Am Ende auch A oder C halten |
+| Pozières | Grabenherrschaft mit 300 Punkten gewinnen | höchstens 210 s | Am Ende alle drei Gräben halten |
+
+Die beiden Zusatzsterne zählen nur bei einem Sieg. La Boisselle und
+Longueval spielst du ohne Gegner. In Beaumont-Hamel und Pozières lohnt
+sich der Blick auf die Ausbildung in der Kaserne. Der Spielablauf der
+Kampagne und die [historischen Schauplätze](Somme-1916.md) sind getrennt
+dokumentiert.
+
+### Ton und Lautstärke
+
+![Tonmenü mit Gesamtregler und zehn einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
+
+**F4** öffnet die Tonregler im Hauptmenü und im Spiel. Du findest sie
+auch unter **Ton** im Startmenü und während der Pause. Die Partie wartet,
+bis du **Fertig** oder **Esc** wählst. War sie vorher pausiert, bleibt sie
+angehalten.
+
+- Der obere Schalter und Regler gelten für den gesamten Spielton.
+- Jede der zehn Spuren hat einen eigenen Schalter, einen Regler von 0 bis
+  100 Prozent und **Anhören**. Beim Abschalten bleibt der eingestellte
+  Wert erhalten. Redoubt speichert die Mischung beim Schließen in
+  `user://ton.cfg`.
+- Wind, Regen, fernes Gefecht, Schritte und Ausrüstung lassen sich getrennt
+  einstellen. Schritte und Ausrüstung hörst du aus der Nähe. Bei umkämpften
+  Zielen verändert sich die Musik.
+- Auch Befehlsbestätigung, Einnahme, Verlust und Warnsignal sind getrennt.
+  Für die Bestätigung nutzt das Spiel eine deutsche Systemstimme, sofern
+  verfügbar. Sonst erklingt ein kurzer Ton.
 
 ### Grabenherrschaft
 
@@ -236,8 +296,12 @@ starten**. Auf allen fünf Karten führst du beide Seiten. Jede hat ein HQ und
 Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
 und ein Sanitäter.
 
-Klicke links auf eine Zugzeile, um alle elf Einheiten auszuwählen. Ein
-Doppelklick zentriert die Kamera, der Pfeil zeigt die einzelnen Trupps.
+Zeige auf ein Zugschild, um die Mitglieder auf der Karte hervorzuheben.
+Klicke auf das Schild oder die Zugzeile links, um den Zug auszuwählen.
+**Umschalt + Klick** fügt ihn zur Auswahl hinzu. Ist der Zug schon vollständig
+ausgewählt, entfernt ihn derselbe Klick wieder. Ein Doppelklick zentriert
+die Kamera. Beide Anzeigen zählen den Offizier mit. Der Pfeil links
+zeigt die einzelnen Trupps.
 Mit **F3** oder **Seite wechseln** oben im Bild übernimmst du die andere
 Seite. Die Kamera bleibt am Ort. **H** bringt dich zum aktiven HQ.
 Du siehst die Karte aus Sicht der aktiven Seite. Beim Wechsel wird die
@@ -341,9 +405,9 @@ mobilen Einheiten. Verluste und abgebaute Stellungen verschwinden aus
 allen Gruppen. Beim Neustart sind die Plätze wieder frei.
 
 In der Übersicht tragen dicht beieinander stehende eigene Trupps die
-Nummer ihres Zugs und die Anzahl der zusammengefassten Einheiten.
-Bei einer Auswahl steht dort zum Beispiel **3/11** für drei ausgewählte
-Mitglieder von elf. Ein hell hinterlegtes Schild kennzeichnet den ganzen
+Nummer ihres Zugs. Schild und Seitenleiste zeigen seine Stärke einschließlich
+Offizier. Bei einer Teilauswahl steht dort zum Beispiel **3/11** für drei
+ausgewählte Mitglieder von elf. Ein hell hinterlegtes Schild kennzeichnet den ganzen
 ausgewählten Zug. Helle Rahmen markieren die Auswahl auf der Minikarte.
 Beim Heranzoomen siehst du wieder die Einzeltrupps.
 
@@ -381,6 +445,7 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 | J | Stellung freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
 | F3 | Seite wechseln | Beim Üben ohne Computergegner die andere Seite übernehmen. |
+| F4 | Ton | Gesamten Ton und einzelne Effekte ein- oder ausschalten, anhören und regeln. |
 | X | [Bajonett](#bajonett) | Schaltet die manuelle Einstellung für die ausgewählte Infanterie um. |
 | C | Zentrieren | Richtet die Kamera auf die Auswahl und passt bei Bedarf den Zoom an. |
 
@@ -1064,6 +1129,16 @@ ein. Ein Bunker hält fünf direkte Treffer aus und stürzt beim sechsten ein.
 Nahe Einschläge zählen dafür nicht. Am eingestürzten Abschnitt entfällt die Deckung.
 Beide Seiten können dort bis zum Ende der Partie herausklettern.
 
+### Wegvorschau
+
+Wähle einen Bodentrupp und zeige auf ein freies Feld oder einen
+Zielbuchstaben. Die gestrichelte Vorschau zeigt den Weg. Gold markiert
+langsame Abschnitte. Bei mehreren Einheiten siehst du die Schätzung für
+den Offizier oder einen vorderen Trupp. Ein Warteplatz liegt außerhalb
+des besetzten Ziels. Die Zeit bezieht sich auf den Weg und enthält keine
+Einnahmezeit. Andere Trupps und neue Hindernisse können die Ankunft
+verzögern. Erst der Rechtsklick oder Ctrl-Klick gibt den Auftrag.
+
 ### Kamera und Pause
 
 Bewege den Zeiger zum Rand der sichtbaren Spielfläche. Je näher du
@@ -1079,8 +1154,16 @@ Minikarte fährt zum gewählten Ort, ein Rechtsklick gibt einen Auftrag.
 Halte **Komma** oder **Punkt** gedrückt, um die Karte frei zu drehen.
 Auf dem Trackpad hältst du **Umschalt** und wischst mit zwei Fingern
 waagerecht. Mit der Maus hältst du **Umschalt** und ziehst mit der
-mittleren Maustaste. **Tab** wechselt zwischen der schrägen 3D-Ansicht
-und der senkrechten Draufsicht. Ausrichtung und Auswahl bleiben erhalten.
+mittleren Maustaste. **Tab kurz drücken** wechselt zwischen der schrägen
+3D-Ansicht und der senkrechten Draufsicht. Ausrichtung und Auswahl bleiben erhalten.
+**Tab halten** öffnet die taktische Karte. Eigene Einheiten erscheinen als
+Quadrate, sichtbare Gegner als Rauten. Der helle Rahmen zeigt deinen
+Ausschnitt. Klicke auf den gewünschten Ort und lasse Tab los, um mit
+derselben Blickrichtung und Zoomstufe dorthin zu springen. Ohne Klick
+oder mit **Esc** bleibst du am bisherigen Ort. Die Partie läuft weiter.
+
+![Taktische Karte von Serre mit dem neuen Bildausschnitt im hellen Rahmen](screenshots/spiel/taktische-karte.png)
+
 Die Minikarte behält ihre Orientierung und zeigt den gedrehten Ausschnitt.
 
 Abgedunkelte Gebiete liegen außerhalb der Sichtweite. Beide Hauptquartiere

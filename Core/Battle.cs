@@ -144,7 +144,7 @@ public sealed partial class Battle
             Platoons = [..platoons[(int)side].Values.OrderBy(g=>g.Number)],
             DefaultAutonomy = defaults[(int)side],
             EarlySpecialists = earlySpecialists,
-            Captures = [.. captures],
+            Captures = [.. captures], Front = front,
             Points = Map.TrenchVictory ? [.. points[(int)side]] : [],
             RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
             BunkerHits = new Dictionary<Cell,int>(bunkerHits),
@@ -423,6 +423,7 @@ public sealed partial class Battle
         UpdateHaze();
         React();
         UpdateControl();
+        UpdateCampaign();
         if (!Finished)
             UpdateAssignments();
         if (Tick % TicksPerSecond == 0 && !Finished && !Rules.UnlimitedSupply)

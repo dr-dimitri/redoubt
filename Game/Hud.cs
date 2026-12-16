@@ -6,7 +6,7 @@ using System.Linq;
 
 public partial class Main
 {
-    private float Header => Exercise==null ? 62 : 118;
+    private float Header => Exercise!=null ? 118 : Stage!=null || FrontMode ? 104 : 62;
     private const float Deck = 94;
     private float DeckTop => Size.Y-Deck;
     private readonly FontVariation interfaceFont = new() { VariationEmbolden = -.14f };
@@ -65,6 +65,11 @@ public partial class Main
     private void DrawHud()
     {
         UpdateGroundArea();
+        if (Tactical)
+        {
+            DrawTactical();
+            return;
+        }
         if (Inspecting)
         {
             DrawFog();
@@ -100,7 +105,8 @@ public partial class Main
         Fill(new(0, 0, Size.X, Header), Ink);
         Fill(new(0, Header - 1, Size.X, 1), new("ad8d57"));
         Text(Location.Name, 22, 28, 20, Ivory);
-        Text(Exercise!=null ? $"Übungsheft   /   {ModeName}" : Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
+        Text(Stage!=null ? $"Die Somme   /   Mission {(int)Stage.Id+1} von 5" :
+            FrontMode ? $"Wechselnde Front   /   {Level}" : Exercise!=null ? $"Übungsheft   /   {ModeName}" : Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
             $"{Location.Date}    /    {ModeName}", 22, 49, 13, Muted);
         AutonomyStatus();
         void Health(Piece? hq, float x, Color tint, string title)
@@ -119,7 +125,18 @@ public partial class Main
             for (int i = 1; i < 10; i++)
                 Fill(new(x + width * i/10, 35, 1, 7), Ink);
         }
-        if (Location.TrenchVictory)
+        DrawModeStrip();
+        if (view.Front is { } front)
+        {
+            RoundScore(middle-278,Player,front);
+            RoundScore(middle+129,Player.Other(),front);
+        }
+        else if (Stage?.Id is Chapter.Serre or Chapter.Beaumont)
+        {
+            Text("Deine Gräben   "+view.Control.Count(c=>c==Player),middle-273,37,16,Mine);
+            Text("Gegner   "+view.Control.Count(c=>c==Player.Other()),middle+138,37,16,Enemy);
+        }
+        else if (Location.TrenchVictory)
             DrawScores(middle);
         else
             Health(view.Own.FirstOrDefault(p => p.Kind == Kind.HQ), middle - 273, Mine, "Eigenes HQ");
@@ -369,6 +386,7 @@ public partial class Main
             }
         }
         GroupMarkers();
+        DrawTravelPreview();
         foreach (var p in view.Contacts)
             Token(p, false);
         foreach (var p in view.Own)
@@ -963,10 +981,10 @@ public partial class Main
         }
     }
 
-    private void DrawMiniMap()
+    private void DrawMiniMap(bool large=false)
     {
         var board = Location.Board;
-        var rect = MiniMap;
+        var rect = large ? TacticalRect : MiniMap;
         var tile = rect.Size / new Vector2(board.Width, board.Height);
         Vector2 At(Cell c) => rect.Position + new Vector2(c.X + .5f, c.Y + .5f) * tile;
         Fill(rect, new("4b5143"));
@@ -981,6 +999,13 @@ public partial class Main
                 Fill(new(At(c) - tile / 2, tile), new("876a55"));
             else if (terrain is '~' or 'L' or 'v' or '=' or 'p' or 'O' || !view.Board.Open(c))
                 Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain is '=' or 'p' ? new("938163") : new("313830"));
+        }
+        if (large)
+        {
+            for (float x=rect.Position.X;x<rect.End.X;x+=tile.X*5)
+                Line(new(x,rect.Position.Y),new(x,rect.End.Y),new("fff8e019"));
+            for (float y=rect.Position.Y;y<rect.End.Y;y+=tile.Y*5)
+                Line(new(rect.Position.X,y),new(rect.End.X,y),new("fff8e019"));
         }
         Cell? observation = blueprint == Kind.Balloon && board.Contains(hover) ? hover :
             view.Own.FirstOrDefault(p => p.Kind == Kind.Balloon && session.Selection.Contains(p.Id))?.Cell;
@@ -1004,7 +1029,9 @@ public partial class Main
         {
             if (p.Underground(view.Tick)) continue;
             var c = p.Side == Player ? Mine : Enemy;
-            if (p.Kind == Kind.HQ)
+            if (large)
+                DrawSymbol(p,p.Kind==Kind.HQ ? (At(p.Cell)+At(p.Area.Opposite))*.5f : At(p.Cell),c);
+            else if (p.Kind == Kind.HQ)
                 Diamond((At(p.Cell)+At(p.Area.Opposite))*.5f, 7, c);
             else if (p.Kind == Kind.Balloon)
             {
@@ -1027,16 +1054,30 @@ public partial class Main
         Frame(rect, Hairline, 2);
         var corners = new[] { Project(LeftEdge, Header), Project(Size.X, Header),
             Project(Size.X, BottomEdge), Project(LeftEdge, BottomEdge) };
+        if (large && tripTarget is Cell jump)
+        {
+            var shift=new Vector2(jump.X-focus.X,jump.Y-focus.Z)*tile;
+            for (int i=0;i<corners.Length;i++) corners[i]+=shift;
+            hud.DrawArc(At(jump),18,0,Mathf.Tau,40,Brass,3,true);
+        }
         var clipped = Geometry2D.IntersectPolygons(corners, new Vector2[] { rect.Position,
             rect.Position + Vector2.Right * rect.Size.X, rect.End, rect.Position + Vector2.Down * rect.Size.Y });
         foreach (var polygon in clipped)
             hud.DrawPolyline([..polygon, polygon[0]], Ivory, 1.3f, true);
         foreach (var unit in view.Own)
             if (session.Selection.Contains(unit.Id) && !unit.Underground(view.Tick))
-                DrawSelection(At(unit.Cell),6);
+                if (large) Frame(new(At(unit.Cell)-Vector2.One*10,Vector2.One*20),Ivory,2);
+                else DrawSelection(At(unit.Cell),6);
         for (int i=0; i<Location.Zones.Count; i++)
         {
             var spot = At(Location.Zones[i].Cell);
+            if (large)
+            {
+                var place=spot-Vector2.Down*34;
+                Line(spot,place,ZoneColor(i),2);
+                ZoneMarker(i,place,17);
+                continue;
+            }
             var badge = MiniBadge(i);
             Line(badge,spot,ZoneColor(i),1.4f);
             hud.DrawCircle(badge,8,Ink);
@@ -1059,6 +1100,11 @@ public partial class Main
         Frame(rect, Brass, 1.5f);
         Frame(rect.Grow(-7), Hairline);
         Text($"{Location.Name}     /     {Location.Date}     /     {ModeName}", c.X, c.Y - 122, 15, Brass, true);
+        if (FrontMode || Stage!=null)
+        {
+            DrawModeDialog(c);
+            return;
+        }
         string title = briefing ? Practice ? "Du steuerst beide Seiten" :
             Location.TrenchVictory ? $"Grabenherrschaft   ·   {Battle.VictoryScore} Punkte" :
             "Zerstöre das gegnerische Hauptquartier" : view.Finished ? view.Outcome : "Pause";

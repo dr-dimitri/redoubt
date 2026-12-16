@@ -103,9 +103,9 @@ public partial class Lobby
             Row(324,"Zielbuchstaben","Klicke die Raute an. Die Buchstaben sind keine Befehlstasten.");
             Heading(393,"02     Orientieren und korrigieren");
             Row(448,"Trackpad","Mit zwei Fingern wischen verschiebt die Karte. Spreizen zoomt.");
-            Row(492,"C   /   H","C zentriert die Auswahl, H zeigt dein Hauptquartier.");
+            Row(492,"C   /   H   /   Tab","C zeigt die Auswahl, H das HQ. Halte Tab für die ganze Karte.");
             Row(536,"Esc   /   S   /   J","Esc verwirft die Zielwahl, S hält an, J gibt Halt oder Stellung frei.");
-            Row(580,"Leertaste","Spiel pausieren oder fortsetzen.");
+            Row(580,"Leertaste   /   F4","Spiel pausieren oder fortsetzen. F4 öffnet die Tonregler.");
             Row(624,"R   ·   Neu starten","Im Gefecht erst bestätigen. In Übungen und nach Spielende sofort.");
         }
         else for (int col=0;col<3;col++)
@@ -126,7 +126,7 @@ public partial class Lobby
                 y+=50;
             }
         }
-        if (allKeys) Text("R im Gefecht bestätigen, sonst sofort neu starten.",831,683,12,muted);
+        if (allKeys) Text("R im Gefecht bestätigen, sonst sofort neu starten.",831,686,12,muted);
         Text("Gelernte KI   ·   Aus lässt F2 unverändert. Ein nutzt das Modell für Gegner und freie Trupps auf Stufe 4. Automatisch / CPU / GPU in der Pause.",38,707,14,accent);
         Text("Mac    ·    Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick",38,730,14,muted);
     }

@@ -1,15 +1,10 @@
 using Godot;
 using Redoubt;
 using System;
-using System.Linq;
 
-public partial class Main
+internal sealed partial class SoundBank
 {
-    private readonly AudioStreamPlayer warning = new() { VolumeDb=-13 };
-    private int heardUntil = -1;
-    internal bool WarningPlaying => warning.Playing;
-
-    private void SetupWarning()
+    private static AudioStreamWav WarningClip()
     {
         // Original wind noise and a descending tone, one cue per warning
         // window even if several squads hear the same incoming shot.
@@ -29,19 +24,6 @@ public partial class Main
             data[i*2] = (byte)value;
             data[i*2+1] = (byte)(value>>8);
         }
-        warning.Stream = new AudioStreamWav { MixRate=rate, Format=AudioStreamWav.FormatEnum.Format16Bits, Data=data };
-        AddChild(warning);
-    }
-
-    private void UpdateWarning()
-    {
-        warning.StreamPaused = Stopped;
-        if (Stopped || view.Tick<heardUntil)
-            return;
-        if (view.Own.Any(p=>p.WarningUntil > view.Tick && !p.Underground(view.Tick)))
-        {
-            heardUntil = view.Tick+Battle.WarningTicks;
-            warning.Play();
-        }
+        return new AudioStreamWav { MixRate=rate, Format=AudioStreamWav.FormatEnum.Format16Bits, Data=data };
     }
 }

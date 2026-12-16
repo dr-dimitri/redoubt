@@ -172,8 +172,10 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
-| [Zugauswahl in Serre](Serre-Auswahl.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
-| [Spielauswahl](screenshots/spiel/spielauswahl.png) | 15. Dezember 2026 | `--bedienung` | `Einstieg.png` |
+| [Zugauswahl in Serre](Serre-Auswahl.png) | 16. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
+| [Spielauswahl](screenshots/spiel/spielauswahl.png) | 16. Dezember 2026 | `--sommetest` | `Start.png` |
+| [Tonregler](screenshots/spiel/ton.png) | 16. Dezember 2026 | `--sommetest` | `Ton.png` |
+| [Taktische Karte](screenshots/spiel/taktische-karte.png) | 16. Dezember 2026 | `--sommetest` | `Karte.png` |
 | [Zwei Abschnitte](screenshots/spiel/zwei-abschnitte.png) | 15. Dezember 2026 | `--bedienung` | `Unterwegs-Blue.png` |
 | [La Boisselle](screenshots/spiel/la-boisselle.png) | 15. Dezember 2026 | `--la-boisselle` | `LaBoisselle-Blue-10.png` |
 | [Longueval](screenshots/spiel/longueval.png) | 15. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Spiel.png` |

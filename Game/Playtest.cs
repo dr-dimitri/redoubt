@@ -60,7 +60,7 @@ public partial class Main
 
     private void BeginPlaytest()
     {
-        if (!Location.TrenchVictory || Practice || Exercise!=null) return;
+        if (!Location.TrenchVictory || Practice || Exercise!=null || FrontMode || Stage!=null) return;
         var args = OS.GetCmdlineUserArgs();
         var path = args.FirstOrDefault(a=>a.StartsWith("--spieltest=",StringComparison.Ordinal))?.Split('=',2)[1];
         if (!string.IsNullOrWhiteSpace(path) && !args.Contains("--benchmark"))
@@ -75,6 +75,7 @@ public partial class Main
 
     public override void _ExitTree()
     {
+        Sounds.SilenceVoice();
         session.Abort();
         EndPlaytest("Abbruch");
     }
@@ -94,6 +95,7 @@ public partial class Main
         Cell? point = null, Cell? end = null,bool mini=false)
     {
         var result = session.Order(participants,kind,zone,point,end,mini);
+        ConfirmOrder(session.View);
         if (zone is int target && kind==OrderKind.Capture)
         {
             if (!view.Own.Any(p=>participants.Contains(p.Id) && p.Kind.Captures()))

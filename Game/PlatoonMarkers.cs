@@ -10,8 +10,14 @@ public partial class Main
     internal readonly List<PlatoonMarker> Markers=[];
     private readonly HashSet<int> clustered=[];
 
-    // Group only the dense, visible part of each friendly platoon. This is
-    // presentation data. Hit testing still uses the individual world positions.
+    internal static string PlatoonCount(int total,int selected) => selected>0 && selected<total ?
+        $"{selected}/{total}" : $"{total}/{Platoon.Limit+1}";
+
+    private int? HoveredPlatoon => !Stopped && blueprint==null && plotting==null &&
+        drag==null && OnMap(cursor) ? Markers.Where(m=>m.Label.HasPoint(cursor))
+            .Select(m=>(int?)m.Number).FirstOrDefault() : null;
+
+    // Only the dense centre is grouped. The label selects the entire platoon.
     private void GroupMarkers()
     {
         Markers.Clear();
@@ -56,6 +62,14 @@ public partial class Main
 
     private void DrawPlatoons()
     {
+        int? highlighted=HoveredPlatoon;
+        if (highlighted is int number)
+            foreach (var member in view.Members(number))
+            {
+                var point=Marker(member);
+                if (FieldArea.HasPoint(point))
+                    hud.DrawArc(point,9,0,Mathf.Tau,20,Brass,2,true);
+            }
         foreach (var mark in Markers)
         {
             bool full=mark.Selected==mark.Total;
@@ -64,10 +78,11 @@ public partial class Main
             var edge=new Vector2(mark.Center.X>box.End.X ? box.End.X : box.Position.X,box.GetCenter().Y);
             Line(mark.Center,edge,Ink,4);
             Line(mark.Center,edge,some ? Ivory : Mine,1.8f);
-            Fill(box,full ? Ivory : Ink);
+            bool hot=highlighted==mark.Number;
+            Fill(box,hot ? Brass : full ? Ivory : Ink);
             Frame(box,full ? Ink : some ? Ivory : Mine,some ? 3 : 1);
-            string count=some ? $"{mark.Selected}/{mark.Total}" : $"{mark.Count}";
-            Text($"{mark.Number}. Zug   ·   {count}",box.GetCenter().X,box.GetCenter().Y+5,15,full ? Ink : Ivory,true);
+            string count=PlatoonCount(mark.Total,mark.Selected);
+            Text($"{mark.Number}. Zug   ·   {count}",box.GetCenter().X,box.GetCenter().Y+5,15,full || hot ? Ink : Ivory,true);
         }
     }
 

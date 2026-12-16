@@ -56,13 +56,17 @@ public sealed partial class Battle
 
     // Aim at an actual scoring cell. The next ring is a waiting area
     // when other squads occupy all approaches, never a scoring area.
-    private Cell[]? ZoneRoute(Piece unit, BattleView view, int zone)
+    private Cell[]? ZoneRoute(Piece unit, BattleView view, int zone) =>
+        ZoneRoute(unit,view,zone,Reserved(unit));
+
+    private static Cell[]? ZoneRoute(Piece unit, BattleView view, int zone, HashSet<Cell> reserved)
     {
-        var objective = Map.Zones[zone];
+        var board=view.Board;
+        var breaches=view.Breaches;
+        var objective = view.Map.Zones[zone];
         if (objective.Contains(unit.Cell))
             return [];
         var blocked = Blocked(unit,view);
-        var reserved = Reserved(unit);
         AllowPassage(unit,view,blocked,reserved);
         var entries = objective.Sites().Where(board.Open).ToHashSet();
         Cell[]? Route(IEnumerable<Cell> cells)

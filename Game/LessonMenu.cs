@@ -26,8 +26,8 @@ public partial class Lobby
 
     private void RefreshIntro()
     {
-        learn.Visible=!book;
-        independent.Visible=!book && repeatIntro;
+        learn.Visible=!book && !campaign;
+        independent.Visible=!book && !campaign && repeatIntro;
         learn.Text=repeatIntro ? "Wiederholen" : "Steuerung lernen";
         learn.Size=new(repeatIntro ? 128 : 267,45);
     }
@@ -58,8 +58,8 @@ public partial class Lobby
 
     private void SetupBook()
     {
-        practiceModes[0] = Choice("Freie Übung",46,730,255,()=>{book=false; Refresh();});
-        practiceModes[1] = Choice("Übungsheft",312,730,261,()=>{book=true; Refresh();});
+        practiceModes[0] = Choice("Freie Übung",46,749,255,()=>{book=false; Refresh();});
+        practiceModes[1] = Choice("Übungsheft",312,749,261,()=>{book=true; Refresh();});
         void Page(int step)
         {
             chapter = (chapter+step+LessonBook.Entries.Length)%LessonBook.Entries.Length;
@@ -93,7 +93,7 @@ public partial class Lobby
     private void RefreshBook()
     {
         foreach (var b in practiceModes) b.Visible = practice;
-        for (int i=0;i<places.Length;i++) places[i].Visible = !book && (practice || i<Somme.Maps.Count);
+        for (int i=0;i<places.Length;i++) places[i].Visible = !book && !campaign && (practice || i<Somme.Maps.Count);
         foreach (var b in levels) b.Visible = !book;
         foreach (var b in lessonModes) b.Visible = book;
         foreach (var b in opponents) b.Visible = book && CanOppose;

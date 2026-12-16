@@ -54,10 +54,16 @@ public partial class Lobby
     private async Task LeaveMatch(Main active)
     {
         if (!active.Current.Match.Paused && !active.Current.Ended) Press(Key.Space);
+        // A pause rebuilds the HBox. Frame() can fire before Godot has
+        // assigned separate rectangles to the new buttons.
         await Frame();
-        Click(active.DialogButton("Zur Auswahl"));
+        await Drawn();
+        var back=active.DialogButton("Zur Auswahl");
+        if (!active.Current.Ended && active.Current.View.Tick>0)
+            Require(back.DistanceTo(active.DialogButton("Ton   F4"))>=125,"Getrennte Pausenknöpfe");
+        Click(back);
         await Frame();
-        Require(game==null,"Rückkehr");
+        Require(game==null,$"Rückkehr · {back} · Ton {soundShade.Visible}");
     }
 
     private async Task CheckControls()

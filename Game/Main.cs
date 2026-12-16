@@ -55,8 +55,12 @@ public partial class Main : Node3D
     internal event Action<int>? NewLayout;
     public bool Practice { get; init; }
     public Lesson? Exercise { get; init; }
+    public bool FrontMode { get; init; }
+    public CampaignMission? Stage { get; init; }
+    internal Func<CampaignRun,string>? FinishMission;
+    internal event Action? NextMission;
     private bool CanSwitch => session.Match.Rules.SwitchSides;
-    private string ModeName => session.Attempt?.Lesson.ModeName ?? (Practice ? "Freie Übung" : Level.ToString());
+    private string ModeName => session.Attempt?.Lesson.ModeName ?? (Stage is {Opponent:false} ? "Ohne Gegner" : Practice ? "Freie Übung" : Level.ToString());
 
     public override void _Ready()
     {
@@ -67,8 +71,13 @@ public partial class Main : Node3D
             session = new Session(Exercise);
         else
         {
-            session = new Session(() => new Battle(Location,scripted ? 1916 : System.Random.Shared.Next(),
-                Practice),InitialSide,Level);
+            Battle CreateMatch()
+            {
+                int seed=scripted || args.Contains("--sommetest") ? 1916 : System.Random.Shared.Next();
+                if (Stage!=null) return Stage.Create(InitialSide,seed);
+                return FrontMode ? Battle.FrontMatch(Location,seed) : new Battle(Location,seed,Practice);
+            }
+            session = new Session(CreateMatch,InitialSide,Level);
             session.Match.SetAutonomy(Player, InitialAutonomy);
             if (Practice)
                 session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
@@ -81,8 +90,8 @@ public partial class Main : Node3D
         GetWindow().MouseExited += StopEdge;
         GetWindow().MouseEntered += RecheckPointer;
         GetWindow().FocusEntered += RecheckPointer;
-        GetWindow().FocusExited += StopEdge;
-        SetupWarning();
+        GetWindow().FocusExited += CancelTactical;
+        SetupSounds();
         AddChild(camera);
         AddChild(new DirectionalLight3D
         {
@@ -141,7 +150,7 @@ public partial class Main : Node3D
 
     private void ShowActions()
     {
-        StopCamera();
+        CancelTactical();
         foreach (Node child in actions.GetChildren())
         {
             actions.RemoveChild(child);
@@ -168,6 +177,8 @@ public partial class Main : Node3D
         }
         else if (!session.Ended)
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
+        if (session.Ended && view.Outcome=="Sieg" && Stage!=null && Stage.Id!=Chapter.Pozieres)
+            ActionButton("Weiter   →",()=>NextMission?.Invoke());
         if (!briefing)
             ActionButton("Neu starten", RequestRestart);
         if (session.Attempt is { AwaitingPrediction:false } run && !briefing)
@@ -175,14 +186,16 @@ public partial class Main : Node3D
         ActionButton("Zur Auswahl", () => Back?.Invoke());
         if (view.Finished && Exercise==null)
             ActionButton("Schlachtfeld", InspectRuins);
-        if (Exercise==null)
+        if (!session.Ended && !briefing) ActionButton("Ton   F4",()=>OpenSound?.Invoke());
+        if (Exercise==null && Stage==null)
             ActionButton("Beenden", () => GetTree().Quit());
         actions.GetChild<Button>(0).GrabFocus();
     }
 
     private void ActionButton(string title, Action action)
     {
-        var button = new Button { Text = title, CustomMinimumSize = new Vector2(158, 44) };
+        bool pause=!session.Ended && !briefing;
+        var button = new Button { Text = title, CustomMinimumSize = new Vector2(pause ? 125 : 158, 44) };
         button.Pressed += action;
         button.AddThemeStyleboxOverride("normal", Lobby.Box(new Color("3c4c49")));
         button.AddThemeStyleboxOverride("hover", Lobby.Box(new Color("586c64")));
@@ -248,7 +261,7 @@ public partial class Main : Node3D
     private void FoldStartingPlatoons()
     {
         collapsedPlatoons.Clear();
-        if (Practice || Exercise?.Start.Id==LessonBook.Mass)
+        if (Practice || Exercise?.Start.Id==LessonBook.Mass || Stage?.Id==Chapter.Serre)
             collapsedPlatoons.UnionWith(view.Platoons.Where(g=>g.Number<=3).Select(g=>g.Number));
     }
 
@@ -263,8 +276,7 @@ public partial class Main : Node3D
     private void ResetSideView()
     {
         expanded = null;
-        warning.Stop();
-        heardUntil = -1;
+        ResetSounds();
         CancelPlot();
         firstRow = firstBatch = 0;
         scrollDelta = 0;
@@ -298,6 +310,7 @@ public partial class Main : Node3D
     private void ResizeCamera()
     {
         StopCamera();
+        freeFocus=false;
         bool fit = overview == 0 || camera.Size >= overview - .01f;
         var b = Location.Board;
         overview = FitSize(b.Width, b.Height, 2, landscape.VerticalRadius);
@@ -311,7 +324,7 @@ public partial class Main : Node3D
         var b = Location.Board;
         // At tactical zoom the pivot may reach the outermost tile, even
         // while the projected size of the full map changes during a turn.
-        float zoom = Mathf.Clamp((1 - camera.Size / overview) / .78f, 0, 1);
+        float zoom = freeFocus ? 1 : Mathf.Clamp((1 - camera.Size / overview) / .78f, 0, 1);
         float midX = (b.Width - 1) * .5f, midZ = (b.Height - 1) * .5f;
         float limitX = zoom * midX;
         float limitZ = zoom * midZ;
@@ -345,6 +358,7 @@ public partial class Main : Node3D
     {
         var anchor = GroundPoint(center);
         camera.Size = Mathf.Clamp(camera.Size * factor, .92f, overview);
+        if (camera.Size>=overview) freeFocus=false;
         Aim();
         focus += anchor - GroundPoint(center);
         Aim();
@@ -361,7 +375,8 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         cameraActivity -= delta;
-        if (!Stopped || Inspecting)
+        AdvanceTab(delta);
+        if (tabSeconds==null && (!Stopped || Inspecting))
         {
             int turn = (Input.IsKeyPressed(Key.Period) ? 1 : 0) - (Input.IsKeyPressed(Key.Comma) ? 1 : 0);
             if (turn != 0 && !Input.IsKeyPressed(Key.Meta) && !Input.IsKeyPressed(Key.Ctrl))
@@ -410,6 +425,10 @@ public partial class Main : Node3D
                             lastCapture[i] = view.Tick;
                             playtest?.Change(view.Tick,i,previous.Control[i],owner);
                         }
+                Listen(previous);
+                if (view.Front is { } current && previous.Front is { } old && old.Round!=current.Round)
+                    Notify($"Runde {old.Round}   ·   "+(current.Wins(Player)>old.Wins(Player) ? "Gewonnen" :
+                        current.Wins(Player.Other())>old.Wins(Player.Other()) ? "Verloren" : "Unentschieden"));
                 landscape.Update(view,previous);
                 if (session.Attempt?.AwaitingPrediction==true)
                 {
@@ -420,6 +439,8 @@ public partial class Main : Node3D
                 {
                     if (session.Attempt is { } attempt)
                         recordMessage = LessonRecords.Finish(attempt,view.Tick);
+                    if (session.Match.Campaign is { Stars:>0 } completed)
+                        recordMessage=FinishMission?.Invoke(completed) ?? "";
                     EndPlaytest("Ende");
                     ShowActions();
                     break;
@@ -433,7 +454,7 @@ public partial class Main : Node3D
                     UpdateCursor();
             }
         }
-        UpdateWarning();
+        Mix((float)delta);
         troops.Update(view, !Stopped, (float)delta, camera.Size);
         UpdateRings();
         // Camera and pointer changes invalidate the HUD themselves. Let
@@ -532,7 +553,9 @@ public partial class Main : Node3D
     {
         CancelPlot();
         string result = session.Command(target,attackBuilding);
-        view = session.View;
+        var after=session.View;
+        ConfirmOrder(after);
+        view = after;
         if (session.Selection.Any(id => view.Own.Any(p => p.Id == id && p.RepairOrder != null && p.Target == target)))
             result = "Reparatur beauftragt";
         playtest?.Record(view.Tick,attackBuilding ? "AttackBuilding" : "Command",session.Selection,result,target);
@@ -564,7 +587,7 @@ public partial class Main : Node3D
 
     internal void PrepareHelp()
     {
-        StopCamera();
+        CancelTactical();
         drag = null;
         lineDrag = null;
     }
@@ -577,6 +600,7 @@ public partial class Main : Node3D
 
     public override void _UnhandledInput(InputEvent input)
     {
+        if (SoundOpen || tabSeconds!=null && TacticalInput(input)) return;
         if (!session.Match.Paused && !session.Ended && AutonomyInput(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
@@ -593,12 +617,7 @@ public partial class Main : Node3D
                     RequestRestart();
                 return;
             }
-            if (key.Keycode == Key.Tab && (!Stopped || Inspecting) && !key.AltPressed && !key.MetaPressed)
-            {
-                overhead = !overhead;
-                ResizeCamera();
-                return;
-            }
+            if (key.Keycode==Key.Tab && TacticalInput(input)) return;
             if (key.Keycode==Key.Escape && expanded!=null)
             {
                 expanded = null;
@@ -862,7 +881,9 @@ public partial class Main : Node3D
         }
         if (!OnMap(cursor))
             return;
-        if (plotting != null)
+        if (!right && HoveredPlatoon is int number)
+            PickPlatoon(number,button);
+        else if (plotting != null)
             PlotPoint(PlotHover);
         else if (blueprint is Kind type)
             PlaceBuilding(type,hover,button.ShiftPressed);

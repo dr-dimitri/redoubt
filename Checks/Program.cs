@@ -1,5 +1,11 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--sommetest")
+{
+    SommeChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault()=="--selfplay")
 {
     SelfPlay.Run(args.Contains("--stream"));
@@ -101,6 +107,7 @@ Console.Write(reactions.ToString());
 InitiativeChecks.Run();
 BunkerChecks.Run();
 ControlChecks.Check();
+SommeChecks.Run();
 HeadquartersChecks.Run();
 ReliefChecks.Run();
 AutonomyChecks.Run();

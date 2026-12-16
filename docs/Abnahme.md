@@ -1,3 +1,30 @@
+# Die Somme, Wechselnde Front und Bedienung · 16. Dezember 2026
+
+Der Test lief mit Godot 4.8 .NET, Metal und Forward+ auf einem Apple
+M2 Pro. Die entpackte macOS-App enthält die Versionen für arm64 und
+x86_64. Die Signaturprüfung war vor und nach dem Verpacken erfolgreich.
+Die Spieltests liefen auf Apple Silicon.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| `./pruefen.sh` | Der Spielkern schloss alle fünf Missionen auf beiden Seiten auf Leicht ab. Die Wegzeit stimmte auf beiden Gefechtskarten beim ersten Eintreffen mit der Vorschau überein. Bei einem Gleichstand blieb die Runde ohne Punkt. |
+| `--pakettest` | Alle 16 Kombinationen aus Spielweise und Karte starteten aus dem entpackten ZIP. |
+| `--sommetest` | Die automatisierte Bedienung im Spielfenster erreichte 13 von 15 Sternen. Freischalten, Weiterspielen und erneutes Laden des Fortschritts gelangen. |
+| `--bedienung` und `--sommetest` | Klick, Umschalt-Klick und Doppelklick auf Zugschilder funktionierten. Der Kartensprung erhielt Auswahl und Zoom. Ohne Klick blieb der Ausschnitt unverändert. |
+| `--abnahme` und `--spiele` | 24 Gefechte und 18 Übungsspiele bestanden die bisherigen Prüfungen. |
+
+Der Tontest prüfte die zehn einzelnen Schalter, ihre Regler, das
+Probehören, den Gesamtregler und das Speichern. Nach dem Schließen des
+Tonfensters lief eine aktive Partie weiter und eine pausierte blieb
+stehen. Der Durchlauf im Spiel nutzte den Ersatzton für Befehle.
+Eine separate Probe mit `SoundBank` auf demselben Mac bestätigte den
+Start und das Ende der deutschen Sprachausgabe bei 20 Prozent Pegel.
+Bei abgeschalteter Befehlsbestätigung startete keine Ausgabe.
+
+Die [Prüfbefehle](Erweiterungen.md) lassen sich mit einem neuen Export
+wiederholen. Die Ergebnisse stammen aus automatisierten Partien. Wie
+sich Schwierigkeit und Klangmischung für Spieler anfühlen, bleibt offen.
+
 # Spielbuild und Tests · 15. Dezember 2026
 
 Auf einem Apple M2 Pro mit zwölf CPU-Kernen unter macOS 27.2.1

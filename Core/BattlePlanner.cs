@@ -69,6 +69,12 @@ public static class BattlePlanner
             if (view.Pending(group.Number,Kind.Officer)==0 && view.Supply>=Kind.Officer.Info().Cost &&
                 !view.Own.Any(p=>p.Kind==Kind.Officer))
                 game.Reinforce(side,group.Number,true);
+        if (game.Campaign?.Mission.Id==Chapter.Serre)
+        {
+            foreach (var group in view.Platoons.Where(p=>p.Leader!=null && p.Order==null))
+                game.DirectPlatoon(side,group.Number,Mission.Capture,zone:group.Number<=3 ? group.Number-1 : 1);
+            return game.Observe(side);
+        }
         var officer = view.Own.FirstOrDefault(p=>p.Kind==Kind.Officer && p.Ready(view.Tick));
         if (officer==null) return game.Observe(side);
         var existing = view.Platoons.FirstOrDefault(p=>p.Number==officer.PlatoonNumber);

@@ -100,7 +100,7 @@ public partial class Lobby
         }
         else if (args.Contains("--ki-test")) preferences="user://ki-test.cfg";
         else if (!args.Any(a=>a is "--bedienung" or "--spiele" or "--abnahme" or "--pakettest" or "--la-boisselle" or "--uebungskarten"
-            or "--beendentest" or "--anzeigetest"))
+            or "--beendentest" or "--anzeigetest" or "--sommetest"))
         {
             preferences="user://ki.cfg";
             PolicyControls.Load(policy,preferences);
