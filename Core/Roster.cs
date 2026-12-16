@@ -137,7 +137,8 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public bool Firing(int tick) => Ready(tick) && tick - LastAttack < Battle.TicksPerSecond;
     public bool PioneerActive(int tick) => Kind == Kind.Pioneer && !Underground(tick) && Ready(tick) && MoveAt <= tick;
     public bool Underground(int tick) => Response?.Visit is { } visit && tick>=visit.InsideAt;
-    public bool Sees(Cell cell, int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true && Nearest(cell).Within(cell, Stats.Sight);
+    internal bool Observing(int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true;
+    public bool Sees(Cell cell, int tick) => Observing(tick) && Nearest(cell).Within(cell, Stats.Sight);
 }
 
 public record Impact(Cell From, Cell At, Kind Kind, bool Destroyed, Kind? Victim = null, Side? Loss = null)
@@ -265,4 +266,21 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
 
     public bool SeesAnyTile(Piece target) => Own.Any(p => p.Sees(target.Nearest(p.Cell),Tick));
     public bool Visible(Cell cell) => Own.Any(s => s.Sees(cell, Tick));
+
+    // A conservative test for reusing the visibility mask. Read each observer
+    // at its own tick, even when both snapshots share the same piece.
+    public bool SameObservers(BattleView previous)
+    {
+        if (Map != previous.Map || Side != previous.Side || Own.Length != previous.Own.Length)
+            return false;
+        for (int i = 0; i < Own.Length; i++)
+        {
+            var now = Own[i];
+            var old = previous.Own[i];
+            if (now.Area != old.Area || now.Stats.Sight != old.Stats.Sight ||
+                now.Observing(Tick) != old.Observing(previous.Tick))
+                return false;
+        }
+        return true;
+    }
 }

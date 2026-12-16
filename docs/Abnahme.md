@@ -1,3 +1,59 @@
+# Rechenzeit im Leerlauf · 16. Dezember 2026
+
+Der [Leerlauftest](Erweiterungen.md#leistung-im-leerlauf-messen) lief im
+signierten macOS-Export auf einem Apple M2 Pro mit Godot 4.8 .NET, Metal 4
+und Forward+. Das native Vollbild hatte 3456 × 2168 Pixel, 3D-Faktor 1
+und FXAA. Verglichen wurden der Stand `bc9f848` mit der bisherigen
+Bildsteuerung und der optimierte Export. Beide verwenden dieselbe Messung,
+Startwert 1916 und die regulären Bildgrenzen des jeweiligen Spiels.
+
+Jede Zelle zeigt den Median aus drei Läufen je Stand. Pro Ansicht folgten
+auf eine Sekunde Vorlauf fünf Sekunden Messzeit. Die CPU-Spalte umfasst
+alle Threads des Prozesses, die GPU-Spalte die von Godot für das
+Spielfenster gemeldete Renderzeit. Die Einsparung bezieht sich jeweils
+auf den bisherigen Median. Die Zeiten sind keine Messung der elektrischen
+Leistungsaufnahme.
+
+| Karte | Ansicht | Bilder/s | CPU ms/s | CPU gespart | GPU ms/s | GPU gespart |
+|---|---|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | Menü | 30,0 → 2,0 | 235,9 → 27,2 | 88,5 % | 34,7 → 2,5 | 92,8 % |
+| Beaumont-Hamel | HQ-Gefecht · Übersicht | 60,2 → 5,0 | 315,5 → 128,6 | 59,2 % | 716,4 → 81,2 | 88,7 % |
+| Beaumont-Hamel | HQ-Gefecht · HQ | 60,0 → 5,0 | 320,3 → 101,1 | 68,4 % | 764,8 → 83,9 | 89,0 % |
+| Beaumont-Hamel | HQ-Gefecht · Pause | 12,0 → 2,0 | 98,2 → 36,4 | 62,9 % | 196,5 → 35,8 | 81,8 % |
+| Pozières | Menü | 30,0 → 1,8 | 217,1 → 25,7 | 88,2 % | 37,2 → 2,3 | 93,8 % |
+| Pozières | HQ-Gefecht · Übersicht | 60,1 → 5,0 | 334,3 → 119,7 | 64,2 % | 723,3 → 78,4 | 89,2 % |
+| Pozières | HQ-Gefecht · HQ | 60,0 → 5,0 | 321,9 → 105,6 | 67,2 % | 765,8 → 86,6 | 88,7 % |
+| Pozières | HQ-Gefecht · Pause | 12,0 → 2,0 | 100,1 → 40,4 | 59,6 % | 205,4 → 35,5 | 82,7 % |
+| Beaumont-Hamel | Freie Übung · Übersicht | 30,0 → 4,0 | 312,7 → 116,3 | 62,8 % | 362,3 → 72,6 | 80,0 % |
+| Beaumont-Hamel | Freie Übung · HQ | 30,0 → 4,0 | 280,7 → 79,1 | 71,8 % | 384,9 → 70,5 | 81,7 % |
+| Beaumont-Hamel | Freie Übung · Pause | 12,0 → 1,8 | 110,4 → 36,2 | 67,2 % | 205,8 → 36,1 | 82,5 % |
+| Pozières | Freie Übung · Übersicht | 30,0 → 4,0 | 298,0 → 118,6 | 60,2 % | 366,3 → 66,3 | 81,9 % |
+| Pozières | Freie Übung · HQ | 30,0 → 4,0 | 287,4 → 77,5 | 73,0 % | 390,6 → 71,3 | 81,7 % |
+| Pozières | Freie Übung · Pause | 12,0 → 2,0 | 113,7 → 36,2 | 68,2 % | 193,0 → 36,3 | 81,2 % |
+
+Im HQ-Gefecht läuft der Computergegner weiter. In der freien Übung stehen
+drei Züge mit zusammen 33 Trupps je Seite. Die Übersicht hat Zoom 58,9
+in Beaumont-Hamel und 57,5 in Pozières. HQ und Pause verwenden Zoom 10.
+In allen 48 laufenden Messphasen machte die Spieluhr jeweils genau
+20 Schritte, in allen 36 Menü- und Pausenmessungen keinen. Im Median
+sank die CPU-Zeit je Szene um 59,2 bis 88,5 %, die GPU-Zeit um 80,0 bis
+93,8 %. Im ersten optimierten Übungslauf am HQ in Beaumont-Hamel gab
+es einen Ausreißer mit 25,2 Bildern/s, 160,4 ms/s CPU und 339,6 ms/s
+GPU. Er ist in der Auswertung enthalten. Die beiden Wiederholungen
+lieferten jeweils 4,0 Bilder/s.
+
+Während der Aufstellung in der freien Übung erreichten beide Karten in
+der Übersicht 60,1 Bilder/s. Bei Zoom 10 am HQ waren es in Beaumont-Hamel
+4,8 und in Pozières 60,0 Bilder/s. Der Anzeigetest prüfte die sofortige
+Rückkehr zur 60-FPS-Grenze bei Mausbewegung und Kamerasprung sowie die
+Reaktion auf sichtbare Truppbewegung ohne Eingabe.
+
+Der separate Fronttest mit `--vergleich` und 46 Trupps zu Beginn lief
+ohne Bildgrenze. In jeweils 480 Bildern gab es 32 Simulationsschritte.
+Der Median lag in Beaumont-Hamel bei 14,37 ms pro Bild und in Pozières
+bei 13,43 ms. Die Aufnahmen bei Zoom 10 und 5 zeigten in beiden Szenen
+die Geländeoberflächen, die Einheiten und ihre Markierungen.
+
 # Randbewegung und Artillerieton · 16. Dezember 2026
 
 Die macOS-App bestand `--abnahme` im Fenster mit 1024 × 640 und im

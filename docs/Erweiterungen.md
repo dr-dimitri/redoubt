@@ -830,6 +830,42 @@ Verkleinern die Nachbarbilder getrennt. Der Export lädt die fertige
 Textur mit Mipmaps. `--bedienung` prüft die Bilder beider Seiten, die
 Abmessungen des Spielfelds und die Klickflächen.
 
+## Leistung im Leerlauf messen
+
+Im Vordergrund gilt bei Eingaben, Kamerafahrten und sichtbarer Aktion
+eine Obergrenze von 60 Bildern pro Sekunde. Nach 0,6 Sekunden Ruhe
+fragt die App weiterhin 30-mal pro Sekunde Eingaben ab. Sie zeichnet
+jeden neuen Simulationsstand und spätestens nach einer halben Sekunde
+ein neues Bild. So laufen Uhr und Ton weiter. Das Menü und eine
+pausierte Partie benötigen in Ruhe nur etwa zwei Bilder pro Sekunde.
+Reine Umgebungsanimationen wie wehende Flaggen laufen im langsameren
+Bildtakt. Auflösung, Kantenglättung, Schatten und Detailstufen bleiben
+unverändert. Ohne Fensterfokus gilt weiter die Grenze von 12 Hz.
+
+Die Vorgabe für den Leerlauf ist eine Halbierung des Rechenaufwands.
+Vergleiche CPU-Zeit aller Prozess-Threads und GPU-Zeit des Spielfensters
+getrennt in Millisekunden je realer Sekunde. Beide können sich zeitlich
+überschneiden. Für die elektrische Leistungsaufnahme wäre eine eigene
+Messung erforderlich.
+
+```sh
+app=build/Redoubt.app/Contents/MacOS/Redoubt
+"$app" --fullscreen -- --benchmark --leerlauf
+"$app" --fullscreen -- --benchmark --leerlauf --uebung
+"$app" --fullscreen -- --benchmark --uebung
+"$app" --fullscreen -- --anzeigetest
+```
+
+Wiederhole die ersten drei Aufrufe mit `--pozieres`. Lass Fenster und
+Maus während der Messung in Ruhe. Der erste Lauf misst Menü, Übersicht
+im HQ-Gefecht, HQ bei Zoom 10 und Pause. Der zweite hält die Züge beider
+Seiten in der freien Übung an. Der dritte lässt sie zur Kontrolle in
+Formation gehen. Nach einer Sekunde Vorlauf zählt jede Phase fünf Sekunden
+lang die tatsächlich gezeichneten Bilder und die Simulationsschritte.
+Bei Fokusverlust, Kameraverschiebung oder falschem Spieltakt schlägt
+der Lauf fehl. `--anzeigetest` prüft den Wechsel aus dem Leerlauf bei
+Mausbewegung, Kamerasprung und einem Trupp, der ohne Eingabe losläuft.
+
 ## Bildzeiten vergleichen
 
 `--zoomfahrt` schwenkt beim Zoomen über die Übergänge der Baum-,

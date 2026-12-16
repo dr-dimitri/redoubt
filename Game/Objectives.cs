@@ -6,6 +6,7 @@ using System.Linq;
 public partial class Main
 {
     private int[] lastCapture = [];
+    private const int CaptureNoticeTicks = 4 * Battle.TicksPerSecond;
 
     internal Vector2 ZoneBadge(int i) =>
         new(Size.X*.5f + (i-(Location.Zones.Count-1)*.5f)*(Location.TrenchVictory ? 78 : 46),
@@ -142,12 +143,12 @@ public partial class Main
 
     private void DrawCaptureNotice()
     {
-        int recent = lastCapture.Count(t=>t>0 && view.Tick-t<4*Battle.TicksPerSecond);
+        int recent = lastCapture.Count(t=>t>0 && view.Tick-t<CaptureNoticeTicks);
         if (recent==0) return;
         float left = FieldArea.GetCenter().X-recent*104;
         for (int i=0; i<lastCapture.Length; i++)
         {
-            if (lastCapture[i]==0 || view.Tick-lastCapture[i]>=4*Battle.TicksPerSecond) continue;
+            if (lastCapture[i]==0 || view.Tick-lastCapture[i]>=CaptureNoticeTicks) continue;
             bool held = view.Control[i]==Player;
             var box = new Rect2(left+3,Header+10,202,32);
             Fill(box,Ink);

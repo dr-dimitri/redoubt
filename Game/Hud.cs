@@ -62,6 +62,26 @@ public partial class Main
             new(area.Position.X/size.X,area.Position.Y/size.Y,area.End.X/size.X,area.End.Y/size.Y));
     }
 
+    // Keep the draw list on a quiet field. Timers, progress bars and scenario
+    // objectives still need updates even when pieces haven't changed.
+    private bool HudChanged(BattleView previous) =>
+        Exercise != null || Stage != null || FrontMode || view.Finished ||
+        view.Training.Count + previous.Training.Count > 0 || view.Lines.Count + previous.Lines.Count > 0 ||
+        view.Impacts.Length + previous.Impacts.Length > 0 ||
+        view.Supply != previous.Supply || view.Income != previous.Income ||
+        Location.TrenchVictory && (view.Score != previous.Score || view.RivalScore != previous.RivalScore ||
+            lastCapture.Any(t => t > 0 && view.Tick - t == CaptureNoticeTicks)) ||
+        !view.Control.SequenceEqual(previous.Control) || view.Breaches.Count != previous.Breaches.Count ||
+        !view.Houses.SequenceEqual(previous.Houses) || !view.Wrecks.SequenceEqual(previous.Wrecks) ||
+        !view.BunkerHits.SequenceEqual(previous.BunkerHits) ||
+        !view.Captures.SequenceEqual(previous.Captures) || !view.Platoons.SequenceEqual(previous.Platoons) ||
+        !view.Contacts.SequenceEqual(previous.Contacts) || !view.Own.SequenceEqual(previous.Own) ||
+        view.Contacts.Any(p => p.Kind != Kind.HQ) ||
+        view.Own.Any(p => p.ReadyAt >= view.Tick || p.MoveAt >= view.Tick || p.WarningUntil >= view.Tick ||
+            p.GrenadeAt >= view.Tick || p.FireAt >= view.Tick || p.Firing(previous.Tick) ||
+            p.Response != null || p.Assignment != null ||
+            session.Selection.Contains(p.Id) && view.Stance(p) != previous.Stance(p));
+
     private void DrawHud()
     {
         UpdateGroundArea();
@@ -184,7 +204,7 @@ public partial class Main
     private Color ZoneColor(int i) => view.Control[i] == null ? Brass : view.Control[i] == Player ? Mine : Enemy;
 
     // A soft low-resolution mask follows the same per-cell visibility as the simulation.
-    private int fogTick = -1;
+    private BattleView? fogView;
     private ImageTexture? fog;
     private Vector3[] fogSurface = [];
     private Vector2[] fogScreen = [], fogUv = [];
@@ -195,7 +215,7 @@ public partial class Main
         var board = Location.Board;
         const int border = 9;
         int w = board.Width + 2 * border, h = board.Height + 2 * border;
-        if (fogTick != view.Tick)
+        if (fogView == null || !ReferenceEquals(fogView, view) && !view.SameObservers(fogView))
         {
             using var mask = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
             // Fade only the outside apron into the colour of the adjusted
@@ -217,8 +237,8 @@ public partial class Main
             }
             else
                 fog.Update(mask);
-            fogTick = view.Tick;
         }
+        fogView = view;
         // Orthographic projection is affine in 3D. A single flat texture
         // transform would displace the visibility boundary on the slopes.
         var origin = camera.UnprojectPosition(Vector3.Zero);
