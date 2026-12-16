@@ -301,6 +301,7 @@ public partial class Lobby : Control
             .AppendLine("© IGN (France), RGE ALTI® · Datenstand bis 2024, Katalog vom 01.10.2026")
             .AppendLine("https://www.data.gouv.fr/datasets/rge-alti-r")
             .AppendLine("Licence Ouverte / Open Licence 2.0 · https://github.com/etalab/licence-ouverte/blob/master/LO.md");
+        text.AppendLine().AppendLine(Read("Tonquellen"));
         text.AppendLine("\nQuellcode unter der Mozilla Public License 2.0");
         foreach (var (name, url) in MplSources)
             text.AppendLine(name).AppendLine(url);

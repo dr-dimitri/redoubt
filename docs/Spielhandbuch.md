@@ -65,7 +65,7 @@ dokumentiert.
 
 ### Ton und Lautstärke
 
-![Tonmenü mit Gesamtregler und zehn einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
+![Tonmenü mit Gesamtregler und elf einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
 
 **F4** öffnet die Tonregler im Hauptmenü und im Spiel. Du findest sie
 auch unter **Ton** im Startmenü und während der Pause. Die Partie wartet,
@@ -73,16 +73,25 @@ bis du **Fertig** oder **Esc** wählst. War sie vorher pausiert, bleibt sie
 angehalten.
 
 - Der obere Schalter und Regler gelten für den gesamten Spielton.
-- Jede der zehn Spuren hat einen eigenen Schalter, einen Regler von 0 bis
-  100 Prozent und **Anhören**. Beim Abschalten bleibt der eingestellte
-  Wert erhalten. Redoubt speichert die Mischung beim Schließen in
-  `user://ton.cfg`.
-- Wind, Regen, fernes Gefecht, Schritte und Ausrüstung lassen sich getrennt
-  einstellen. Schritte und Ausrüstung hörst du aus der Nähe. Bei umkämpften
-  Zielen verändert sich die Musik.
-- Auch Befehlsbestätigung, Einnahme, Verlust und Warnsignal sind getrennt.
-  Für die Bestätigung nutzt das Spiel eine deutsche Systemstimme, sofern
-  verfügbar. Sonst erklingt ein kurzer Ton.
+- Jede der elf Spuren hat einen Schalter, einen Regler von 0 bis 100 Prozent
+  und **Anhören**. Klicke erneut, um weitere Aufnahmen zu hören. Beim
+  Abschalten bleibt der eingestellte Wert erhalten. Redoubt speichert
+  die Mischung beim Schließen in `user://ton.cfg`.
+- **Explosionen** und **Gefechtsgeräusche** lassen sich getrennt regeln.
+  Beim ersten Start mit einer älteren Einstellung übernehmen beide
+  Spuren den bisherigen Wert für **Fernes Gefecht**, auch bei Stummschaltung.
+- Ein Einschlag rechts im Bild ist rechts zu hören. Drehst du die Karte,
+  wandert der Klang mit. Beim Herauszoomen klingen Geräusche entfernter.
+  Auch Schritte, Ausrüstung, die deutsche Stimme, der Warnpfiff und
+  die Glocken bei Einnahme und Verlust kommen aus der jeweiligen Richtung.
+- Aus der Nähe hörst du den Unterschied zwischen Gras, Wegen und weichem
+  Boden. Die vier eingesprochenen Antworten funktionieren offline.
+  Wind, Regen und die drei Klavierstücke bilden einen Stereohintergrund.
+  Bei umkämpften Zielen wird die Musik lauter.
+
+Für den Richtungseindruck eignen sich Kopfhörer oder zwei getrennte
+Lautsprecher. Die Hörproben im Menü spielen die einzelnen Aufnahmen
+ohne die Entfernung auf der Karte ab.
 
 ### Grabenherrschaft
 

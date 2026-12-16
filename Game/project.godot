@@ -6,9 +6,6 @@ run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 config/icon="res://AppIcon.png"
 
-[audio]
-general/text_to_speech=true
-
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800

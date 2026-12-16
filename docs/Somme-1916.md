@@ -286,7 +286,10 @@ Spielregeln. Gleiches gilt für den Wechsel der Wertungsabschnitte in
 Beaumont-Hamel und Pozières. Die [Missionsziele](Spielhandbuch.md#kampagne-die-somme)
 dienen der Abwechslung und der Vergleichbarkeit beider Spielseiten.
 Die Klangkulisse einschließlich Wind und Regen ist frei gestaltet und
-macht keine Aussage über das Wetter am dargestellten Tag.
+macht keine Aussage über das Wetter am dargestellten Tag. Die vier
+Warnpfiffe stammen aus einer [Aufnahme einer Metallpfeife](../Game/Tonquellen.txt).
+Die deutsche Stimme für beide Seiten, die Klavierstücke und die aus
+Feuerwerk und Donner gemischten Einschläge sind für das Spiel arrangiert.
 
 ## Gemeinsame Gestaltung
 
@@ -392,7 +395,7 @@ Draht und Sandsäcke verbinden sich auf Wunsch des Auftraggebers über gemeinsam
 
 ## Deckung, Bedienung und Übungsmodus · 13. Dezember 2026
 
-**Artillerie und Deckung.** Auf Wunsch des Auftraggebers gelten für leichte und Feldartillerie vier Felder Mindestabstand bei unveränderten Obergrenzen. Vor der Kartenverbreiterung erreichte die schwere Artillerie zehn bis neunzehn Felder. Sie streut als einzige über ein Quadrat aus fünf mal fünf Feldern. Das Spiel unterscheidet den möglichen Einschlagort von der Schadensfläche. Abstände und die Vorwarnung von sechs Simulationsschritten sind Spielwerte. Der abfallende Pfeifton in `Game/Warning.cs` entsteht im Spiel aus einem erzeugten Ton und gefiltertem Rauschen.
+**Artillerie und Deckung.** Auf Wunsch des Auftraggebers gelten für leichte und Feldartillerie vier Felder Mindestabstand bei unveränderten Obergrenzen. Vor der Kartenverbreiterung erreichte die schwere Artillerie zehn bis neunzehn Felder. Sie streut als einzige über ein Quadrat aus fünf mal fünf Feldern. Das Spiel unterscheidet den möglichen Einschlagort von der Schadensfläche. Abstände und die Vorwarnung von sechs Simulationsschritten sind Spielwerte. Die vier Warnpfiffe dienen der Orientierung im Spiel.
 
 Die vier Bodentruppentypen suchen ab der Stufe „Schutz“ bei Gefahr erreichbare Deckung, soweit kein direkter Befehl läuft. Für befehligte Trupps gilt seit dem 14. Dezember der unten beschriebene Vorrang. Am Spielfeldrand schwenkt die Kamera weich, über Listen und Schaltflächen hält sie an.
 

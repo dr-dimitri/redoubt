@@ -52,7 +52,10 @@ public partial class Lobby
                 if (i==0) continue;
                 Require(Math.Abs(sounds.Gain(id)-.5f*(50+i)/100)<.001f,"Mischung "+id);
                 Hit(auditions[i]);
-                Require(sample.Playing && sample.Stream==sounds.Stream(id),"Anhören "+id);
+                Require(sample.Playing && sample.Stream!=null,"Anhören "+id);
+                var firstTake=sample.Stream;
+                Hit(auditions[i]);
+                Require(sample.Playing && firstTake!=sample.Stream,"Andere Hörprobe "+id);
                 Hit(switches[i]);
                 Require(!sample.Playing && sounds.Gain(Sound.Master)>0,"Stopp "+id);
                 if (id!=Sound.Rain) Hit(switches[i]);
@@ -63,13 +66,45 @@ public partial class Lobby
             Press(Key.Escape);
             var saved=new SoundBank();
             saved.Load();
+            // Start the shuffle check on a fresh cycle, independent of auditions.
+            saved.Prepare();
             Require(saved.Levels.SequenceEqual(sounds.Levels) && saved.Enabled.SequenceEqual(sounds.Enabled),"Ton gespeichert");
-            GD.Print($"TON OK · Systemstimme DE {sounds.GermanVoice}");
+            // The old ten-channel config had one setting for all combat effects.
+            using (var old=new ConfigFile())
+            {
+                old.SetValue("Distance","aktiv",false);
+                old.SetValue("Distance","pegel",23);
+                Require(old.Save("user://ton-test.cfg")==Error.Ok,"Alte Einstellungen");
+                var imported=new SoundBank();
+                imported.Load();
+                Require(imported.Gain(Sound.Blast)==0 && imported.Levels[(int)Sound.Blast]==23 &&
+                    imported.Gain(Sound.Steps)>0,"Stumm beim Umstieg");
+                Require(sounds.Save(),"Testmischung wiederherstellen");
+            }
+            foreach (var id in Enum.GetValues<Sound>().Where(id=>id!=Sound.Master))
+            foreach (char ground in id==Sound.Steps ? ".=~" : ".")
+            {
+                AudioStream? last=null;
+                for (int cycle=0;cycle<4;cycle++)
+                {
+                    var cycleFiles=new System.Collections.Generic.HashSet<AudioStream>();
+                    for (int n=0;n<SoundBank.Count(id);n++)
+                    {
+                        var clip=saved.Next(id,ground);
+                        Require(last!=clip && cycleFiles.Add(clip),"Wiederholung "+clip.ResourcePath);
+                        if (id==Sound.Steps)
+                            Require(clip.ResourcePath.Contains(SoundBank.Surface(ground)),"Untergrund "+ground);
+                        last=clip;
+                    }
+                }
+            }
+            GD.Print("TON OK · Lautstärke, Schalter und wechselnde Aufnahmen");
             Hit(modes[3]);
             Hit(levels[0]);
             Hit(autonomy[0]);
             await Capture("Front-Menü");
             var front=await Open();
+            await front.CheckSpatialAudio();
             var own=front.Current.View.Own.First(p=>p.Kind==Kind.Infantry);
             Click(front.Marker(own));
             Motion(front.MapBadge(1));

@@ -91,8 +91,8 @@ public partial class Main : Node3D
         GetWindow().MouseEntered += RecheckPointer;
         GetWindow().FocusEntered += RecheckPointer;
         GetWindow().FocusExited += CancelTactical;
-        SetupSounds();
         AddChild(camera);
+        SetupSounds();
         AddChild(new DirectionalLight3D
         {
             RotationDegrees = Location.IsVillage ? new(-46,-37,0) : new(-31,-55,0),
@@ -345,6 +345,7 @@ public partial class Main : Node3D
             cameraActivity = .6;
             camera.Transform = transform;
         }
+        AimListener();
         UpdateCursor();
     }
 

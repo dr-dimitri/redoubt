@@ -163,6 +163,8 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 > zu sehen. Halte <kbd>Tab</kbd>, klicke auf der Übersichtskarte und lasse
 > die Taste los. Du springst mit demselben Zoom zum neuen Ort.
 > <kbd>F4</kbd> öffnet die [Tonregler](docs/Spielhandbuch.md#ton-und-lautstärke).
+> Drehst du die Karte, hörst du Einschläge und Schritte aus der neuen Richtung.
+> Du kannst alle elf Spuren einzeln anhören, regeln und abschalten.
 > Die <kbd>Leertaste</kbd> pausiert die Partie. <kbd>F1</kbd> öffnet die Hilfe.
 
 [Erstes Gefecht gegen den Computer](docs/Spielhandbuch.md#schnellstart-im-gefecht) ·
