@@ -446,6 +446,32 @@ Zugänge der beiden Seiten und die Konturen aus jeder Kamerarichtung.
   Herkunft und Weitergaberechte neuer Assets. Vorschauen lassen sich
   direkt mit dem Spiel erzeugen.
 
+## Release auf GitHub
+
+Der [Workflow](../.github/workflows/release.yml) baut macOS Universal und
+Windows x64 auf getrennten GitHub-Runnern. macOS ist die regulär unterstützte
+Plattform. Für Windows gibt es zusätzlich einen Vorschau-Export.
+
+1. Für einen Probelauf in **Actions → Redoubt für Windows und macOS** den
+   Workflow manuell starten. Auch Pull Requests mit Änderungen an der
+   Pipeline, den Exportprofilen oder den beiden beteiligten Projektdateien
+   lösen einen Probelauf aus.
+2. Für eine Veröffentlichung die vier Versionsfelder in den
+   [Exportprofilen](../Game/export_presets.cfg) gemeinsam aktualisieren.
+   Für den Tag `vX.Y.Z` verwendet macOS `X.Y.Z` und Windows `X.Y.Z.0`.
+   Nach dem Merge den Tag auf dem geprüften Stand von `main` anlegen und pushen.
+3. Beide Läufe prüfen den Spielkern und die Übungsspiele. Das
+   [Build-Skript](../.github/release.py) prüft die SHA-256-Werte der
+   Godot-Downloads, exportiert das Spiel und entpackt das fertige ZIP.
+   Der Aufruf `--headless -- --pakettest` startet darin beide Gefechtsmodi
+   auf je zwei Karten und die freie Übung auf allen fünf Karten.
+   Auf dem Mac werden außerdem Signatur und Architekturen geprüft.
+4. Nur der Tag-Lauf erzeugt nach beiden erfolgreichen Tests einen
+   Release-Entwurf mit den ZIPs und `SHA256SUMS.txt`. Vor der Veröffentlichung
+   die Grafik auf dem Mac prüfen und die Release-Hinweise um Testumfang
+   und bekannte Einschränkungen ergänzen. Die Windows-Grafik und die
+   Bildzeiten lassen sich aus dem Test ohne Bildausgabe nicht beurteilen.
+
 ## Prüfen auf macOS
 
 Für die tägliche Arbeit startet `./pruefen.sh` im Projektstamm den

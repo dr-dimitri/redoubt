@@ -248,6 +248,42 @@ public partial class Lobby
         dialog.Hide();
     }
 
+    // CI runs the unpacked executable without a window or graphics device.
+    private async Task CheckPackage()
+    {
+        try
+        {
+            await Frame();
+            if (previews.Concat(trenchPreviews).Any(texture => texture == null) ||
+                !LicenseText().Contains("ONNX Runtime 1.23.2"))
+                throw new Exception("Kartenvorschau oder Lizenzen fehlen");
+            foreach (var (mode, count) in new[] { (0, Somme.Maps.Count), (1, Somme.TrenchMaps.Count),
+                                                 (2, Somme.PracticeMaps.Count) })
+            for (int index = 0; index < count; index++)
+            {
+                SetMode(mode);
+                Choose(index);
+                Start();
+                var active = game ?? throw new Exception($"Start fehlgeschlagen · {Map.Name}");
+                active.SetProcess(false);
+                Press(Key.Enter);
+                active._Process(1);
+                if (active.Location != Map || active.Current.View.Tick != Battle.TicksPerSecond)
+                    throw new Exception($"Fehler beim Start · {Map.Name}");
+                GD.Print($"PAKETTEST {modes[mode].Text} · {Map.Name}");
+                Return();
+                await Frame();
+            }
+            GD.Print("PAKETTEST OK");
+            GetTree().Quit();
+        }
+        catch (Exception error)
+        {
+            GD.PrintErr(error);
+            GetTree().Quit(1);
+        }
+    }
+
     private async Task VerifyExport()
     {
         try
