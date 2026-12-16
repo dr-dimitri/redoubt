@@ -33,7 +33,7 @@ def download(name, expected):
 
 def install_godot():
     if MAC:
-        archive = download("macos.arm64.zip", "71418f020fb7e90fdf87c8ff5c2dc9c260b650bde52fada4ba55d191cb9e6f22")
+        archive = download("macos.x86_64.zip", "f3f4ef15a630ca09ab8fb10d33aa962e157e7a0db3b4ee4ed3131322905ea635")
         run("ditto", "-x", "-k", archive, WORK)
         editor = WORK / "Godot_mono.app/Contents/MacOS/Godot"
         data = Path.home() / "Library/Application Support"
