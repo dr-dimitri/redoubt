@@ -510,6 +510,12 @@ Der [Workflow](../.github/workflows/release.yml) baut macOS Universal und
 Windows x64 auf getrennten GitHub-Runnern. macOS ist die regulär unterstützte
 Plattform. Für Windows gibt es zusätzlich einen Vorschau-Export.
 
+Ein gewöhnlicher Merge nach `main` lässt die Versionsnummer unverändert.
+Starte dafür keinen zusätzlichen Paketbuild. Führe die passenden Tests
+aus und prüfe bei Änderungen am Rendering oder Export den macOS-Build.
+Vergib eine neue Version und setze den Tag erst für ein ausdrücklich
+angefordertes Release.
+
 1. Für einen Probelauf in **Actions → Redoubt für Windows und macOS** den
    Workflow manuell starten. Auch Pull Requests mit Änderungen an der
    Pipeline, den Exportprofilen oder den beiden beteiligten Projektdateien
