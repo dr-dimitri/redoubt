@@ -1,119 +1,161 @@
 using Godot;
 using Redoubt;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 public partial class Main
 {
     internal SoundBank Sounds { get; init; }=null!;
-    private readonly Dictionary<Sound,AudioStreamPlayer> players=[];
-    private int heardUntil=-1, nextStep, nextBoom, nextOrder;
-    private readonly bool hasOutput=DisplayServer.GetName()!="headless";
-    private float tension;
-    private readonly float[] intensity=new float[SoundBank.Names.Length];
-    internal bool WarningPlaying => players[Sound.Warning].Playing;
     internal bool SoundOpen { get; set; }
     internal event Action? OpenSound;
+    private readonly bool hasOutput=DisplayServer.GetName()!="headless";
+    private int heardUntil=-1, nextStep, nextGear, nextOrder;
+    private float tension;
+    private Ambience[] backgrounds=[];
 
     private void SetupSounds()
     {
-        foreach (var id in Enum.GetValues<Sound>())
+        if (!hasOutput) return;
+        SetupSpatial();
+        backgrounds=[new(Sound.Wind),new(Sound.Rain),new(Sound.Music)];
+        foreach (var track in backgrounds)
         {
-            if (id==Sound.Master) continue;
-            var channel=new AudioStreamPlayer { Stream=Sounds.Stream(id) };
-            players[id]=channel;
-            AddChild(channel);
+            AddChild(track.Current);
+            AddChild(track.Incoming);
         }
     }
 
     internal void ResetSounds()
     {
-        foreach (var channel in players.Values) channel.Stop();
-        Sounds.SilenceVoice();
+        if (!hasOutput) return;
+        foreach (var slot in sources) slot.Player.Stop();
+        foreach (var track in backgrounds) track.Stop();
         heardUntil=-1;
-        nextStep=nextBoom=nextOrder=0;
+        nextStep=nextGear=nextOrder=0;
         tension=0;
     }
 
-    private void Cue(Sound id,float strength=1)
-    {
-        float gain=Sounds.Gain(id)*strength;
-        if (!hasOutput || gain<=0 || Stopped) return;
-        if (id==Sound.Order && Sounds.Speak()) return;
-        var channel=players[id];
-        intensity[(int)id]=strength;
-        channel.VolumeLinear=gain;
-        channel.StreamPaused=false;
-        channel.Play();
-    }
+    private float DistanceToFocus(Cell cell) =>
+        (cell.X-focus.X)*(cell.X-focus.X)+(cell.Y-focus.Z)*(cell.Y-focus.Z);
 
     private void ConfirmOrder(BattleView after)
     {
-        if (view.Tick<nextOrder || view.Own.SequenceEqual(after.Own) && view.Platoons.SequenceEqual(after.Platoons))
-            return;
-        nextOrder=view.Tick+4;
-        Cue(Sound.Order);
+        if (!hasOutput || Stopped || view.Tick<nextOrder || Sounds.Gain(Sound.Order)<=0 ||
+            view.Own.SequenceEqual(after.Own) && view.Platoons.SequenceEqual(after.Platoons)) return;
+        var unit=after.Own.Where(p=>session.Selection.Contains(p.Id) && !p.Underground(after.Tick))
+            .MinBy(p=>DistanceToFocus(p.Cell));
+        if (unit==null) return;
+        nextOrder=view.Tick+5;
+        EmitAt(Sound.Order,unit.Cell);
     }
 
     private void Listen(BattleView previous)
     {
+        if (!hasOutput || Stopped || Sounds.Gain(Sound.Master)<=0) return;
         for (int i=0;i<view.Control.Length;i++)
         {
-            if (view.Control[i]==Player && previous.Control[i]!=Player) Cue(Sound.Capture);
-            if (previous.Control[i]==Player && view.Control[i]!=Player) Cue(Sound.Loss);
+            if (view.Control[i]==Player && previous.Control[i]!=Player)
+                EmitAt(Sound.Capture,Location.Zones[i].Cell);
+            if (previous.Control[i]==Player && view.Control[i]!=Player)
+                EmitAt(Sound.Loss,Location.Zones[i].Cell);
         }
-        if (view.Tick>=nextBoom && (view.Impacts.Length>0 || view.Explosions.Count>0))
-        {
-            nextBoom=view.Tick+10;
-            Cue(Sound.Distance);
-        }
+        ImpactsAt(view);
         if (view.Tick<nextStep || camera.Size>=22 || Tactical) return;
-        if (!view.Own.Any(p=>p.Kind.GroundTroop() && !p.Underground(view.Tick) && FieldArea.HasPoint(Screen(p.Cell)) &&
-            previous.Own.Any(old=>old.Id==p.Id && old.Cell!=p.Cell))) return;
-        nextStep=view.Tick+2;
-        float close=1-Mathf.SmoothStep(4,22,camera.Size);
-        Cue(Sound.Steps,close);
-        if (view.Tick%4<2) Cue(Sound.Gear,close);
+        // A group moving together should not produce dozens of simultaneous steps.
+        var movers=view.Own.Where(p=>p.Kind.GroundTroop() && !p.Underground(view.Tick) &&
+            previous.Own.Any(old=>old.Id==p.Id && old.Cell!=p.Cell) && FieldArea.HasPoint(Screen(p.Cell)))
+            .OrderBy(p=>DistanceToFocus(p.Cell));
+        Cell? first=null;
+        foreach (var mover in movers)
+        {
+            var cell=mover.Cell;
+            if (first is Cell other && cell.Within(other,3)) continue;
+            EmitAt(Sound.Steps,cell);
+            if (view.Tick>=nextGear)
+            {
+                EmitAt(Sound.Gear,cell);
+                nextGear=view.Tick+Random.Shared.Next(3,6);
+            }
+            nextStep=view.Tick+2;
+            if (first!=null) break;
+            first=cell;
+        }
+    }
+
+    private void ImpactsAt(BattleView seen)
+    {
+        // Only use the player's snapshot. Smoke can persist for many ticks.
+        // Each new blast already includes a transient and a reverberating tail.
+        if (seen.Explosions.Count>0 && Sounds.Gain(Sound.Blast)>0)
+            foreach (var blast in seen.Explosions.Where(e=>e.Born==seen.Tick)
+                .OrderBy(e=>DistanceToFocus(e.At)).Take(4))
+                EmitAt(Sound.Blast,blast.At);
+        if (seen.Impacts.Length==0 || Sounds.Gain(Sound.Distance)<=0) return;
+        foreach (var cell in seen.Impacts.Where(i=>!i.Melee && i.Loss==null &&
+            !seen.Explosions.Any(e=>e.Born==seen.Tick && e.At==i.At))
+            .Select(i=>i.At).Distinct().OrderBy(DistanceToFocus).Take(2))
+            EmitAt(Sound.Distance,cell);
     }
 
     private void Mix(float delta)
     {
         if (!hasOutput) return;
-        foreach (var (id,channel) in players)
-        {
-            if (Stopped || Sounds.Gain(id)<=0)
-            {
-                if (Sounds.Gain(id)<=0) channel.Stop();
-                else if (channel.Playing) channel.StreamPaused=true;
-                continue;
-            }
-            if (channel.StreamPaused) channel.StreamPaused=false;
-            if (id is not (Sound.Music or Sound.Wind or Sound.Rain))
-            {
-                if (channel.Playing) channel.VolumeLinear=intensity[(int)id]*Sounds.Gain(id);
-                continue;
-            }
-            float gain=Sounds.Gain(id);
-            if (id==Sound.Music)
-            {
-                bool busy=view.Impacts.Length>0 || view.Captures.Any(c=>c.Contested || c.Claimant==Player.Other());
-                tension=Mathf.MoveToward(tension,busy ? 1 : 0,delta*(busy ? .65f : .15f));
-                channel.PitchScale=1+.08f*tension;
-                gain*=.5f+.5f*tension;
-            }
-            channel.VolumeLinear=gain;
-            if (!channel.Playing) channel.Play();
-        }
-        if (Stopped)
-        {
-            if (!SoundOpen) Sounds.SilenceVoice();
-            return;
-        }
-        if (view.Tick>=heardUntil && view.Own.Any(p=>p.WarningUntil>view.Tick && !p.Underground(view.Tick)))
+        bool busy=view.Impacts.Length>0 || view.Captures.Any(c=>c.Contested || c.Claimant==Player.Other());
+        if (!Stopped) tension=Mathf.MoveToward(tension,busy ? 1 : 0,delta*(busy ? .65f : .15f));
+        UpdateSpatial();
+        foreach (var track in backgrounds)
+            track.Mix(Sounds,Stopped,track.Id==Sound.Music ? .48f+.52f*tension : 1);
+        if (Stopped || view.Tick<heardUntil) return;
+        var alerted=view.Own.Where(p=>p.WarningUntil>view.Tick && !p.Underground(view.Tick))
+            .MinBy(p=>DistanceToFocus(p.Cell));
+        if (alerted!=null)
         {
             heardUntil=view.Tick+Battle.WarningTicks;
-            Cue(Sound.Warning,.42f);
+            EmitAt(Sound.Warning,alerted.Cell);
+        }
+    }
+
+    // Only the stereo ambience and the score have no single point of origin.
+    // Use audio playback time so pausing also freezes an in-progress crossfade.
+    private sealed class Ambience(Sound id)
+    {
+        public Sound Id => id;
+        public AudioStreamPlayer Current=new() { Bus=SoundBank.Bus(id) };
+        public AudioStreamPlayer Incoming=new() { Bus=SoundBank.Bus(id) };
+        private const float FadeSeconds=2;
+
+        public void Stop()
+        {
+            Current.Stop();
+            Incoming.Stop();
+        }
+
+        public void Mix(SoundBank sounds,bool paused,float gain)
+        {
+            if (sounds.Gain(id)<=0) { Stop(); return; }
+            if (Current.StreamPaused!=paused && (Current.Playing || !paused)) Current.StreamPaused=paused;
+            if (Incoming.StreamPaused!=paused && (Incoming.Playing || !paused)) Incoming.StreamPaused=paused;
+            if (paused) return;
+            if (!Current.Playing)
+            {
+                if (Incoming.Playing) (Current,Incoming)=(Incoming,Current);
+                else
+                {
+                    Current.Stream=sounds.Next(id);
+                    Current.VolumeLinear=gain;
+                    Current.Play();
+                }
+            }
+            float remaining=(float)Current.Stream.GetLength()-Current.GetPlaybackPosition();
+            if (remaining<=FadeSeconds && !Incoming.Playing)
+            {
+                Incoming.Stream=sounds.Next(id);
+                Incoming.VolumeDb=-80;
+                Incoming.Play();
+            }
+            float angle=Mathf.Clamp(1-remaining/FadeSeconds,0,1)*Mathf.Pi*.5f;
+            Current.VolumeLinear=Math.Max(.00001f,gain*Mathf.Cos(angle));
+            if (Incoming.Playing) Incoming.VolumeLinear=Math.Max(.00001f,gain*Mathf.Sin(angle));
         }
     }
 }

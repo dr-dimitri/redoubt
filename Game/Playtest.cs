@@ -75,7 +75,6 @@ public partial class Main
 
     public override void _ExitTree()
     {
-        Sounds.SilenceVoice();
         session.Abort();
         EndPlaytest("Abbruch");
     }

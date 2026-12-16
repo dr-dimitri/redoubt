@@ -1,0 +1,85 @@
+Redoubt · Tonaufnahmen
+Alle unten genannten Aufnahmen wurden unter CC0 1.0 freigegeben.
+https://creativecommons.org/publicdomain/zero/1.0/
+Die Dateinamen beziehen sich auf Game/Workshop/Ton.
+Die Bearbeitung umfasst Schnitt, Pegel, Filter und bei kombinierten
+Klängen auch Tonhöhe, Mischung und Nachhall.
+
+Order1 bis Order4 · deutsche Befehlsbestätigung
+Manuel Senfft · German Voices, veröffentlicht von Andrettin
+https://opengameart.org/content/german-voices-0
+Originale wyrmsun_german-voice_010, _012, _001 und _011.wav
+
+Feldaufnahmen und Geräusche von Freesound
+
+Wind1 bis Wind3 · Wind im Wald
+teadrinker · wind_forest_08_strong_l_02.wav
+https://freesound.org/people/teadrinker/sounds/403050/
+
+Rain1 bis Rain3 · Regen und Blätter
+Snoopy20111 · Rain_Loop.wav
+https://freesound.org/people/Snoopy20111/sounds/399072/
+Anya_Media · Forest, light rain.wav
+https://freesound.org/people/Anya_Media/sounds/523391/
+
+Grass1 bis Grass6 · Schritte auf Gras
+Fission9 · Hiking Boot Footsteps on Grass
+https://freesound.org/people/Fission9/sounds/521587/
+
+Path1 bis Path6 · Schritte auf Wegen
+monte32 · Footsteps_6_Dirt_shoe.wav
+https://freesound.org/people/monte32/sounds/353799/
+
+Mud1 bis Mud6 · Schritte auf weichem Boden
+jonccox · Footsteps-Mud&Grass
+https://freesound.org/people/jonccox/sounds/231317/
+
+Gear1 bis Gear6 · Kleidung und Tasche
+xkeril · Clothes movements (walking foley)
+https://freesound.org/people/xkeril/sounds/788342/
+vckhaze · canvas bag metal buckels moved around.wav
+https://freesound.org/people/vckhaze/sounds/380701/
+
+Distance1 bis Distance4 und Blast1 bis Blast6 · Knall und Echo
+VanEngelen · Distant Explosion
+https://freesound.org/people/VanEngelen/sounds/784660/
+Rudmer_Rotteveel · Sharp Explosion 1 (of 5)
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336006/
+Rudmer_Rotteveel · Sharp Explosion 2 (of 5)
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336005/
+Rudmer_Rotteveel · Sharp Explosion Weird_Natural_reverb
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336009/
+Rudmer_Rotteveel · Sharp Explosion 4 (of 5)
+https://freesound.org/people/Rudmer_Rotteveel/sounds/336011/
+
+Zusätzlich in Blast1 bis Blast6 · Feuerwerk und Donner
+unfa · Outdoor Distant Explosion (Fireworks on New Year's Eve 2021)
+https://freesound.org/people/unfa/sounds/613669/
+Fission9 · Thunder, Close
+https://freesound.org/people/Fission9/sounds/505113/
+Pingel · th_loud.wav
+https://freesound.org/people/Pingel/sounds/2689/
+cognito perceptu · thunder crack.wav
+https://freesound.org/people/cognito%20perceptu/sounds/347853/
+Fission9 · Distant Thunder 4
+https://freesound.org/people/Fission9/sounds/581125/
+Fission9 · Thunderclap
+https://freesound.org/people/Fission9/sounds/534023/
+
+Warning1 bis Warning4 · Metallpfeife
+strongbot · metal whistle.wav
+https://freesound.org/people/strongbot/sounds/568995/
+
+Capture1 bis Capture3 und Loss1 bis Loss3 · Glocke
+Kalomina · Church Bell.wav
+https://freesound.org/people/Kalomina/sounds/611469/
+
+Music1 bis Music3 · eigene Klavierstücke mit aufgenommenen Einzeltönen
+Sadiquecat · Upright Piano Remeau 7 A2
+https://freesound.org/people/Sadiquecat/sounds/794428/
+Sadiquecat · Upright Piano Remeau 9 E3
+https://freesound.org/people/Sadiquecat/sounds/794430/
+Sadiquecat · Upright Piano Remeau 11 C4
+https://freesound.org/people/Sadiquecat/sounds/794369/
+Sadiquecat · Upright Piano Remeau 15 E5
+https://freesound.org/people/Sadiquecat/sounds/794373/

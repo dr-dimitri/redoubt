@@ -19,7 +19,10 @@ public partial class Lobby
     private void SetupSound()
     {
         if (!sounds.IsTest) sounds.Load();
-        sounds.FindVoice();
+        sounds.Prepare();
+        sounds.ApplyMix();
+        // Catch overlapping peaks without raising the level of quiet effects.
+        AudioServer.AddBusEffect(0,new AudioEffectHardLimiter { CeilingDb=-1 });
         var sound=Choice("Ton    F4",322,24,124,ToggleSound);
         sound.AddThemeStyleboxOverride("normal",Box(ink));
         var layer=new CanvasLayer { Layer=22 };
@@ -59,7 +62,7 @@ public partial class Lobby
         foreach (var id in Enum.GetValues<Sound>())
         {
             int i=(int)id;
-            int y=133+i*46+(i>0 ? 18 : 0);
+            int y=133+i*42+(i>0 ? 18 : 0);
             var check=switches[i]=new CheckBox { Text=SoundBank.Names[i], ButtonPressed=sounds.Enabled[i],
                 Position=new(33,y), Size=new(254,39) };
             var slider=faders[i]=new HSlider { Position=new(309,y+6),Size=new(258,27),
@@ -94,22 +97,17 @@ public partial class Lobby
 
     private void ApplySound()
     {
+        sounds.ApplyMix();
         foreach (var id in Enum.GetValues<Sound>())
             auditions[(int)id].Disabled=sounds.Gain(id)==0;
-        if (audition is Sound active)
-        {
-            sample.VolumeLinear=sounds.Gain(active)*(active==Sound.Warning ? .42f : 1);
-            if (sample.VolumeLinear==0 || active==Sound.Order) StopSample();
-        }
-        soundHint.Text=sounds.Gain(Sound.Master)==0 ? "Gesamter Ton aus" : sounds.GermanVoice ?
-            "Befehle werden mit der deutschen Systemstimme bestätigt." :
-            "Keine deutsche Systemstimme verfügbar. Befehle werden mit einem Ton bestätigt.";
+        if (audition is Sound active && sounds.Gain(active)<=0) StopSample();
+        soundHint.Text=sounds.Gain(Sound.Master)==0 ? "Gesamter Ton aus" :
+            "Erneut auf „Anhören“ klicken, um eine andere Aufnahme zu hören.";
     }
 
     private void StopSample()
     {
         sample.Stop();
-        sounds.SilenceVoice();
         audition=null;
     }
 
@@ -119,9 +117,8 @@ public partial class Lobby
         if (sounds.Gain(id)<=0) return;
         audition=id;
         sampleLeft=3;
-        if (id==Sound.Order && sounds.Speak()) return;
-        sample.Stream=sounds.Stream(id);
-        sample.VolumeLinear=sounds.Gain(id)*(id==Sound.Warning ? .42f : 1);
+        sample.Stream=sounds.Sample(id);
+        sample.Bus=SoundBank.Bus(id);
         sample.Play();
     }
 
@@ -154,7 +151,6 @@ public partial class Lobby
             game.SoundOpen=true;
             if (resumeAfterSound) game.Current.Match.Paused=true;
         }
-        sounds.FindVoice();
         ApplySound();
         soundShade.Show();
         soundDone.GrabFocus();

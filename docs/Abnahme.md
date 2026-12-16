@@ -1,3 +1,30 @@
+# Räumlicher Ton · 16. Dezember 2026
+
+Die Messung verwendet den Stereoausgang der entpackten macOS-App auf
+dem Apple M2 Pro. Der Test in [AudioCheck.cs](../Game/AudioCheck.cs)
+spielte dieselbe Aufnahme an derselben Stelle auf der Karte ab und
+maß pro Durchlauf rund 320 Millisekunden. Die Werte zeigen den Effektivwert
+jedes Kanals bezogen auf die Vollaussteuerung.
+
+| Lage im Bild | Links | Rechts |
+| --- | ---: | ---: |
+| Rechts | 0,0282 | 0,0729 |
+| Nach 180 Grad Drehung links | 0,0699 | 0,0271 |
+
+In der Draufsicht fiel der gemeinsame Pegel beim Herauszoomen von
+0,0742 auf 0,0301. Beim Halbieren des Reglers blieb der Pegel innerhalb
+der Prüftoleranz von 39 bis 61 Prozent des Ausgangswerts. Die Prüfung
+erfasst den Spielton vor der Ausgabe am Gerät. Lautsprecher und
+Raumakustik beeinflussen den persönlichen Höreindruck.
+
+Die Prüfungen erfassten außerdem zwei gleichzeitige Quellen, getrennte
+Schalter für Schritte und Ausrüstung, Stummschalten, Pause, Fortsetzen
+und das Überblenden von Wind. Der Test im Tonmenü prüfte alle elf Spuren
+und die Übernahme älterer Einstellungen. Alle 57 Tondateien sind
+verschieden. Vier vollständige Durchläufe je Aufnahmegruppe blieben
+ohne direkte Wiederholung. Die [Aufnahmeanleitung](Erweiterungen.md#räumliche-wiedergabe)
+beschreibt die optionale Stereo-Hörprobe.
+
 # Die Somme, Wechselnde Front und Bedienung · 16. Dezember 2026
 
 Der Test lief mit Godot 4.8 .NET, Metal und Forward+ auf einem Apple
@@ -13,8 +40,8 @@ Die Spieltests liefen auf Apple Silicon.
 | `--bedienung` und `--sommetest` | Klick, Umschalt-Klick und Doppelklick auf Zugschilder funktionierten. Der Kartensprung erhielt Auswahl und Zoom. Ohne Klick blieb der Ausschnitt unverändert. |
 | `--abnahme` und `--spiele` | 24 Gefechte und 18 Übungsspiele bestanden die bisherigen Prüfungen. |
 
-Der Tontest prüfte die zehn einzelnen Schalter, ihre Regler, das
-Probehören, den Gesamtregler und das Speichern. Nach dem Schließen des
+Der erste Tontest vor dem Einbau des Raumklangs prüfte die damals zehn
+Schalter, ihre Regler, das Probehören, den Gesamtregler und das Speichern. Nach dem Schließen des
 Tonfensters lief eine aktive Partie weiter und eine pausierte blieb
 stehen. Der Durchlauf im Spiel nutzte den Ersatzton für Befehle.
 Eine separate Probe mit `SoundBank` auf demselben Mac bestätigte den

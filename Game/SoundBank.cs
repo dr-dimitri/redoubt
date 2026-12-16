@@ -3,19 +3,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-internal enum Sound { Master, Wind, Rain, Distance, Steps, Gear, Order, Capture, Loss, Warning, Music }
+internal enum Sound { Master, Wind, Rain, Distance, Blast, Steps, Gear, Order, Capture, Loss, Warning, Music }
 
-internal sealed partial class SoundBank
+internal sealed class SoundBank
 {
-    internal static readonly string[] Names=["Gesamtlautstärke","Wind","Regen","Fernes Gefecht",
+    internal static readonly string[] Names=["Gesamtlautstärke","Wind","Regen","Gefechtsgeräusche","Explosionen",
         "Schritte","Ausrüstung in Bewegung","Befehlsbestätigung","Abschnitt erobert","Abschnitt verloren",
         "Warnsignal","Musik"];
-    internal readonly int[] Levels=[80,34,18,37,48,30,58,56,56,75,29];
+    internal readonly int[] Levels=[80,34,18,37,65,48,30,58,56,56,75,29];
     internal readonly bool[] Enabled=Enumerable.Repeat(true,Names.Length).ToArray();
-    private readonly Dictionary<Sound,AudioStreamWav> streams=[];
-    private string? voice;
-    internal bool Speaking { get; private set; }
-    internal bool GermanVoice => !string.IsNullOrEmpty(voice);
+    // Each surface has its own shuffle bag but shares the Steps fader.
+    private readonly Dictionary<string,Variants> clips=[];
+    private int sampleSurface;
     internal bool IsTest { get; }=OS.GetCmdlineUserArgs().Any(a=>a is "--abnahme" or "--bedienung" or
         "--sommetest" or "--spiele" or "--pakettest" or "--benchmark" or "--uebungskarten" or "--la-boisselle" or "--ki-test");
     private string FileName => IsTest ? "user://ton-test.cfg" : "user://ton.cfg";
@@ -26,8 +25,11 @@ internal sealed partial class SoundBank
         if (config.Load(FileName)!=Error.Ok) return;
         foreach (var id in Enum.GetValues<Sound>())
         {
-            Enabled[(int)id]=config.GetValue(id.ToString(),"aktiv",true).AsBool();
-            Levels[(int)id]=Math.Clamp(config.GetValue(id.ToString(),"pegel",Levels[(int)id]).AsInt32(),0,100);
+            // Earlier versions combined blasts and other impacts. Respect a muted or
+            // quiet mix when upgrading an existing profile.
+            string key=id==Sound.Blast && !config.HasSection("Blast") ? "Distance" : id.ToString();
+            Enabled[(int)id]=config.GetValue(key,"aktiv",true).AsBool();
+            Levels[(int)id]=Math.Clamp(config.GetValue(key,"pegel",Levels[(int)id]).AsInt32(),0,100);
         }
     }
 
@@ -45,84 +47,90 @@ internal sealed partial class SoundBank
     internal float Gain(Sound id) => Enabled[0] && Enabled[(int)id] ?
         Levels[0]*.01f*(id==Sound.Master ? 1f : Levels[(int)id]*.01f) : 0;
 
-    internal void FindVoice() => voice=DisplayServer.TtsGetVoicesForLanguage("de").FirstOrDefault();
+    internal static string Bus(Sound id) => "Redoubt "+id;
 
-    internal bool Speak()
+    // Apply the user's mix after spatial attenuation. Otherwise a nearby
+    // source can reach the 3D player's gain ceiling even at a quiet setting.
+    internal void ApplyMix()
     {
-        if (IsTest || !GermanVoice) return false;
-        int volume=(int)Math.Round(100*Gain(Sound.Order));
-        if (volume>0)
+        foreach (var id in Enum.GetValues<Sound>())
         {
-            Speaking=true;
-            DisplayServer.TtsSpeak("Verstanden.",voice!,volume,.94f,1.08f,1L,true);
-        }
-        return true;
-    }
-
-    internal void SilenceVoice()
-    {
-        if (Speaking) DisplayServer.TtsStop();
-        Speaking=false;
-    }
-
-    // Original mono PCM at 22.05 kHz. Only the sound generator uses this
-    // seed. Store the finished loops once, independently of match restarts.
-    private const int Rate=22050;
-    internal AudioStreamWav Stream(Sound id)
-    {
-        if (streams.TryGetValue(id,out var stream)) return stream;
-        if (id==Sound.Warning) return streams[id]=WarningClip();
-        bool loop=id is Sound.Wind or Sound.Rain or Sound.Music;
-        float seconds=id switch
-        {
-            Sound.Music=>24, Sound.Wind=>12, Sound.Rain=>8, Sound.Distance=>2.8f,
-            Sound.Steps=>.42f, Sound.Gear=>.54f, _=>.8f
-        };
-        int samples=(int)(seconds*Rate);
-        var data=new byte[samples*2];
-        var random=new Random(1916+(int)id);
-        float low=0, mid=0, drops=0;
-        static float Tone(float t,float hz) => MathF.Sin(MathF.Tau*t*hz);
-        static float Chime(float t,float hz) => t<0 ? 0 :
-            MathF.Min(t*90,1)*MathF.Exp(-6*t)*(.52f*Tone(t,hz)+.11f*Tone(t,hz*2.01f));
-        ReadOnlySpan<float> bass=[110,87.31f,130.81f,98,110,87.31f,73.42f,82.41f];
-        ReadOnlySpan<float> notes=[329.63f,293.66f,261.63f,196,220,261.63f,293.66f,246.94f];
-        for (int i=0;i<samples;i++)
-        {
-            float t=(float)i/Rate;
-            float noise=random.NextSingle()*2-1;
-            low+=(noise-low)*.026f;
-            mid+=(noise-mid)*.21f;
-            float a;
-            if (id==Sound.Music)
+            if (id==Sound.Master) continue;
+            string name=Bus(id);
+            int index=AudioServer.GetBusIndex(name);
+            if (index<0)
             {
-                int bar=(int)(t/3);
-                float beat=t%3, root=bass[bar];
-                float bow=MathF.Sin(MathF.PI*beat/3);
-                a=bow*(.205f*Tone(beat,root)+.082f*Tone(beat,root*2.004f)+.095f*Tone(beat,root*1.5f))
-                    +.32f*Chime(beat-.35f,notes[bar])+.13f*Chime(beat-1.86f,notes[bar]*1.5f);
+                index=AudioServer.BusCount;
+                AudioServer.AddBus();
+                AudioServer.SetBusName(index,name);
             }
-            else
+            float gain=Gain(id);
+            AudioServer.SetBusMute(index,gain<=0);
+            if (gain>0) AudioServer.SetBusVolumeLinear(index,gain);
+        }
+    }
+
+    internal static string Surface(char terrain) => terrain switch
+    {
+        '=' or 'p' or 'r' => "Path",
+        '~' or 'L' or 'v' or 'O' => "Mud",
+        _ => "Grass"
+    };
+
+    internal static int Count(Sound id) => id switch
+    {
+        Sound.Master => 0,
+        Sound.Blast or Sound.Steps or Sound.Gear => 6,
+        Sound.Warning or Sound.Order or Sound.Distance => 4,
+        _ => 3
+    };
+
+    internal void Prepare()
+    {
+        if (clips.Count!=0) return;
+        foreach (var id in Enum.GetValues<Sound>())
+        {
+            if (id==Sound.Master) continue;
+            bool stereo=id is Sound.Wind or Sound.Rain or Sound.Music;
+            string[] groups=id==Sound.Steps ? ["Grass","Path","Mud"] : [id.ToString()];
+            foreach (var name in groups)
             {
-                drops=random.NextSingle()<.003f ? 1 : drops*.991f;
-                a=id switch
+                var files=new AudioStream[Count(id)];
+                for (int i=0;i<files.Length;i++)
                 {
-                    Sound.Wind=>low*(1.2f+.42f*Tone(t,.25f)+.30f*Tone(t,.417f)),
-                    Sound.Rain=>(noise-mid)*(.11f+drops*.19f)+mid*.24f,
-                    Sound.Distance=>MathF.Exp(-1.6f*t)*(low*3.1f+.24f*Tone(t,63-4*t)),
-                    Sound.Steps=>MathF.Exp(-15*t)*(.35f*Tone(t,103-65*t)+mid*1.4f),
-                    Sound.Gear=>MathF.Exp(-8*t)*(mid*.58f+noise*.08f)+.24f*Chime(t-.08f,1300),
-                    Sound.Capture=>Chime(t,392)+Chime(t-.16f,587.33f),
-                    Sound.Loss=>Chime(t,329.63f)+Chime(t-.19f,220),
-                    _=>Chime(t,512)+.7f*Chime(t-.095f,683)
-                };
+                    string path=$"res://Workshop/Ton/{name}{i+1}."+(stereo ? "ogg" : "wav");
+                    var stream=GD.Load<AudioStream>(path);
+                    if (stream==null || stream.GetLength()<=0 || !stereo && stream is not AudioStreamWav { Stereo:false })
+                        throw new InvalidOperationException($"Tondatei fehlt oder passt nicht · {path}");
+                    files[i]=stream;
+                }
+                clips.Add(name,new Variants(files));
             }
-            float fade=Math.Min(1,Math.Min(t,seconds-t)*(loop ? 5 : 160));
-            short value=(short)(Math.Clamp(a*fade,-1,1)*30000);
-            data[i*2]=(byte)value;
-            data[i*2+1]=(byte)(value>>8);
         }
-        return streams[id]=new AudioStreamWav { MixRate=Rate, Format=AudioStreamWav.FormatEnum.Format16Bits,
-            Data=data, LoopEnd=samples, LoopMode=loop ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled };
+    }
+
+    internal AudioStream Next(Sound id,char terrain='.') =>
+        clips[id==Sound.Steps ? Surface(terrain) : id.ToString()].Next();
+
+    internal AudioStream Sample(Sound id) => id==Sound.Steps ?
+        Next(id,".=~"[sampleSurface++%3]) : Next(id);
+
+    private sealed class Variants(AudioStream[] files)
+    {
+        private int remaining;
+        private AudioStream? previous;
+        public AudioStream Next()
+        {
+            // The previous cycle ended at slot zero. Exclude it from the
+            // first draw of the new cycle, then consume every take exactly once.
+            if (remaining==0)
+            {
+                Random.Shared.Shuffle(files);
+                if (files[^1]==previous)
+                    (files[^1],files[0])=(files[0],files[^1]);
+                remaining=files.Length;
+            }
+            return previous=files[--remaining];
+        }
     }
 }

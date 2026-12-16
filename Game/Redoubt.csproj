@@ -14,6 +14,7 @@
     <EmbeddedResource Condition="'$(RedoubtOpponent)' != ''" Include="$(RedoubtOpponent)/candidate.json" LogicalName="opponent.candidate.json" />
     <EmbeddedResource Condition="'$(RedoubtDelegated)' != ''" Include="$(RedoubtDelegated)/candidate.onnx" LogicalName="delegated.candidate.onnx" />
     <EmbeddedResource Condition="'$(RedoubtDelegated)' != ''" Include="$(RedoubtDelegated)/candidate.json" LogicalName="delegated.candidate.json" />
+    <EmbeddedResource Include="Tonquellen.txt" LogicalName="Tonquellen" />
     <EmbeddedResource Include="Tasten.txt" LogicalName="Tasten" />
     <EmbeddedResource Include="../LICENSE" LogicalName="RedoubtLicense" />
     <EmbeddedResource Include="DotnetNotices.txt" LogicalName="DotnetNotices" />

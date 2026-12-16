@@ -457,10 +457,41 @@ die Zielwahl. Beim Testen führt `--sommetest` im Spiel alle fünf Missionen
 mit Eingaben im Fenster durch. Die Ton- und Kampagnentests schreiben nur
 in eigene Testdateien.
 
-[SoundBank.cs](../Game/SoundBank.cs) und [Warning.cs](../Game/Warning.cs)
-erzeugen Klänge und Musik aus eigenen Wellenformen und Rauschen. Die
-optionale deutsche Sprachausgabe läuft über die lokale Systemstimme.
-Der Export enthält keine Aufnahmen und keine fremden Sprachdateien.
+### Räumliche Wiedergabe
+
+[SpatialAudio.cs](../Game/SpatialAudio.cs) führt den `AudioListener3D`
+über der Mitte des sichtbaren Spielfelds. Seine Achsen folgen der
+Kamera, die Höhe folgt der orthografischen Zoomstufe. Für die Wiedergabe
+nutzt jede örtliche Quelle einen `AudioStreamPlayer3D` mit einer
+Monoaufnahme. Mehrere Ereignisse können gleichzeitig aus verschiedenen
+Richtungen erklingen. [Soundscape.cs](../Game/Soundscape.cs) wertet nur
+die Sicht der Spielseite aus. Das Spiel gibt eine Explosion nur im
+Entstehungsschritt wieder. Für einen gleichzeitig gemeldeten Treffer am
+selben Ort spielt es keinen zweiten Klang ab. Bei vielen gleichzeitigen
+Ereignissen haben nahe Quellen Vorrang. Bis zu acht Explosionen können
+gleichzeitig ausklingen.
+
+[SoundBank.cs](../Game/SoundBank.cs) mischt die Reihenfolge jeder Gruppe
+und vermeidet direkte Wiederholungen auch am Ende eines Durchlaufs.
+Jede der elf Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
+der Entfernungsdämpfung angewendet. Der Spitzenbegrenzer liegt am Ausgang.
+Wind, Regen und Musik wechseln über jeweils zwei Stereospieler mit zwei
+Sekunden Überblendung. Die drei Schrittgruppen teilen sich einen Regler.
+
+Die fertigen [Aufnahmen](../Game/Workshop/Ton) liegen im Projekt.
+Für die optionale Neuerstellung verwendet [art/ton.py](../art/ton.py)
+Python mit NumPy, SciPy und SoundFile. `python3 art/ton.py --fetch`
+lädt fehlende Quelldateien nach `build/klang` und vergleicht die
+SHA-256-Werte mit der [Liste](../art/tonquellen.csv) vor dem Schnitt.
+Danach Godot importieren und die neuen Dateien einschließlich der
+Importeinstellungen prüfen. Die [Quellen und Rechte](../Game/Tonquellen.txt)
+werden im Lizenzfenster mitgeliefert.
+
+Mit `--sommetest` misst [AudioCheck.cs](../Game/AudioCheck.cs) beide Kanäle
+im Spiel, prüft Kameradrehung, Draufsicht, Zoom, Pegel, Pause und die
+Überblendung. Bei zusätzlichem `--hoerprobe` und `--aufnahme=<Ordner>`
+schreibt das Spiel `Raumklang.wav` aus seinem eigenen Ausgang in den
+vorhandenen Ordner. Dafür braucht es ein Stereogerät und ein Spielfenster.
 
 ## Release auf GitHub
 
