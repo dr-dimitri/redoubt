@@ -124,8 +124,9 @@ beiden Karten ermöglichen die üblichen Regeln der freien Übung. Für
 die Aufgaben auf Serre kommen drei getrennte, frei entworfene
 Wertungsabschnitte mit sieben Feldern hinzu. Ihre Mittelpunkte A
 (37,8), B (41,19) und C (45,32) sind Spielziele. Ausgangsbesitz,
-Punkte, Offiziersersatz und die Aufstellung der drei Züge liegen
-ausschließlich in den [Aufgabendefinitionen](../Core/Exercises.cs).
+Punkte, Offiziersersatz und die Aufstellung der drei Züge im Heft
+liegen in den [Aufgabendefinitionen](../Core/Exercises.cs). In der
+Kampagne startet jede Seite mit der Aufstellung der freien Übung.
 
 ### Bekleidung, Ausstattung und Quellenrechte beider Karten
 
@@ -272,6 +273,20 @@ gezeigten Panzer bei Flers gehören in den September.
   Modell und Vorschaubild sind [eigene Arbeiten](Gelaende.md).
   Die drei Folgeübungen legen ihre Aufstellungen und die Bewertung
   jeweils selbst fest.
+
+## Kampagne und wechselnde Ziele · 16. Dezember 2026
+
+Die Kampagne nutzt die oben dokumentierten Kartenausschnitte, Zeitpunkte
+und Verbände unverändert. Die Abfolge La Boisselle, Beaumont-Hamel,
+Longueval, Serre und Pozières steigert die Anforderungen an die Bedienung.
+Der Sprung vom 15. Juli in Longueval zum 1. Juli in Serre ist beabsichtigt.
+Jede Mission steht für einen eigenen Schauplatz. Die Ziele A bis C,
+Haltezeiten, gleich großen Aufstellungen in Serre und Sterne sind
+Spielregeln. Gleiches gilt für den Wechsel der Wertungsabschnitte in
+Beaumont-Hamel und Pozières. Die [Missionsziele](Spielhandbuch.md#kampagne-die-somme)
+dienen der Abwechslung und der Vergleichbarkeit beider Spielseiten.
+Die Klangkulisse einschließlich Wind und Regen ist frei gestaltet und
+macht keine Aussage über das Wetter am dargestellten Tag.
 
 ## Gemeinsame Gestaltung
 

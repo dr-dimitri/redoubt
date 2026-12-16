@@ -11,11 +11,11 @@ public partial class Lobby : Control
     private readonly Button[] places = new Button[Somme.PracticeMaps.Count];
     private readonly Button[] sides = new Button[2];
     private readonly Button[] levels = new Button[3];
-    private readonly Button[] modes = new Button[3];
+    private readonly Button[] modes = new Button[5];
     private readonly Button[] autonomy = new Button[4];
     private readonly Texture2D[] previews = new Texture2D[Somme.PracticeMaps.Count];
     private readonly Texture2D[] trenchPreviews = new Texture2D[2];
-    private Texture2D Preview => (trenches ? trenchPreviews : previews)[location];
+    private Texture2D Preview => campaign ? ChapterPreview : (trenches ? trenchPreviews : previews)[location];
     private readonly Control panel = new() { Size = new Vector2(1280, 800) };
     private readonly Color ink = new("202b2b");
     private readonly Color paper = new("e1d3b1");
@@ -32,7 +32,7 @@ public partial class Lobby : Control
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
     private bool highResolution;
-    private Scenario Map => (practice ? Somme.PracticeMaps : trenches ? Somme.TrenchMaps : Somme.Maps)[location];
+    private Scenario Map => campaign ? Stage.Map : (practice ? Somme.PracticeMaps : trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
     public override void _Ready()
     {
@@ -54,9 +54,12 @@ public partial class Lobby : Control
         places[2] = Choice("La Boisselle", 277, 493, 164, () => Choose(2));
         places[3] = Choice("Longueval", 437, 543, 146, () => Choose(3));
         places[4] = Choice("Serre", 124, 183, 125, () => Choose(4));
-        modes[0] = Choice("HQ-Gefecht", 46, 673, 154, () => SetMode(0));
-        modes[1] = Choice("Grabenherrschaft", 209, 673, 201, () => SetMode(1));
-        modes[2] = Choice("Üben", 419, 673, 154, () => SetMode(2));
+        modes[0] = Choice("HQ-Gefecht", 46, 646, 154, () => SetMode(0));
+        modes[1] = Choice("Grabenherrschaft", 209, 646, 201, () => SetMode(1));
+        modes[2] = Choice("Üben", 419, 646, 154, () => SetMode(2));
+        modes[3] = Choice("Wechselnde Front",46,698,255,()=>SetMode(3));
+        modes[4] = Choice("Kampagne · Die Somme",312,698,261,()=>SetMode(4));
+        SetupCampaign();
         SetupBook();
         SetupIntro();
         sides[0] = Choice("Alliierte", 682, 416, 249, () => SetSide(Side.Blue));
@@ -82,6 +85,7 @@ public partial class Lobby : Control
         var keys = Choice("Tasten    F1",1052,86,138,ToggleKeys);
         keys.AddThemeStyleboxOverride("normal",Box(new Color("374746")));
         SetupKeys();
+        SetupSound();
         SetupPolicy();
         start = Choice("Partie starten   →", 682, 697, 346, Start);
         start.Size = new(346, 60);
@@ -110,7 +114,8 @@ public partial class Lobby : Control
         limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
             (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--pakettest")) _ = CheckPackage();
+        if (args.Contains("--sommetest")) _ = CheckSomme();
+        else if (args.Contains("--pakettest")) _ = CheckPackage();
         else if (args.Contains("--bedienung")) _ = CheckControls();
         else if (args.Contains("--ki-test")) _ = CheckPolicy();
         else if (args.Contains("--spiele")) _ = CheckExercises();
@@ -154,6 +159,7 @@ public partial class Lobby : Control
 
     public override void _Process(double delta)
     {
+        if (audition!=null && (sampleLeft-=delta)<=0) StopSample();
         if (!limitFrames)
             return;
         int fps = GetWindow().HasFocus() ? game?.FrameLimit ?? 30 : 12;
@@ -230,7 +236,7 @@ public partial class Lobby : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (HandleKeys(input))
+        if (HandleSound(input) || HandleKeys(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 })
         {
@@ -324,7 +330,7 @@ public partial class Lobby : Control
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (!Visible || book || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        if (soundShade.Visible || !Visible || book || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
             return;
         for (int i = 0; i < places.Length; i++)
         {
@@ -387,7 +393,10 @@ public partial class Lobby : Control
     {
         practice = mode == 2;
         book = false;
-        trenches = mode == 1;
+        campaign = mode == 4;
+        moving = mode == 3;
+        trenches = mode == 1 || moving;
+        if (campaign) missionIndex=Unlocked;
         Refresh();
     }
 
@@ -397,15 +406,16 @@ public partial class Lobby : Control
         Highlight(places, location);
         Highlight(sides, (int)side);
         Highlight(levels, practice ? -1 : (int)difficulty);
-        Highlight(modes,practice ? 2 : trenches ? 1 : 0);
+        Highlight(modes,campaign ? 4 : moving ? 3 : practice ? 2 : trenches ? 1 : 0);
         Highlight(autonomy,(int)(book ? SelectedLesson.Start.Level : defaultAutonomy));
-        bool trenchRules = book ? SelectedLesson.Map.TrenchVictory : trenches;
+        bool trenchRules = book ? SelectedLesson.Map.TrenchVictory : Map.TrenchVictory;
         foreach (var level in Enum.GetValues<Autonomy>())
             autonomy[(int)level].TooltipText = level.Description(trenchRules,practice && !book);
         RefreshBook();
         RefreshIntro();
-        start.Text = book ? "Aufgabe starten   →" : practice ? "Übung starten   →" : "Partie starten   →";
-        start.Disabled = !book && (Map.Zones.Count != (trenches ? 3 : 2) || Preview == null);
+        RefreshCampaign();
+        start.Text = campaign ? "Mission starten   →" : book ? "Aufgabe starten   →" : practice ? "Übung starten   →" : "Partie starten   →";
+        start.Disabled = !book && (Map.Zones.Count != (Map.TrenchVictory ? 3 : 2) || Preview == null);
         panel.QueueRedraw();
     }
 
@@ -453,10 +463,14 @@ public partial class Lobby : Control
         introActive=intro;
         game = new Main { Location = lesson?.Map ?? Map, InitialSide = side, Level = lesson?.Start.Opponent ?? difficulty,
             Practice = practice && lesson==null, Exercise = lesson,
-            InitialAutonomy = defaultAutonomy, Policy=policy, Preferences=preferences };
+            FrontMode = moving && lesson==null, Stage = campaign && lesson==null ? Stage : null,
+            InitialAutonomy = defaultAutonomy, Policy=policy, Preferences=preferences, Sounds=sounds };
         UpdateScale();
         game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
         game.Help += ToggleKeys;
+        game.OpenSound += ToggleSound;
+        game.FinishMission = SaveCampaign;
+        game.NextMission += () => { Return(); missionIndex++; Refresh(); Start(); };
         game.Back += Return;
         GetParent().AddChild(game);
     }
@@ -476,6 +490,7 @@ public partial class Lobby : Control
         else defaultAutonomy = game.Current.View.DefaultAutonomy;
         policy.Bind(null);
         policyMenu.Refresh();
+        game.ResetSounds();
         game.QueueFree();
         game = null;
         UpdateScale();
@@ -499,34 +514,56 @@ public partial class Lobby : Control
 
     private void Paint()
     {
-        if (book) PaintBook();
+        if (campaign) PaintCampaign();
+        else if (book) PaintBook();
         else MapArt();
         Label("REDOUBT", 55, 85, 52, ink, true);
-        Label(book ? "Übungsheft" : "Somme 1916", 58, 126, 28, ink);
+        Label(campaign ? "Die Somme" : book ? "Übungsheft" : "Somme 1916", 58, 126, 28, ink);
         panel.DrawRect(new Rect2(0,638,610,162),paper);
         panel.DrawLine(new(45,638),new(573,638),new Color("ac976f"),1.5f);
-        Label("Spielweise", 46, 662, 19, ink, true);
-        if (!practice)
+        if (moving)
+        {
+            Label("75 s pro Ziel. Halte den markierten Graben länger als der Gegner.",46,765,16,ink);
+            Label("Das nächste Ziel erscheint 15 s vorher. Zwei Rundensiege zählen.",46,787,16,ink);
+        }
+        else if (campaign)
+        {
+            Label("Jeder Sieg öffnet die nächste Mission. Dein bestes Ergebnis bleibt.",46,768,16,ink);
+        }
+        else if (!practice)
         {
             Label(trenches ?
                 "Besetze die Gräben A, B und C jeweils 10 Sekunden allein." :
-                "Sichere A und B für mehr Nachschub und Baufläche.", 46, 749, 16, ink);
+                "Sichere A und B für mehr Nachschub und Baufläche.", 46, 765, 16, ink);
             Label(trenches ?
                 $"Jeder Graben bringt 1 Punkt pro Sekunde. Ziel sind {Battle.VictoryScore} Punkte." :
-                "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 774, 16, ink);
+                "Zerstöre das gegnerische Hauptquartier und schütze deins.", 46, 787, 16, ink);
         }
         Label(PolicyControls.Hint,682,686,14,paper);
         if (book) return;
-        Label(repeatIntro ? "Zwei Abschnitte   ·   Ohne Gegner" : "Geführt   ·   Ohne Computergegner",308,155,15,ink);
+        if (!campaign) Label(repeatIntro ? "Zwei Abschnitte   ·   Ohne Gegner" : "Geführt   ·   Ohne Computergegner",308,155,15,ink);
         Label(Map.Name, 682, 111, 38, light, true);
         Label(Map.Date, 682, 143, 18, paper);
         if (Preview is Texture2D preview)
             panel.DrawTextureRect(preview, new Rect2(682, 155, 508, 150), false);
-        Paragraph(Map.Introduction, 682, 329, 16, light);
+        if (campaign)
+        {
+            Label(Stage.Objective,682,335,17,light,true);
+            string hintText=Stage.Id switch
+            {
+                Chapter.Beaumont or Chapter.Pozieres => "Plane Verstärkung aus der Kaserne mit ein.",
+                Chapter.Serre => "Klicke auf die Zugschilder, um deine Verbände auszuwählen.",
+                Chapter.Longueval => "Jeder der beiden Trupps muss zuerst A erreichen.",
+                _ => "Wähle einen Trupp. Halte den Zeiger über A für die Wegzeit."
+            };
+            Label(hintText,682,365,15,paper);
+        }
+        else Paragraph(Map.Introduction,682,329,16,light);
         Label(practice ? "Start" : "Seite", 682, 403, 18, light, true);
         Label(Map.Unit(side), 774, 403, 16, paper);
-        Label(practice ? "Ohne Gegner   ·   Stufenwahl wechselt zum HQ-Gefecht" : "Gegner", 682, 491, 18, light, true);
-        string hint = practice ? "Je drei Züge   ·   F3 wechselt die Seite   ·   Kein Zeitlimit" : difficulty switch
+        Label(campaign && !Stage.Opponent ? "Etappe ohne Computergegner" : practice ? "Ohne Gegner   ·   Stufenwahl wechselt zum HQ-Gefecht" : "Gegner", 682, 491, 18, light, true);
+        string hint = campaign ? Stage.Limit==0 ? "Finale   ·   Kein Zeitlimit" : $"Zeitlimit   {Stage.Limit} s   ·   Zwei optionale Sternziele" :
+            moving ? "Der Computer kennt das nächste Ziel ab derselben Ankündigung wie du." : practice ? "Je drei Züge   ·   F3 wechselt die Seite   ·   Kein Zeitlimit" : difficulty switch
         {
             Difficulty.Leicht => "Plant in größeren Abständen und baut langsamer.",
             Difficulty.Normal => trenches ? "Verstärkt umkämpfte Gräben." : "Sichert Zonen und verteidigt das Hauptquartier.",
@@ -576,8 +613,8 @@ public partial class Lobby : Control
         Label("Albert", 128, 629, 18, ink);
         Label("Thiepval", 323, 376, 16, ink);
         Label("Ancre", 204, 447, 15, new Color("44656d"));
-        Label("N", 386, 30, 17, ink, true);
-        panel.DrawColoredPolygon([new(393, 38), new(402, 76), new(393, 69), new(384, 76)], ink);
+        Label("N", 542, 192, 17, ink, true);
+        panel.DrawColoredPolygon([new(549, 200), new(558, 238), new(549, 231), new(540, 238)], ink);
         for (int i = 0; i < places.Length; i++)
         {
             if (!places[i].Visible) continue;

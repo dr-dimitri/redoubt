@@ -58,13 +58,14 @@ Mitteltaste ziehen|Karte verschieben
 Rad / Spreizen|Zoom am Zeiger
 Komma / Punkt|Karte drehen
 Shift + Wischen|Karte horizontal drehen
-Tab|Draufsicht ein / aus
+Tab|Draufsicht / halten für Karte
 Alt + Rechtsklick|Dorfgebäude angreifen
 
 Spiel und Ansicht
 F1|Tastenübersicht
 F2|Autonomie ändern (1 bis 4, 0 erbt)
 F3|Übung – Seite wechseln
+F4|Ton und Lautstärke
 F11|Vollbild umschalten
 Leertaste|Pause oder fortsetzen
 Esc|Abbrechen, schließen oder Pause

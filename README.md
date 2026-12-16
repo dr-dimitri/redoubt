@@ -57,6 +57,14 @@ auf Leicht, Normal oder Schwer. In der [Grabenherrschaft](docs/Spielhandbuch.md#
 zählt jeder Abschnitt im Rennen auf 300 Punkte. Im [HQ-Gefecht](docs/Spielhandbuch.md#schnellstart-im-gefecht)
 baust du deine Basis aus und versuchst, das gegnerische Hauptquartier zu zerstören.
 
+Bei [Wechselnde Front](docs/Spielhandbuch.md#wechselnde-front) hast du
+75 Sekunden pro Runde. Wer den markierten Abschnitt länger hält, gewinnt
+die Runde. Zwei Rundensiege entscheiden das Gefecht.
+
+Die [Kampagne „Die Somme“](docs/Spielhandbuch.md#kampagne-die-somme)
+führt dich über alle fünf Karten. Jeder Sieg schaltet eine Mission frei.
+Zwei Zusatzaufgaben je Karte bringen dir bis zu 15 Sterne insgesamt.
+
 *Klicke auf ein Bild für die volle Auflösung oder auf einen Ortsnamen für die historischen Quellen.*
 
 | [Beaumont-Hamel · 1. Juli](docs/Somme-1916.md#beaumont-hamel--1-juli-1916-vormittag) | [Pozières · 23. Juli](docs/Somme-1916.md#pozières--23-juli-1916-tagesverlauf) |
@@ -151,9 +159,11 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 | [![Hauptmenü mit der Schaltfläche „Steuerung lernen“ oben auf der Karte.](docs/screenshots/spiel/spielauswahl.png)](docs/screenshots/spiel/spielauswahl.png) | [![Die Übung „Zwei Abschnitte“ markiert den zweiten Trupp für A.](docs/screenshots/spiel/zwei-abschnitte.png)](docs/screenshots/spiel/zwei-abschnitte.png) |
 
 > [!TIP]
-> Die <kbd>Leertaste</kbd> pausiert die Partie. Mit <kbd>Tab</kbd> blickst du
-> senkrecht auf die Karte. Zum Zoomen spreizt du zwei Finger auf dem Trackpad
-> oder drehst am Mausrad. <kbd>F1</kbd> öffnet die Hilfe.
+> Klicke auf ein Zugschild und zeige auf ein Ziel, um Weg und Ankunftszeit
+> zu sehen. Halte <kbd>Tab</kbd>, klicke auf der Übersichtskarte und lasse
+> die Taste los. Du springst mit demselben Zoom zum neuen Ort.
+> <kbd>F4</kbd> öffnet die [Tonregler](docs/Spielhandbuch.md#ton-und-lautstärke).
+> Die <kbd>Leertaste</kbd> pausiert die Partie. <kbd>F1</kbd> öffnet die Hilfe.
 
 [Erstes Gefecht gegen den Computer](docs/Spielhandbuch.md#schnellstart-im-gefecht) ·
 [Alle Befehle](docs/Spielhandbuch.md#gruppen-und-befehle) ·

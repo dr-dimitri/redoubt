@@ -258,11 +258,13 @@ public partial class Lobby
                 !LicenseText().Contains("ONNX Runtime 1.23.2"))
                 throw new Exception("Kartenvorschau oder Lizenzen fehlen");
             foreach (var (mode, count) in new[] { (0, Somme.Maps.Count), (1, Somme.TrenchMaps.Count),
-                                                 (2, Somme.PracticeMaps.Count) })
+                                                 (2, Somme.PracticeMaps.Count), (3, Somme.TrenchMaps.Count),
+                                                 (4, CampaignMission.All.Count) })
             for (int index = 0; index < count; index++)
             {
                 SetMode(mode);
-                Choose(index);
+                if (campaign) { missionIndex=index; Refresh(); }
+                else Choose(index);
                 Start();
                 var active = game ?? throw new Exception($"Start fehlgeschlagen · {Map.Name}");
                 active.SetProcess(false);

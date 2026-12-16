@@ -200,7 +200,12 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             if (progress.Contested || losing) value += 23;
             value += Math.Min(2,rivals) * 7;
         }
-        if (difficulty == Difficulty.Schwer && view.Map.TrenchVictory)
+        if (view.Front is { } front)
+        {
+            if (i==front.Active) value+=front.Next==null ? 112 : 64;
+            if (i==front.Next) value+=96;
+        }
+        else if (difficulty == Difficulty.Schwer && view.Map.TrenchVictory)
         {
             // If current possession would lose the race to 300, converting an
             // enemy trench both slows their clock and speeds up ours.
@@ -337,6 +342,8 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             // split the squads if another already covers a rival objective.
             return view.Control[old]!=view.Side.Other() || assigned[old]==0;
         }
+        if (view.Front is { } front)
+            return old==zone || old==front.Active && zone!=front.Next && assigned[old]==0;
         if (view.Control[zone]==view.Side && view.Captures[zone].Claimant==view.Side.Other())
             return false;
         int left=Seconds(view.RivalScore,view.Control.Count(c=>c==view.Side.Other()));
@@ -379,9 +386,7 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
             if (path==null) continue;
             // First move on the next free tick. Cooldowns follow each step
             // except the last, when the unit is already inside the zone.
-            travel=Math.Max(1,unit.MoveAt-view.Tick);
-            for (int i=0;i<path.Length-1;i++)
-                travel+=view.Map.TravelTicks(i==0 ? unit.Cell : path[i-1],path[i]);
+            travel=Battle.ArrivalTicks(view,unit,path);
             return cell;
         }
         return null;

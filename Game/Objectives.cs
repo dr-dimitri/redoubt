@@ -99,6 +99,8 @@ public partial class Main
     private void ZoneMarker(int i, Vector2 center, float size)
     {
         var tint = ZoneColor(i);
+        if (view.Front?.Active==i)
+            hud.DrawArc(center,size+5,0,Mathf.Tau,40,Ivory,2,true);
         Diamond(center,size,tint);
         Text(Letter(i),center.X,center.Y+5,15,tint,true);
         // A dot for our side, a cross for the opponent. Readable without hue.

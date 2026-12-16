@@ -152,6 +152,7 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
     public Autonomy DefaultAutonomy { get; init; } = Autonomy.Support;
     internal bool EarlySpecialists { get; init; }
     public Autonomy Level(Piece unit) => unit.Override ?? DefaultAutonomy;
+    public MovingFront? Front { get; init; }
     public CaptureState[] Captures { get; init; } = [];
     public int[] Points { get; init; } = [];
     public int[] RivalPoints { get; init; } = [];

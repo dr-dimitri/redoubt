@@ -446,6 +446,22 @@ Zugänge der beiden Seiten und die Konturen aus jeder Kamerarichtung.
   Herkunft und Weitergaberechte neuer Assets. Vorschauen lassen sich
   direkt mit dem Spiel erzeugen.
 
+## Kampagne, Front und Ton
+
+[Campaign.cs](../Core/Campaign.cs) legt die Missionen fest. Die Wertung
+läuft in `Battle.Advance`. [MovingFront.cs](../Core/MovingFront.cs) zählt
+Besitzzeiten in Spielschritten. Die öffentliche Momentaufnahme in
+`BattleView.Front` versorgt Anzeige und Computergegner. Die Wegzeit der
+[Vorschau](../Core/TravelPreview.cs) verwendet dieselben Wartezeiten wie
+die Zielwahl. Beim Testen führt `--sommetest` im Spiel alle fünf Missionen
+mit Eingaben im Fenster durch. Die Ton- und Kampagnentests schreiben nur
+in eigene Testdateien.
+
+[SoundBank.cs](../Game/SoundBank.cs) und [Warning.cs](../Game/Warning.cs)
+erzeugen Klänge und Musik aus eigenen Wellenformen und Rauschen. Die
+optionale deutsche Sprachausgabe läuft über die lokale Systemstimme.
+Der Export enthält keine Aufnahmen und keine fremden Sprachdateien.
+
 ## Release auf GitHub
 
 Der [Workflow](../.github/workflows/release.yml) baut macOS Universal und
@@ -463,8 +479,8 @@ Plattform. Für Windows gibt es zusätzlich einen Vorschau-Export.
 3. Beide Läufe prüfen den Spielkern und die Übungsspiele. Das
    [Build-Skript](../.github/release.py) prüft die SHA-256-Werte der
    Godot-Downloads, exportiert das Spiel und entpackt das fertige ZIP.
-   Der Aufruf `--headless -- --pakettest` startet darin beide Gefechtsmodi
-   auf je zwei Karten und die freie Übung auf allen fünf Karten.
+   Der Aufruf `--headless -- --pakettest` startet darin drei Gefechtsmodi
+   auf je zwei Karten, alle fünf Missionen und die freie Übung auf allen fünf Karten.
    Auf dem Mac werden außerdem Signatur und Architekturen geprüft.
 4. Nur der Tag-Lauf erzeugt nach beiden erfolgreichen Tests einen
    Release-Entwurf mit den ZIPs und `SHA256SUMS.txt`. Vor der Veröffentlichung
@@ -496,6 +512,7 @@ die ausführbare Datei der .NET-Ausgabe.
 ```sh
 ./pruefen.sh
 checks=Checks/bin/Release/net10.0/Checks.dll
+dotnet "$checks" --sommetest
 dotnet "$checks" --zielwahl
 dotnet "$checks" --spielserie 10008
 dotnet "$checks" --uebungslauf 10008 Normal
@@ -510,6 +527,7 @@ godot --headless --path Game --import
 godot --headless --path Game --export-release macOS ../build/Redoubt.app
 codesign --verify --deep --strict build/Redoubt.app
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
+"$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --bedienung --klein --aufnahme="$PWD/build/abnahme"
 "$app" --fullscreen -- --bedienung --aufnahme="$PWD/build/bilder"
 "$app" --fullscreen -- --spiele --klein --aufnahme="$PWD/build/abnahme"

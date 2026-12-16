@@ -28,14 +28,14 @@ public partial class Main
     private void DrawPlatoon(Platoon group,Rect2 r)
     {
         var members = view.Members(group.Number).ToArray();
-        int count = members.Count(p=>p.Kind!=Kind.Officer);
+        int selected=members.Count(p=>session.Selection.Contains(p.Id));
         var leader = members.FirstOrDefault(p=>p.Id==group.Leader);
         var tint = leader==null ? Enemy : Brass;
         var pos = r.Position;
         Fill(r,r.HasPoint(cursor) ? Hover : Active);
-        Frame(r,members.All(p=>session.Selection.Contains(p.Id)) ? Mine : Trim);
+        Frame(r,selected==members.Length ? Mine : Trim);
         Text(collapsedPlatoons.Contains(group.Number) ? "▸" : "▾",pos.X+12,pos.Y+24,14,tint,true);
-        Text($"{group.Number}. Zug   {count}/{Platoon.Limit}",pos.X+24,pos.Y+15,12,tint);
+        Text($"{group.Number}. Zug   {PlatoonCount(members.Length,selected)}",pos.X+24,pos.Y+15,12,tint);
         Text(leader?.Name switch { "Second Lieutenant"=>"2nd Lt", "Oberleutnant"=>"Oblt.",
             "Lieutenant"=>"Lt", "Hauptmann"=>"Hptm.", "Leutnant"=>"Lt.", "Captain"=>"Capt.", _=>"–" },
             r.End.X-22,pos.Y+15,11,Patina,true);
@@ -49,7 +49,16 @@ public partial class Main
             if (!collapsedPlatoons.Add(group.Number)) collapsedPlatoons.Remove(group.Number);
             return;
         }
-        session.Select(view.Members(group.Number).Select(p=>p.Id),click.ShiftPressed);
+        PickPlatoon(group.Number,click);
+    }
+
+    private void PickPlatoon(int number,InputEventMouseButton click)
+    {
+        var ids=view.Members(number).Select(p=>p.Id);
+        // Add missing members of a partial selection. A second Shift-click
+        // removes a complete platoon, just like the individual roster rows.
+        if (click.ShiftPressed && !ids.All(session.Selection.Contains)) ids=ids.Except(session.Selection);
+        session.Select(ids,click.ShiftPressed);
         if (click.DoubleClick) CenterSelection();
     }
 
