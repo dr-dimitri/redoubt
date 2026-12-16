@@ -38,15 +38,33 @@ public partial class Main
     private float DistanceToFocus(Cell cell) =>
         (cell.X-focus.X)*(cell.X-focus.X)+(cell.Y-focus.Z)*(cell.Y-focus.Z);
 
+    private static bool MovementOrder(Piece unit,PlatoonOrder? mission,BattleView after)
+    {
+        if (mission!=null)
+            return mission.Task==Mission.Patrol || mission.Task!=Mission.Defend && mission.Goal!=unit.Cell;
+        if (unit.Target is not Cell goal || goal==unit.Cell || !unit.Kind.Mobile()) return false;
+        if (unit.Assignment is { } order)
+            return order.Kind is OrderKind.Advance or OrderKind.Patrol or OrderKind.Retreat
+                or OrderKind.Cover or OrderKind.Capture;
+        // A right click can also request treatment, repair or an attack.
+        return unit.PatientOrder==null && unit.RepairOrder==null && !after.Contacts.Any(p=>p.Occupies(goal)) &&
+            (unit.Entering || !after.StandingHouse(goal));
+    }
+
     private void ConfirmOrder(BattleView after)
     {
-        if (!hasOutput || Stopped || view.Tick<nextOrder || Sounds.Gain(Sound.Order)<=0 ||
-            view.Own.SequenceEqual(after.Own) && view.Platoons.SequenceEqual(after.Platoons)) return;
-        var unit=after.Own.Where(p=>session.Selection.Contains(p.Id) && !p.Underground(after.Tick))
+        if (!hasOutput || Stopped || view.Tick<nextOrder || Sounds.Gain(Sound.Master)<=0 ||
+            sources.Any(s=>s.Id is Sound.Order or Sound.Move && s.Player.Playing)) return;
+        // The officer can receive a new destination before any individual target changes.
+        var platoon=after.Platoons.Except(view.Platoons).FirstOrDefault();
+        var changed=platoon?.Leader is int leader ? after.Own.Where(p=>p.Id==leader) : after.Own.Except(view.Own);
+        var unit=changed.Where(p=>session.Selection.Contains(p.Id) && !p.Underground(after.Tick))
             .MinBy(p=>DistanceToFocus(p.Cell));
         if (unit==null) return;
+        var voice=MovementOrder(unit,platoon?.Order,after) ? Sound.Move : Sound.Order;
+        if (Sounds.Gain(voice)<=0) return;
         nextOrder=view.Tick+5;
-        EmitAt(Sound.Order,unit.Cell);
+        EmitAt(voice,unit.Cell);
     }
 
     private void Listen(BattleView previous)

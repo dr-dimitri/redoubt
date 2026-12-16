@@ -35,15 +35,22 @@ werden separat installiert. Für die eigenen Modellgewichte gilt die MIT-Lizenz.
 
 Die [Tonquellen](Game/Tonquellen.txt) ordnen den Dateien unter
 [Game/Workshop/Ton](Game/Workshop/Ton) ihre Urheber, Originaltitel und
-Fundstellen zu. Die verwendeten Aufnahmen von Freesound und die
-[deutschen Sprachaufnahmen von Manuel Senfft](https://opengameart.org/content/german-voices-0)
-sind unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
-freigegeben. Die Klavierstücke sind eigene Kompositionen mit aufgenommenen
+Fundstellen zu. Die fünf Befehlsbestätigungen `Order1.wav` bis `Order5.wav`
+basieren auf Aufnahmen von [Jeuwre](https://commons.wikimedia.org/wiki/User:Jeuwre).
+Für die Originale und die bearbeiteten Tondateien gilt
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Der [Sprachschnitt](art/stimmen.py) umfasst Tempo, Filterung, Blenden,
+Kompression und Pegel. „Zu Befehl!“ kombiniert drei Aufnahmen.
+
+Für die Originalaufnahmen von Freesound einschließlich der
+[Bewegungsrufe von balloonhead](https://freesound.org/people/balloonhead/packs/25167/)
+gilt [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+Die Klavierstücke sind eigene Kompositionen mit aufgenommenen
 Einzeltönen von Sadiquecat. Die Knallgeräusche kombinieren Aufnahmen von
 Feuerwerk und Donner. Der [Schnitt und die Mischung](art/ton.py) sind im
 Projekt dokumentiert. Die [Quellliste](art/tonquellen.csv) nennt die
-Audiodateien samt Prüfsumme. Für die Bearbeitungen und Kompositionen
-von Redoubt gilt die Projektlizenz.
+Audiodateien samt Prüfsumme. Für die Bearbeitungen der CC0-Aufnahmen
+und die Kompositionen von Redoubt gilt die Projektlizenz.
 
 ## Gelände, Bilder und Modelle
 

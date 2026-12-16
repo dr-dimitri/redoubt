@@ -473,14 +473,25 @@ gleichzeitig ausklingen.
 
 [SoundBank.cs](../Game/SoundBank.cs) mischt die Reihenfolge jeder Gruppe
 und vermeidet direkte Wiederholungen auch am Ende eines Durchlaufs.
-Jede der elf Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
+Jede der zwölf Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
 der Entfernungsdämpfung angewendet. Der Spitzenbegrenzer liegt am Ausgang.
 Wind, Regen und Musik wechseln über jeweils zwei Stereospieler mit zwei
 Sekunden Überblendung. Die drei Schrittgruppen teilen sich einen Regler.
 
+Die nächste betroffene Einheit bestätigt einen geänderten Befehl. Bei
+einem Zugauftrag spricht der Offizier. Bewegungsziele, Vorrücken,
+Patrouille, Rückzug und der Weg zur Deckung oder zur Zone nutzen die
+sechs Bewegungsrufe. Die übrigen Befehle nutzen fünf Bestätigungen.
+Beide Spuren teilen sich die Sprechpause, damit sie sich nicht überlagern.
+Beim ersten Laden eines älteren Profils übernimmt `Move` den Pegel
+und den Schalter von `Order`.
+
 Die fertigen [Aufnahmen](../Game/Workshop/Ton) liegen im Projekt.
 Für die optionale Neuerstellung verwendet [art/ton.py](../art/ton.py)
-Python mit NumPy, SciPy und SoundFile. `python3 art/ton.py --fetch`
+Python mit NumPy, SciPy und SoundFile. Der [Sprachschnitt](../art/stimmen.py)
+benötigt zusätzlich FFmpeg. Er beschleunigt die fünf Bestätigungen der
+Hörprobe mit WSOLA um 30 Prozent bei gleicher Tonhöhe. Die Bewegungsrufe
+behalten ihr ursprüngliches Tempo. `python3 art/ton.py --fetch`
 lädt fehlende Quelldateien nach `build/klang` und vergleicht die
 SHA-256-Werte mit der [Liste](../art/tonquellen.csv) vor dem Schnitt.
 Danach Godot importieren und die neuen Dateien einschließlich der
@@ -498,6 +509,12 @@ vorhandenen Ordner. Dafür braucht es ein Stereogerät und ein Spielfenster.
 Der [Workflow](../.github/workflows/release.yml) baut macOS Universal und
 Windows x64 auf getrennten GitHub-Runnern. macOS ist die regulär unterstützte
 Plattform. Für Windows gibt es zusätzlich einen Vorschau-Export.
+
+Ein gewöhnlicher Merge nach `main` lässt die Versionsnummer unverändert.
+Starte dafür keinen zusätzlichen Paketbuild. Führe die passenden Tests
+aus und prüfe bei Änderungen am Rendering oder Export den macOS-Build.
+Vergib eine neue Version und setze den Tag erst für ein ausdrücklich
+angefordertes Release.
 
 1. Für einen Probelauf in **Actions → Redoubt für Windows und macOS** den
    Workflow manuell starten. Auch Pull Requests mit Änderungen an der

@@ -288,7 +288,7 @@ dienen der Abwechslung und der Vergleichbarkeit beider Spielseiten.
 Die Klangkulisse einschließlich Wind und Regen ist frei gestaltet und
 macht keine Aussage über das Wetter am dargestellten Tag. Die vier
 Warnpfiffe stammen aus einer [Aufnahme einer Metallpfeife](../Game/Tonquellen.txt).
-Die deutsche Stimme für beide Seiten, die Klavierstücke und die aus
+Die deutschen Stimmen für beide Seiten, die Klavierstücke und die aus
 Feuerwerk und Donner gemischten Einschläge sind für das Spiel arrangiert.
 
 ## Gemeinsame Gestaltung

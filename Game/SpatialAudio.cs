@@ -40,6 +40,7 @@ public partial class Main
         Pool(Sound.Capture,3,26,0);
         Pool(Sound.Loss,3,26,0);
         Pool(Sound.Order,1,25,0);
+        Pool(Sound.Move,1,25,0);
         Pool(Sound.Warning,2,25,0);
     }
 

@@ -1,6 +1,6 @@
-"""Rebuild Redoubt's audio library from the CC0 sources in tonquellen.csv.
+"""Rebuild Redoubt's audio library from the sources in tonquellen.csv.
 
-Optional authoring tool only. Run with Python, numpy, scipy and soundfile.
+Optional authoring tool only. Run with numpy, scipy, soundfile and ffmpeg.
 The Godot build uses the finished files and does not access the network.
 """
 import argparse
@@ -41,7 +41,7 @@ def samples(t):
 
 @lru_cache(maxsize=12)
 def load(name):
-    x, rate = sf.read(SOURCE / (name + (".wav" if name.startswith("s") else ".mp3")), always_2d=True)
+    x, rate = sf.read(SOURCE / (name + ".mp3"), always_2d=True)
     return signal.resample_poly(x, RATE, rate, axis=0) if rate != RATE else x
 
 
@@ -109,8 +109,6 @@ def impacts():
 
 
 def cues():
-    for i, number in enumerate([10, 12, 1, 11]):
-        save("Order", i, clip(f"s{number}", high=86, low=13000), .68, .148)
     for i, (t, duration) in enumerate([(.73, .77), (3.53, 1.17), (6.74, .83), (9.34, .70)]):
         tone = clip("whistle", t, duration, .91, high=500, low=5400)
         save("Warning", i, mix((0, tone), (.104, .131*tone), (.216, .071*tone)), .29, .080)
@@ -154,10 +152,13 @@ def weather():
 
 
 if __name__ == "__main__":
+    from stimmen import voices
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fetch", action="store_true", help="Download missing CC0 originals")
+    parser.add_argument("--fetch", action="store_true", help="Download missing originals")
     verify(parser.parse_args().fetch)
     OUT.mkdir(parents=True, exist_ok=True)
+    voices(SOURCE, OUT)
     movement()
     impacts()
     cues()

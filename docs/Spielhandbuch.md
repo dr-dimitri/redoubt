@@ -65,7 +65,7 @@ dokumentiert.
 
 ### Ton und Lautstärke
 
-![Tonmenü mit Gesamtregler und elf einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
+![Tonmenü mit Gesamtregler und zwölf einzeln schaltbaren Spuren](screenshots/spiel/ton.png)
 
 **F4** öffnet die Tonregler im Hauptmenü und im Spiel. Du findest sie
 auch unter **Ton** im Startmenü und während der Pause. Die Partie wartet,
@@ -73,19 +73,25 @@ bis du **Fertig** oder **Esc** wählst. War sie vorher pausiert, bleibt sie
 angehalten.
 
 - Der obere Schalter und Regler gelten für den gesamten Spielton.
-- Jede der elf Spuren hat einen Schalter, einen Regler von 0 bis 100 Prozent
+- Jede der zwölf Spuren hat einen Schalter, einen Regler von 0 bis 100 Prozent
   und **Anhören**. Klicke erneut, um weitere Aufnahmen zu hören. Beim
   Abschalten bleibt der eingestellte Wert erhalten. Redoubt speichert
   die Mischung beim Schließen in `user://ton.cfg`.
 - **Explosionen** und **Gefechtsgeräusche** lassen sich getrennt regeln.
   Beim ersten Start mit einer älteren Einstellung übernehmen beide
   Spuren den bisherigen Wert für **Fernes Gefecht**, auch bei Stummschaltung.
+- Unter **Befehlsbestätigung** hörst du „Jawohl!“, „Verstanden!“, „Zu Befehl!“,
+  „Bestätigt!“ und „Ausgeführt!“. Beim Losmarschieren, Vorrücken oder
+  Patrouillieren hörst du stattdessen „Los, los, los!“ oder „Schnell!“
+  in je drei Aufnahmen. Die Spur **Bewegungsrufe** übernimmt anfangs den Pegel
+  und die Stummschaltung der bisherigen Befehlsbestätigung. Danach kannst
+  du beide Spuren unabhängig einstellen.
 - Ein Einschlag rechts im Bild ist rechts zu hören. Drehst du die Karte,
   wandert der Klang mit. Beim Herauszoomen klingen Geräusche entfernter.
-  Auch Schritte, Ausrüstung, die deutsche Stimme, der Warnpfiff und
+  Auch Schritte, Ausrüstung, die deutschen Stimmen, der Warnpfiff und
   die Glocken bei Einnahme und Verlust kommen aus der jeweiligen Richtung.
 - Aus der Nähe hörst du den Unterschied zwischen Gras, Wegen und weichem
-  Boden. Die vier eingesprochenen Antworten funktionieren offline.
+  Boden. Alle Stimmen funktionieren offline.
   Wind, Regen und die drei Klavierstücke bilden einen Stereohintergrund.
   Bei umkämpften Zielen wird die Musik lauter.
 

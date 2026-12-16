@@ -1,16 +1,38 @@
 Redoubt · Tonaufnahmen
-Alle unten genannten Aufnahmen wurden unter CC0 1.0 freigegeben.
-https://creativecommons.org/publicdomain/zero/1.0/
 Die Dateinamen beziehen sich auf Game/Workshop/Ton.
+
+Order1.wav bis Order5.wav · Befehlsbestätigungen
+Originale von Jeuwre auf Wikimedia Commons
+https://commons.wikimedia.org/wiki/User:Jeuwre
+Für die Originale und die fünf Bearbeitungen gilt Creative Commons
+Namensnennung – Weitergabe unter gleichen Bedingungen 4.0 International
+(CC BY-SA 4.0). https://creativecommons.org/licenses/by-sa/4.0/
+Bearbeitet für Redoubt mit Schnitt, Blenden, Filterung, Kompression,
+Pegelabgleich und schnellerem Sprechtempo bei gleicher Tonhöhe.
+
+Order1 · Jawohl!
+https://commons.wikimedia.org/wiki/File:De-jawohl.ogg
+Order2 · Verstanden!
+https://commons.wikimedia.org/wiki/File:De-verstanden.ogg
+Order3 · Zu Befehl! · aus „zu Recht“, „bestätigt“ und „Befehl“ geschnitten
+https://commons.wikimedia.org/wiki/File:De-zu_Recht.ogg
+https://commons.wikimedia.org/wiki/File:De-best%C3%A4tigt.ogg
+https://commons.wikimedia.org/wiki/File:De-Befehl.ogg
+Order4 · Bestätigt!
+https://commons.wikimedia.org/wiki/File:De-best%C3%A4tigt.ogg
+Order5 · Ausgeführt!
+https://commons.wikimedia.org/wiki/File:De-ausgef%C3%BChrt.ogg
+
+Alle folgenden Originalaufnahmen von Freesound sind unter CC0 1.0 freigegeben.
+https://creativecommons.org/publicdomain/zero/1.0/
 Die Bearbeitung umfasst Schnitt, Pegel, Filter und bei kombinierten
 Klängen auch Tonhöhe, Mischung und Nachhall.
 
-Order1 bis Order4 · deutsche Befehlsbestätigung
-Manuel Senfft · German Voices, veröffentlicht von Andrettin
-https://opengameart.org/content/german-voices-0
-Originale wyrmsun_german-voice_010, _012, _001 und _011.wav
-
-Feldaufnahmen und Geräusche von Freesound
+Move1 bis Move6 · Bewegungsrufe von balloonhead · German military commands
+Move1, Move3, Move5 · Los, los, los! · 03 go go go.wav
+https://freesound.org/people/balloonhead/sounds/443435/
+Move2, Move4, Move6 · Schnell! · 03 quickly.wav
+https://freesound.org/people/balloonhead/sounds/443434/
 
 Wind1 bis Wind3 · Wind im Wald
 teadrinker · wind_forest_08_strong_l_02.wav
