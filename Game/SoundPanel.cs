@@ -62,7 +62,7 @@ public partial class Lobby
         foreach (var id in Enum.GetValues<Sound>())
         {
             int i=(int)id;
-            int y=133+i*42+(i>0 ? 18 : 0);
+            int y=133+i*39+(i>0 ? 18 : 0);
             var check=switches[i]=new CheckBox { Text=SoundBank.Names[i], ButtonPressed=sounds.Enabled[i],
                 Position=new(33,y), Size=new(254,39) };
             var slider=faders[i]=new HSlider { Position=new(309,y+6),Size=new(258,27),

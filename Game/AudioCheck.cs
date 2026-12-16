@@ -8,6 +8,54 @@ using System.Threading.Tasks;
 // the game's mixer output. No microphone or system volume changes.
 public partial class Main
 {
+    // The front test has selected a single squad and stopped the simulation clock.
+    internal void CheckOrderVoices(Piece own)
+    {
+        var goal=Location.Zones[1].Cell;
+        void Order(OrderKind kind,Cell? point=null,Cell? end=null)
+        {
+            IssueOrder([own.Id],kind,point:point,end:end);
+            view=session.View;
+        }
+
+        void Expect(Sound? expected)
+        {
+            var playing=sources.SingleOrDefault(s=>s.Player.Playing);
+            if (playing?.Id!=expected || playing!=null && (playing.Player.Position.X!=own.Cell.X ||
+                playing.Player.Position.Z!=own.Cell.Y || playing.Player.PitchScale!=1 ||
+                playing.Player.Bus!=SoundBank.Bus(playing.Id)))
+                throw new Exception($"Stimme · erwartet {expected}, gehört {playing?.Id}");
+        }
+
+        ResetSounds();
+        GiveOrder(new Cell(-1,-1));
+        Expect(null);
+        GiveOrder(goal);
+        Expect(Sound.Move);
+        nextOrder=0;
+        Order(OrderKind.Stop);
+        Expect(Sound.Move); // No second voice over a call already in progress.
+        ResetSounds();
+        Sounds.Enabled[(int)Sound.Move]=false;
+        GiveOrder(goal);
+        Expect(null);
+        Order(OrderKind.Hold);
+        Expect(Sound.Order);
+        ResetSounds();
+        Sounds.Enabled[(int)Sound.Move]=true;
+        Sounds.Enabled[(int)Sound.Order]=false;
+        Order(OrderKind.Advance,goal);
+        Expect(Sound.Move);
+        ResetSounds();
+        Order(OrderKind.Patrol,goal,own.Cell);
+        Expect(Sound.Move);
+        ResetSounds();
+        Order(OrderKind.Stop);
+        Expect(null);
+        Sounds.Enabled[(int)Sound.Order]=true;
+        GD.Print("STIMMEN OK · Ziel, Halt, Stellung, Vorrücken, Patrouille, getrennte Schalter und Sprechpause");
+    }
+
     internal async Task CheckSpatialAudio()
     {
         static void Check(bool ok,string detail)
@@ -158,7 +206,7 @@ public partial class Main
             await Wait(2.6);
             EmitAt(Sound.Blast,left);
             await Wait(2.9);
-            EmitAt(Sound.Order,center);
+            EmitAt(Sound.Move,center);
             await Wait(1.34);
             for (int i=-3;i<=3;i++)
             {

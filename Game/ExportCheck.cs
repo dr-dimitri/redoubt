@@ -224,6 +224,10 @@ public partial class Lobby
         }
     }
 
+    private static bool HasVoiceCredits(string text) =>
+        text.Contains("Jeuwre") && text.Contains("CC BY-SA 4.0") && text.Contains("commons.wikimedia.org/wiki/File:De-jawohl.ogg") &&
+        text.Contains("balloonhead") && text.Contains("CC0 1.0") && text.Contains("freesound.org/people/balloonhead/sounds/443434/");
+
     private async Task CheckLicenses()
     {
         var button = panel.GetChildren().OfType<Button>().Single(b => b.Text == "Lizenzen");
@@ -234,8 +238,7 @@ public partial class Lobby
         if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
             !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||
             !licenses.Contains(".NET 10.0.16") || !licenses.Contains("ONNX Runtime 1.23.2 · Microsoft") ||
-            !licenses.Contains("Mozilla Public License Version 2.0") ||
-            !licenses.Contains("Manuel Senfft") || !licenses.Contains("CC0 1.0"))
+            !licenses.Contains("Mozilla Public License Version 2.0") || !HasVoiceCredits(licenses))
             throw new Exception("Lizenztexte fehlen");
 
         // Inspect the targets without opening the user's browser.
@@ -257,7 +260,7 @@ public partial class Lobby
             await Frame();
             var credits=LicenseText();
             if (previews.Concat(trenchPreviews).Any(texture => texture == null) ||
-                !credits.Contains("ONNX Runtime 1.23.2") || !credits.Contains("opengameart.org/content/german-voices-0"))
+                !credits.Contains("ONNX Runtime 1.23.2") || !HasVoiceCredits(credits))
                 throw new Exception("Kartenvorschau oder Lizenzen fehlen");
             foreach (var (mode, count) in new[] { (0, Somme.Maps.Count), (1, Somme.TrenchMaps.Count),
                                                  (2, Somme.PracticeMaps.Count), (3, Somme.TrenchMaps.Count),

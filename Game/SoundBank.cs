@@ -3,14 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-internal enum Sound { Master, Wind, Rain, Distance, Blast, Steps, Gear, Order, Capture, Loss, Warning, Music }
+internal enum Sound { Master, Wind, Rain, Distance, Blast, Steps, Gear, Order, Move, Capture, Loss, Warning, Music }
 
 internal sealed class SoundBank
 {
     internal static readonly string[] Names=["Gesamtlautstärke","Wind","Regen","Gefechtsgeräusche","Explosionen",
-        "Schritte","Ausrüstung in Bewegung","Befehlsbestätigung","Abschnitt erobert","Abschnitt verloren",
+        "Schritte","Ausrüstung in Bewegung","Befehlsbestätigung","Bewegungsrufe","Abschnitt erobert","Abschnitt verloren",
         "Warnsignal","Musik"];
-    internal readonly int[] Levels=[80,34,18,37,65,48,30,58,56,56,75,29];
+    internal readonly int[] Levels=[80,34,18,37,65,48,30,58,58,56,56,75,29];
     internal readonly bool[] Enabled=Enumerable.Repeat(true,Names.Length).ToArray();
     // Each surface has its own shuffle bag but shares the Steps fader.
     private readonly Dictionary<string,Variants> clips=[];
@@ -25,9 +25,13 @@ internal sealed class SoundBank
         if (config.Load(FileName)!=Error.Ok) return;
         foreach (var id in Enum.GetValues<Sound>())
         {
-            // Earlier versions combined blasts and other impacts. Respect a muted or
-            // quiet mix when upgrading an existing profile.
-            string key=id==Sound.Blast && !config.HasSection("Blast") ? "Distance" : id.ToString();
+            // A newly separated track inherits its previous mute and volume once.
+            string key=id switch
+            {
+                Sound.Blast when !config.HasSection("Blast") => "Distance",
+                Sound.Move when !config.HasSection("Move") => "Order",
+                _ => id.ToString()
+            };
             Enabled[(int)id]=config.GetValue(key,"aktiv",true).AsBool();
             Levels[(int)id]=Math.Clamp(config.GetValue(key,"pegel",Levels[(int)id]).AsInt32(),0,100);
         }
@@ -80,8 +84,9 @@ internal sealed class SoundBank
     internal static int Count(Sound id) => id switch
     {
         Sound.Master => 0,
-        Sound.Blast or Sound.Steps or Sound.Gear => 6,
-        Sound.Warning or Sound.Order or Sound.Distance => 4,
+        Sound.Blast or Sound.Steps or Sound.Gear or Sound.Move => 6,
+        Sound.Order => 5,
+        Sound.Warning or Sound.Distance => 4,
         _ => 3
     };
 

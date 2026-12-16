@@ -69,18 +69,23 @@ public partial class Lobby
             // Start the shuffle check on a fresh cycle, independent of auditions.
             saved.Prepare();
             Require(saved.Levels.SequenceEqual(sounds.Levels) && saved.Enabled.SequenceEqual(sounds.Enabled),"Ton gespeichert");
-            // The old ten-channel config had one setting for all combat effects.
+            // Older profiles shared one setting for each pair of effects.
             using (var old=new ConfigFile())
             {
                 old.SetValue("Distance","aktiv",false);
                 old.SetValue("Distance","pegel",23);
+                old.SetValue("Order","aktiv",false);
+                old.SetValue("Order","pegel",37);
                 Require(old.Save("user://ton-test.cfg")==Error.Ok,"Alte Einstellungen");
                 var imported=new SoundBank();
                 imported.Load();
                 Require(imported.Gain(Sound.Blast)==0 && imported.Levels[(int)Sound.Blast]==23 &&
                     imported.Gain(Sound.Steps)>0,"Stumm beim Umstieg");
+                Require(!imported.Enabled[(int)Sound.Move] && imported.Levels[(int)Sound.Move]==37,
+                    "Bewegungsrufe übernehmen die bisherige Stimmeinstellung");
                 Require(sounds.Save(),"Testmischung wiederherstellen");
             }
+            Require(SoundBank.Count(Sound.Order)==5 && SoundBank.Count(Sound.Move)==6,"Anzahl der Stimmen");
             foreach (var id in Enum.GetValues<Sound>().Where(id=>id!=Sound.Master))
             foreach (char ground in id==Sound.Steps ? ".=~" : ".")
             {
@@ -94,6 +99,9 @@ public partial class Lobby
                         Require(last!=clip && cycleFiles.Add(clip),"Wiederholung "+clip.ResourcePath);
                         if (id==Sound.Steps)
                             Require(clip.ResourcePath.Contains(SoundBank.Surface(ground)),"Untergrund "+ground);
+                        if (id is Sound.Order or Sound.Move)
+                            Require(clip is AudioStreamWav { MixRate:44100, Format:AudioStreamWav.FormatEnum.Format16Bits }
+                                && clip.GetLength() is >.5 and <1.3,"Sprachaufnahme "+clip.ResourcePath);
                         last=clip;
                     }
                 }
@@ -111,6 +119,7 @@ public partial class Lobby
             await Drawn();
             Require(front.Walk is { Ticks:>0 } && front.Current.View.Own.Contains(own),"Weg ohne Auftrag");
             await Capture("Weg");
+            front.CheckOrderVoices(own);
             Click(front.ZoneBadge(1),MouseButton.Right);
             Require(front.Current.View.Own.Single(p=>p.Id==own.Id).Assignment!=null,"Bestätigung");
             Press(Key.F4);

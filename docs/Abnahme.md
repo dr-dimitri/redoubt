@@ -1,3 +1,25 @@
+# Befehlsbestätigungen und Bewegungsrufe · 16. Dezember 2026
+
+Die fünf Bestätigungen entsprechen der um 30 Prozent beschleunigten Hörprobe.
+„Los, los, los!“ und „Schnell!“ liegen in jeweils drei Aufnahmen mit
+ursprünglichem Sprechtempo vor. Beim erneuten Schnitt aus 33 geprüften
+Quelldateien stimmten die Audiodaten aller 64 Spielklänge mit den Dateien
+im Projekt überein.
+
+Die entpackte macOS-Universal-App bestand den Pakettest mit 16 Starts
+sowie die Bedienungs- und Abnahmetests. Im [Tontest](../Game/AudioCheck.cs)
+lösten ein direktes Bewegungsziel, Vorrücken und Patrouillieren einen
+Bewegungsruf aus. „Stellung halten“ löste eine Bestätigung aus. Ein
+ungültiges Ziel blieb stumm. Auch bei rasch folgenden Aufträgen sprach
+nur eine Einheit zur selben Zeit. Die Wiedergabe startete am Ort der
+Einheit mit dem Tonhöhenfaktor 1.
+
+Das [Tonmenü](Spielhandbuch.md#ton-und-lautstärke) zeigte bei 1024 × 640
+alle zwölf Spuren. Der Test prüfte das getrennte Abschalten und Speichern
+der beiden Stimmenregler und die Übernahme eines stummgeschalteten
+älteren Profils. Vier Durchläufe je Gruppe blieben ohne unmittelbare
+Wiederholung derselben Aufnahme.
+
 # Räumlicher Ton · 16. Dezember 2026
 
 Die Messung verwendet den Stereoausgang der entpackten macOS-App auf
@@ -19,8 +41,8 @@ Raumakustik beeinflussen den persönlichen Höreindruck.
 
 Die Prüfungen erfassten außerdem zwei gleichzeitige Quellen, getrennte
 Schalter für Schritte und Ausrüstung, Stummschalten, Pause, Fortsetzen
-und das Überblenden von Wind. Der Test im Tonmenü prüfte alle elf Spuren
-und die Übernahme älterer Einstellungen. Alle 57 Tondateien sind
+und das Überblenden von Wind. Der damalige Test im Tonmenü prüfte elf Spuren
+und die Übernahme älterer Einstellungen. Alle 57 Tondateien waren
 verschieden. Vier vollständige Durchläufe je Aufnahmegruppe blieben
 ohne direkte Wiederholung. Die [Aufnahmeanleitung](Erweiterungen.md#räumliche-wiedergabe)
 beschreibt die optionale Stereo-Hörprobe.
