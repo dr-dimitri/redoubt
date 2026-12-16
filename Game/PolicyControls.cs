@@ -99,7 +99,7 @@ public partial class Lobby
             });
         }
         else if (args.Contains("--ki-test")) preferences="user://ki-test.cfg";
-        else if (!args.Any(a=>a is "--bedienung" or "--spiele" or "--abnahme" or "--la-boisselle" or "--uebungskarten"
+        else if (!args.Any(a=>a is "--bedienung" or "--spiele" or "--abnahme" or "--pakettest" or "--la-boisselle" or "--uebungskarten"
             or "--beendentest" or "--anzeigetest"))
         {
             preferences="user://ki.cfg";

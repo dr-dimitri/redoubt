@@ -62,7 +62,7 @@ public partial class Main : Node3D
     {
         var args=OS.GetCmdlineUserArgs();
         bool benchmark = args.Contains("--benchmark");
-        bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--la-boisselle" or "--uebungskarten");
+        bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--pakettest" or "--la-boisselle" or "--uebungskarten");
         if (Exercise!=null)
             session = new Session(Exercise);
         else

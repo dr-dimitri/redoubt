@@ -3,6 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <MetalLibrary>obj/native/$(Configuration)/$(RuntimeIdentifier)/libRedoubtMetal.dylib</MetalLibrary>
+    <UseMetal Condition="$([MSBuild]::IsOSPlatform('OSX')) and ('$(GodotTargetPlatform)' == '' or '$(GodotTargetPlatform)' == 'macos')">true</UseMetal>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
@@ -12,9 +13,9 @@
     <EmbeddedResource Include="$(PkgMicrosoft_ML_OnnxRuntime)/LICENSE" LogicalName="OrtLicense" />
     <EmbeddedResource Include="$(PkgMicrosoft_ML_OnnxRuntime)/ThirdPartyNotices.txt" LogicalName="OrtNotices" />
     <None Include="$(MetalLibrary)" Link="libRedoubtMetal.dylib" CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="PreserveNewest" Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+          CopyToPublishDirectory="PreserveNewest" Condition="'$(UseMetal)' == 'true'" />
   </ItemGroup>
-  <Target Name="BuildMetal" BeforeTargets="PrepareForBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+  <Target Name="BuildMetal" BeforeTargets="PrepareForBuild" Condition="'$(UseMetal)' == 'true'"
           Inputs="Metal.mm;$(MSBuildProjectFullPath)" Outputs="$(MetalLibrary)">
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(MetalLibrary)'))" />
     <Exec Command="xcrun clang++ -std=c++17 -fobjc-arc -dynamiclib -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=12.0 -install_name @rpath/libRedoubtMetal.dylib -framework Foundation -framework Metal Metal.mm -o &quot;$(MetalLibrary)&quot;" />

@@ -110,7 +110,8 @@ public partial class Lobby : Control
         limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
             (!args.Contains("--benchmark") || args.Contains("--uebung"));
         DisplayOptions();
-        if (args.Contains("--bedienung")) _ = CheckControls();
+        if (args.Contains("--pakettest")) _ = CheckPackage();
+        else if (args.Contains("--bedienung")) _ = CheckControls();
         else if (args.Contains("--ki-test")) _ = CheckPolicy();
         else if (args.Contains("--spiele")) _ = CheckExercises();
         else if (args.Contains("--la-boisselle") || args.Contains("--uebungskarten"))
