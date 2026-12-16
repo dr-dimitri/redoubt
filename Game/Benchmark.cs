@@ -224,37 +224,77 @@ public partial class Main
 
     // Measure real elapsed time (including frame pacing) and all process threads.
     // GPU time is for this viewport only, independent of other apps on the Mac.
-    private async Task MeasurePractice()
+    internal static async Task MeasureIdlePhase(Window window, string phase, Session? playing = null)
     {
-        var viewport = GetViewport().GetViewportRid();
+        var viewport = window.GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
         using var process = System.Diagnostics.Process.GetCurrentProcess();
+        var tree = window.GetTree();
+        await window.ToSignal(tree.CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+        int frames = 0, tick = playing?.Match.Tick ?? 0;
+        bool running = playing?.Match.Paused == false;
+        bool focused = window.HasFocus();
+        double gpu = 0;
+        void LostFocus() => focused = false;
+        void Drawn()
+        {
+            gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
+            frames++;
+        }
+        var cpu = process.TotalProcessorTime;
+        ulong start = Time.GetTicksUsec();
+        window.FocusExited += LostFocus;
+        RenderingServer.FramePostDraw += Drawn;
+        try
+        {
+            // Count presented frames independently of input and simulation updates.
+            await window.ToSignal(tree.CreateTimer(5), SceneTreeTimer.SignalName.Timeout);
+        }
+        finally
+        {
+            window.FocusExited -= LostFocus;
+            RenderingServer.FramePostDraw -= Drawn;
+            RenderingServer.ViewportSetMeasureRenderTime(viewport, false);
+        }
+        double seconds = (Time.GetTicksUsec() - start) / 1e6;
+        var used = process.TotalProcessorTime - cpu;
+        int steps = (playing?.Match.Tick ?? 0) - tick;
+        bool timed = running ? Math.Abs(steps - seconds * Battle.TicksPerSecond) <= 1 : steps == 0;
+        if (!focused || frames == 0 || gpu <= 0 || !timed)
+            throw new Exception($"Ungültige Messung {phase}, Fokus {focused}, " +
+                $"{frames} Bilder, GPU {gpu:F2} ms, {steps} Schritte in {seconds:F2} s");
+        GD.Print($"{phase} {frames/seconds:F1} FPS, CPU {used.TotalMilliseconds/seconds:F1} ms/s, " +
+            $"GPU {gpu/seconds:F1} ms/s ({gpu/frames:F2} ms/Bild), {steps} Schritte in {seconds:F2} s");
+    }
+
+    private async Task MeasureIdle()
+    {
+        string mode = Practice ? "ÜBUNG" : "LEERLAUF";
         Resume();
+        // The free exercise starts with platoons moving into formation.
+        // Keep --uebung as a motion test, use both flags for a stationary force.
+        if (Practice && OS.GetCmdlineUserArgs().Contains("--leerlauf"))
+        {
+            mode = "LEERLAUF Übung";
+            foreach (var side in new[] { Player, Player.Other() })
+            {
+                var units = session.Match.Observe(side).Own.Where(p => p.Kind.GroundTroop());
+                if (session.Match.Command(side, units.Select(p => p.Id), null) is string error)
+                    throw new Exception(error);
+            }
+            view = session.View;
+        }
         foreach (string phase in new[] { "Übersicht", "HQ", "Pause" })
         {
             if (phase == "HQ")
                 Center(Location.Base(Player));
             if (phase == "Pause")
                 Pause();
-            await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
-            int frames = 0;
-            double gpu = 0;
-            var cpu = process.TotalProcessorTime;
-            ulong start = Time.GetTicksUsec();
-            double seconds;
-            do
-            {
-                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-                gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
-                frames++;
-                seconds = (Time.GetTicksUsec() - start) / 1e6;
-            } while (seconds < 5);
-            var used = process.TotalProcessorTime - cpu;
-            GD.Print($"ÜBUNG {Location.Name} {GetWindow().Size} {phase} Zoom {camera.Size:F1} " +
-                $"{frames/seconds:F1} FPS, CPU {used.TotalMilliseconds/seconds:F1} ms/s, " +
-                $"GPU {gpu/seconds:F1} ms/s ({gpu/frames:F2} ms/Bild)");
+            var pose = camera.Transform;
+            await MeasureIdlePhase(GetWindow(), $"{mode} {Location.Name} {GetWindow().Size} {phase} Zoom {camera.Size:F1}", session);
+            if (camera.Transform != pose)
+                throw new Exception("Kamera während der Leerlaufmessung verschoben");
         }
-        RenderingServer.ViewportSetMeasureRenderTime(viewport, false);
     }
 
     private void CheckTrails()
@@ -335,7 +375,8 @@ public partial class Main
             var window = GetWindow();
             var sizeAtStart = window.Size;
             var modeAtStart = window.Mode;
-            for (int i = 0; i < 92; i++)
+            bool idle = Practice || OS.GetCmdlineUserArgs().Contains("--leerlauf");
+            for (int i = 0; i < (idle ? 4 : 92); i++)
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             void CheckOutput()
             {
@@ -354,9 +395,10 @@ public partial class Main
                 GD.Print($"BILDAUSGABE {window.Mode} {frame.GetSize()}");
             }
             CheckFrame();
-            if (Practice)
+            if (idle)
             {
-                await MeasurePractice();
+                await MeasureIdle();
+                CheckFrame();
                 GetTree().Quit();
                 return;
             }

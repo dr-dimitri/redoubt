@@ -109,10 +109,9 @@ public partial class Lobby : Control
             return;
         }
 #endif
-        // Keep the existing throughput benchmark uncapped. The practice
-        // measurement, in contrast, must run with normal player settings.
+        // Only the idle measurements need the regular player's frame pacing.
         limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
-            (!args.Contains("--benchmark") || args.Contains("--uebung"));
+            (!args.Contains("--benchmark") || args.Contains("--uebung") || args.Contains("--leerlauf"));
         DisplayOptions();
         if (args.Contains("--sommetest")) _ = CheckSomme();
         else if (args.Contains("--pakettest")) _ = CheckPackage();
