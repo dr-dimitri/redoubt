@@ -63,6 +63,7 @@ public partial class Lobby
             Require(back.DistanceTo(active.DialogButton("Ton   F4"))>=125,"Getrennte Pausenknöpfe");
         Click(back);
         await Frame();
+        await Drawn(); // The lobby uses a different canvas size from the game.
         Require(game==null,$"Rückkehr · {back} · Ton {soundShade.Visible}");
     }
 
@@ -97,7 +98,7 @@ public partial class Lobby
                 active.SetProcess(false);
                 Press(Key.Enter);
                 Require(active.Location.TrenchVictory==(mode==1) && active.Current.View.DefaultAutonomy==Autonomy.Manual,
-                    "Normales Gefecht");
+                    $"Normales Gefecht · Modus {mode} · Grabenherrschaft {active.Location.TrenchVictory} · {active.Current.View.DefaultAutonomy}");
                 await CheckMenu(active,mode==1);
                 await CheckRestartDialog(active,mode==1);
                 await LeaveMatch(active);
@@ -177,6 +178,7 @@ public partial class Lobby
         }
         Require(progress && second && run is {State:AttemptState.Solved,Inputs:2,Assisted:true} && !run.Comparable,"Wertung ohne Wiederholung");
         await Frame();
+        await Drawn(); // Wait for the new result buttons to be laid out, as in LeaveMatch.
         Click(active.DialogButton("Nur Ziel 2"));
         await Frame();
         Press(Key.Enter);

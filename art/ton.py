@@ -143,14 +143,6 @@ def piano():
         save("Music", i, mix(*notes), .61, .075)
 
 
-def weather():
-    for i, t in enumerate([.3, 21.8, 43.5]):
-        save("Wind", i, clip("wind", t, 21, high=69, stereo=True), .55, .077)
-        rain = clip("porch", [4, 97, 225][i], 21, high=92, stereo=True)
-        leaves = clip("rain2", t, 21, high=114, stereo=True)
-        save("Rain", i, rain + [.10, .45, .29][i]*leaves, .61, .089)
-
-
 if __name__ == "__main__":
     from stimmen import voices
 
@@ -163,4 +155,3 @@ if __name__ == "__main__":
     impacts()
     cues()
     piano()
-    weather()

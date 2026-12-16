@@ -12,6 +12,24 @@ public partial record BattleView
 {
     internal Shell[] Incoming { get; init; } = [];
 
+    public IEnumerable<Cell> FiringGuns() => Incoming
+        .Where(s=>s.Side==Side && s.Impact.Born==Tick+Battle.WarningTicks)
+        .Select(s=>s.From);
+
+    public IEnumerable<Cell> BlastSounds(BattleView previous)
+    {
+        foreach (var blast in Explosions)
+            if (blast.Born==Tick)
+                yield return blast.At;
+
+        // Our own shots are visible throughout flight. At landing only add the
+        // sound if the explosion was outside view, without revealing any hit.
+        if (previous.Side!=Side || previous.Tick!=Tick-1 || previous.Map!=Map) yield break;
+        foreach (var shot in previous.Incoming)
+            if (shot.Side==Side && shot.Impact.Born==Tick && !Explosions.Any(e=>e.Id==shot.Impact.Id))
+                yield return shot.Impact.At;
+    }
+
     // Sample the existing flight clock. Only the visible marker crosses the
     // view boundary, never a hidden opponent's origin or destination.
     public IEnumerable<ShotMark> Shots(float tickFraction)

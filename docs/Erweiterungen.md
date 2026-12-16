@@ -465,18 +465,22 @@ Kamera, die Höhe folgt der orthografischen Zoomstufe. Für die Wiedergabe
 nutzt jede örtliche Quelle einen `AudioStreamPlayer3D` mit einer
 Monoaufnahme. Mehrere Ereignisse können gleichzeitig aus verschiedenen
 Richtungen erklingen. [Soundscape.cs](../Game/Soundscape.cs) wertet nur
-die Sicht der Spielseite aus. Das Spiel gibt eine Explosion nur im
-Entstehungsschritt wieder. Für einen gleichzeitig gemeldeten Treffer am
+die Sicht der Spielseite aus. Eigene Artillerie ist beim Abschuss an
+ihrer Position zu hören. Für Einschläge außerhalb der Sicht verwendet
+`BattleView.BlastSounds` die eigenen Geschosse aus dem vorherigen
+Spielschritt. Gegner, Treffer und Rauch bleiben dort verborgen.
+Das Spiel gibt eine Explosion nur im Entstehungsschritt wieder.
+Für einen gleichzeitig gemeldeten Treffer am
 selben Ort spielt es keinen zweiten Klang ab. Bei vielen gleichzeitigen
 Ereignissen haben nahe Quellen Vorrang. Bis zu acht Explosionen können
 gleichzeitig ausklingen.
 
 [SoundBank.cs](../Game/SoundBank.cs) mischt die Reihenfolge jeder Gruppe
 und vermeidet direkte Wiederholungen auch am Ende eines Durchlaufs.
-Jede der zwölf Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
+Jede der zehn Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
 der Entfernungsdämpfung angewendet. Der Spitzenbegrenzer liegt am Ausgang.
-Wind, Regen und Musik wechseln über jeweils zwei Stereospieler mit zwei
-Sekunden Überblendung. Die drei Schrittgruppen teilen sich einen Regler.
+Zwei Stereospieler blenden die Klavierstücke über zwei Sekunden ineinander.
+Die drei Schrittgruppen teilen sich einen Regler.
 
 Die nächste betroffene Einheit bestätigt einen geänderten Befehl. Bei
 einem Zugauftrag spricht der Offizier. Bewegungsziele, Vorrücken,

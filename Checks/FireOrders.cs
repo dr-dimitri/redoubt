@@ -185,7 +185,10 @@ internal static class FireOrderChecks
         Place(game,new(25,11),Kind.Barracks,SideB);
         game.Command(SideA,[post],Focus);
         game.Advance();
-        var first=game.Observe(SideA).Shots(0).Single();
+        var launch=game.Observe(SideA);
+        var first=launch.Shots(0).Single();
+        Require(launch.FiringGuns().Single()==new Cell(1,9) && !game.Observe(SideB).FiringGuns().Any(),
+            "Abschuss nur bei der eigenen Stellung hören");
         Require(first.Position.X==1 && first.Direction.Y>0 && !game.Observe(SideB).Shots(0).Any(),
             "Start oder Sichtschutz");
         game.Paused=true;
@@ -195,11 +198,33 @@ internal static class FireOrderChecks
         game.StopBarrage(SideA);
         game.Dismantle(SideA,post);
         Shots(game,Battle.WarningTicks-1);
-        var final=game.Observe(SideA).Shots(1).Single();
-        Require(final.Direction.Y<0 && game.Observe(SideB).Shots(1).Single()==final,"Sicht vor Einschlag");
+        var before=game.Observe(SideA);
+        var other=game.Observe(SideB);
+        var final=before.Shots(1).Single();
+        Require(final.Direction.Y<0 && other.Shots(1).Single()==final,"Sicht vor Einschlag");
         game.Advance();
-        var impact=game.Observe(SideB).Explosions.Single();
-        Require(!game.Observe(SideA).Shots(0).Any() && impact.At.X==final.Position.X &&
+        var after=game.Observe(SideA);
+        var defender=game.Observe(SideB);
+        var impact=defender.Explosions.Single();
+        Require(!after.Shots(0).Any() && impact.At.X==final.Position.X &&
             impact.At.Y==final.Position.Z,"Flugbahn muss am tatsächlichen Einschlag enden");
+        Require(!after.Visible(impact.At) && after.Explosions.Count==0 && after.Impacts.Length==0 &&
+            after.BlastSounds(before).Single()==impact.At,"Eigener Einschlag hörbar ohne Sicht oder Treffermeldung");
+        Require(defender.BlastSounds(other).Single()==impact.At,"Sichtbarer Einschlag einmal hörbar");
+        game.Advance();
+        Require(!game.Observe(SideA).BlastSounds(after).Any(),"Kein nachträglicher Einschlag");
+
+        var observed=Course();
+        int gun=Place(observed,new(1,9));
+        Place(observed,new(25,11),Kind.Barracks);
+        observed.Command(SideA,[gun],Focus);
+        Shots(observed,Battle.WarningTicks);
+        var friendly=observed.Observe(SideA);
+        var enemy=observed.Observe(SideB);
+        observed.Advance();
+        var visible=observed.Observe(SideA);
+        Require(visible.BlastSounds(friendly).Single()==visible.Explosions.Single().At,
+            "Kein doppelter Ton bei eigenem sichtbarem Einschlag");
+        Require(!observed.Observe(SideB).BlastSounds(enemy).Any(),"Verdeckter gegnerischer Einschlag bleibt stumm");
     }
 }

@@ -1,3 +1,26 @@
+# Randbewegung und Artillerieton · 16. Dezember 2026
+
+Die macOS-App bestand `--abnahme` im Fenster mit 1024 × 640 und im
+Vollbild mit 3456 × 2168. Auf beiden Seiten in Beaumont-Hamel und Pozières
+verschoben die über den Viewport gesendeten Mausbewegungen die Karte
+an allen vier Fensterrändern in einer Viertelsekunde um mehr als
+60 Bildpunkte der Spieloberfläche. Der Test prüfte auch die diagonale
+Bewegung an der unteren rechten Ecke und den Stopp über Minikarte und
+Einheitenliste.
+
+Der Bedienungstest `--bedienung --klein` bestand beim Start im Fenster
+ohne Bildschirmaufnahmen und beim Start im Vollbild mit Aufnahmen.
+Beim Wechsel zu „Nur Ziel 2“ und bei der Rückkehr zur Spielauswahl
+wartet der Test, bis Godot die neuen Schaltflächen gezeichnet hat.
+
+In der freien Übung blieb die Artillerie neben den Zugschildern auswählbar.
+Bei einem Ziel außerhalb der Sicht spielte die App den Abschuss an der
+eigenen Stellung und die Explosion am Einschlagort ab. Der Spielkern
+lieferte dafür weder eine zusätzliche Treffermeldung noch sichtbaren Rauch.
+Der Tontest prüfte zehn Spuren sowie die Überblendung der Musik.
+Alle 58 Tondateien ließen sich aus 30 geprüften Quellen mit identischen
+Audiodaten neu erzeugen.
+
 # Befehlsbestätigungen und Bewegungsrufe · 16. Dezember 2026
 
 Die fünf Bestätigungen entsprechen der um 30 Prozent beschleunigten Hörprobe.

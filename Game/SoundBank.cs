@@ -3,14 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-internal enum Sound { Master, Wind, Rain, Distance, Blast, Steps, Gear, Order, Move, Capture, Loss, Warning, Music }
+internal enum Sound { Master, Distance, Blast, Steps, Gear, Order, Move, Capture, Loss, Warning, Music }
 
 internal sealed class SoundBank
 {
-    internal static readonly string[] Names=["Gesamtlautstärke","Wind","Regen","Gefechtsgeräusche","Explosionen",
+    internal static readonly string[] Names=["Gesamtlautstärke","Gefechtsgeräusche","Explosionen",
         "Schritte","Ausrüstung in Bewegung","Befehlsbestätigung","Bewegungsrufe","Abschnitt erobert","Abschnitt verloren",
         "Warnsignal","Musik"];
-    internal readonly int[] Levels=[80,34,18,37,65,48,30,58,58,56,56,75,29];
+    internal readonly int[] Levels=[80,37,65,48,30,58,58,56,56,75,29];
     internal readonly bool[] Enabled=Enumerable.Repeat(true,Names.Length).ToArray();
     // Each surface has its own shuffle bag but shares the Steps fader.
     private readonly Dictionary<string,Variants> clips=[];
@@ -96,7 +96,7 @@ internal sealed class SoundBank
         foreach (var id in Enum.GetValues<Sound>())
         {
             if (id==Sound.Master) continue;
-            bool stereo=id is Sound.Wind or Sound.Rain or Sound.Music;
+            bool stereo=id==Sound.Music;
             string[] groups=id==Sound.Steps ? ["Grass","Path","Mud"] : [id.ToString()];
             foreach (var name in groups)
             {

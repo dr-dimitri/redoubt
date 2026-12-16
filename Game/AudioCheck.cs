@@ -8,6 +8,9 @@ using System.Threading.Tasks;
 // the game's mixer output. No microphone or system volume changes.
 public partial class Main
 {
+    internal bool PlayingAt(Sound id,Cell at) => sources.Any(s=>s.Id==id && s.Player.Playing &&
+        s.Player.Position.X==at.X && s.Player.Position.Z==at.Y);
+
     // The front test has selected a single squad and stopped the simulation clock.
     internal void CheckOrderVoices(Piece own)
     {
@@ -92,11 +95,11 @@ public partial class Main
             Check(listener!.IsCurrent() && Screen(toRight).X>FieldArea.GetCenter().X,"Hörpunkt rechts");
             var blast=new Explosion(toRight,Kind.Field,view.Tick,1,toRight);
             var seen=view with { Explosions=[blast],Impacts=[new(center,toRight,Kind.Field,false)] };
-            ImpactsAt(seen);
+            ImpactsAt(seen,view);
             var active=sources.Single(s=>s.Player.Playing);
             Check(active.Id==Sound.Blast && active.Player.Position.X==toRight.X,"Ein Ton am Ziel");
             var right=await Measure();
-            ImpactsAt(seen with { Tick=view.Tick+1,Impacts=[] });
+            ImpactsAt(seen with { Tick=view.Tick+1,Impacts=[] },seen);
             Check(sources.Count(s=>s.Player.Playing)==1,"Kein neuer Ton aus Rauch");
             active.Player.Stop();
             int level=Sounds.Levels[(int)Sound.Blast];
@@ -156,20 +159,19 @@ public partial class Main
             UpdateSpatial();
             Check(sources.All(s=>!s.Player.Playing),"Gesamt aus");
             Sounds.Enabled[0]=true;
-            var wind=backgrounds.Single(t=>t.Id==Sound.Wind);
-            wind.Mix(Sounds,false,1);
+            music.Mix(Sounds,false,1);
             await Wait(.08);
-            wind.Current.Seek((float)wind.Current.Stream.GetLength()-1);
+            music.Current.Seek((float)music.Current.Stream.GetLength()-1);
             await Wait(.12);
-            wind.Mix(Sounds,false,1);
-            Check(wind.Current.Playing && wind.Incoming.Playing &&
-                wind.Current.Stream!=wind.Incoming.Stream,"Überblendung");
-            wind.Mix(Sounds,true,1);
-            Check(wind.Current.StreamPaused && wind.Incoming.StreamPaused,"Überblendung pausiert");
-            wind.Mix(Sounds,false,1);
-            Check(!wind.Current.StreamPaused && !wind.Incoming.StreamPaused,"Überblendung läuft");
+            music.Mix(Sounds,false,1);
+            Check(music.Current.Playing && music.Incoming.Playing &&
+                music.Current.Stream!=music.Incoming.Stream,"Überblendung");
+            music.Mix(Sounds,true,1);
+            Check(music.Current.StreamPaused && music.Incoming.StreamPaused,"Überblendung pausiert");
+            music.Mix(Sounds,false,1);
+            Check(!music.Current.StreamPaused && !music.Incoming.StreamPaused,"Überblendung läuft");
             ResetSounds();
-            Check(!wind.Current.Playing && !wind.Incoming.Playing,"Neustart");
+            Check(!music.Current.Playing && !music.Incoming.Playing,"Neustart");
             GD.Print("RAUMKLANG OK");
             var args=OS.GetCmdlineUserArgs();
             if (args.Contains("--hoerprobe") &&

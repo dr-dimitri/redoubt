@@ -88,32 +88,43 @@ public partial class Lobby
         active.AdvanceCamera(.5f);
         Verify(start.DistanceTo(At())<.1f,"Kamera läuft nach Klick weiter");
         var field = active.FieldArea;
+        var window = GetViewport().GetVisibleRect();
         void Hover(Vector2 point)
         {
             using var eventMotion = new InputEventMouseMotion { Position = point, GlobalPosition = point };
             GetViewport().PushInput(eventMotion,true);
         }
+        Vector2 PanForQuarterSecond()
+        {
+            var before=At();
+            for (int i=0;i<15;i++) active.AdvanceCamera(1f/60);
+            return before-At();
+        }
         foreach (var direction in new[]{Vector2.Right,Vector2.Left,Vector2.Up,Vector2.Down})
         {
+            var outer = window.GetCenter() + direction*(window.Size*.5f-Vector2.One);
+            Hover(outer);
+            float distance=PanForQuarterSecond().Dot(direction);
+            Verify(distance>60,$"Fensterrand {direction} · {distance:F1} px");
+            Hover(active.MiniMap.GetCenter());
+            Verify(PanForQuarterSecond().Length()<.2f,"Schwenk über Minikarte");
+
             var edge = field.GetCenter() + direction*(field.Size*.5f-Vector2.One*2);
-            start=At();
             Hover(edge);
-            for (int i=0;i<15;i++) active.AdvanceCamera(1f/60);
-            Verify((start-At()).Dot(direction)>30,"Randschwenk "+direction);
+            Verify(PanForQuarterSecond().Dot(direction)>60,"Randschwenk "+direction);
             Click(edge);
-            start=At();
-            for (int i=0;i<15;i++) active.AdvanceCamera(1f/60);
-            Verify((start-At()).Dot(direction)>30,"Randschwenk nach Klick "+direction);
+            Verify(PanForQuarterSecond().Dot(direction)>60,"Randschwenk nach Klick "+direction);
             Click(edge,MouseButton.WheelUp);
             active.AdvanceCamera(.8f);
-            start=At();
-            for (int i=0;i<15;i++) active.AdvanceCamera(1f/60);
-            Verify((start-At()).Dot(direction)>30,"Randschwenk nach Zoom "+direction);
-            start=At();
+            Verify(PanForQuarterSecond().Dot(direction)>60,"Randschwenk nach Zoom "+direction);
             Hover(field.Position-Vector2.Right*30);
-            active.AdvanceCamera(.25f);
-            Verify(start.DistanceTo(At())<.2f,"Schwenk über Seitenleiste");
+            Verify(PanForQuarterSecond().Length()<.2f,"Schwenk über Seitenleiste");
         }
+        Hover(window.End);
+        var diagonal=PanForQuarterSecond();
+        Verify(diagonal.X>40 && diagonal.Y>40 && diagonal.Length()<100,"Diagonale am Fenstereck");
+        Hover(window.End+Vector2.One);
+        Verify(PanForQuarterSecond().Length()<.2f,"Schwenk außerhalb des Fensters");
         RestartGame();
         GD.Print($"KAMERA OK {active.Location.Name}   Maus {first:F1} / {full:F1} px   Trackpad {travel:F1} px   Zoom {ratio:F3}");
     }

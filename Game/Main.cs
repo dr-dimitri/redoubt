@@ -690,8 +690,9 @@ public partial class Main : Node3D
         if (input is InputEventMouseMotion motion)
         {
             cursor = motion.Position;
-            edgeActive = motion.ButtonMask==0 && OnMap(cursor);
-            if (!edgeActive)
+            if (motion.ButtonMask==0)
+                RearmEdge();
+            else
                 StopEdge();
             if (motion.ButtonMask.HasFlag(MouseButtonMask.Middle) && (Inspecting || OnMap(cursor)))
             {
