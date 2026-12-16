@@ -43,6 +43,7 @@ internal sealed partial class Troops
     private readonly Models meshes = new();
     private readonly FigureMesh soldiers = new();
     private readonly Landscape landscape;
+    private readonly Camera3D camera;
     private readonly Node3D holder = new();
     private readonly List<MeshInstance3D> previews = [];
     private readonly StandardMaterial3D valid = PreviewColor(new("77e8bd98"));
@@ -52,10 +53,13 @@ internal sealed partial class Troops
     private int lastTick = -1;
     private double phase;
     internal bool MarkersMoving { get; private set; }
+    internal bool VisibleMotion { get; private set; }
+    internal bool EffectsMoving => falling.Count > 0 || debris.Count > 0 || smoke.Count > 0;
 
-    public Troops(Node3D parent, Landscape landscape)
+    public Troops(Node3D parent, Landscape landscape, Camera3D camera)
     {
         this.landscape = landscape;
+        this.camera = camera;
         dust.Material = landscape.GrainMaterial("res://Dust.gdshader");
         landscape.BindHeights(ringMaterial);
         ringMesh.Material = ringMaterial;
@@ -146,6 +150,7 @@ internal sealed partial class Troops
         falling.Clear();
         smoke.Clear();
         figures.Clear();
+        MarkersMoving = VisibleMotion = false;
         phase = 0;
         lastTick = -1;
         foreach (var ghost in previews) ghost.Hide();
@@ -191,11 +196,15 @@ internal sealed partial class Troops
         return model;
     }
 
-    public void Update(BattleView view, bool running, float delta, float zoom)
+    public void Update(BattleView view, bool running, float delta, float zoom, double skippedTime = 0)
     {
-        MarkersMoving = false;
+        // Ambient movement runs continuously. A new action must not start
+        // a quarter second into its animation because the previous tick was idle.
         if (running)
-            phase += delta;
+            phase += delta + skippedTime;
+        if (MarkersMoving || VisibleMotion || EffectsMoving)
+            delta += (float)skippedTime;
+        MarkersMoving = VisibleMotion = false;
         var detail = FigureMesh.Detail(zoom);
         bool changed = view.Tick != lastTick;
         UpdateBlasts(view, running, changed, delta, zoom);
@@ -327,10 +336,16 @@ internal sealed partial class Troops
             }
             if (plane && p.Flight is Flight flight)
             {
-                MarkersMoving = true;
                 root.Visible = ready;
                 if (ready)
+                {
                     AnimateFlight(model, flight, view, running, delta);
+                    if (flight.Phase != FlightPhase.Parked || model.Blend < 1 && model.OldPose != flight)
+                    {
+                        MarkersMoving = true;
+                        if (!VisibleMotion) VisibleMotion = camera.IsPositionInFrustum(root.Position);
+                    }
+                }
                 return;
             }
             if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
@@ -361,6 +376,8 @@ internal sealed partial class Troops
             }
             var offset = position - previous;
             bool walking = offset.Length() > .015f;
+            if (!VisibleMotion && (walking || rolling || p.Response?.Visit != null))
+                VisibleMotion = camera.IsPositionInFrustum(previous);
             MarkersMoving |= walking || model.Balloon;
             if ((p.Kind.GroundTroop() || p.Kind.Artillery()) && p.Cell != model.Cell)
             {
@@ -473,6 +490,9 @@ internal sealed partial class Troops
             model.Kneel = Mathf.MoveToward(model.Kneel, stance == Posture.Kneel ? 1 : 0, dt * 3.15f);
             model.Raise = Mathf.MoveToward(model.Raise, shooting ? 1 : 0, dt * (shooting ? 6 : 3));
             model.Pulse = Mathf.MoveToward(model.Pulse, 0, dt * 4.5f);
+            if (!VisibleMotion && (model.Walk > 0 || model.Prone is > 0 and < 1 || model.Kneel is > 0 and < 1 ||
+                model.Raise > 0 || p.Repairing != null || p.Treating != null && p.Station == null))
+                VisibleMotion = camera.IsPositionInFrustum(root.Position);
             bool crossing = moving && (model.Jump || model.Climb);
             float slope = moving && (model.Scramble || model.Climb) ?
                 Mathf.Sin(Mathf.Pi * model.Travel / model.Duration) : 0;

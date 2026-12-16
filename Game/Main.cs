@@ -40,9 +40,8 @@ public partial class Main : Node3D
     private Vector2? drag;
     private Cell hover = new(-1, -1);
     private bool Stopped => session.Match.Paused || session.Ended || AutonomyOpen;
-    private double cameraActivity;
-    internal int FrameLimit => Stopped && !Inspecting ? 12 :
-        Practice && cameraActivity <= 0 && drag == null ? 30 : 60;
+    internal event Action? Motion;
+    private double skippedTime;
     private Vector2 Size => GetViewport().GetVisibleRect().Size;
     private float Pixels => Size.Y / camera.Size;
     private float Inclination => overhead ? 1 : Mathf.Lerp(.48f, .70f, Mathf.SmoothStep(1.5f, 30, camera.Size));
@@ -121,7 +120,7 @@ public partial class Main : Node3D
         });
         landscape = new Landscape(Location);
         landscape.Build(this);
-        troops = new Troops(this, landscape);
+        troops = new Troops(this, landscape, camera);
         interfaceFont.BaseFont = ThemeDB.FallbackFont;
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -288,8 +287,9 @@ public partial class Main : Node3D
         blueprint = null;
         airfieldSite = null;
         previewTrench = [];
+        skippedTime = 0;
         landscape.Update(view);
-        fogTick = -1;
+        fogView = null;
         troops.Reset();
         troops.Update(view, false, 0, camera.Size);
         UpdateCursor();
@@ -342,7 +342,7 @@ public partial class Main : Node3D
         var transform = new Transform3D(new Basis(RightAxis, Vector3.Up * cos - BackAxis * sin, back), center + back * 50);
         if (camera.Transform != transform)
         {
-            cameraActivity = .6;
+            Motion?.Invoke();
             camera.Transform = transform;
         }
         AimListener();
@@ -375,7 +375,6 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
-        cameraActivity -= delta;
         AdvanceTab(delta);
         if (tabSeconds==null && (!Stopped || Inspecting))
         {
@@ -391,6 +390,7 @@ public partial class Main : Node3D
             else
                 AdvanceCamera((float)delta);
         }
+        bool stepped = false;
         bool updateHud = messageTime > 0 && messageTime <= delta;
         if (!Stopped)
         {
@@ -398,7 +398,7 @@ public partial class Main : Node3D
             messageTime -= delta;
             while (elapsed >= Session.StepSeconds)
             {
-                updateHud = true;
+                stepped = true;
                 elapsed -= Session.StepSeconds;
                 // A delivery must not turn a selected platoon into a manual
                 // subset. Keep an individual selection (including its leader)
@@ -413,6 +413,7 @@ public partial class Main : Node3D
                 }
                 var previous = view;
                 view = session.View;
+                updateHud |= HudChanged(previous);
                 if (expanded!=null && Participants(expanded).Length==0) expanded=null;
                 if (selected!=null)
                     session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
@@ -456,8 +457,24 @@ public partial class Main : Node3D
             }
         }
         Mix((float)delta);
-        troops.Update(view, !Stopped, (float)delta, camera.Size);
+        // Always inspect fresh simulation states. Between them only animate
+        // when drawing, carrying elapsed time into the next visible frame.
+        if (Motion != null && !RenderingServer.RenderLoopEnabled && IsProcessing())
+        {
+            if (!stepped && !updateHud)
+            {
+                if (!Stopped) skippedTime += delta;
+                return;
+            }
+            RenderingServer.RenderLoopEnabled = true;
+        }
+        troops.Update(view, !Stopped, (float)delta, camera.Size, skippedTime);
+        skippedTime = 0;
         UpdateRings();
+        bool action = drag != null || lineDrag != null || troops.VisibleMotion || troops.ShownShots > 0 ||
+            view.Impacts.Length > 0 || view.Throws.Count > 0 || view.Explosions.Count > 0;
+        if (Stopped ? view.Finished && troops.EffectsMoving : action || troops.EffectsMoving)
+            Motion?.Invoke();
         // Camera and pointer changes invalidate the HUD themselves. Let
         // Godot reuse its draw list between ticks when all markers are still.
         if (!Stopped && (updateHud || troops.MarkersMoving || view.Impacts.Length > 0))

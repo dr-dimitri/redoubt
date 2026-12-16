@@ -149,6 +149,46 @@ public partial class Lobby
         }
     }
 
+    private async Task CheckFramePacing(Main active)
+    {
+        async Task Idle()
+        {
+            await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+            int before = Engine.GetFramesDrawn();
+            int tick = active.Current.Match.Tick;
+            await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+            int frames = Engine.GetFramesDrawn() - before;
+            int steps = active.Current.Match.Tick - tick;
+            if (frames is < 1 or > 12 || Math.Abs(steps - Battle.TicksPerSecond) > 1)
+                throw new Exception($"Leerlauf mit {frames} Bildern und {steps} Schritten");
+            for (int i = 0; i < 10 && RenderingServer.RenderLoopEnabled; i++) await Frame();
+            if (RenderingServer.RenderLoopEnabled)
+                throw new Exception("Kein ausgelassenes Bild im Leerlauf");
+        }
+
+        await Idle();
+        var point = active.FieldArea.GetCenter();
+        using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
+        GetViewport().PushInput(move, true);
+        if (Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled)
+            throw new Exception("Mausbewegung hat die Bildausgabe nicht sofort aktiviert");
+        await Idle();
+        Press(Key.H);
+        if (Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled || active.CameraState.Item2 != 10)
+            throw new Exception("Kamera hat die Bildausgabe nicht sofort aktiviert");
+        await Idle();
+        // Start a real move without sending input or touching the camera.
+        var battle = active.Current.Match;
+        var unit = active.Current.View.Own.First(p => p.Kind == Kind.Infantry);
+        if (battle.Command(active.Player, [unit.Id], active.Location.Zones[0].Cell) is string failure)
+            throw new Exception(failure);
+        await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+        if (active.Current.View.Own.Single(p => p.Id == unit.Id).Cell == unit.Cell ||
+            Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled)
+            throw new Exception("Truppbewegung ohne Eingabe hat die Bildausgabe nicht aktiviert");
+        GD.Print("LEERLAUF UND BEWEGUNG OK");
+    }
+
     private async Task CheckDisplay()
     {
         try
@@ -161,8 +201,9 @@ public partial class Lobby
             await Frame();
             Press(Key.Enter);
             await Frame();
-            Press(Key.Escape);
             var active = game ?? throw new Exception("Testpartie fehlt");
+            await CheckFramePacing(active);
+            Press(Key.Escape);
             int tick = active.Current.View.Tick;
             foreach (var mode in new[] { Window.ModeEnum.Windowed, Window.ModeEnum.Fullscreen })
             {

@@ -31,6 +31,8 @@ public partial class Lobby : Control
     private bool practice, trenches;
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
+    private double activity;
+    private double nextRefresh;
     private bool highResolution;
     private Scenario Map => campaign ? Stage.Map : (practice ? Somme.PracticeMaps : trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
@@ -109,9 +111,13 @@ public partial class Lobby : Control
             return;
         }
 #endif
-        // Only the idle measurements need the regular player's frame pacing.
-        limitFrames = !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
+        // Keep the player's frame pacing for idle and practice measurements.
+        limitFrames = RenderingServer.RenderLoopEnabled && DisplayServer.GetName() != "headless" &&
+            !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
             (!args.Contains("--benchmark") || args.Contains("--uebung") || args.Contains("--leerlauf"));
+        WakeDisplay();
+        GetWindow().FocusEntered += WakeDisplay;
+        GetWindow().SizeChanged += WakeDisplay;
         DisplayOptions();
         if (args.Contains("--sommetest")) _ = CheckSomme();
         else if (args.Contains("--pakettest")) _ = CheckPackage();
@@ -161,9 +167,26 @@ public partial class Lobby : Control
         if (audition!=null && (sampleLeft-=delta)<=0) StopSample();
         if (!limitFrames)
             return;
-        int fps = GetWindow().HasFocus() ? game?.FrameLimit ?? 30 : 12;
-        if (Engine.MaxFps != fps)
-            Engine.MaxFps = fps;
+        bool focused = GetWindow().HasFocus();
+        bool active = focused && activity > 0;
+        activity = Math.Max(0, activity - delta);
+        // Poll input independently of drawing. Main presents every simulation
+        // step. Even a stopped match or a menu gets a periodic refresh.
+        int polls = !focused ? 12 : active ? 60 : 30;
+        if (Engine.MaxFps != polls)
+            Engine.MaxFps = polls;
+        if (RenderingServer.RenderLoopEnabled) nextRefresh = .5;
+        nextRefresh -= delta;
+        RenderingServer.RenderLoopEnabled = active || nextRefresh <= 0;
+    }
+
+    private void WakeDisplay()
+    {
+        if (!limitFrames || !GetWindow().HasFocus()) return;
+        // A simulation step can start motion after the lobby has skipped this frame.
+        activity = .6;
+        RenderingServer.RenderLoopEnabled = true;
+        if (Engine.MaxFps != 60) Engine.MaxFps = 60;
     }
 
     private void DisplayOptions()
@@ -230,6 +253,7 @@ public partial class Lobby : Control
 
     public override void _Input(InputEvent input)
     {
+        WakeDisplay();
         if (game?.RestartInput(input)==true)
         {
             GetViewport().SetInputAsHandled();
@@ -458,6 +482,7 @@ public partial class Lobby : Control
     {
         if (start.Disabled || game != null)
             return;
+        WakeDisplay();
         panel.Hide();
         Hide();
         introActive=intro;
@@ -468,6 +493,7 @@ public partial class Lobby : Control
         UpdateScale();
         game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
         game.Help += ToggleKeys;
+        if (limitFrames) game.Motion += WakeDisplay;
         game.OpenSound += ToggleSound;
         game.FinishMission = SaveCampaign;
         game.NextMission += () => { Return(); missionIndex++; Refresh(); Start(); };
@@ -479,6 +505,7 @@ public partial class Lobby : Control
     {
         if (game == null)
             return;
+        WakeDisplay();
         repeatIntro=introActive;
         if (game.Current.Attempt is { } run)
         {

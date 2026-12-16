@@ -134,7 +134,7 @@ public partial class Main
         view = session.View;
         troops.Reset();
         troops.Update(view, false, 0, 10);
-        fogTick = -1;
+        fogView = null;
     }
 
     // Deterministic animation reel. Feed scripted snapshots to the regular renderer,

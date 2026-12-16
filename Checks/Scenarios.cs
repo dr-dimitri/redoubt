@@ -54,12 +54,39 @@ internal static class Scenarios
         catch (ArgumentException) { }
     }
 
+    private static void CheckObservers(BattleView start)
+    {
+        var unit = start.Own.First(p => p.Kind.GroundTroop());
+        var area = start with { Own = [unit], Tick = 1 };
+        var later = area with { Tick = 2, Supply = area.Supply + 1 };
+        Require(later.SameObservers(area), "Unveränderte Sicht neu aufgebaut");
+        Require(!area.SameObservers(start) && !area.SameObservers(area with { Side = area.Side.Other() }),
+            "Andere Seite oder Truppzahl übernommen");
+        void Change(Piece before, Piece after)
+        {
+            var old = area with { Own = [before] };
+            var current = later with { Own = [after] };
+            Require(!current.SameObservers(old) && !old.SameObservers(current), "Veraltete Sicht übernommen");
+        }
+        var next = unit.Cell with { X = unit.Cell.X + 1 };
+        Change(unit, unit with { Cell = next });
+        Change(unit, unit with { Opposite = next });
+        Change(unit, unit with { Stats = unit.Stats with { Sight = unit.Stats.Sight + 1 } });
+        var building = unit with { ReadyAt = 2 };
+        Change(building, building);
+        var shelter = unit with { Response = new(null, 5, true, Visit: new(unit.Cell, [unit.Cell], 2)) };
+        Change(shelter, shelter);
+        var flight = new Flight(FlightPhase.Parked, default, 0);
+        Change(unit with { Flight = flight }, unit with { Flight = flight with { Phase = FlightPhase.Climb } });
+    }
+
     private static void Rules(Scenario map, Side side)
     {
         var session = new Session(map.Create, side, Difficulty.Normal);
         var game = session.Match;
         BattleView View() => game.Observe(side);
         var start = View();
+        CheckObservers(start);
         Require(start.Own.Select(p => p.Kind).Order().SequenceEqual(
             new[] { Kind.Infantry, Kind.Sniper, Kind.Flame, Kind.HQ }), "Startaufstellung");
         var troops = start.Own.Where(p => p.Kind.Mobile()).ToArray();
