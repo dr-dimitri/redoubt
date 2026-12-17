@@ -662,6 +662,17 @@ Erzeuge Bodenspuren immer aus zwei aufeinanderfolgenden Ansichten derselben
 Seite. Prüfe in `CheckTrails` in [Benchmark.cs](../Game/Benchmark.cs)
 auch den Verlust des Sichtkontakts.
 
+Bei ruhender Kamera berechnet [GroundRelief.cs](../Game/GroundRelief.cs)
+nach zwölf Bildern die Helligkeiten beider Bodentexturen, die feine
+Erdstruktur und die Geländehöhe einmal für den aktuellen Bildausschnitt.
+Die Kacheln teilen sich das vorhandene Geländenetz und eine RGBA16F-Textur
+in voller Auflösung. Bei 3456 × 2168 braucht die Textur rund 57 MiB.
+Die Farbtexturen, Wolken, Pfützen und Spuren bleiben dynamisch. Prüfe
+beim Vergleich besonders steile Kraterränder und Grabenseiten. Bei
+abweichender Höhe, während der Fahrt, mit MSAA oder über 80 MiB
+Texturgröße berechnet [Ground.gdshader](../Game/Ground.gdshader)
+das Relief direkt.
+
 Bei Änderungen am Relief die Achsen, Ausgangshöhen, Datierung, Rechte
 und die Überhöhung wie in den [Somme-Profilen](Hoehenprofile.md)
 belegen. Der Kernlauf prüft die Stützpunkte, die Zwischenwerte und
@@ -891,6 +902,38 @@ tatsächliche Bildfläche des Zielgeräts an. Auf dem Testgerät sind das
 3456 × 2168 bei 3456 × 2234 Displaypixeln. Die App prüft vorab Modus,
 stabile Fenstergröße und das ausgelesene Bild. Das Skript prüft zusätzlich
 die Zeile `FRONT`, die maschinenlesbaren Messwerte und die Szene.
+
+Mit `--60fps` gilt die Obergrenze des aktiven Spiels. Ohne die Option
+misst das Skript weiterhin den maximalen Durchsatz. Für die zusätzliche
+`--kamerafahrt` schwenkt die Kamera zweimal um zwei Felder nach links
+und rechts. Vergleiche beide Varianten jeweils mit genau derselben Fahrt,
+Karte und Auflösung. Der aktuelle Ausgangsstand verwendet Graben B in
+Beaumont-Hamel und Graben C in Pozières.
+
+```sh
+python3 docs/front.py build/Redoubt.app --60fps > build/front.csv
+python3 docs/front.py build/Redoubt.app --60fps --kamerafahrt > build/fahrt.csv
+"$app" --fullscreen --max-fps 60 -- --benchmark --front --vergleich --hudtest
+"$app" --fullscreen --max-fps 60 -- --benchmark --front --vergleich --hudtest --pozieres
+```
+
+Werte die CPU-Zeit des gesamten Prozesses und die GPU-Zeit des Spielfensters
+in Millisekunden pro Bild getrennt aus. `bytes` zählt den während der
+Messung auf dem Hauptthread angeforderten verwalteten Speicher pro Bild.
+Für das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)
+müssen die Mediane beider Zeiten auf jeder Karte auf höchstens 70 % des
+Ausgangswerts sinken. Wechsle zwischen beiden Exporten ab und prüfe auch
+P95, P99 und die Bilder mit Simulationsschritt.
+
+Der gesonderte `--hudtest` zählt die Neuzeichnungen und die pro
+[Anzeigeebene](../Game/HudLayers.cs) im C#-Zeichenaufruf angeforderten
+Bytes über alle 480 Bilder. Im unveränderten Kartenausschnitt
+bleiben der Untergrund der Minikarte und das Geländenetz der Sichtmaske
+erhalten. Die Sichttextur folgt den Beobachtern. Bei Kameraänderungen
+projiziert [Fog.gdshader](../Game/Fog.gdshader) dasselbe Netz neu.
+Truppmarkierungen und Effekte können sich zwischen Spielschritten bewegen.
+Prüfe bei Änderungen an den Ebenen außerdem die Trefferflächen mit
+`--bedienung --klein`, den Seitenwechsel, die taktische Karte und F11.
 
 Bleibt beim Start vier Sekunden lang die erwartete Vollbildfläche aus,
 fordert die App einmal ein Fenster an. Manchmal schließt macOS dadurch

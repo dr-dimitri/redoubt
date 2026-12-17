@@ -1,11 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
-#include "res://Weather.gdshaderinc"
-#include "res://Grain.gdshaderinc"
+#include "res://GroundScans.gdshaderinc"
 
 uniform vec2 extent;
-uniform sampler2D soil_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D meadow_scan : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D relief : repeat_disable, filter_nearest;
+uniform bool reuse_relief;
 uniform sampler2D loam : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D sward : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D scorch : repeat_disable, filter_linear;
@@ -34,22 +33,23 @@ void fragment() {
         // provides the fine grain and the depth of water collecting in cracks.
         vec3 clay = texture(loam,p*.54 + pattern.xy*.089).rgb;
         float grain = clay.b;
-        float earth = pattern.z * 0.44 + surface_noise(p * 10.0) * 0.28 + surface_noise(p * 28.0) * 0.18 + grain * 0.10;
+        // The 2D pass has no depth test. On steep, overlapping faces use
+        // the live surface instead of the wrong side of a trench or crater.
+        // Allow one half-float step at this height before rejecting a face.
+        vec4 saved = reuse_relief ? textureLod(relief,SCREEN_UV,0.) : vec4(0.);
+        bool hit = reuse_relief && abs(saved.a - (world.y + 8.)) < .01;
+        float earth = pattern.z * .44 + (hit ? saved.b : clods(p)) + grain * .10;
         float mud = smoothstep(0.13, 0.89, COLOR.g + (earth - 0.5) * 1.07);
         float grass = smoothstep(.21,.71, COLOR.a + (earth-.5)*1.12) * (1.0 - mud);
         vec2 wear = texture(scorch,(p+.5)/extent).rg;
         float trail = smoothstep(.034,.65,wear.g*(.68+grain*.7));
         grass *= 1. - trail*.91;
-        // Crossfade two differently scaled and rotated samples outside the regular grid.
-        vec2 other = mat2(vec2(.8, .6), vec2(-.6, .8)) * p;
+        vec2 other = rotated(p);
         float patch = pattern.x;
-        vec3 scan = mix(texture(soil_scan, p * .61).rgb,
-            texture(soil_scan, other * .35 + vec2(.37, .1)).rgb, smoothstep(.18, .79, patch));
-        // Keep the length of painted stems consistent with the new short tufts.
-        vec3 field = mix(texture(meadow_scan, other * .93).rgb,
-            texture(meadow_scan, p * 1.28 + vec2(.43, .81)).rgb, smoothstep(.32, .75, patch));
+        vec3 scan = earth_scan(p,other,patch);
+        vec3 field = grass_scan(p,other,patch);
         vec3 thatch = texture(sward,p*1.31+pattern.xy*.082).rgb;
-        float luma = dot(mix(scan,field,grass), vec3(.23, .64, .13));
+        float luma = hit ? mix(saved.r,saved.g,grass) : brightness(mix(scan,field,grass));
         vec3 soil = mix(scan * 1.28, vec3(.152, .113, .078), .19);
         vec3 turf = field * mix(vec3(1.36,1.13,.91),vec3(.73,1.13,.67),smoothstep(.38,.85,COLOR.a));
         turf *= 1.+(thatch.b-.5)*fine*1.22;

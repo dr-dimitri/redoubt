@@ -1,3 +1,145 @@
+# Rechenzeit im laufenden Gefecht · 17. Dezember 2026
+
+Für [#97](https://github.com/dr-dimitri/redoubt/issues/97) liefen der
+Ausgangsstand `1d3c453` und der gemeinsame Stand von #100, #103 und #99
+abwechselnd als signierte macOS-Exporte auf einem Apple M2 Pro. Für die
+Referenz wurde nur der Fronttest um Kamerafahrt und Allokationsmessung
+ergänzt. Beide verwenden Godot 4.8 .NET, Metal 4, Forward+,
+3456 × 2168 Pixel, 3D-Faktor 1, FXAA, SSAO und Sonnenschatten.
+
+## Gefecht bei fester Kamera
+
+[Fronttest](Erweiterungen.md#bildzeiten-vergleichen) mit Startwert 1916,
+klassischem Gegner, Zoom 10 und 46 Bodentrupps zu Beginn. Nach 55 Bildern
+Vorlauf folgten jeweils 480 Bilder mit 32 Simulationsschritten. In
+Beaumont-Hamel war Graben B umkämpft, Schritte 582 bis 614 mit bis zu
+11 sichtbaren Trupps. In Pozières war es Graben C, Schritte 569 bis 601
+mit bis zu 12 sichtbaren Trupps. Die Bildrate war auf 60 FPS begrenzt.
+
+Jeder Lauf liefert eine mittlere Zeit in ms pro Bild. Die Tabelle zeigt
+Median und Spannweite aus fünf Läufen je Stand und Karte. Für das Ziel
+zählt pro Karte und Messgröße das 0,7-Fache des neu gemessenen Ausgangswerts.
+Die Zeiten aller CPU-Threads und die von Godot gemessene GPU-Zeit des
+Spielfensters überlappen sich. Sie geben keinen Verbrauch in Watt an.
+Die [36 Einzelmessungen](Gefecht-97.csv)
+enthalten auch Kamerafahrt und Fenster. Die Spalte `pan` kennzeichnet die Fahrt.
+
+| Karte | Zeit | Vorher → nachher | Änderung | Ziel | Noch einzusparen | Spannweite vorher → nachher |
+|---|---|---:|---:|---:|---:|---|
+| Beaumont-Hamel | CPU | 7,490 → 7,286 | −2,7 % | 5,243 | 2,043 | 6,957–7,533 → 5,587–7,532 |
+| Beaumont-Hamel | GPU | 14,097 → 13,729 | −2,6 % | 9,868 | 3,861 | 13,981–14,229 → 13,672–13,967 |
+| Pozières | CPU | 7,395 → 7,139 | −3,5 % | 5,177 | 1,963 | 6,914–7,651 → 6,761–7,444 |
+| Pozières | GPU | 13,153 → 12,828 | −2,5 % | 9,207 | 3,622 | 13,086–13,199 → 12,766–13,042 |
+
+Die folgenden Perzentile beziehen sich auf die tatsächlichen Bildabstände.
+Die letzte Zeitspalte berücksichtigt nur die 32 Bilder mit Simulationsschritt.
+Die Bytes zählen die verwalteten Speicheranforderungen des Hauptthreads
+pro Bild im gesamten Messintervall.
+
+| Karte | P95 ms | P99 ms | P95 mit Schritt ms | Bytes je Bild | Änderung |
+|---|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | 16,76 → 17,56 | 16,88 → 19,73 | 17,33 → 20,69 | 52928 → 13592 | −74,3 % |
+| Pozières | 16,75 → 18,83 | 17,23 → 19,67 | 17,34 → 22,42 | 51501 → 15141 | −70,6 % |
+
+Beide Karten erreichen im Median 60,0 FPS. Die GPU-Zeit sank in allen
+zehn Messpaaren. Die CPU-Zeit sank in drei von fünf Paaren in
+Beaumont-Hamel und vier von fünf in Pozières. Ihre Spannweiten überlappen
+sich. Der Hauptthread fordert deutlich weniger Speicher an, während
+die Prozesszeit nur wenig sinkt. Die längeren Bildabstände bei den
+langsamsten Bildern, besonders bei Simulationsschritten, bleiben ein Nachteil.
+Das Ziel von je 30 % ist auf beiden Karten offen.
+
+## Kamerafahrt und Fenster
+
+Bei der Kamerafahrt schwenkte die Kamera in derselben Szene zweimal um zwei Felder
+nach links und rechts. Die GPU-Zeit stieg im Median, obwohl die CPU-Zeit
+sank. Die Einsparung bei fester Kamera lässt sich deshalb nicht auf
+andauerndes Schwenken übertragen. Die folgende Tabelle zeigt die Mediane aus
+drei Läufen je Stand und Karte in ms pro Bild.
+
+| Karte | CPU | Änderung | GPU | Änderung | P95 | P99 | P95 mit Schritt |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | 7,529 → 7,308 | −2,9 % | 14,032 → 14,214 | +1,3 % | 17,00 → 17,10 | 17,16 → 19,49 | 17,73 → 20,01 |
+| Pozières | 7,603 → 7,062 | −7,1 % | 13,223 → 13,634 | +3,1 % | 16,75 → 17,05 | 17,21 → 17,75 | 17,79 → 17,31 |
+
+In einer separaten Messkopie wurde bei identischer Kamerafahrt und
+festgehaltenem Spielstand zwischen aktuellem und altem Bodenshader
+gewechselt. Drei Abschnitte mit je 180 Bildern pro Variante ergaben im
+Median 14,394 bzw. 14,008 ms GPU-Zeit in Beaumont-Hamel und 13,173 bzw.
+13,289 ms in Pozières. Der Wechsel zum alten Shader brachte also nur
+in Beaumont-Hamel einen Vorteil. Das Spiel behält einen gemeinsamen
+Shader mit direkter Berechnung während des Schwenkens.
+
+Im Fenster mit 2880 × 1800 bei fester Kamera ergab je ein Kontrollpaar
+in Beaumont-Hamel 7,374 → 6,557 ms CPU und 11,392 → 11,352 ms GPU.
+Für Pozières waren es 7,121 → 6,365 ms CPU und 10,751 → 10,679 ms GPU.
+
+## Anzeige und Gelände
+
+Der separate `--hudtest` zählt die Neuzeichnungen und die pro Ebene
+in den C#-Zeichenaufrufen angeforderten Bytes über die gesamten 480 Bilder.
+Die Anzahl der Aufrufe war auf beiden Karten gleich.
+
+| Ebene | Aufrufe | Bytes Beaumont-Hamel | Bytes Pozières |
+|---|---:|---:|---:|
+| Aufteilung und Sichttextur | 32 | 21504 | 24200 |
+| Stellungen | 32 | 103168 | 89088 |
+| Trupps | 480 | 869696 | 742672 |
+| Ziele | 32 | 221656 | 147920 |
+| Effekte | 480 | 194176 | 195072 |
+| Kopfzeile | 32 | 37280 | 39360 |
+| Gruppen | 32 | 292944 | 306768 |
+| Befehle, Minikartengrund und Dialoge | je 0 | 0 | 0 |
+| Minikartenzeichen | 32 | 48640 | 48640 |
+| Hinweise | 32 | 28160 | 28984 |
+| Baukarten | 8 | 2688 | 2688 |
+
+Das Sichtnetz blieb im gesamten Messintervall erhalten. Der Sichttest
+vergleicht jedes Feld mit `BattleView.Visible`, auch bei leerer Karte,
+Bunkerwechsel, Flugzeugstart und mehrfeldrigen Gebäuden am Kartenrand.
+
+Der Boden verwendet bei ruhender Kamera eine zusätzliche Textur mit
+rund 57 MiB Nutzdaten und vier zusätzliche Bytes je Geländepunkt.
+Die Textur entsteht zur Laufzeit ohne zusätzliche Importdateien. Bewegung,
+MSAA und überlappende Flächen mit abweichender Höhe verwenden die direkte
+Berechnung. Wetter, Spuren, Einschläge und Wasser bleiben beweglich.
+
+Mit `--gpu-profile` lag die Zeit im Tiefen- und Normalendurchgang in
+Beaumont-Hamel bei 2,273 → 1,588 ms, in Pozières bei 2,082 → 1,443 ms.
+Der Farbdurchgang für deckende Flächen stieg von 7,143 auf 7,362 ms bzw.
+von 6,622 auf 6,831 ms. Das sind die Mediane der letzten sechs Ausgaben
+je eines gesonderten Profillaufs. Die Einsparung eines einzelnen
+Durchgangs lässt sich nicht auf das gesamte Bild übertragen.
+
+## Bildvergleich und Tests
+
+Die Vergleichsbilder entstanden mit `--fixed-fps 60 --disable-vsync`
+außerhalb der Zeitmessungen. In den Frontbildern stimmen die obere und
+untere Leiste einschließlich Minikarte pixelgenau überein. Die mittlere
+absolute Abweichung im Gesamtbild beträgt je RGB-Kanal 0,60 in
+Beaumont-Hamel und 0,30 in Pozières auf der Skala von 0 bis 255.
+Die Bilder sind nicht identisch. Bei Zoom 2, 5, 10 und in der Übersicht
+waren keine neuen Kachelnähte oder unschärferen Texturen erkennbar.
+Geprüft wurden auch Grabenkanten, Geländeübergänge im Nebel, Spuren,
+Pfützen und Schatten. Die Zoomfahrten über 3,8, 10 und 25 zeigten
+auf beiden Karten keine auffälligen Sprünge. Der quadratische Mittelwert
+der Pixeldifferenz beim Wechsel lag jeweils höchstens 2 % über dem
+Median der benachbarten Bildpaare.
+
+Bei einer Aufnahme in Pozières blieb der Vollbildwechsel zunächst
+unvollständig. Die Wiederholung lieferte das erwartete Format. Alle
+Zeitmessungen liefen ohne Bildaufnahmen.
+
+Bestanden haben `./pruefen.sh`, die acht Tests für `docs/front.py`, Export
+und Signaturprüfung, `--anzeigetest`, `--bedienung --klein`,
+`--sommetest --klein` und `--abnahme --macbook --kompakt`. Die Tests
+umfassen unter anderem F3, F11, taktische Karte, Minikartensprung,
+Befehle, Ausbildung, Pause und Neustart. Die Geländetests liefen mit
+und ohne `--graeben`. Im Leerlauf am HQ blieben beide Karten bei
+5,0 FPS und 20 Schritten in fünf Sekunden. In der freien Übung mit
+bewegten Trupps erreichten beide Übersichten 60,1 FPS, in der Pause
+2,0 FPS und null Schritte.
+
 # Rechenzeit im Leerlauf · 16. Dezember 2026
 
 Der [Leerlauftest](Erweiterungen.md#leistung-im-leerlauf-messen) lief im

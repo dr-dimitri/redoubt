@@ -208,8 +208,8 @@ public partial class Main
             var center = foot - Vector2.Down*24;
             var tone = active ? PatrolTint : Patina;
             Line(foot,center,tone,2);
-            hud.DrawCircle(center,11,Ink);
-            hud.DrawCircle(center,10,tone,false,2,true);
+            canvas.DrawCircle(center,11,Ink);
+            canvas.DrawCircle(center,10,tone,false,2,true);
             Text(number,center.X,center.Y+5,14,tone,true);
         }
 

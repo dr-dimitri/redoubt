@@ -7,6 +7,32 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    // Sample only the managed draw callbacks in a separate diagnostic run.
+    private Dictionary<CanvasItem,(int Count, long Bytes)>? hudSamples;
+
+    private void CheckHud(int frames, int steps, int meshes)
+    {
+        var samples = hudSamples!;
+        hudSamples = null;
+        (string Name, CanvasItem Layer)[] layers = [
+            ("Aufteilung und Sichttextur",hud), ("Stellungen",sites), ("Trupps",markers),
+            ("Ziele",objectives), ("Effekte",effects), ("Kopf",header), ("Gruppen",groups),
+            ("Befehle",orders), ("Minikartengrund",miniBase), ("Minikartenzeichen",miniMarkers),
+            ("Hinweise",deck), ("Baukarten",cards), ("Dialoge",dialogs)
+        ];
+        foreach (var (name,layer) in layers)
+        {
+            var (count,bytes) = samples.GetValueOrDefault(layer);
+            GD.Print($"HUD {name} · {count} Aufrufe · {bytes} B in {frames} Bildern");
+        }
+        GD.Print($"HUD Sichtnetz · {meshes} Neuzeichnungen");
+        int Count(CanvasItem layer) => samples.GetValueOrDefault(layer).Count;
+        if (Count(miniBase)!=0 || meshes!=0 || Count(header)==0 || Count(header)>steps ||
+            Count(groups)==0 || Count(groups)>steps || Count(orders)>steps || Count(cards)>steps ||
+            Count(markers)<=steps || Count(effects)<=steps)
+            throw new Exception("Unerwartete Neuzeichnungen im Fronttest");
+    }
+
     // Throughput under load. Both sides recruit through the regular economy
     // before leaving their lines, so that contact involves a large force.
     private async Task<string> MeasureFront(string? output, Action checkOutput)
@@ -116,6 +142,10 @@ public partial class Main
         }
         var args = OS.GetCmdlineUserArgs();
         bool fixedClock = args.Contains("--vergleich");
+        bool pan = args.Contains("--kamerafahrt");
+        bool checkHud = args.Contains("--hudtest");
+        if ((pan || checkHud) && !fixedClock)
+            throw new ArgumentException("Kamerafahrt und HUD-Test benötigen --vergleich");
         string omit = args.FirstOrDefault(a=>a.StartsWith("--ohne="))?.Split('=',2)[1] ?? "nichts";
         OmitEffect(omit);
         var viewport = GetViewport().GetViewportRid();
@@ -124,6 +154,7 @@ public partial class Main
         SetProcessUnhandledInput(false);
         SetProcess(!fixedClock);
         var pose = camera.Transform;
+        var startFocus = focus;
         // A fixed comparison drives the actual game update at 60 Hz per
         // image so a faster renderer never measures a shorter battle.
         // Ordinary --front continues to use real time.
@@ -132,7 +163,7 @@ public partial class Main
             if (fixedClock) _Process(1d/60);
             await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
             checkOutput();
-            if (camera.Transform!=pose || camera.Size!=10)
+            if ((!pan && camera.Transform!=pose) || camera.Size!=10)
                 throw new Exception("Kamera während der Frontmessung verschoben");
         }
         for (int i=0; i<45; i++)
@@ -149,10 +180,23 @@ public partial class Main
         double evaluation=Policy.EvaluationMs, metal=Policy.GpuMs;
         int active=sides.Sum(s=>battle.Observe(s).Own.Count(p=>p.Kind.GroundTroop()));
         double gpu = 0, renderCpu = 0;
+        int meshes = 0;
+        if (checkHud)
+        {
+            hudSamples = new(13);
+            fogLayer.Draw += () => meshes++;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
         var before = process.TotalProcessorTime;
         ulong previous = Time.GetTicksUsec();
         for (int i=0; i<frames.Length; i++)
         {
+            if (pan)
+            {
+                // Two complete passes, without changing the combat clock.
+                focus = startFocus + Vector3.Right * (2*Mathf.Sin(Mathf.Tau*(i+1)/240f));
+                Aim();
+            }
             await DrawFrame();
             ulong now = Time.GetTicksUsec();
             frames[i] = (now-previous)/1000.0;
@@ -165,6 +209,7 @@ public partial class Main
             visible = Math.Max(visible,view.Own.Concat(view.Contacts).Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p))));
         }
         double cpu = (process.TotalProcessorTime-before).TotalMilliseconds/frames.Length;
+        long bytes = (GC.GetAllocatedBytesForCurrentThread()-allocated)/frames.Length;
         gpu /= frames.Length;
         renderCpu /= frames.Length;
         RenderingServer.ViewportSetMeasureRenderTime(viewport,false);
@@ -172,6 +217,7 @@ public partial class Main
             throw new Exception("Belastungsprobe ohne laufendes Gefecht");
         if (fixedClock && (tick-start!=8*Battle.TicksPerSecond || steps.Count!=tick-start))
             throw new Exception($"Simulationstakt weicht ab. {tick-start} Schritte in {steps.Count} Bildern");
+        if (checkHud) CheckHud(frames.Length,steps.Count,meshes);
         if (gpu<=0 || renderCpu<=0 || cpu<=0)
             throw new Exception($"Unvollständige Zeitmessung CPU {cpu}, Rendering {renderCpu}, GPU {gpu}");
         calls=Policy.Evaluations-calls;
@@ -187,6 +233,7 @@ public partial class Main
         double median = (frames[239]+frames[240])/2;
         double step95 = steps[(int)Math.Ceiling(steps.Count*.95)-1];
         string variant = omit=="nichts" ? "vollständig" : $"ohne {omit}";
+        if (pan) variant += ", Kamerafahrt";
         if (platoons) variant += ", mit Zügen";
         string report = $"FRONT {Location.Name} {GetWindow().Size}, Graben {Letter(zone)}, {force} Trupps zu Beginn, " +
             $"bis {visible} im Bild, {tick-start} Schritte, Median {median:F2} ms, P95 {frames[455]:F2} ms, " +
@@ -198,7 +245,7 @@ public partial class Main
             zone = Letter(zone), force, platoons, visible, zoom = camera.Size, start, tick, fixedClock, omit,
             active, calls, dispatches, evaluation, metal, Policy.LoadMs, Policy.ReferenceOnly,
             Policy.Version, Policy.Actual, rssMiB=process.WorkingSet64/1048576d,
-            images = frames.Length, fps = 1000 / frames.Average(),
+            images = frames.Length, fps = 1000 / frames.Average(), pan, bytes,
             median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
         });
         if (output!=null)

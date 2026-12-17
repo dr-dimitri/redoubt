@@ -127,6 +127,7 @@ internal sealed partial class Landscape(Scenario map)
             int count = (width+1)*(height+1);
             var vertices = new Vector3[count];
             var normals = new Vector3[count];
+            var groundZ = new float[count];
             var colors = new Color[count];
             var uv = new Vector2[count];
             var faces = new int[width*height*6];
@@ -137,6 +138,7 @@ internal sealed partial class Landscape(Scenario map)
                 int u = x+i, v = z+j;
                 int sample = v*stride+u, k = j*(width+1)+i;
                 vertices[k] = new(u/(float)Subdivisions-6,heights[sample],v/(float)Subdivisions-6);
+                groundZ[k] = vertices[k].Z;
                 colors[k] = surfaces[sample];
                 uv[k] = tracks[sample];
                 float dx = u==0 || u==columns ? 0 : heights[sample-1]-heights[sample+1];
@@ -160,7 +162,8 @@ internal sealed partial class Landscape(Scenario map)
             arrays[(int)Mesh.ArrayType.TexUV] = uv;
             arrays[(int)Mesh.ArrayType.Index] = faces;
             var mesh = new ArrayMesh();
-            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,arrays);
+            arrays[(int)Mesh.ArrayType.Custom0] = groundZ;
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,arrays,flags:ScalarAttribute);
             root.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = soil });
         }
     }
@@ -182,7 +185,7 @@ internal sealed partial class Landscape(Scenario map)
         return material;
     }
 
-    public void Build(Node3D root)
+    public void Build(Node3D root, Camera3D camera)
     {
         PrepareTrenches();
         PrepareCraters();
@@ -198,6 +201,7 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
         BuildGround(Ground,soil);
+        BuildRelief(camera);
 
         for (int y = 0; y < map.Board.Height; y++)
         for (int x = 0; x < map.Board.Width; x++)

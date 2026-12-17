@@ -42,12 +42,12 @@ public partial class Main
         var font = interfaceFont;
         if (center)
             x -= font.GetStringSize(text, fontSize: size).X / 2;
-        hud.DrawString(font, new(Mathf.Round(x), Mathf.Round(y)), text, HorizontalAlignment.Left, maxWidth, size, color);
+        canvas.DrawString(font, new(Mathf.Round(x), Mathf.Round(y)), text, HorizontalAlignment.Left, maxWidth, size, color);
     }
 
-    private void Fill(Rect2 rect, Color color) => hud.DrawRect(rect, color);
-    private void Frame(Rect2 rect, Color color, float width = 1) => hud.DrawRect(rect, color, false, width*.73f,true);
-    private void Line(Vector2 a, Vector2 b, Color color, float width = 1) => hud.DrawLine(a, b, color, width, true);
+    private void Fill(Rect2 rect, Color color) => canvas.DrawRect(rect, color);
+    private void Frame(Rect2 rect, Color color, float width = 1) => canvas.DrawRect(rect, color, false, width*.73f,true);
+    private void Line(Vector2 a, Vector2 b, Color color, float width = 1) => canvas.DrawLine(a, b, color, width, true);
 
     internal Rect2 ResultsButton => new(Size.X*.5f-112, Size.Y-71, 224, 44);
 
@@ -81,43 +81,6 @@ public partial class Main
             p.GrenadeAt >= view.Tick || p.FireAt >= view.Tick || p.Firing(previous.Tick) ||
             p.Response != null || p.Assignment != null ||
             session.Selection.Contains(p.Id) && view.Stance(p) != previous.Stance(p));
-
-    private void DrawHud()
-    {
-        UpdateGroundArea();
-        if (Tactical)
-        {
-            DrawTactical();
-            return;
-        }
-        if (Inspecting)
-        {
-            DrawFog();
-            Fill(ResultsButton, ResultsButton.HasPoint(cursor) ? new("46544f") : Ink);
-            Frame(ResultsButton, Brass);
-            Text("Zur Auswertung    Esc", Size.X*.5f, Size.Y-43, 16, Ivory, true);
-            return;
-        }
-        DrawMap();
-        ExerciseMarkers(false);
-        Guide=SectionGuide();
-        DrawTop();
-        if (Location.TrenchVictory && !Stopped)
-            DrawCaptureNotice();
-        DrawGroups();
-        if (TrainingPost is Piece school)
-            DrawTraining(school);
-        else
-        {
-            DrawOrders();
-            DrawDeck();
-        }
-        if (actions.Visible)
-            DrawDialog();
-        if (AutonomyOpen)
-            DrawAutonomy();
-        if (ConfirmingRestart) DrawRestart();
-    }
 
     private void DrawTop()
     {
@@ -197,8 +160,8 @@ public partial class Main
     {
         Vector2[] path = [p + new Vector2(0, -r), p + new Vector2(r, 0), p + new Vector2(0, r),
             p + new Vector2(-r, 0), p + new Vector2(0, -r)];
-        hud.DrawColoredPolygon(path[..4], Ink);
-        hud.DrawPolyline(path, c, 1.65f, true);
+        canvas.DrawColoredPolygon(path[..4], Ink);
+        canvas.DrawPolyline(path, c, 1.65f, true);
     }
 
     private Color ZoneColor(int i) => view.Control[i] == null ? Brass : view.Control[i] == Player ? Mine : Enemy;
@@ -206,77 +169,104 @@ public partial class Main
     // A soft low-resolution mask follows the same per-cell visibility as the simulation.
     private BattleView? fogView;
     private ImageTexture? fog;
-    private Vector3[] fogSurface = [];
-    private Vector2[] fogScreen = [], fogUv = [];
-    private int[] fogTriangles = [];
+    private bool[] visibility = [];
+    private byte[] fogPixels = [];
 
-    private void DrawFog()
+    private void UpdateFog()
     {
         var board = Location.Board;
         const int border = 9;
         int w = board.Width + 2 * border, h = board.Height + 2 * border;
         if (fogView == null || !ReferenceEquals(fogView, view) && !view.SameObservers(fogView))
         {
-            using var mask = Image.CreateEmpty(w, h, false, Image.Format.Rgba8);
-            // Fade only the outside apron into the colour of the adjusted
-            // environment. The playable cells keep the original visibility.
             Color distant = new("181e1c"), hidden = new("11202773");
-            mask.Fill(distant);
-            for (int ring = 4; ring >= 0; ring--)
+            if (fog == null)
             {
-                var area = new Rect2I(border-ring, border-ring, board.Width+2*ring, board.Height+2*ring);
-                mask.FillRect(area,hidden.Lerp(distant,Mathf.SmoothStep(0,5,ring)));
+                // Only the outside apron fades into the environment.
+                using var background = Image.CreateEmpty(w,h,false,Image.Format.Rgba8);
+                background.Fill(distant);
+                for (int ring=4; ring>=0; ring--)
+                {
+                    var area = new Rect2I(border-ring,border-ring,board.Width+2*ring,board.Height+2*ring);
+                    background.FillRect(area,hidden.Lerp(distant,Mathf.SmoothStep(0,5,ring)));
+                }
+                fogPixels = background.GetData();
+                visibility = new bool[board.Width*board.Height];
             }
-            foreach (var cell in board.Cells())
-                if (view.Visible(cell))
-                    mask.SetPixel(cell.X + border, cell.Y + border, new Color("11202700"));
+            // Replace every playable alpha byte, including lost contacts,
+            // before a single upload. The RGB channels never change.
+            view.FillVisibility(visibility);
+            byte shade = (byte)hidden.A8;
+            for (int y=0; y<board.Height; y++)
+            for (int x=0; x<board.Width; x++)
+                fogPixels[4*((y+border)*w+x+border)+3] = visibility[y*board.Width+x] ? (byte)0 : shade;
+            using var mask = Image.CreateFromData(w,h,false,Image.Format.Rgba8,fogPixels);
             if (fog == null)
             {
                 fog = ImageTexture.CreateFromImage(mask);
-                PrepareFogSurface(w,h,border);
+                fogLayer.Texture = fog;
+                fogLayer.Mesh = FogSurface(w,h,border);
             }
             else
                 fog.Update(mask);
         }
         fogView = view;
-        // Orthographic projection is affine in 3D. A single flat texture
-        // transform would displace the visibility boundary on the slopes.
-        var origin = camera.UnprojectPosition(Vector3.Zero);
-        var dx = camera.UnprojectPosition(Vector3.Right)-origin;
-        var dy = camera.UnprojectPosition(Vector3.Up)-origin;
-        var dz = camera.UnprojectPosition(Vector3.Back)-origin;
-        for (int i=0; i<fogSurface.Length; i++)
-        {
-            var p = fogSurface[i];
-            fogScreen[i] = origin+dx*p.X+dy*p.Y+dz*p.Z;
-        }
-        RenderingServer.CanvasItemAddTriangleArray(hud.GetCanvasItem(),fogTriangles,fogScreen,
-            [Colors.White],fogUv,texture:fog!.GetRid());
     }
 
-    private void PrepareFogSurface(int w, int h, int border)
+    private (Transform3D Camera, float Zoom, Vector2 Size) fogProjection;
+
+    private void ProjectFog()
     {
-        fogSurface = new Vector3[(w+1)*(h+1)];
-        fogScreen = new Vector2[fogSurface.Length];
-        fogUv = new Vector2[fogSurface.Length];
-        fogTriangles = new int[w*h*6];
+        var projection = (camera.Transform,camera.Size,Size);
+        if (projection == fogProjection) return;
+        fogProjection = projection;
+        // The camera is orthographic. Project the grade as well as the map
+        // coordinates, including when a rotated hillside crosses the screen.
+        Vector3 ScreenPoint(Vector3 p)
+        {
+            var point = camera.UnprojectPosition(p);
+            return new(point.X,point.Y,0);
+        }
+        var origin = ScreenPoint(Vector3.Zero);
+        fogMaterial.SetShaderParameter("world_to_screen", new Transform3D(
+            ScreenPoint(Vector3.Right)-origin, ScreenPoint(Vector3.Up)-origin,
+            ScreenPoint(Vector3.Back)-origin, origin));
+        RenderingServer.CanvasItemSetCustomRect(fogLayer.GetCanvasItem(),true,new Rect2(Vector2.Zero,Size));
+    }
+
+    private ArrayMesh FogSurface(int w, int h, int border)
+    {
+        var vertices = new Vector2[(w+1)*(h+1)];
+        var grades = new float[vertices.Length];
+        var uv = new Vector2[vertices.Length];
+        var indices = new int[w*h*6];
         int k = 0;
         for (int row=0; row<=h; row++)
         for (int column=0; column<=w; column++)
         {
             int i = row*(w+1)+column;
             float x = column-border-.5f, z = row-border-.5f;
-            fogSurface[i] = new(x,Location.Grade(x,z),z);
-            fogUv[i] = new((float)column/w,(float)row/h);
+            vertices[i] = new(x,z);
+            grades[i] = Location.Grade(x,z);
+            uv[i] = new((float)column/w,(float)row/h);
             if (row==0 || column==0) continue;
             int above = i-w-1;
-            fogTriangles[k++] = above-1;
-            fogTriangles[k++] = above;
-            fogTriangles[k++] = i;
-            fogTriangles[k++] = above-1;
-            fogTriangles[k++] = i;
-            fogTriangles[k++] = i-1;
+            indices[k++] = above-1;
+            indices[k++] = above;
+            indices[k++] = i;
+            indices[k++] = above-1;
+            indices[k++] = i;
+            indices[k++] = i-1;
         }
+        using var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        arrays[(int)Mesh.ArrayType.Custom0] = grades;
+        arrays[(int)Mesh.ArrayType.TexUV] = uv;
+        arrays[(int)Mesh.ArrayType.Index] = indices;
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,arrays,flags:Landscape.ScalarAttribute);
+        return mesh;
     }
 
     private void Tile(Cell cell, Color tint, bool hover)
@@ -288,8 +278,8 @@ public partial class Main
         }
         Vector2[] corners = [Corner(-.47f,-.47f), Corner(.47f,-.47f), Corner(.47f,.47f), Corner(-.47f,.47f)];
         if (!hover)
-            hud.DrawColoredPolygon(corners, new Color(tint, .17f));
-        hud.DrawPolyline([..corners, corners[0]], tint, hover ? 3 : 1, true);
+            canvas.DrawColoredPolygon(corners, new Color(tint, .17f));
+        canvas.DrawPolyline([..corners, corners[0]], tint, hover ? 3 : 1, true);
     }
 
     private void DrawExits()
@@ -303,7 +293,7 @@ public partial class Main
                 continue;
             bool breached = view.Breaches.Contains(cell);
             var tint = breached ? Mine : Brass;
-            hud.DrawCircle(p, 9, Ink);
+            canvas.DrawCircle(p, 9, Ink);
             if (breached)
             {
                 Line(p + new Vector2(-5, 2), p + new Vector2(0, -3), tint, 2);
@@ -348,9 +338,8 @@ public partial class Main
         }
     }
 
-    private void DrawMap()
+    private void DrawSites()
     {
-        DrawFog();
         DrawExits();
         DrawBunkers();
         if (TrenchHover)
@@ -358,8 +347,8 @@ public partial class Main
             foreach (var loop in landscape.Outline(Location,Player,hover))
             {
                 var line = loop.Select(p=>camera.UnprojectPosition(new Vector3(p.X,Location.Grade(p.X,p.Y)+.04f,p.Y))).ToArray();
-                hud.DrawPolyline(line,new Color("380b0acc"),5,true);
-                hud.DrawPolyline(line,new Color("ff4338"),2.6f,true);
+                canvas.DrawPolyline(line,new Color("380b0acc"),5,true);
+                canvas.DrawPolyline(line,new Color("ff4338"),2.6f,true);
             }
         }
         if (plotting == null && blueprint == null && CanAttackHouses && HouseAtCursor() is Cell house)
@@ -405,6 +394,10 @@ public partial class Main
                 Text("Eingabe",at.X,at.Y+5,14,Ivory,true);
             }
         }
+    }
+
+    private void DrawMarkers()
+    {
         GroupMarkers();
         DrawTravelPreview();
         foreach (var p in view.Contacts)
@@ -412,7 +405,10 @@ public partial class Main
         foreach (var p in view.Own)
             Token(p, true);
         DrawPlatoons();
-        DrawObjectives();
+    }
+
+    private void DrawEffects()
+    {
         if (!Stopped)
         {
             float strength = 1f - (float)(elapsed / Session.StepSeconds);
@@ -437,8 +433,8 @@ public partial class Main
                     Line(from.Lerp(at, 1 - strength), at, new Color(fire, strength * .91f),
                         impact.Kind == Kind.Flame ? 5 : 1.7f);
                 float r = Pixels * (impact.Destroyed ? .59f : .26f) * (1.1f - strength);
-                hud.DrawCircle(at, r, new Color(fire, strength * .42f));
-                hud.DrawCircle(at, r * .49f, new Color(Ivory, strength * .9f));
+                canvas.DrawCircle(at, r, new Color(fire, strength * .42f));
+                canvas.DrawCircle(at, r * .49f, new Color(Ivory, strength * .9f));
             }
         }
         foreach (var unit in view.Own)
@@ -447,7 +443,7 @@ public partial class Main
                 var point = Marker(unit);
                 if (!OnMap(point)) continue;
                 var badge = point+new Vector2(17,-22);
-                hud.DrawCircle(badge,11,Ink);
+                canvas.DrawCircle(badge,11,Ink);
                 Text("!",badge.X,badge.Y+6,17,Enemy,true);
             }
         DrawWaypoints();
@@ -467,7 +463,7 @@ public partial class Main
             float angle = i * Mathf.Tau / 64;
             points[i] = at + new Vector2(Mathf.Cos(angle), Inclination * Mathf.Sin(angle)) * radius;
         }
-        hud.DrawPolyline(points, color, width, true);
+        canvas.DrawPolyline(points, color, width, true);
     }
 
     private void Range(Cell cell, Kind kind, Color color)
@@ -562,12 +558,12 @@ public partial class Main
                     foreach (var next in path)
                     {
                         var to = Screen(next);
-                        hud.DrawDashedLine(from, to, new Color(shade, .8f), 1.5f, 7);
+                        canvas.DrawDashedLine(from, to, new Color(shade, .8f), 1.5f, 7);
                         from = to;
                     }
                 }
                 else
-                    hud.DrawDashedLine(at, Screen(target), shade, 1.5f, 7);
+                    canvas.DrawDashedLine(at, Screen(target), shade, 1.5f, 7);
                 Ellipse(Screen(target), 10, shade, 2);
             }
         }
@@ -580,7 +576,7 @@ public partial class Main
         if (own && clustered.Contains(p.Id))
         {
             if (selected) DrawSelection(at,10);
-            else hud.DrawCircle(at,3,Mine);
+            else canvas.DrawCircle(at,3,Mine);
             return;
         }
         if (own && camera.Size>=20 && p.PlatoonNumber is int number)
@@ -597,8 +593,8 @@ public partial class Main
         bool airBuild = !ready && p.Kind == Kind.Biplane;
         if (ready && !selected && !hq && p.Kind is not (Kind.Barracks or Kind.Factory or Kind.Airfield) && !balloon && p.Health == p.Stats.Health && !p.Kind.Mobile())
         {
-            hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 4, Ink);
-            hud.DrawCircle(at + Vector2.Right * Pixels * .35f, 2.5f, tint);
+            canvas.DrawCircle(at + Vector2.Right * Pixels * .35f, 4, Ink);
+            canvas.DrawCircle(at + Vector2.Right * Pixels * .35f, 2.5f, tint);
             return;
         }
         bool compact = ready && !hq && !selected && camera.Size >= 10;
@@ -612,7 +608,7 @@ public partial class Main
             Fill(plate,Ink);
             Frame(plate,tint);
             var key = origin + new Vector2(-12,-10);
-            hud.DrawArc(key,3.8f,Mathf.Pi,Mathf.Tau,12,tint,1.7f,true);
+            canvas.DrawArc(key,3.8f,Mathf.Pi,Mathf.Tau,12,tint,1.7f,true);
             Fill(new(key.X-5,key.Y,10,6),tint);
             Text("HQ",origin.X+8,origin.Y-6,13,tint,true);
             return;
@@ -622,7 +618,7 @@ public partial class Main
         {
             origin.X += 7;
             var badge = origin + new Vector2(-width * .5f - 8, 1);
-            hud.DrawCircle(badge, 8, Ink);
+            canvas.DrawCircle(badge, 8, Ink);
             MapIcon(p.Kind,badge,.32f,tint);
         }
         float progress = ready ? (float)p.Health / p.Stats.Health :
@@ -642,12 +638,12 @@ public partial class Main
         if (own && view.Own.Any(unit => unit.Repairing == p.Id || unit.Treating==p.Id && unit.Cell.Within(p.Cell,1)))
         {
             var cross = origin + new Vector2(width * .5f + 10,2);
-            hud.DrawCircle(cross,8,Ink);
+            canvas.DrawCircle(cross,8,Ink);
             Line(cross - Vector2.Right * 5, cross + Vector2.Right * 5, new Color("84e79a"),3);
             Line(cross - Vector2.Up * 5, cross + Vector2.Up * 5, new Color("84e79a"),3);
         }
         if (!own)
-            hud.DrawColoredPolygon([origin + new Vector2(-5, -8), origin + new Vector2(5, -8),
+            canvas.DrawColoredPolygon([origin + new Vector2(-5, -8), origin + new Vector2(5, -8),
                 origin + new Vector2(0, -3)], Enemy);
         if (hq || !ready || selected && session.Selection.Count == 1)
         {
@@ -780,9 +776,6 @@ public partial class Main
     private void DrawDeck()
     {
         float y = DeckTop;
-        Fill(new(0, y, Size.X, Deck), Ink);
-        Fill(new(0, y, Size.X, 1), new("ad8d57"));
-        DrawMiniMap();
         ExerciseMarkers(true);
         var officer = TrainingOfficer();
         if (officer?.Id!=constructionOfficer) constructionOfficer = null;
@@ -971,7 +964,11 @@ public partial class Main
             DrawStances();
         else
             Text("BAUMENÜ",Size.X-99,y+19,12,Brass);
-        if (direct) return;
+    }
+
+    private void DrawCards()
+    {
+        var hovering = CardAt(cursor);
         for (int i = 0; i < Roster.Construction.Count; i++)
         {
             var kind = Roster.Construction[i];
@@ -1001,10 +998,11 @@ public partial class Main
         }
     }
 
-    private void DrawMiniMap(bool large=false)
+    private void DrawMiniBase()
     {
+        if (Tactical) DrawTacticalBase();
         var board = Location.Board;
-        var rect = large ? TacticalRect : MiniMap;
+        var rect = Tactical ? TacticalRect : MiniMap;
         var tile = rect.Size / new Vector2(board.Width, board.Height);
         Vector2 At(Cell c) => rect.Position + new Vector2(c.X + .5f, c.Y + .5f) * tile;
         Fill(rect, new("4b5143"));
@@ -1020,13 +1018,22 @@ public partial class Main
             else if (terrain is '~' or 'L' or 'v' or '=' or 'p' or 'O' || !view.Board.Open(c))
                 Fill(new(At(c) - tile / 2, tile), board.Exit(c, view.Breaches) ? Brass : terrain is '=' or 'p' ? new("938163") : new("313830"));
         }
-        if (large)
+        if (Tactical)
         {
             for (float x=rect.Position.X;x<rect.End.X;x+=tile.X*5)
                 Line(new(x,rect.Position.Y),new(x,rect.End.Y),new("fff8e019"));
             for (float y=rect.Position.Y;y<rect.End.Y;y+=tile.Y*5)
                 Line(new(rect.Position.X,y),new(rect.End.X,y),new("fff8e019"));
         }
+    }
+
+    private void DrawMiniMap()
+    {
+        bool large = Tactical;
+        var board = Location.Board;
+        var rect = large ? TacticalRect : MiniMap;
+        var tile = rect.Size / new Vector2(board.Width, board.Height);
+        Vector2 At(Cell c) => rect.Position + new Vector2(c.X + .5f, c.Y + .5f) * tile;
         Cell? observation = blueprint == Kind.Balloon && board.Contains(hover) ? hover :
             view.Own.FirstOrDefault(p => p.Kind == Kind.Balloon && session.Selection.Contains(p.Id))?.Cell;
         if (observation is Cell center)
@@ -1038,13 +1045,13 @@ public partial class Main
                 rect.Position + Vector2.Down * rect.Size.Y };
             foreach (var polygon in Geometry2D.IntersectPolygons(circle, bounds))
             {
-                hud.DrawColoredPolygon(polygon, new Color(Mine, .16f));
-                hud.DrawPolyline([..polygon, polygon[0]], new Color(Mine, .82f), 1.4f, true);
+                canvas.DrawColoredPolygon(polygon, new Color(Mine, .16f));
+                canvas.DrawPolyline([..polygon, polygon[0]], new Color(Mine, .82f), 1.4f, true);
             }
         }
         if (Location.TrenchVictory)
             for (int i=0; i<Location.Zones.Count; i++)
-                hud.DrawPolyline(Location.Zones[i].Section.Select(At).ToArray(),ZoneColor(i),3,true);
+                canvas.DrawPolyline(Location.Zones[i].Section.Select(At).ToArray(),ZoneColor(i),3,true);
         foreach (var p in view.Own.Concat(view.Contacts))
         {
             if (p.Underground(view.Tick)) continue;
@@ -1055,8 +1062,8 @@ public partial class Main
                 Diamond((At(p.Cell)+At(p.Area.Opposite))*.5f, 7, c);
             else if (p.Kind == Kind.Balloon)
             {
-                hud.DrawCircle(At(p.Cell), 4, Ink);
-                hud.DrawCircle(At(p.Cell), 3.5f, c, false, 1.6f, true);
+                canvas.DrawCircle(At(p.Cell), 4, Ink);
+                canvas.DrawCircle(At(p.Cell), 3.5f, c, false, 1.6f, true);
             }
             else
                 Fill(new(At(p.Cell) - Vector2.One * 2, Vector2.One * 4), c);
@@ -1078,12 +1085,12 @@ public partial class Main
         {
             var shift=new Vector2(jump.X-focus.X,jump.Y-focus.Z)*tile;
             for (int i=0;i<corners.Length;i++) corners[i]+=shift;
-            hud.DrawArc(At(jump),18,0,Mathf.Tau,40,Brass,3,true);
+            canvas.DrawArc(At(jump),18,0,Mathf.Tau,40,Brass,3,true);
         }
         var clipped = Geometry2D.IntersectPolygons(corners, new Vector2[] { rect.Position,
             rect.Position + Vector2.Right * rect.Size.X, rect.End, rect.Position + Vector2.Down * rect.Size.Y });
         foreach (var polygon in clipped)
-            hud.DrawPolyline([..polygon, polygon[0]], Ivory, 1.3f, true);
+            canvas.DrawPolyline([..polygon, polygon[0]], Ivory, 1.3f, true);
         foreach (var unit in view.Own)
             if (session.Selection.Contains(unit.Id) && !unit.Underground(view.Tick))
                 if (large) Frame(new(At(unit.Cell)-Vector2.One*10,Vector2.One*20),Ivory,2);
@@ -1100,8 +1107,8 @@ public partial class Main
             }
             var badge = MiniBadge(i);
             Line(badge,spot,ZoneColor(i),1.4f);
-            hud.DrawCircle(badge,8,Ink);
-            hud.DrawCircle(badge,7,ZoneColor(i));
+            canvas.DrawCircle(badge,8,Ink);
+            canvas.DrawCircle(badge,7,ZoneColor(i));
             Text(Letter(i),badge.X,badge.Y+4,11,Ink,true);
         }
     }

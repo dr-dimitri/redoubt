@@ -101,13 +101,13 @@ public partial class Main
     {
         var tint = ZoneColor(i);
         if (view.Front?.Active==i)
-            hud.DrawArc(center,size+5,0,Mathf.Tau,40,Ivory,2,true);
+            canvas.DrawArc(center,size+5,0,Mathf.Tau,40,Ivory,2,true);
         Diamond(center,size,tint);
         Text(Letter(i),center.X,center.Y+5,15,tint,true);
         // A dot for our side, a cross for the opponent. Readable without hue.
         var symbol = center+new Vector2(0,size-5);
         if (view.Control[i]==Player)
-            hud.DrawCircle(symbol,2.4f,tint);
+            canvas.DrawCircle(symbol,2.4f,tint);
         else if (view.Control[i]!=null)
         {
             Line(symbol+new Vector2(-2,-2),symbol+new Vector2(2,2),tint,1.8f);
@@ -117,13 +117,13 @@ public partial class Main
         if (capture.Contested)
         {
             var badge = center+new Vector2(12,-12);
-            hud.DrawCircle(badge,8,Ink);
+            canvas.DrawCircle(badge,8,Ink);
             Text("!",badge.X,badge.Y+5,14,Brass,true);
         }
         else if (capture.Claimant != null)
         {
             float progress = (float)capture.Ticks/Battle.CaptureTicks;
-            hud.DrawArc(center,size+2,-Mathf.Pi/2,Mathf.Tau*progress-Mathf.Pi/2,40,
+            canvas.DrawArc(center,size+2,-Mathf.Pi/2,Mathf.Tau*progress-Mathf.Pi/2,40,
                 capture.Claimant==Player ? Mine : Enemy,3,true);
         }
     }
@@ -193,8 +193,8 @@ public partial class Main
             foreach (var loop in landscape.Outline(Location,Player,zone.Cell))
             {
                 var outline = loop.Select(p=>camera.UnprojectPosition(new Vector3(p.X,Location.Grade(p.X,p.Y)+.04f,p.Y))).ToArray();
-                hud.DrawPolyline(outline,new Color(Ink,.64f),4,true);
-                hud.DrawPolyline(outline,new Color(tint,.92f),1.8f,true);
+                canvas.DrawPolyline(outline,new Color(Ink,.64f),4,true);
+                canvas.DrawPolyline(outline,new Color(tint,.92f),1.8f,true);
             }
             var (edge,marker) = MarkerPosition(zone);
             Line(edge,marker,tint,1.6f);

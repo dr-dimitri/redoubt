@@ -6,17 +6,17 @@ public partial class Main
     // At overview zoom the small map markers still need the team's colour.
     private void MapIcon(Kind kind, Vector2 at, float scale, Color color)
     {
-        hud.DrawSetTransform(at,0,Vector2.One*scale);
+        canvas.DrawSetTransform(at,0,Vector2.One*scale);
         var center=Vector2.Zero;
         void Stroke(float x, float y, float x2, float y2, float width = 2) =>
             Line(center + new Vector2(x, y), center + new Vector2(x2, y2), color, width);
         void Circle(float x, float y, float radius, bool fill = false) =>
-            hud.DrawCircle(center + new Vector2(x, y), radius, color, fill, fill ? -1 : 2, true);
+            canvas.DrawCircle(center + new Vector2(x, y), radius, color, fill, fill ? -1 : 2, true);
         void Block(float x, float y, float w, float h) => Fill(new(center + new Vector2(x, y), new(w, h)), color);
         switch (kind)
         {
             case Kind.Officer:
-                hud.DrawColoredPolygon([center+new Vector2(-19,-11),center+new Vector2(19,-11),
+                canvas.DrawColoredPolygon([center+new Vector2(-19,-11),center+new Vector2(19,-11),
                     center+new Vector2(12,1),center+new Vector2(-12,1)],color);
                 Stroke(-12,6,12,6,4);
                 Stroke(-8,11,8,11,2);
@@ -25,11 +25,11 @@ public partial class Main
                 Stroke(-6,-9,-6,-14,3);
                 Stroke(-6,-14,6,-14,3);
                 Stroke(6,-14,6,-9,3);
-                hud.DrawRect(new Rect2(center+new Vector2(-16,-8),new Vector2(32,21)),color,false,3);
+                canvas.DrawRect(new Rect2(center+new Vector2(-16,-8),new Vector2(32,21)),color,false,3);
                 Stroke(-10,5,7,-2,5);
                 break;
             case Kind.Infantry:
-                hud.DrawArc(center, 13, Mathf.Pi, Mathf.Tau, 32, color, 5, true);
+                canvas.DrawArc(center, 13, Mathf.Pi, Mathf.Tau, 32, color, 5, true);
                 Block(-20, -1, 40, 4);
                 Stroke(-11, 6, 0, 13, 3);
                 Stroke(0, 13, 11, 6, 3);
@@ -44,7 +44,7 @@ public partial class Main
                 }
                 break;
             case Kind.Flame:
-                hud.DrawColoredPolygon([center + new Vector2(-12, 4), center + new Vector2(-7, -9),
+                canvas.DrawColoredPolygon([center + new Vector2(-12, 4), center + new Vector2(-7, -9),
                     center + new Vector2(-4, -3), center + new Vector2(2, -18), center + new Vector2(7, -1),
                     center + new Vector2(10, -6), center + new Vector2(13, 6), center + new Vector2(7, 13),
                     center + new Vector2(1, 16), center + new Vector2(4, 8), center + new Vector2(0, 1),
@@ -55,7 +55,7 @@ public partial class Main
                 Stroke(8, -17, 17, -8, 3);
                 Stroke(8, -17, 6, -8);
                 Stroke(17, -8, 8, -6);
-                hud.DrawColoredPolygon([center + new Vector2(-13, 0), center + new Vector2(-2, 11),
+                canvas.DrawColoredPolygon([center + new Vector2(-13, 0), center + new Vector2(-2, 11),
                     center + new Vector2(-9, 17), center + new Vector2(-19, 17),
                     center + new Vector2(-19, 7)], color);
                 break;
@@ -108,7 +108,7 @@ public partial class Main
                     float t = Mathf.Tau * i / skin.Length;
                     skin[i] = center + new Vector2(18 * Mathf.Cos(t), 8 * Mathf.Sin(t) - 5).Rotated(-.15f);
                 }
-                hud.DrawColoredPolygon(skin, color);
+                canvas.DrawColoredPolygon(skin, color);
                 Stroke(-16, 0, -19, 5, 4);
                 Stroke(-19, 5, -12, 8, 3);
                 Stroke(-10, 0, -2, 10, 1.5f);
@@ -123,6 +123,6 @@ public partial class Main
                 Stroke(-7, -16, 7, -16);
                 break;
         }
-        hud.DrawSetTransform(Vector2.Zero);
+        canvas.DrawSetTransform(Vector2.Zero);
     }
 }

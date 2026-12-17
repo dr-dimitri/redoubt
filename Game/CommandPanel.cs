@@ -30,7 +30,7 @@ public partial class Main
     private void Picture(Kind kind,Vector2 center,float size,bool muted=false)
     {
         var rect=new Rect2((center-Vector2.One*(size/2)).Round(),Vector2.One*size);
-        hud.DrawTextureRectRegion(unitPictures,rect,UnitPictures.Region(kind,Location.Ensign(Player)),
+        canvas.DrawTextureRectRegion(unitPictures,rect,UnitPictures.Region(kind,Location.Ensign(Player)),
             muted ? new Color(1,1,1,.57f) : Colors.White);
     }
 
@@ -134,7 +134,7 @@ public partial class Main
             Fill(new(Rail-1,Header,1,Sidebar.Size.Y),Hairline);
             var pole = new Vector2(11,Header+9);
             Line(pole,pole+new Vector2(0,17),Brass,2);
-            hud.DrawColoredPolygon([pole,pole+new Vector2(16,0),pole+new Vector2(12,5),
+            canvas.DrawColoredPolygon([pole,pole+new Vector2(16,0),pole+new Vector2(12,5),
                 pole+new Vector2(16,10),pole+new Vector2(0,10)],Brass);
             Text("GRUPPEN",34,Header+22,13,Ivory);
             var units = RosterRows();
@@ -232,12 +232,12 @@ public partial class Main
                 }
                 if (view.BayonetActive(unit))
                 {
-                    hud.DrawCircle(new(textX-9,y+8),8,Ink);
+                    canvas.DrawCircle(new(textX-9,y+8),8,Ink);
                     Text("X",textX-9,y+12,11,unit.ManualBayonet ? Mine : Brass,true);
                 }
                 if (unit.Override is Autonomy level)
                 {
-                    hud.DrawCircle(new(textX-9,y+31),8,Ink);
+                    canvas.DrawCircle(new(textX-9,y+31),8,Ink);
                     Text(((int)level+1).ToString(),textX-9,y+35,11,Brass,true);
                 }
                 int font=interfaceFont.GetStringSize(name,fontSize:12).X>left-textX ? 11 : 12;
