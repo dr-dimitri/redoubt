@@ -42,7 +42,7 @@ label(width-142, 35, "macOS", 12, gold, True)
 label(width-142, 57, "F1 öffnet die Übersicht", 10, white)
 line(0, 88, width, 88, gold, 3)
 line(width/2, 110, width/2, 751, rule)
-for column, groups in enumerate(((0, 1, 4), (2, 3, 5))):
+for column, groups in enumerate(((0, 1, 5), (2, 3, 4))):
     x = 28 + column*283
     y = 116
     for index in groups:

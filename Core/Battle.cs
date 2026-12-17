@@ -398,6 +398,11 @@ public sealed partial class Battle
                 continue;
             if (!Participates(unit))
                 continue;
+            if (unit.PlatoonNumber is int n)
+            {
+                var groups=platoons[(int)side];
+                groups[n]=LeaveDetail(groups[n],id);
+            }
             bool recall = unit.Flight != null && pieces.Values.Any(p =>
                 p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));
             pieces[id] = unit with
@@ -681,6 +686,7 @@ public sealed partial class Battle
             if (unit.Assignment?.Kind!=OrderKind.Advance && !other.Kind.GroundTroop() &&
                 (other.Stats.Power==0 || other.Kind.Artillery())) continue;
             if (!CanEngage(unit,other) || !unit.Sees(other.Nearest(unit.Cell),Tick)) continue;
+            if (PassContact(unit,other)) continue;
             // A directed bayonet attack must still close to the adjacent tile.
             if (unit.Target is Cell goal && other.Occupies(goal) && ApproachForMelee(unit,other)) continue;
             return true;
@@ -731,10 +737,12 @@ public sealed partial class Battle
             }
             else
             {
+                var screen=FormationOf(actor)?.Contact;
+                int? priority=screen!=null && screen.Includes(actor) ? screen.Enemy : null;
                 var target = visible.Where(p => CanEngage(actor,p))
                     .MinBy(p => (actor.Assignment is { Kind: OrderKind.Attack } attack
                             ? p.Id != attack.ReferenceId : actor.Target is not Cell mark || !p.Occupies(mark),
-                        !Melee(actor,p), p.Kind != Kind.Flame, p.Stats.Power == 0,
+                        !Melee(actor,p), priority!=null && p.Id!=priority, p.Kind != Kind.Flame, p.Stats.Power == 0,
                         actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));
                 if (target == null)
                     continue;
@@ -885,6 +893,14 @@ public sealed partial class Battle
 
         void Remove(Piece victim)
         {
+            // A witnessed loss ends the contact immediately. An unseen
+            // disappearance has to go through the ordinary sight timeout.
+            if ((victim.Kind.Captures() || victim.Kind==Kind.Nest) && visible.Any(p=>p.Id==victim.Id))
+            {
+                var groups=platoons[(int)victim.Side.Other()];
+                foreach (var group in groups.Values.Where(g=>g.Contact?.Enemy==victim.Id))
+                    groups[group.Number]=Recall(group);
+            }
             RemoveTraining(victim);
             pieces.Remove(victim.Id);
             LostMember(victim);

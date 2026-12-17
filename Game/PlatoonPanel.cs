@@ -101,12 +101,14 @@ public partial class Main
         return true;
     }
 
-    internal enum Management { Enlist, Detach, Defend, Commission, Request, Reinforce, Disband }
+    internal enum Management { Enlist, Detach, Defend, Tactic, Recall, Commission, Request, Reinforce, Disband }
     private static readonly OrderButton[] administration =
     [
         new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zwölf Fußtrupps wählen.",Action:Management.Enlist),
         new(null,"Herauslösen",Key.None,"Markierte Mitglieder aus ihrem Zug nehmen. Der Offizier bleibt.",Action:Management.Detach),
         new(null,"Gebiet verteidigen",Key.None,"Im Umkreis von sechs Feldern in Deckung gehen. Freie Häuser werden beim nächsten Auftrag verlassen.",Action:Management.Defend),
+        new(null,"Taktik",Key.None,"Klicken zum Wechseln. Geschlossen bleibt zusammen, flexibel erlaubt Sicherungen, auftragsorientiert auch längere Umwege.",Action:Management.Tactic),
+        new(null,"Sicherung zurückrufen",Key.None,"Die Sicherung bricht den Kampf ab und sucht einen sicheren Weg zum Offizier.",Action:Management.Recall),
         new(null,"Offizier zuweisen",Key.None,"Mit einem führungslosen Zug einen freien Offizier markieren.",Action:Management.Commission),
         new(null,"Ersatzoffizier bestellen",Key.None,"Ersatz in einer Kaserne ausbilden und vor Ort übernehmen lassen.",Action:Management.Request),
         new(null,"Verluste ersetzen",Key.None,"Fehlende Trupps einmalig bestellen. Nachschub wird bei Ausbildungsbeginn fällig.",Action:Management.Reinforce),
@@ -141,6 +143,13 @@ public partial class Main
             Management.Defend when group.Leader is int id =>
                 match.DirectPlatoon(Player,n,Mission.Defend,view.Own.Single(p=>p.Id==id).Cell),
             Management.Defend => "Zuerst einen Offizier zuweisen",
+            Management.Tactic => match.SetTactic(Player,n,group.Tactic switch
+            {
+                MarchTactic.Closed => MarchTactic.Flexible,
+                MarchTactic.Flexible => MarchTactic.Objective,
+                _ => MarchTactic.Closed
+            }),
+            Management.Recall => match.RecallScreen(Player,n),
             Management.Commission when officer!=null && selected.Count(p=>p.Kind==Kind.Officer)==1 =>
                 match.ReplaceOfficer(Player,n,officer.Id),
             Management.Commission => "Einen freien Offizier hinzuwählen",
@@ -152,6 +161,11 @@ public partial class Main
         var label = administration.Single(o=>o.Action==action).Caption;
         RecordInput(view.Tick,label,ids,error ?? "OK",training:action is Management.Request or Management.Reinforce);
         view = session.View;
+        if (error==null && action==Management.Tactic)
+        {
+            expanded=OrderMenu.Platoon;
+            label+=" · "+FocusedPlatoon()!.TacticLabel;
+        }
         if (error==null && action==Management.Enlist && FocusedPlatoon() is Platoon formed)
         {
             collapsedPlatoons.Remove(formed.Number);
@@ -193,6 +207,13 @@ public partial class Main
         string officer = group.Leader!=null || group.Replacement!=null ? "" :
             view.Pending(group.Number,Kind.Officer)>0 ? "  ·  Offizier bestellt" :
             view.UnlimitedSupply ? "  ·  Offizier frei" : $"  ·  Offizier {Kind.Officer.Info().Cost}";
-        Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+51,13,Brass);
+        bool split=group.Screen!=null;
+        Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+(split ? 42 : 51),13,Brass);
+        if (group.Screen is { } contact)
+        {
+            int count=contact.Detail.Length;
+            string task=group.Returning!=null ? "Rückkehr" : "Sicherung";
+            Text($"Hauptteil {view.Members(group.Number).Count()-count-1} + Offizier    ·    {task} {count}",x,y+61,13,Mine);
+        }
     }
 }

@@ -54,6 +54,9 @@ public partial class Main
         if (unit.Response?.Visit!=null)
             return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
         if (unit.Response is {Shell:true}) return "Artillerie!";
+        if (unit.PlatoonNumber is int number &&
+            view.Platoons.FirstOrDefault(g=>g.Number==number) is { Screen: { } screen } platoon && screen.Includes(unit))
+            return platoon.Returning==null ? "Gegner binden" : unit.Waiting ? "Rückweg blockiert" : "Schließt auf";
         if (unit.Assignment is AmbushOrder ambush)
         {
             if (unit.Target!=null) return compact ? "Zum Hinterhalt" : "Hinterhalt · Anmarsch";

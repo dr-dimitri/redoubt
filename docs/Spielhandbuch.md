@@ -262,6 +262,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
 | Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
 | Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
+| Feindkontakt auf dem Marsch | Serre | Führe Zug 1 mit dem Offizier und mindestens sechs der acht Trupps zu Punkt 1. Vergleiche Zeit, Verluste, Umwege und Sicherungen bei unterschiedlicher Zugtaktik. |
 
 Die Herausforderungen „Zwei Abschnitte“, „Hinterhalt“, „Infanteriemassenangriff“
 und „Wettlauf um 300“ bieten zusätzlich einen klassischen Computergegner.
@@ -481,7 +482,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Taste | Schaltfläche | Wirkung |
 | --- | --- | --- |
 | F | Angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
-| M | Vorrücken | Ziel anklicken. Bei Feindkontakt in Reichweite bleiben die Trupps stehen, kämpfen und setzen ihren Marsch anschließend fort. |
+| M | Vorrücken | Ziel anklicken. Trupps halten zum Kampf an und setzen den Marsch anschließend fort. Für einen geführten Zug gilt die [Zugtaktik](#taktik-bei-feindkontakt). |
 | U | Patrouille | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
 | I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
 | V | Stellung | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
@@ -573,6 +574,50 @@ Die Kaserne zeigt die Zugnummer. Ein Storno gibt neu bestellte Plätze frei.
 Herausgelöste Trupps senken das Soll. Nachschub
 wird erst bei Ausbildungsbeginn fällig. Löst du den Zug auf, bleiben die
 Bestellungen erhalten und die neuen Trupps sind anschließend frei.
+
+#### Taktik bei Feindkontakt
+
+Wähle den Offizier oder seinen Zug und öffne **Zug**. Jeder Klick auf
+**Taktik** schaltet eine Stufe weiter. Die Wahl gilt für diesen Zug auf
+dem Weg zu einer Position, zur Einnahme und auf Patrouille. Sie bleibt
+beim nächsten Auftrag erhalten. Rückzug und Gebietsverteidigung haben
+ihre eigenen Regeln.
+
+| Taktik | Entscheidung des Offiziers |
+| --- | --- |
+| Geschlossen | Es gelten die normalen Kampfhalte. Eine bereits eingesetzte Sicherung kehrt zurück. |
+| Flexibel | Der Offizier kann eine Gefahr gemeinsam umgehen oder eine kleine Sicherung einsetzen. Das ist die Startvorgabe. |
+| Auftragsorientiert | Der Offizier nimmt auch längere Umwege in Kauf. Die Obergrenze für die Sicherung bleibt gleich. |
+
+Ein **Umweg** führt außerhalb der Waffenreichweite des erkannten Gegners
+zum ursprünglichen Ziel. Bei einem schwachen Gegner an der Flanke kann
+der Offizier bereits beteiligte Trupps zum **Binden** zurücklassen. Sie
+feuern von ihrem Standort oder aus naher Deckung. Die übrigen Trupps
+ziehen an diesem Kontakt vorbei. Andere Gegner können den Vormarsch
+weiterhin aufhalten. Am Ziel, im Kreuzfeuer oder bei versperrtem Weg
+teilt der Offizier den Zug nicht auf.
+
+Entscheidend sind die verfügbaren Kampftrupps im Führungsradius. Unter
+sechs bleibt der Zug zusammen. Bei sechs oder sieben darf ein Trupp
+sichern, ab acht höchstens zwei. Offizier, Sanitäter, Flammenwerfer,
+schwer Verwundete und Trupps mit Einzelbefehl übernehmen keine Sicherung.
+Im Zugmenü siehst du die Stärke von Hauptteil und Sicherung.
+
+![In Serre zieht der Offizier mit sieben Trupps zu Punkt 1. Ein Infanterietrupp bindet den Gegner. Das Zugmenü bietet den Rückruf an.](screenshots/spiel/feindkontakt.png)
+
+Die Sicherung verfolgt niemanden. Sie löst sich, wenn der Gegner abzieht,
+der Kontakt endet, der Hauptteil die Gefahr passiert hat oder die eigene
+Kampfkraft zu stark sinkt. Nach spätestens zwölf Spielsekunden beginnt
+die Rückkehr. Mit **Zug → Sicherung zurückrufen** kannst du sie früher
+auslösen. Die Liste zeigt **Gegner binden**, **Schließt auf** oder
+**Rückweg blockiert**. Fehlt ein sicherer Weg, warten die Trupps möglichst
+in Deckung und prüfen ihn erneut. Bis zur Rückkehr darf der Offizier
+weiter ausweichen, aber keine zweite Sicherung einsetzen.
+
+Die Rückkehr zum aktuellen Standort des Offiziers gilt auch auf F2-Stufe 1.
+Ab Stufe 2 darf die Sicherung in Deckung wechseln, ab Stufe 3 achtet sie
+bei der Platzwahl stärker auf Abstand. Stufe 4 bevorzugt zusätzlich
+gedeckte Rückwege. Ein persönlicher Befehl hat immer Vorrang.
 
 ### Sanitätsdienst
 
@@ -733,7 +778,9 @@ Grabenränder und Leitern behalten ihre bisherigen Zugänge.
 **Feindkontakt auf dem Marsch.** Infanterie, Scharfschützen, Flammenwerfer,
 Pioniere und Offiziere halten an und kämpfen, sobald sie einen Gegner
 sehen und mit ihrer Waffe erreichen. Das gilt auch beim Rechtsklick
-auf ein Feld, auf Patrouille und im Zug. Ein Infanterietrupp sieht zum
+auf ein Feld und auf Patrouille. Im Zug kann der Offizier für einen
+bestimmten Kontakt [eine Ausnahme machen](#taktik-bei-feindkontakt).
+Ein Infanterietrupp sieht zum
 Beispiel fünf Felder weit, schießt aber erst auf drei Felder. Bis dahin
 folgt er seiner Route. Sobald er kein Ziel mehr bekämpfen kann, setzt
 er seinen Auftrag fort.

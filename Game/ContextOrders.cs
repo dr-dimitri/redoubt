@@ -91,11 +91,11 @@ public partial class Main
             Management.Enlist => troops==units.Length && units.Count(p=>p.Kind==Kind.Officer)==1 && CanEnlist,
             Management.Detach => focus!=null && units.Any(p=>p.Kind!=Kind.Officer) &&
                 units.All(p=>p.Kind==Kind.Officer || p.PlatoonNumber==focus.Number),
-            Management.Defend => focus?.Leader!=null,
+            Management.Defend or Management.Tactic or Management.Recall => focus?.Leader!=null,
             Management.Request or Management.Commission => focus is { Leader:null },
             Management.Reinforce => focus!=null && view.Missing(focus).Any(),
             _ => focus!=null
-        }).ToArray();
+        }).Select(o=>o.Action==Management.Tactic ? o with { Caption="Taktik · "+focus!.TacticLabel } : o).ToArray();
         OrderButton[] ground=troops==0 ? [] :
         [
             ButtonFor(OrderKind.Advance) with { Caption=position ? "Position" : "Vorrücken", Scope=UnitScope.Ground,
@@ -124,6 +124,8 @@ public partial class Main
 
     private string? Disabled(OrderButton order)
     {
+        if (order.Action==Management.Recall && FocusedPlatoon()?.Contact is not { Bypass:false })
+            return "Keine Sicherung im Einsatz.";
         if (order==release && Recipients(order)==0) return "Kein markierter Bodentrupp hat Halt oder Stellung erhalten.";
         if (order==cease && Recipients(order)==0) return "Kein markiertes Geschütz hat einen Feuerauftrag.";
         if (order==repair && !SupportTargets(Kind.Pioneer).Any()) return "Keine beschädigten eigenen Stellungen oder Ballone.";

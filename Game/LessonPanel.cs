@@ -21,6 +21,7 @@ public partial class Main
             LessonBook.Aid => (origin,8),
             LessonBook.Route => (origin,23),
             LessonBook.Mass => (new Cell(40,21),29),
+            LessonBook.Passage => (new Cell(40,origin.Y),27),
             LessonBook.Race => (new Cell(41,19),32),
             _ => (new Cell(37,18),48)
         };
@@ -45,6 +46,7 @@ public partial class Main
         switch (lesson.Start.Id)
         {
             case LessonBook.Line: Pin(plan.First,"1"); Pin(plan.Second!.Value,"2"); break;
+            case LessonBook.Passage: Pin(plan.First,"1"); break;
             case LessonBook.Hide: Pin(plan.First,"◆"); break;
             case LessonBook.Drum when lesson.Start.Mode==LessonMode.Guided: Pin(plan.First,"◆"); break;
         }
@@ -164,7 +166,8 @@ public partial class Main
         var lesson = run.Lesson;
         bool own = run.Ended || Player==lesson.Start.Side;
         Line(new(0,59),new(Size.X,59),Hairline);
-        Text(lesson.Title,22,82,lesson.Title.Length>19 ? 14 : 16,Brass,false,193);
+        string title=lesson.Start.Id==LessonBook.Passage ? "Feindkontakt" : lesson.Title;
+        Text(title,22,82,title.Length>19 ? 14 : 16,Brass,false,193);
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
         string hint = Guide.Text ?? run.Hint(Player);
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :

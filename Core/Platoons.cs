@@ -23,6 +23,18 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
     public const int Limit = 12;
     public const int PerSide = 10;
     public const int Radius = 6;
+    public MarchTactic Tactic { get; init; } = MarchTactic.Flexible;
+    public MarchContact? Contact { get; init; }
+    public MarchContact? Returning { get; init; }
+    public MarchContact? Screen => Returning ?? (Contact is { Bypass:false } ? Contact : null);
+    internal int? ReleasedEnemy { get; init; }
+    internal int ResumeAt { get; init; }
+    public string TacticLabel => Tactic switch
+    {
+        MarchTactic.Closed => "Geschlossen",
+        MarchTactic.Objective => "Auftragsorientiert",
+        _ => "Flexibel"
+    };
     public string Status(BattleView view)
     {
         if (Leader==null)
@@ -32,6 +44,14 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
         var officer = view.Own.Single(p=>p.Id==Leader);
         if (officer.Halted || officer.CanRelease)
             return Order?.Task==Mission.Retreat ? "Rückzug · J" : "Hält · J";
+        if (Contact is { } contact)
+        {
+            if (contact.Bypass) return "Umgeht Gegner";
+            return $"Sicherung · {contact.Detail.Length}";
+        }
+        if (Returning is { } returning)
+            return view.Members(Number).Any(p=>returning.Includes(p) && p.Waiting)
+                ? "Rückweg blockiert" : "Schließt auf";
         if (view.Own.Any(p=>p.PlatoonNumber==Number && p.Waiting))
             return "Weg blockiert";
         if (Order is not { } job) return "Sammeln";
@@ -162,6 +182,7 @@ public sealed partial class Battle
         var slots = group.Strength;
         foreach (int id in ids)
         {
+            group=LeaveDetail(group,id);
             slots = slots.Remove(pieces[id].Kind);
             pieces[id] = Attach(pieces[id],null);
         }
@@ -239,8 +260,9 @@ public sealed partial class Battle
         }
         if (group.Replacement==lost.Id)
             groups[number] = group with { Replacement=null };
+        if (group.Screen!=null) groups[number]=LeaveDetail(group,lost.Id);
         if (group.Leader!=lost.Id) return;
-        groups[number] = group with { Leader=null, Rally=lost.Cell };
+        groups[number] = group with { Leader=null, Rally=lost.Cell, Contact=null, Returning=null, ReleasedEnemy=null };
         foreach (var member in pieces.Values.Where(p=>p.Side==lost.Side && p.PlatoonNumber==number))
             pieces[member.Id] = member with { Station=null, Joining=false, Waiting=false, AidBase=member.Cell };
     }

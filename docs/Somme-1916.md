@@ -681,6 +681,22 @@ treten in Serre mit und ohne Zugbindung dieselben 39 Einheiten an.
 Die Aufstellung dient dem Vergleich der Bedienung und bildet keine
 historische Sollstärke ab.
 
+## Zugtaktik bei Feindkontakt · 17. Dezember 2026
+
+Auf Wunsch des Auftraggebers kann der Offizier auf dem Marsch Gegner
+umgehen oder durch einen Teil des Zugs binden. Der Auftrag bleibt
+maßgeblich. Eine Sicherung verfolgt keinen abziehenden Gegner und
+schließt selbstständig wieder auf. Die [Bedienung und Grenzen](Spielhandbuch.md#taktik-bei-feindkontakt)
+gelten für beide Seiten. Dienstgrad und Uniform spielen für die
+Entscheidung keine Rolle.
+
+Das Übungsheft verwendet dafür das bereits rekonstruierte Gelände von
+Serre. Die acht Infanterietrupps, der Offizier, die beiden gegnerischen
+Posten und Punkt 1 bilden eine frei gewählte Vergleichslage. Damit der
+Zug zusammenbleibt, darf nur eine Sicherung mit ein oder zwei Trupps
+für höchstens zwölf Spielsekunden zurückbleiben. Diese Werte beschreiben keine
+historische Dienstvorschrift oder konkrete Begegnung am 1. Juli.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite

@@ -21,6 +21,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Feueraufträge, Munition und Flugbahn | [FireOrders.cs](../Core/FireOrders.cs), [Ammunition.cs](../Core/Ammunition.cs), [Artillery.cs](../Core/Artillery.cs), [Waypoints.cs](../Game/Waypoints.cs), [Explosions.cs](../Game/Explosions.cs) | [FireOrders.cs](../Checks/FireOrders.cs), [ExportCheck.cs](../Game/ExportCheck.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
+| Umgehen, Binden und Wiederanschluss | [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs), [Battle.cs](../Core/Battle.cs) | [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
@@ -57,7 +58,7 @@ von Beaumont-Hamel und eine für die Bedienübung gewählte Aufstellung.
 | `Units` und `Sections` | Die Reihenfolge der fertigen Einheiten und Gebäude legt ihre IDs ab null fest. Die Grabenkarte kann je Abschnitt Besitz und Punkte beider Seiten vorgeben. Eine leere Liste behält die Ausgangswerte der Karte. |
 | `Events` | Ein `TimedOrder` erteilt vor dem angegebenen Schritt einen regulären Einnahmeauftrag für Seite, Einheiten-ID und Zonenindex. Ein ausgefallener Trupp entfällt. |
 | `Goals` und `Limit` | Jedes `LessonGoal` hat Titel, Hinweis und eine Bedingung für die Sicht der Startseite. `SectionGoal` prüft Besitz, `VictoryGoal` den regulären Sieg. Erreichte Ziele bleiben vermerkt. Nach dem letzten erlaubten Schritt zählt zuerst die Zielerfüllung, dann der Ablauf der Zeit. |
-| `Plan` | Optionales Lernziel mit Bezugspunkten. Die neun Aufgaben aus [Exercises.cs](../Core/Exercises.cs) verbinden die Ansicht der Startseite mit tatsächlich bestätigten Eingaben. `Milestone` kann wieder offen werden, etwa bei Verlust von B. |
+| `Plan` | Optionales Lernziel mit Bezugspunkten. Die zehn Aufgaben aus [Exercises.cs](../Core/Exercises.cs) verbinden die Ansicht der Startseite mit tatsächlich bestätigten Eingaben. `Milestone` kann wieder offen werden, etwa bei Verlust von B. |
 | `Partition` | Standard ist `Regression`. Nur ausdrücklich zugewiesene Varianten kommen für automatische Serien infrage. |
 
 `new Session(lesson)` prüft unter anderem die Grundflächen, die Wege zu
@@ -397,6 +398,15 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   beschränkt jeden Schritt anhand der eigenen `BattleView`. Bei einem
   gesperrten Weg darf kein zweiter Versuch diese Beschränkung aufheben.
   Ein Ersatzoffizier schließt zu einem überlebenden Mitglied auf.
+- `PlanContact` bewertet die eigene Sicht vor dem Verteilen der Zugplätze.
+  `Platoon.Contact` enthält den Gegner eines Umwegs oder einer Sicherung.
+  Eine leere Mitgliederliste steht für den Umweg. `Returning` bleibt bis
+  zum Wiederanschluss getrennt, damit ein weiterer Umweg möglich bleibt.
+  `PassContact` hebt den Marschhalt nur für den zugewiesenen Gegner auf.
+  Die Sicherung setzt keinen persönlichen Angriffsbefehl. Entferne
+  Mitglieder nach einem gültigen Einzelbefehl, Verlust oder Herauslösen
+  mit `LeaveDetail`. Persönliche Befehle und Zugzugehörigkeit bleiben
+  voneinander unabhängig.
 - `PrepareAid` reserviert Patienten vor der Bewegung. `Heal` kontrolliert
   die tatsächliche Entfernung danach. Die Entscheidung je Sichtkontakt
   und der kosmetische Rang verbrauchen keine Zufallswerte der bestehenden
@@ -618,6 +628,7 @@ die ausführbare Datei der .NET-Ausgabe.
 ./pruefen.sh
 checks=Checks/bin/Release/net10.0/Checks.dll
 dotnet "$checks" --marsch
+dotnet "$checks" --zugtaktik > build/zugtaktik.csv
 dotnet "$checks" --grabenangriff
 dotnet "$checks" --sommetest
 dotnet "$checks" --zielwahl

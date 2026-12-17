@@ -13,7 +13,7 @@ public static partial class LessonBook
 {
     public const string Drum="trommelfeuer", Line="sperrfeuer", Hide="hinterhalt",
         Mass="infanteriemassenangriff", Race="wettlauf", Route="umweg",
-        Leader="fuehrungswechsel", Release="freigabe", Aid="sanitaetsdienst";
+        Leader="fuehrungswechsel", Release="freigabe", Aid="sanitaetsdienst", Passage="feindkontakt";
 
     private static int Layout(LessonStart start) => start.Version==2 ? start.Seed-11000 :
         start.Mode==LessonMode.Challenge
@@ -94,6 +94,24 @@ public static partial class LessonBook
     }
 
     internal static int MassStrength(LessonStart s) => s.Version<3 ? 10 : Platoon.Limit;
+
+    private static Lesson MarchPast(LessonStart s)
+    {
+        int dir=s.Side==Side.Blue ? 1 : -1;
+        int x=dir==1 ? 28 : 54, y=14+Layout(s)%5;
+        Cell At(int forward,int flank=0) => new(x+forward*dir,y+flank);
+        var units=new List<Deployment> { new(s.Side,At(0),Kind.Officer) };
+        for (int i=0;i<8;i++)
+            units.Add(new(s.Side,At(i%3-1,i<3 ? 2 : i<6 ? -2 : 1),Kind.Infantry));
+        units.Add(new(s.Side.Other(),At(6,4),Kind.Infantry));
+        units.Add(new(s.Side.Other(),At(17,-1-Layout(s)/5%2),Kind.Pioneer));
+        return Exercise(s,"Feindkontakt auf dem Marsch",Somme.Serre,
+            new("Führe Zug 1 an zwei Gegnern vorbei zu Punkt 1. Bringe mindestens sechs Trupps mit.",At(23)),units,
+            [
+                ("Position befehlen","Z + 1 wählt den Zug. Unter Zug kannst du die Taktik wechseln. Mit M Punkt 1 anklicken."),
+                ("Gemeinsam ankommen","Lass den Zug vorrücken. Die Sicherung kehrt selbst zurück. Im Zugmenü kannst du sie zurückrufen.")
+            ],seconds:90);
+    }
 
     private static Lesson Platoons(LessonStart s)
     {

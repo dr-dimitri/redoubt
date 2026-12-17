@@ -182,6 +182,54 @@ internal static partial class ExerciseChecks
         for (int i=0;i<ticks && !game.Ended;i++) game.Step();
     }
 
+    // Same ten deployments, seeds, sides and F2 levels for each policy.
+    internal static void CompareTactics()
+    {
+        Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück");
+        foreach (var side in Enum.GetValues<Side>())
+        foreach (var level in Enum.GetValues<Autonomy>())
+        for (int layout=0;layout<10;layout++)
+        foreach (var tactic in Enum.GetValues<MarchTactic>())
+        {
+            var lesson=OpenCase(Passage,side,LessonMode.Challenge,layout,level:level);
+            var game=new Session(lesson);
+            Check(game.Match.SetTactic(side,1,tactic)==null,"Taktik einstellen");
+            game.Order([2],OrderKind.Advance,point:lesson.Plan!.First);
+            var screens=new HashSet<int>();
+            var detours=new HashSet<int>();
+            var pending=new HashSet<int>();
+            int sent=0, back=0;
+            while (!game.Ended)
+            {
+                game.Step();
+                var view=game.View;
+                var group=view.Platoons.SingleOrDefault();
+                foreach (var id in pending.ToArray())
+                {
+                    if (group?.Screen?.Detail.Contains(id)==true) continue;
+                    pending.Remove(id);
+                    if (group?.Leader!=null && view.Members(1).FirstOrDefault(p=>p.Id==id) is Piece p)
+                    {
+                        var officer=view.Own.Single(o=>o.Id==group.Leader);
+                        Check(p.Cell.Within(officer.Cell,Platoon.Radius),"Sicherung zu früh zur Formation gezählt");
+                        back++;
+                    }
+                }
+                if (group?.Contact is not { } contact) continue;
+                if (contact.Bypass) detours.Add(contact.Started);
+                else if (screens.Add(contact.Started))
+                {
+                    Check(pending.Count==0,"Zweite Sicherung vor der Rückkehr");
+                    pending.UnionWith(contact.Detail);
+                    sent+=pending.Count;
+                }
+            }
+            var result=game.Result!;
+            int near=game.View.Members(1).Count(p=>p.Id!=2 && p.Cell.Within(lesson.Plan.First,Platoon.Radius));
+            Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},{near},{detours.Count},{screens.Count},{sent},{back}");
+        }
+    }
+
     private static LessonResult Play(Session game,bool mistake,TargetEvaluator? model=null)
     {
         var run=game.Attempt!;
@@ -197,6 +245,9 @@ internal static partial class ExerciseChecks
         void Require(bool ok,string info) => Check(ok,$"{label} · {info} · {game.View.Tick} · {run.Status} · {run.Failure} · {run.Report}");
         switch (start.Id)
         {
+            case Passage:
+                game.Order([2],OrderKind.Advance,point:mistake ? new(a.X,a.Y+1) : a);
+                break;
             case Drum:
                 Require(game.View.Breaches.Contains(a)==!guided,"Linie");
                 run.PreviewStarted();
