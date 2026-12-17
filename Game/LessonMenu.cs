@@ -143,7 +143,7 @@ public partial class Lobby
         Label("Startseite",682,403,18,light,true);
         Label(map.Unit(side),799,403,16,paper);
         Label("Computergegner",682,491,18,light,true);
-        if (!CanOppose) Label("Ohne Gegner",682,532,18,accent);
+        if (!CanOppose) Label(lesson.Profile,682,532,18,accent);
         Label(lesson.Rules.SwitchSides ? "F3 wechselt die Seite. Dabei entfällt die Bestzeit." :
             "Du spielst die gesamte Aufgabe auf deiner Startseite.",682,573,15,paper);
         Label("Autonomie der Bodentrupps",682,610,18,light,true);

@@ -94,6 +94,38 @@ Infanteriemassenangriff die anfängliche Zugbildung aus und erhält einen
 eigenen Bestzeitschlüssel. Im selbstständigen Sanitätsdienst dienen
 die Startstufen 1 und 3 als Vergleich.
 
+Für [Feindkontakt auf dem Marsch](Spielhandbuch.md#zugvergleich-in-serre)
+verwendet das Heft Version 2. Version 1 bleibt mit ihren zehn bisherigen
+Aufstellungen und eigenem Bestzeitschlüssel abrufbar. Die 40 Startwerte
+der Herausforderung verteilen sich ab 10000 reihum auf Flankenposten,
+Pionier am Weg, MG-Stellung und verteidigtes Ziel. Je Gruppe gibt es
+fünf Marschbahnen mit je zwei Stellungen für den zweiten Kontakt.
+
+[`MarchReport.Reference`](../Core/MarchExercise.cs) startet für jede
+Taktik eine eigene Sitzung mit der Aufstellung, Startseite, Startstufe
+und dem Startwert des Spielers. Nur die Auswertung ruft beide
+Vergleichsläufe auf. Jeder erhält vor dem ersten Schritt genau einen
+Positionsauftrag. Das Ergebnisfenster behält die drei Ergebnisse bis
+zum Neustart oder Lagewechsel. Die Referenzen laufen als `Check`.
+Sie setzen keine Bestzeiten und liefern keine Trainingsdaten.
+
+`Battle.RecordMarch` vergleicht die Sicherung vor und nach dem Aufstellen
+der Formation innerhalb desselben Schritts. Verlässt ein Trupp dabei
+die Sicherung, ist er zum Offizier zurückgekehrt.
+Einzelbefehle zwischen den Schritten und Verluste im anschließenden
+Gefecht zählen dabei nicht als Rückkehr. `OrderTicks` läuft ab dem
+ersten Positionsauftrag für Punkt 1 und bleibt ohne Auftrag leer.
+`Health` summiert die Lebenspunkte der ursprünglichen acht Trupps,
+`Strength` teilt sie durch ihre gemeinsame Anfangsstärke. Der Offizier
+ist zum Erfüllen des Auftrags erforderlich und zählt bei den Verlusten.
+
+Die [Vergleichsserie](../Checks/Exercises.cs) mit `--zugtaktik` nutzt
+dieselben Referenzen und zusätzlich die auftragsorientierte Führung.
+Jede Zeile enthält auch Startwert, Auftragssekunden, Lebenspunkte,
+Kampfkraft in Prozent und Szenario. Bei Fehlschlägen endet die Messung
+mit dem Versuch. Für einen [Zeitvergleich](Abnahme.md#zugvergleich-in-serre--17-dezember-2026)
+je Startwert, Seite und F2-Stufe nur beidseitig erfüllte Aufträge paaren.
+
 [ExerciseProgress.cs](../Core/ExerciseProgress.cs) prüft den Zustand
 unmittelbar vor und nach einem Befehl sowie nach jedem Spielschritt.
 Abbruch der Vorschau, angenommener Modus und tatsächlich übernommene
@@ -179,8 +211,9 @@ die Startseite gebunden.
 - Die zweite [Übungsserie für #84](KI-Studie.md) verwendet nur für
   `Simulation` die Version 2 und neue Aufstellungen. 11000–11023,
   11024–11027 und 11028–11031 gehören zum Training, zur Validierung
-  und zum Abschlusstest. Das Übungsheft im Spiel bleibt auf Version 1.
-- Die übrigen sechs Aufgaben sind Regeltests. Für den Sichtvergleich
+  und zum Abschlusstest. Diese drei Simulationsvarianten bleiben vom
+  Übungsheft getrennt.
+- Die weiteren Aufgaben dienen Regeltests und dem Zugvergleich. Für den Sichtvergleich
   erhält der Planer dieselbe Beobachtung mit und ohne verborgenen
   Trupp. Für die beiden Linienaufgaben ergänzt nur die Gegenprobe
   freie Trupps und ein terminiertes Ereignis. Ein alter Vorschlag

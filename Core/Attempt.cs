@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Redoubt;
 
 public sealed record LessonResult(LessonStart Start, string Map, string Rules, string Opening,
@@ -6,6 +8,8 @@ public sealed record LessonResult(LessonStart Start, string Map, string Rules, s
 {
     public string Report { get; init; }="";
     public InputCounts Counts { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public MarchReport? March { get; init; }
 }
 
 public readonly record struct InputCounts(int Single,int Group,int Platoon,int Management,int Training,int Rejected);
@@ -68,5 +72,5 @@ public sealed partial class Attempt(Lesson lesson)
 
     internal LessonResult Result(BattleView view) => new(Lesson.Start,view.Map.Name,Lesson.RuleName,
         view.EarlySpecialists ? "Früh" : "Spät",Lesson.Set,State,view.Tick,Completed,Required,
-        Losses,Inputs,Assisted,view.Score,view.RivalScore,view.Outcome) { Report=Report, Counts=Counts };
+        Losses,Inputs,Assisted,view.Score,view.RivalScore,view.Outcome) { Report=Report, Counts=Counts, March=March };
 }

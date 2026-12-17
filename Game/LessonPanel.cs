@@ -7,6 +7,7 @@ public partial class Main
 {
     private bool slow;
     private LessonResult? comparison;
+    internal (LessonResult Player,LessonResult Closed,LessonResult Flexible)? MarchTrials { get; private set; }
 
     private void FocusExercise()
     {
@@ -182,6 +183,42 @@ public partial class Main
         Text(slow ? "Tempo   × 0,5" : "Zeitlupe   × 0,5",SlowButton.GetCenter().X,93,15,slow ? Brass : Ivory,true);
     }
 
+    private void DrawMarchComparison(Vector2 c,LessonResult player,LessonResult closed,LessonResult flexible)
+    {
+        void CellText(string value,int x,int y,Color tone,int size=16) => Text(value,c.X+x,c.Y+y,size,tone,true);
+        const int head=-48;
+        Text("Zugführung",c.X-414,c.Y+head,15,Muted);
+        CellText("Auftrag",-226,head,Muted,15);
+        CellText("Dauer",-105,head,Muted,15);
+        CellText("Verluste",0,head,Muted,15);
+        CellText("Kampfkraft",113,head,Muted,15);
+        CellText("Am Ziel",231,head,Muted,15);
+        CellText("Zurück / abgestellt",350,head,Muted,15);
+        void Trial(LessonResult result,int y,bool own=false)
+        {
+            var m=result.March!;
+            var tone=own ? Brass : Ivory;
+            Text(own ? "Dein Zug" : m.Tactic,c.X-414,c.Y+y,16,tone);
+            bool solved=result.State==AttemptState.Solved;
+            CellText(solved ? "Erfüllt" : "Verfehlt",-226,y,solved ? tone : Enemy);
+            CellText(m.OrderTicks is int ticks ? LessonRecords.Time(ticks) : "–",-105,y,tone);
+            CellText(result.Losses.ToString(),0,y,tone);
+            CellText($"{m.Strength:P1}",113,y,tone);
+            CellText($"{m.AtGoal}/8",231,y,tone);
+            CellText(m.ReturnLabel,350,y,tone);
+        }
+        Fill(new(c+new Vector2(-426,-37),new(852,29)),Slate);
+        Trial(player,-17,true);
+        Trial(closed,12);
+        Trial(flexible,39);
+        Line(c+new Vector2(-411,52),c+new Vector2(411,52),Hairline);
+        var own=player.March!;
+        string info=$"{own.Tactic}   ·   Umwege {own.Detours}   ·   Sicherungen {own.Screens}   ·   Eingriffe {player.Inputs}";
+        string record=player.Assisted ? "Mit Hilfe" : recordMessage;
+        CellText($"{info}   ·   Spielzeit {LessonRecords.Time(player.Ticks)}"+(record=="" ? "" : "   ·   "+record),0,77,Brass,15);
+        CellText("Dauer ab dem ersten Befehl zu Punkt 1. Beide Vergleichszüge starten sofort und erhalten nur diesen Befehl.",0,104,Muted,15);
+    }
+
     private void DrawLessonDialog(Attempt run)
     {
         var lesson = run.Lesson;
@@ -202,7 +239,8 @@ public partial class Main
             _ => briefing ? lesson.Title : "Pause"
         };
         Row(title,-122,28,Ivory);
-        Row($"{Location.Unit(start.Side)}     ·     {lesson.Profile}     ·     Startstufe   {start.Level.Title()}",-93,16,Muted);
+        Row(run.Failure!="" && MarchTrials!=null ? run.Failure :
+            $"{Location.Unit(start.Side)}     ·     {lesson.Profile}     ·     Startstufe   {start.Level.Title()}",-93,16,Muted);
         Line(c+new Vector2(-411,-73),c+new Vector2(411,-73),Hairline);
         if (run.AwaitingPrediction && start.Id==LessonBook.Hide)
         {
@@ -215,16 +253,24 @@ public partial class Main
         {
             Row(lesson.Plan?.Brief ?? lesson.Assignment,-34,lesson.Plan==null ? 22 : 19,Ivory);
             if (start.Id==LessonBook.Route) { CompareRoutes(run,c); return; }
-            Row($"Erreiche alle angezeigten Ziele in {lesson.Limit/Battle.TicksPerSecond} Spielsekunden.",2,17,Ivory);
+            int seconds=lesson.Limit/Battle.TicksPerSecond;
+            Row(start.Id==LessonBook.Passage ? $"Du hast {seconds} Sekunden. Eine Sicherung muss bis dahin wieder beim Zug sein." :
+                $"Erreiche alle angezeigten Ziele in {seconds} Spielsekunden.",2,17,Ivory);
             Row(lesson.Start.Mode==LessonMode.Guided ? run.Hint(Player) :
                 "Die Anzeige oben zeigt den Fortschritt und die verbleibende Zeit.",40,16,Brass);
-            Row("Leertaste   Pause     ·     R   Gleiche Lage     ·     F1   Tasten",91,15,Muted);
+            Row(start.Id==LessonBook.Passage ? "Am Ende siehst du, wie ein geschlossener und ein flexibel geführter Zug dieselbe Lage lösen." :
+                "Leertaste   Pause     ·     R   Gleiche Lage     ·     F1   Tasten",91,15,Muted);
             return;
         }
         if (!run.Ended && Player!=start.Side)
         {
             Row("Perspektive der Gegenseite",0,20,Ivory);
             Row("Nach dem Fortsetzen bringt dich F3 zurück zur Aufgabe.",40,16,Brass);
+            return;
+        }
+        if (run.Ended && MarchTrials is { } trials)
+        {
+            DrawMarchComparison(c,trials.Player,trials.Closed,trials.Flexible);
             return;
         }
         if (lesson.Plan!=null)
