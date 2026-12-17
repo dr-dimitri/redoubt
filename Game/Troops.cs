@@ -13,11 +13,78 @@ internal sealed partial class Troops
 
     private static readonly StringName Swivel = "swivel", Drift = "drift", Collapse = "collapse";
 
+    private struct Leg
+    {
+        public readonly MeshInstance3D Hip, Knee;
+        public Vector3 Rotation;
+        public float Flex;
+
+        public Leg(MeshInstance3D body, int side)
+        {
+            Hip = new() { Position = new Vector3(9.14f * side, FigureMesh.Hip, 0) * FigureMesh.Scale };
+            Knee = new() { Position = Vector3.Down * ((FigureMesh.Hip - FigureMesh.Knee) * FigureMesh.Scale) };
+            body.AddChild(Hip);
+            Hip.AddChild(Knee);
+        }
+    }
+
+    // Both field and window animation own the same nodes. Keep the last
+    // values sent to Godot with those nodes and compare without a tolerance.
+    private struct SoldierPose(MeshInstance3D body)
+    {
+        private Leg left = new(body, -1), right = new(body, 1);
+        private Vector3 rotation;
+        private Vector4 posture, motion;
+        public Vector3 Position { get; private set; }
+        public float Scale { get; private set; }
+        private bool valid;
+
+        public void Invalidate() => valid = false;
+
+        public void SetMeshes(Mesh thigh, Mesh shin)
+        {
+            left.Hip.Mesh = right.Hip.Mesh = thigh;
+            left.Knee.Mesh = right.Knee.Mesh = shin;
+            Invalidate();
+        }
+
+        public void Form(Vector3 position, float scale)
+        {
+            // The first terrain sample needs the new global position.
+            body.Position = Position = position;
+            Scale = scale;
+            Invalidate();
+        }
+
+        public void PoseLegs(float walk, float swing, float bend, float prone, float bob)
+        {
+            PoseLeg(ref left, !valid, -1, walk, swing + Mathf.Pi, bend, prone, bob);
+            PoseLeg(ref right, !valid, 1, walk, swing, bend, prone, bob);
+        }
+
+        public void Apply(Vector3 position, Vector3 turn, float scale, float gaze, float lean, Vector4 movement)
+        {
+            var pose = new Vector4(left.Rotation.X, right.Rotation.X, gaze, lean);
+            if (!valid || Position != position) body.Position = position;
+            if (!valid || Scale != scale) body.Scale = Vector3.One * scale;
+            if (!valid || rotation != turn) body.Rotation = turn;
+            if (!valid || posture != pose) body.SetInstanceShaderParameter(Pose, pose);
+            if (!valid || motion != movement) body.SetInstanceShaderParameter(Motion, movement);
+            Position = position;
+            Scale = scale;
+            rotation = turn;
+            posture = pose;
+            motion = movement;
+            valid = true;
+        }
+    }
+
     private sealed class Model
     {
         public readonly Node3D Root = new();
         public readonly List<MeshInstance3D> Bodies = [];
-        public readonly List<(MeshInstance3D Hip, MeshInstance3D Knee)> Legs = [];
+        public SoldierPose[] Soldiers = [];
+        private Vector3 troopScale;
         public FigureMesh.Quality? Level;
         public Cell Cell;
         public Vector3 From, Sway;
@@ -36,6 +103,12 @@ internal sealed partial class Troops
         public bool Jump, Climb, Scramble, Descend;
         public float Step, Walk, Kneel, Prone, Raise, Yaw, Pulse;
         public int Attack = -100;
+
+        public void ScaleTroop(Vector3 scale)
+        {
+            if (troopScale != scale)
+                Root.Scale = troopScale = scale;
+        }
     }
 
     private readonly Dictionary<int, Model> figures = [];
@@ -165,6 +238,7 @@ internal sealed partial class Troops
             model.Balloon || p.Side == Side.Blue ? -1.571f : 1.571f, 0);
         model.Yaw = model.Root.Rotation.Y;
         int count = p.Kind switch { Kind.Infantry => 3, Kind.Sniper or Kind.Flame or Kind.Pioneer => 2, _ => 1 };
+        if (p.Kind.GroundTroop()) model.Soldiers = new SoldierPose[count];
         for (int i = 0; i < count; i++)
         {
             var body = new MeshInstance3D();
@@ -176,22 +250,8 @@ internal sealed partial class Troops
                 continue;
             // Allow for the torso extending past its standing bounds when prone.
             body.ExtraCullMargin = .61f;
+            model.Soldiers[i] = new SoldierPose(body);
             Formation(model,p,i,count);
-            body.Rotation = new(0, i == 0 ? -.05f : i == 1 ? .23f : -.25f, 0);
-            foreach (int side in new[] { -1, 1 })
-            {
-                var hip = new MeshInstance3D
-                {
-                    Position = new Vector3(9.14f * side, FigureMesh.Hip, 0) * FigureMesh.Scale
-                };
-                var knee = new MeshInstance3D
-                {
-                    Position = Vector3.Down * ((FigureMesh.Hip - FigureMesh.Knee) * FigureMesh.Scale)
-                };
-                body.AddChild(hip);
-                hip.AddChild(knee);
-                model.Legs.Add((hip, knee));
-            }
         }
         return model;
     }
@@ -287,6 +347,9 @@ internal sealed partial class Troops
                     {
                         body.Mesh = soldiers.Get(p.Kind, p.Side, detail, grade:p.Grade, bayonet:bayonet);
                         body.SetInstanceShaderParameter(Portrait, (float)((i + p.Id) % 3));
+                        model.Soldiers[i].SetMeshes(
+                            soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Thigh),
+                            soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Shin));
                     }
                     else
                     {
@@ -298,25 +361,22 @@ internal sealed partial class Troops
                             body.SetInstanceShaderParameter(Damage, (float)state * .25f);
                     }
                 }
-                foreach (var (hip, knee) in model.Legs)
-                {
-                    hip.Mesh = soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Thigh);
-                    knee.Mesh = soldiers.Get(p.Kind, p.Side, detail, FigureMesh.Part.Shin);
-                }
                 model.Level = detail;
             }
             var root = model.Root;
             if (p.Kind.GroundTroop())
             {
-                bool emerging = !root.Visible;
-                root.Visible = !p.Underground(view.Tick);
-                if (!root.Visible)
+                bool visible = root.Visible;
+                if (p.Underground(view.Tick))
                 {
+                    if (visible) root.Hide();
                     root.Position = Point(view,p.Response!.Visit!.Door);
                     return;
                 }
-                if (emerging)
+                if (!visible)
                 {
+                    root.Show();
+                    foreach (ref var soldier in model.Soldiers.AsSpan()) soldier.Invalidate();
                     root.Position = position-Vector3.Up*.29f;
                     model.Travel = model.Duration;
                 }
@@ -433,7 +493,9 @@ internal sealed partial class Troops
                 }
             }
             float progress = ready ? 1 : 1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
-            root.Scale = new Vector3(1, .16f + .84f * progress, 1) * (p.Kind.GroundTroop() ? FigureScale : 1);
+            var scale = new Vector3(1, .16f + .84f * progress, 1);
+            if (p.Kind.GroundTroop()) model.ScaleTroop(scale * FigureScale);
+            else root.Scale = scale;
             if (p.Kind.Barrier())
             {
                 var map = view.Map;
@@ -472,7 +534,9 @@ internal sealed partial class Troops
             float dt = running ? delta : 0;
             if (running)
             {
-                root.Rotation = new(0, Mathf.LerpAngle(root.Rotation.Y, model.Yaw, 1 - Mathf.Exp(-14 * dt)), 0);
+                var previousRotation = root.Rotation;
+                var rotation = new Vector3(0, Mathf.LerpAngle(previousRotation.Y, model.Yaw, 1 - Mathf.Exp(-14 * dt)), 0);
+                if (previousRotation != rotation) root.Rotation = rotation;
                 model.Step += previous.DistanceTo(root.Position) * 13.45f;
             }
             bool shooting = p.Firing(view.Tick) && p.Repairing == null;
@@ -499,6 +563,7 @@ internal sealed partial class Troops
             for (int i = 0; i < model.Bodies.Count; i++)
             {
                 var body = model.Bodies[i];
+                ref var soldier = ref model.Soldiers[i];
                 float time = clock + i * 1.29f;
                 float swing = model.Step + i * 2.16f;
                 float stagger = i * .054f;
@@ -510,26 +575,30 @@ internal sealed partial class Troops
                     Mathf.SmoothStep(stagger, 1, model.Raise));
                 float kick = model.Pulse * raise;
                 float bob = model.Walk * (4.8f * Mathf.Cos(2 * swing) - 5.4f);
-                float left = PoseLeg(model.Legs[i * 2], -1, model.Walk, swing + Mathf.Pi, bend, prone, bob);
-                float right = PoseLeg(model.Legs[i * 2 + 1], 1, model.Walk, swing, bend, prone, bob);
-                float gaze = (.19f * Mathf.Sin(time * .77f) + .13f * Mathf.Cos(time * .43f)) * (1 - raise);
-                float lean = .021f + .012f * Mathf.Sin(2 * time) + .19f * slope
+                soldier.PoseLegs(model.Walk, swing, bend, prone, bob);
+                // Steady the torso as the weapon comes up. At full aim neither
+                // breathing nor looking around needs a new posture each frame.
+                float gaze = 0, breath = 0;
+                if (raise < 1)
+                {
+                    gaze = (.19f * Mathf.Sin(time * .77f) + .13f * Mathf.Cos(time * .43f)) * (1 - raise);
+                    breath = .012f * Mathf.Sin(2 * time) * (1 - raise);
+                }
+                float lean = .021f + breath + .19f * slope
                     + model.Walk * ((trench ? .34f : .12f) + Mathf.Sin(2 * swing) * .026f)
                     + kneel * (trench ? .58f - raise * .41f : .23f - raise * .09f) + .068f * raise;
                 lean = Mathf.Lerp(lean, 1.29f, prone);
                 if (p.Repairing != null || p.Treating!=null && p.Station==null)
                     lean += .24f + .11f * Mathf.Sin(time*5);
                 float drop = 42 * kneel + 80 * prone - bob;
-                var local = body.Position;
+                var local = soldier.Position;
                 float floor = ready && !trench && !crossing ?
                     Mathf.Clamp(landscape.FloorAt(body.GlobalPosition) - root.Position.Y, -.13f, .13f) : 0;
-                local.Y = floor / FigureScale - drop * FigureMesh.Scale * body.Scale.Y;
-                body.Position = local;
+                local.Y = floor / FigureScale - drop * FigureMesh.Scale * soldier.Scale;
                 float spread = i == 0 ? -.05f : i == 1 ? .23f : -.25f;
-                body.Rotation = new(0, spread * (1 - .84f * raise) + .053f * Mathf.Sin(swing) * model.Walk,
+                var rotation = new Vector3(0, spread * (1 - .84f * raise) + .053f * Mathf.Sin(swing) * model.Walk,
                     .038f * Mathf.Cos(swing) * model.Walk);
-                body.SetInstanceShaderParameter(Pose, new Vector4(left, right, gaze, lean));
-                body.SetInstanceShaderParameter(Motion, new Vector4(kneel, prone, raise, kick));
+                soldier.Apply(local, rotation, soldier.Scale, gaze, lean, new(kneel, prone, raise, kick));
             }
         }
     }
@@ -564,7 +633,7 @@ internal sealed partial class Troops
         model.Bodies[0].SetInstanceShaderParameter(Swivel, model.Propeller + .46f);
     }
 
-    private static float PoseLeg((MeshInstance3D Hip, MeshInstance3D Knee) leg, float side, float walk,
+    private static void PoseLeg(ref Leg leg, bool initial, float side, float walk,
         float rhythm, float kneel, float prone, float bob)
     {
         // Set the foot on the ground during the support phase, then lift it on the return arc.
@@ -581,9 +650,14 @@ internal sealed partial class Troops
         flex = Mathf.Lerp(flex, side < 0 ? 1.47f : 1.65f, kneel);
         angle = Mathf.Lerp(angle, -1.44f, prone);
         flex = Mathf.Lerp(flex, .33f, prone);
-        leg.Hip.Rotation = new(angle, -(.115f + .18f * kneel - .36f * prone) * side, .032f * side);
-        leg.Knee.Rotation = new(-flex, 0, 0);
-        return angle;
+        var rotation = new Vector3(angle, -(.115f + .18f * kneel - .36f * prone) * side, .032f * side);
+        if (initial || rotation != leg.Rotation)
+            leg.Hip.Rotation = leg.Rotation = rotation;
+        if (initial || flex != leg.Flex)
+        {
+            leg.Knee.Rotation = new(-flex, 0, 0);
+            leg.Flex = flex;
+        }
     }
 
     private void AnimateFalling(float dt)
