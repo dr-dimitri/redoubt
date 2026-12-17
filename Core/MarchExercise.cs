@@ -9,6 +9,14 @@ public sealed record MarchReport(string Tactic,int? OrderTicks,int AtGoal,int He
     public int Bounds { get; init; }
     public int Handoffs { get; init; }
 
+    public string Maneuvers()
+    {
+        string contacts=$"Umwege {Detours} · Sicherungen {Screens}";
+        string jumps=$"Sprünge {Bounds} · Wechsel {Handoffs}";
+        if (Bounds==0) return contacts;
+        return Detours+Screens==0 ? jumps : $"{contacts} · {jumps}";
+    }
+
     // Both the results screen and the balance series use the same single
     // order from tick zero. Each trial owns its clock, formation and RNG.
     public static LessonResult Reference(Lesson lesson,MarchTactic tactic,Action<BattleView>? observe=null)
@@ -83,8 +91,7 @@ public sealed partial class Attempt
         {
             March=new(marchTactic ?? "Kein Auftrag",view.Tick-orderedAt,near,health,detours,screens,sent,returned)
                 { Bounds=bounds,Handoffs=handoffs };
-            string detail=bounds>0 ? $"Sprünge {bounds} · Wechsel {handoffs}" :
-                $"Umwege {detours} · Sicherungen {screens} · Zurück {March.ReturnLabel}";
+            string detail=March.Maneuvers()+(sent>0 ? $" · Zurück {March.ReturnLabel}" : "");
             Report=$"{March.Tactic} · {near}/8 am Ziel · Kampfkraft {March.Strength:P1}\n{detail}";
         }
         if (platoon==null || members<6)

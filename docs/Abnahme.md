@@ -1,3 +1,58 @@
+# Dynamische Lagebeurteilung · 17. Dezember 2026
+
+Im [Zugvergleich in Serre](Spielhandbuch.md#zugvergleich-in-serre)
+erhielt jeder Zug genau einen Auftrag zu Punkt 1. Mit **Flexibel** und
+**Auftragsorientiert** erreichten jetzt jeweils alle 320 Züge das Ziel.
+Die 40 früheren Fehlschläge je Vorgabe betrafen ein verteidigtes Ziel.
+Die Ergebnisse für **Geschlossen** und **Überschlagend** blieben
+zeilenweise gleich.
+
+| Vorgabe | Erfüllt vorher | Erfüllt jetzt | Verluste vorher | Verluste jetzt | Sprünge jetzt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Geschlossen | 284/320 | 284/320 | 72 | 72 | 0 |
+| Flexibel | 280/320 | 320/320 | 52 | 18 | 97 |
+| Auftragsorientiert | 280/320 | 320/320 | 52 | 21 | 77 |
+| Überschlagend | 320/320 | 320/320 | 45 | 45 | 2.853 |
+
+Die Verluste enthalten den Offizier und zählen auch bei Fehlschlägen.
+Bei beiden automatischen Vorgaben schlossen alle 280 abgestellten
+Trupps wieder auf. Am verteidigten Ziel wählte der Offizier in 76 von
+80 flexiblen und 70 von 80 auftragsorientierten Märschen mindestens
+einen Sprung. In dieser kurzen Annäherung kam es bei beiden Vorgaben
+zu keinem Rollenwechsel. Weitere Sprünge begannen nach einer Pause.
+
+Für den **Zeitvergleich** zählen pro Vorgabe nur die 280 Aufträge,
+die vor und nach der Änderung gelangen. Die mittlere Dauer stieg
+von 21,07 auf 21,13 Sekunden bei flexibler und auf 21,28 Sekunden
+bei auftragsorientierter Führung. In den 40 schon zuvor gelösten
+Märschen zum verteidigten Ziel gab es zuvor keine Verluste, jetzt
+fünf bzw. sechs. Die höhere Erfolgsquote gilt für diese Übungsserie.
+
+Bei Startwert 10003, Blau und F2-Stufe 3 befahl der Offizier in
+Schritt 10 eine Sicherung und in Schritt 39 einen Umweg. In Schritt
+52 [wartete er auf die Sicherung](screenshots/spiel/sammeln.png).
+In Schritt 62 begann der Sprung. Alle acht Trupps erreichten mit
+dem Offizier nach 30,25 Sekunden das Ziel. Der [Test im Export](../Game/ExerciseBookCheck.cs)
+prüft den Ablauf für beide Seiten. Die [Marschtests](../Checks/MarchReview.cs)
+prüfen außerdem eine nur am Umweg gefährliche Stellung, die Ablösung
+mit neuer Bedrohung, Sichtverlust, Einschlagwarnung und Wartefristen.
+
+Zwei Läufe von `--zugtaktik` und `--zugtaktik --entscheidungen`
+ergaben je 1.280 Ergebnisse und 5.285 Protokolleinträge. Die Dateien
+beider Durchläufe waren bytegleich.
+In 480 Partien von `--liga 10` und `--spiegel 40` änderten sich gegenüber
+dem vorherigen Stand 85 Verläufe und zwei Sieger. Bei `--autonomie 20`
+wechselte in einer von 240 Partien der Sieger. Bei `--eingriffe 10`
+gewann in allen 960 Partien dieselbe Seite wie vorher.
+Die Wiederholung aller vier Serien war bytegleich.
+
+Die vollständige Kernprüfung, 96 Befehlswechseltests, 32 Grabenangriffe,
+Zielwahl, Zugführung und Somme bestanden. Der signierte macOS-Export
+bestand Pakettest, Übungsheft, Bedienung, Gefechtsabnahme und Kampagne.
+Bei 2880 × 1800, Zoom 10 und 46 Trupps mit Zugführung lag das 95.
+Perzentil der Bildzeiten unter Metal bei 10,21 ms in Beaumont-Hamel
+und 10,11 ms in Pozières.
+
 # Automatische Wahl des überschlagenden Vorgehens · 17. Dezember 2026
 
 Im [geführten Marsch in Serre](Spielhandbuch.md#überschlagendes-vorgehen)

@@ -19,6 +19,21 @@ internal static partial class ExerciseChecks
             Check(original.Units.SequenceEqual(layouts[i*4].Units),"Ursprüngliche Marschbahn "+i);
         }
 
+        var actions=new List<MarchAction>();
+        var approach=MarchReport.Reference(layouts[3],MarchTactic.Flexible,view=>
+        {
+            var group=view.Platoons.Single();
+            Check(group.Order?.Goal==layouts[3].Plan!.First && group.Tactic==MarchTactic.Flexible &&
+                (group.Bound==null || group is { Screen:null,Contact:null }),"Überlagerte Aufträge am verteidigten Ziel");
+            if (group.Decision is { Choice.Action:var action } && (actions.Count==0 || actions[^1]!=action))
+                actions.Add(action);
+        });
+        Check(approach is { State:AttemptState.Solved,Inputs:1,March: { Sent:1,Returned:1,Bounds:>0 } } &&
+            actions.IndexOf(MarchAction.Screen)>=0 && actions.IndexOf(MarchAction.Bypass)>actions.IndexOf(MarchAction.Screen) &&
+            actions.IndexOf(MarchAction.Regroup)>actions.IndexOf(MarchAction.Bypass) &&
+            actions.IndexOf(MarchAction.Bounding)>actions.IndexOf(MarchAction.Regroup),
+            "Neubewertung beim Marsch zu Punkt 1 · "+string.Join(", ",actions));
+
         var player=lesson with { Start=lesson.Start with { Source=RunSource.Player } };
         var game=new Session(player);
         var closed=MarchReport.Reference(player,MarchTactic.Closed);

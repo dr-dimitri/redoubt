@@ -41,8 +41,9 @@ internal static partial class TrafficChecks
                 $"Automatische Wahl · {tactic} · {chosen.Decision}");
             Check(auto.SetTactic(side,1,tactic)==null && Group(auto)==chosen,"Erneute Vorgabe beendet Sprung");
             for (int i=0;i<40 && Group(auto).Bound?.Number==1;i++) Step(auto,side);
-            Check(Group(auto).Bound is { Number:2 } next && next.Moving.SequenceEqual(chosen.Bound!.Covering)
-                && Group(auto).Decision==chosen.Decision,"Automatische Ablösung · "+Group(auto));
+            Check(Group(auto) is { Bound: { Number:2 } next,Decision.Choice.Action:MarchAction.Bounding } &&
+                next.Moving.SequenceEqual(chosen.Bound!.Covering) && Group(auto).Order==chosen.Order,
+                "Automatische Ablösung · "+Group(auto));
             Step(auto,side,160);
             Check(Group(auto) is { Bound:null,Decision:null } && Group(auto).Tactic==tactic &&
                 Officer(auto).Cell==defended,"Auftrag nach automatischem Sprung");

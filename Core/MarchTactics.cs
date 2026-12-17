@@ -8,6 +8,7 @@ public enum MarchTactic { Closed, Flexible, Objective, Bounding }
 // fall or receive a direct command. Only the owning side sees its platoons.
 public sealed record MarchContact(int Enemy, Cell At, int Range, int Started, int Seen, ImmutableArray<int> Detail)
 {
+    internal int? WaitUntil { get; init; }
     public bool Bypass => Detail.IsEmpty;
     public bool Clear(Cell cell) => !cell.Within(At,Range);
     public bool Includes(Piece p) => Detail.Contains(p.Id);
@@ -17,6 +18,21 @@ public sealed partial class Battle
 {
     private const int ScreenDuration = 12*TicksPerSecond;
     private const int ContactGrace = TicksPerSecond;
+    private const int LookAhead = 2*Platoon.Radius;
+
+    // A diagonal step can change both coordinates by one.
+    private static bool InReachOfMarch(Piece enemy,Cell from)
+    {
+        int reach=LookAhead+enemy.Stats.Range;
+        return Math.Abs(enemy.Cell.X-from.X)<=reach && Math.Abs(enemy.Cell.Y-from.Y)<=reach;
+    }
+
+    private static bool ThreatensRoute(Piece enemy,Cell[] route)
+    {
+        for (int i=0;i<Math.Min(route.Length,LookAhead);i++)
+            if (enemy.Stats.Reaches(enemy.Cell,route[i])) return true;
+        return false;
+    }
 
     public string? SetTactic(Side side,int number,MarchTactic tactic)
     {
@@ -58,11 +74,14 @@ public sealed partial class Battle
         if (group.Leader==id) return Recall(group);
         if (group.Screen is not { } contact || !contact.Detail.Contains(id)) return group;
         var rest=contact.Detail.Remove(id);
-        if (group.Returning!=null)
-            return group with { Returning=rest.IsEmpty ? null : contact with { Detail=rest } };
+        if (group.Returning!=null) return UpdateReturning(group,contact,rest);
         return rest.IsEmpty ? Recall(group) with { Returning=null } :
             group with { Contact=contact with { Detail=rest } };
     }
+
+    private static Platoon UpdateReturning(Platoon group,MarchContact contact,ImmutableArray<int> remaining) =>
+        group with { Returning=remaining.IsEmpty ? null : contact with { Detail=remaining },
+            Decision=remaining.IsEmpty && group.Decision?.Choice.Action==MarchAction.Regroup ? null : group.Decision };
 
     private Platoon? FormationOf(Piece unit) => unit.PlatoonNumber is int n ?
         platoons[(int)unit.Side].GetValueOrDefault(n) : null;
@@ -87,30 +106,50 @@ public sealed partial class Battle
     {
         if (group.ReleasedEnemy is int prior && !view.Contacts.Any(p=>p.Id==prior))
             group=group with { ReleasedEnemy=null };
-        // A running bound owns the formation until the next handoff.
-        if (group.Bound!=null) return group;
-        if (!conducting || group.Tactic is MarchTactic.Closed or MarchTactic.Bounding ||
+        if (group.Tactic==MarchTactic.Bounding) return group;
+        if (!conducting || group.Tactic==MarchTactic.Closed ||
             group.Order is not { Task:Mission.Position or Mission.Capture or Mission.Patrol } order ||
-            officer.Cell==order.Goal || group.Contact==null && Tick<group.ResumeAt) return Recall(group);
+            officer.Cell==order.Goal) return Recall(group);
 
         var threats=Threats(view);
+        if (group.Bound is { } bound)
+            return ReviewBound(group,bound,officer,members,view,order,threats);
         if (group.Contact is not { } active)
             return AssessContact(group,officer,members,view,order,threats);
         bool Clear(Cell c) => !threats.Any(t=>t.Stats.Reaches(t.Cell,c));
         if (officer.Cell.Within(order.Goal,3) || officer.Health*2<=officer.Stats.Health ||
             !active.Bypass && Tick-active.Started>=ScreenDuration) return Recall(group);
         var target=threats.FirstOrDefault(p=>p.Id==active.Enemy);
-        if (target==null)
-            return Tick-active.Seen>=ContactGrace ? Recall(group) : group;
-        bool leaving=target.Cell!=active.At &&
-            DistanceSquared(target.Cell,officer.Cell)>DistanceSquared(active.At,officer.Cell);
-        if (leaving || target.Cell.Within(order.Goal,target.Stats.Range+1) || !Clear(officer.Cell) ||
-            (officer.Waiting || target.Cell!=active.At) &&
-            board.Route(officer.Cell,order.Goal,TravelObstacles(view,officer),view.Breaches,allowed:Clear)==null)
-            return Recall(group);
+        if (!Clear(officer.Cell)) return Recall(group);
+        if (target!=null)
+        {
+            bool moved=target.Cell!=active.At;
+            if (moved && DistanceSquared(target.Cell,officer.Cell)>DistanceSquared(active.At,officer.Cell) ||
+                target.Cell.Within(order.Goal,target.Stats.Range+1) ||
+                (officer.Waiting || moved) &&
+                board.Route(officer.Cell,order.Goal,TravelObstacles(view,officer),view.Breaches,allowed:Clear)==null)
+                return Recall(group);
+            active=active with { At=target.Cell, Seen=Tick };
+        }
+        // The officer can lose the safe corridor even if the original
+        // opponent has not moved. Check the detour, not just the direct line.
+        bool Other(Piece t) => t.Id!=active.Enemy && t.Id!=group.ReleasedEnemy && InReachOfMarch(t,officer.Cell);
+        if (threats.Any(Other))
+        {
+            var detour=FormationRoute(view,officer,order.Goal) ??
+                board.Route(officer.Cell,order.Goal,FixedSites(view),view.Breaches,allowed:active.Clear);
+            if (detour!=null && threats.Any(t=>Other(t) && ThreatensRoute(t,detour)))
+            {
+                var interrupted=active.Bypass ? group with { Contact=null, Decision=null } : Recall(group);
+                return AssessContact(interrupted,officer,members,view,order,threats,detour);
+            }
+        }
+        if (target==null) return Tick-active.Seen>=ContactGrace ? Recall(group) : group;
         if (active.Bypass)
         {
-            if (!members.Any(p=>p.Cell.Within(target.Cell,Platoon.Radius))) return Recall(group);
+            if (!members.Any(p=>p.Cell.Within(target.Cell,Platoon.Radius)) &&
+                (board.Route(officer.Cell,order.Goal,FixedSites(view),view.Breaches) is not { } path ||
+                 !ThreatensRoute(target,path))) return Recall(group);
         }
         else
         {
@@ -124,22 +163,28 @@ public sealed partial class Battle
             if (Tick-active.Started>=TicksPerSecond && !members.Any(p=>!active.Includes(p) &&
                 Available(p) && !p.Joining && target.Stats.Reaches(target.Cell,p.Cell))) return Recall(group);
         }
-        return group with { Contact=active with { At=target.Cell, Seen=Tick } };
+        return group with { Contact=active };
     }
 
     // Use our side's information. Once assigned, a detail keeps its members
     // until released, even if a different squad would now have a better rating.
     private Platoon AssessContact(Platoon group,Piece officer,Piece[] members,BattleView view,
-        PlatoonOrder order,Piece[] threats)
+        PlatoonOrder order,Piece[] threats,Cell[]? detour=null)
     {
         var goal=order.Goal;
         bool Clear(Cell c) => !threats.Any(t=>t.Stats.Reaches(t.Cell,c));
-        if (!threats.Any(t=>t.Id!=group.ReleasedEnemy && officer.Cell.Within(t.Cell,Platoon.Radius)))
-            return Recall(group);
+        bool Known(Piece t) => t.Id!=group.ReleasedEnemy && InReachOfMarch(t,officer.Cell);
+        if (!threats.Any(Known)) return Recall(group);
+        var sites=FixedSites(view);
+        var direct=board.Route(officer.Cell,goal,sites,view.Breaches);
+        bool Ahead(Piece t) => direct!=null && ThreatensRoute(t,direct) ||
+            detour!=null && ThreatensRoute(t,detour);
         var main=members.Where(p=>group.Returning?.Includes(p)!=true &&
             p.Cell.Within(officer.Cell,Platoon.Radius) && !p.Joining && Available(p)).ToArray();
         bool Threatens(Piece t) => main.Any(p=>t.Stats.Reaches(t.Cell,p.Cell));
-        var nearby=threats.Where(t=>officer.Cell.Within(t.Cell,Platoon.Radius) || Threatens(t)).ToArray();
+        var nearby=threats.Where(t=>Known(t) && (officer.Cell.Within(t.Cell,Platoon.Radius) ||
+            Threatens(t) || Ahead(t))).ToArray();
+        if (nearby.Length==0) return Recall(group);
         var enemy=nearby.MinBy(t=>(!Threatens(t),DistanceSquared(t.Cell,officer.Cell),t.Id))!;
         var troops=main.Where(Fit).ToArray();
         var fighters=main.Where(p=>!p.Kind.SupportRole()).ToArray();
@@ -154,19 +199,28 @@ public sealed partial class Battle
         bool urgent=UrgentCapture(view,order);
         var situation=new MarchSituation(group.Tactic,troops.Length,losses,health,power,
             enemy.Kind,HealthPercent(enemy),MarchCover(view,enemy,officer.Cell),nearby.Length,exposed,
-            officer.Cell.Distance(goal),urgent);
+            direct?.Length ?? officer.Cell.Distance(goal),urgent);
         Platoon Stay(string why) => group with { Decision=MarchDecision.Together(situation,why) };
-        if (nearby.Any(t=>t.Cell.Within(goal,t.Stats.Range+1))) return Stay("Gegner am Ziel");
+        // Let the one returning detail catch up before a contested approach.
+        // The deadline belongs to this detail and cannot slide with the officer.
+        bool guarded=nearby.Any(t=>t.Cell.Within(goal,t.Stats.Range+1));
+        if (group.Returning is { } returning && !urgent && Clear(officer.Cell) && officer.WarningUntil<=Tick &&
+            direct is { Length:>4 } && (nearby.Length>1 || guarded) && nearby.Any(Ahead))
+        {
+            int until=returning.WaitUntil ?? Tick+(group.Tactic==MarchTactic.Objective ? 3 : 5)*TicksPerSecond;
+            if (Tick<until)
+                return group with { Returning=returning with { WaitUntil=until },
+                    Decision=new(situation,new(MarchAction.Regroup,0),null,"Sicherung schließt auf") };
+        }
+        if (guarded) return Stay("Gegner am Ziel");
         if (officer.Cell.Within(goal,3)) return Stay("Ziel fast erreicht");
         if (nearby.Length>1) return Stay("Mehrere Gegner");
         if (!Clear(officer.Cell) || officer.Health*2<=officer.Stats.Health) return Stay("Offizier gefährdet");
         if (troops.Length==0) return Stay("Keine freien Trupps");
-        var sites=FixedSites(view);
-        var direct=board.Route(officer.Cell,goal,sites,view.Breaches);
         if (direct is not { Length:>0 }) return Stay("Weg versperrt");
-        situation=situation with { Distance=direct.Length };
-        if (!exposed && !direct.Any(c=>enemy.Stats.Reaches(enemy.Cell,c)))
+        if (!exposed && !Ahead(enemy))
             return group with { Decision=new(situation,new(MarchAction.Advance,0),null,"Weg frei") };
+        if (Tick<group.ResumeAt) return Stay("Zug bleibt zusammen");
 
         sites.UnionWith(view.Contacts.Where(p=>!p.Kind.Mobile()).OccupiedCells());
         var path=board.Route(officer.Cell,goal,sites,view.Breaches,allowed:Clear);
@@ -281,6 +335,6 @@ public sealed partial class Battle
             reserved.Add(station);
         }
         if (remaining==contact.Detail) return group;
-        return group with { Returning=remaining.IsEmpty ? null : contact with { Detail=remaining } };
+        return UpdateReturning(group,contact,remaining);
     }
 }

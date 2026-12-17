@@ -85,6 +85,47 @@ public partial class Lobby
         Require(session.Selection.Count==0,"Messung ohne Auswahl");
     }
 
+    private async Task CheckMarchReview(Lesson lesson,string tag)
+    {
+        var approach=LessonBook.Open(lesson.Start with { Mode=LessonMode.Challenge,
+            Seed=LessonBook.FirstVariant+3,Source=RunSource.Check });
+        Launch(approach);
+        await Frame();
+        var active=game ?? throw new Exception("Marsch zum verteidigten Ziel");
+        active.SetProcess(false);
+        var session=active.Current;
+        Press(Key.Enter);
+        Click(active.UnitRow(0).GetCenter());
+        Press(Key.M);
+        Click(active.Screen(approach.Plan!.First));
+        Platoon Group() => session.View.Platoons.Single();
+        for (int i=0;i<100 && Group().Decision?.Choice.Action!=MarchAction.Regroup;i++)
+            active._Process(Session.StepSeconds);
+        Require(Group() is { Returning:not null,Bound:null,Decision.Choice.Action:MarchAction.Regroup },
+            "Sicherung vor verteidigtem Ziel sammeln");
+        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+        var button=active.ManagementEntry(Main.Management.Tactic).GetCenter();
+        using (var hover=new InputEventMouseMotion { Position=button,GlobalPosition=button })
+            GetViewport().PushInput(hover,true);
+        await Drawn();
+        Require(active.DeckText.Contains("wartet kurz auf die Sicherung"),"Sammeln im Zugmenü · "+active.DeckText);
+        await Capture(tag+"-Sammeln");
+        for (int i=0;i<32 && Group().Bound==null;i++) active._Process(Session.StepSeconds);
+        await Drawn();
+        Require(Group() is { Tactic:MarchTactic.Flexible,Screen:null,Bound.Number:1 } &&
+            active.DeckText.Contains("Sprung 1"),"Sprung nach Rückkehr");
+        await Capture(tag+"-Wechsel");
+        Press(Key.Escape);
+        active._Process(approach.Limit*Session.StepSeconds);
+        await Frame();
+        Require(session.Result is { State:AttemptState.Solved,Inputs:1,
+            March: { Screens:1,Returned:1,Detours:1,Bounds:>0 } },"Lagewechsel in der Wertung");
+        await Capture(tag+"-Lage");
+        Click(active.DialogButton("Zur Auswahl"));
+        await Frame();
+        Require(game==null && book,"Übungsheft nach Lagewechsel");
+    }
+
     private async Task CheckExercises()
     {
         try
@@ -383,6 +424,7 @@ public partial class Lobby
                     Click(active.DialogButton("Zur Auswahl"));
                     await Frame();
                     Check(game==null && book,"Übungsheft");
+                    if (entry.Id==LessonBook.Passage) await CheckMarchReview(lesson,tag);
                     GD.Print($"ÜBUNG OK {tag}");
                 }
             }

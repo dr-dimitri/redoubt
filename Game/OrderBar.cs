@@ -499,6 +499,10 @@ public partial class Main
             if (Disabled(order) is string reason) return reason;
             if (order.Action==Management.Tactic && FocusedPlatoon() is { } platoon)
             {
+                if (platoon.Decision?.Choice.Action==MarchAction.Regroup)
+                    return "Der Offizier wartet kurz auf die Sicherung, bevor er den bedrohten Weg weitergeht.";
+                if (platoon.Bound is { CheckingRoute:true } checking)
+                    return $"Sprung {checking.Number} beendet. Bleibt der Weg eine Sekunde frei, marschiert der Zug gemeinsam weiter.";
                 if (platoon.Decision is { Choice:var chosen, Alternative:MarchOption other })
                 {
                     string costs=$"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}";

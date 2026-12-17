@@ -216,11 +216,10 @@ public partial class Main
         Trial(flexible,39);
         Line(c+new Vector2(-411,52),c+new Vector2(411,52),Hairline);
         var own=player.March!;
-        string moves=own.Bounds>0 ? $"Sprünge {own.Bounds}   ·   Wechsel {own.Handoffs}" :
-            $"Umwege {own.Detours}   ·   Sicherungen {own.Screens}";
-        string info=$"{own.Tactic}   ·   {moves}   ·   Eingriffe {player.Inputs}";
+        string info=$"{own.Tactic}   ·   {own.Maneuvers()}   ·   Eingriffe {player.Inputs}";
         string record=player.Assisted ? "Mit Hilfe" : recordMessage;
-        CellText($"{info}   ·   Spielzeit {LessonRecords.Time(player.Ticks)}"+(record=="" ? "" : "   ·   "+record),0,77,Brass,15);
+        CellText($"{info}   ·   Spielzeit {LessonRecords.Time(player.Ticks)}"+(record=="" ? "" : "   ·   "+record),
+            0,77,Brass,own.Bounds>0 && own.Screens+own.Detours>0 ? 13 : 15);
         CellText("Dauer ab dem ersten Befehl zu Punkt 1. Beide Vergleichszüge starten sofort und erhalten nur diesen Befehl.",0,104,Muted,15);
     }
 

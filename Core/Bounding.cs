@@ -7,6 +7,8 @@ namespace Redoubt;
 public sealed record MarchBound(int Number,int Started,Cell Rear,Cell Front,
     ImmutableArray<int> Moving,ImmutableArray<int> Covering)
 {
+    internal int? ClearSince { get; init; }
+    public bool CheckingRoute => ClearSince!=null;
     public string MovingName => Number%2==1 ? "A" : "B";
     public string CoverName => Number%2==1 ? "B" : "A";
     public bool Includes(int id) => Moving.Contains(id) || Covering.Contains(id);
@@ -16,13 +18,40 @@ public sealed partial class Battle
 {
     private const int BoundDuration=8*TicksPerSecond;
 
+    private static bool AtPosts(MarchBound bound,Piece officer,Piece[] members) =>
+        officer.Cell==bound.Rear && members.All(p=>!bound.Moving.Contains(p.Id) || p.Cell==p.Station);
+
+    // Keep commitments while squads are moving. A threatened command post
+    // or a warned impact on the formation cannot wait for the handoff.
+    private Platoon ReviewBound(Platoon group,MarchBound bound,Piece officer,Piece[] members,
+        BattleView view,PlatoonOrder order,Piece[] threats)
+    {
+        if (threats.Any(t=>t.Stats.Reaches(t.Cell,officer.Cell) || t.Stats.Reaches(t.Cell,bound.Rear)) ||
+            view.Incoming.Any(s=>members.Any(p=>(p.Id==officer.Id || bound.Includes(p.Id)) &&
+                (s.Impact.Contains(p.Cell) || p.Station is Cell post && s.Impact.Contains(post)))))
+            return group with { Bound=null, Decision=null, ResumeAt=Tick+3*TicksPerSecond };
+        if (!AtPosts(bound,officer,members)) return group;
+
+        var next=AssessContact(group with { Bound=null,Decision=null },officer,members,view,order,threats);
+        if (next.Decision==null || next.Decision.Choice.Action==MarchAction.Advance)
+        {
+            int since=bound.ClearSince ?? Tick;
+            if (Tick-since<ContactGrace)
+                return group with { Bound=bound with { ClearSince=since } };
+            return next;
+        }
+        if (next.Contact!=null) return next;
+        return next with { Bound=bound with { ClearSince=null } };
+    }
+
     private Platoon ArrangeBound(Platoon group,Piece officer,Piece[] members,BattleView view,
         bool conducting,HashSet<Cell> occupied,HashSet<Cell> reserved)
     {
         var bound=group.Bound;
         bool automatic=group.Tactic is MarchTactic.Flexible or MarchTactic.Objective;
-        var baseline=automatic && bound==null ? group.Decision : null;
-        Platoon EndBound() => bound==null ? group : group with { Bound=null, Decision=null };
+        var baseline=automatic ? group.Decision : null;
+        Platoon EndBound() => bound==null ? group : group with { Bound=null,
+            Decision=group.Decision?.Choice.Action==MarchAction.Bounding ? null : group.Decision };
         if (!conducting || group.Screen!=null || group.Contact!=null || Tick<group.ResumeAt || officer.Garrisoned ||
             officer.Health*2<=officer.Stats.Health ||
             group.Order is not { Task:Mission.Position or Mission.Capture or Mission.Patrol } order ||
@@ -32,16 +61,17 @@ public sealed partial class Battle
         // Never exchange roles on a timer. If a post cannot be reached,
         // let the normal formation negotiate the bottleneck before retrying.
         // A rejected proposal must leave the existing decision and timers intact.
-        Platoon Together() => baseline!=null ? group : group with { Bound=null, Decision=null, ResumeAt=Tick+3*TicksPerSecond };
+        Platoon Together() => automatic && bound==null ? group : EndBound() with { ResumeAt=Tick+3*TicksPerSecond };
         bool Eligible(Piece p) => Fit(p) && p.Ready(Tick) && p.Cell.Within(officer.Cell,Platoon.Radius);
         if (bound==null && members.Count(Eligible)<4) return group;
         if (bound!=null)
         {
             if (members.Count(p=>bound.Includes(p.Id) && Eligible(p))!=bound.Moving.Length+bound.Covering.Length)
                 return Together();
-            if (officer.Cell!=bound.Rear || members.Any(p=>bound.Moving.Contains(p.Id) && p.Cell!=p.Station))
+            bool arrived=AtPosts(bound,officer,members);
+            if (bound.CheckingRoute || !arrived)
             {
-                if (Tick-bound.Started>=BoundDuration) return Together();
+                if (!arrived && Tick-bound.Started>=BoundDuration) return Together();
                 foreach (var p in members)
                     if ((bound.Includes(p.Id) || p.Id==officer.Id) && p.Station is Cell post) reserved.Add(post);
                 FollowBound(bound,officer,members,view,reserved);
@@ -65,12 +95,11 @@ public sealed partial class Battle
             // justify a bound. A flank contact alone is handled by PlanContact.
             foreach (var t in threats)
             {
-                if (t.Id==group.ReleasedEnemy || !t.Cell.Within(officer.Cell,Platoon.Radius) ||
-                    !route.Take(Platoon.Radius).Any(c=>t.Stats.Reaches(t.Cell,c))) continue;
+                if (t.Id==group.ReleasedEnemy || !ThreatensRoute(t,route)) continue;
                 blockers++;
                 if (t.Cell.Within(order.Goal,t.Stats.Range+1)) guarded=true;
             }
-            if (blockers==0 || baseline!=null && route.Length<=4) return EndBound();
+            if (blockers==0 || bound==null && route.Length<=4) return EndBound();
         }
         var front=route[1];
         int Forward(Cell c) => (c.X-rear.X)*(front.X-rear.X)+(c.Y-rear.Y)*(front.Y-rear.Y);
@@ -127,11 +156,16 @@ public sealed partial class Battle
         }
         if (baseline!=null)
         {
-            if (arrival>BoundDuration) return group;
-            int delay=Math.Max(0,arrival-ArrivalTicks(view,officer,route[..2]));
+            if (arrival>BoundDuration) return Together();
+            // On a handoff the officer follows to the former front. Compare
+            // with his actual approach, not the next two steps beyond it.
+            var approach=bound==null ? route[..2] : board.Route(officer.Cell,rear,FixedSites(view),
+                view.Breaches,allowed:c=>BoundStep(view,next,c) && !Exposed(c));
+            if (approach==null) return Together();
+            int delay=Math.Max(0,arrival-ArrivalTicks(view,officer,approach));
             var decision=baseline.CompareBound(new(blockers,guarded,posts.Values.Count(view.Cover),delay));
             group=group with { Decision=decision };
-            if (decision.Choice.Action!=MarchAction.Bounding) return group;
+            if (decision.Choice.Action!=MarchAction.Bounding) return Together();
         }
         SetStation(officer,rear,false);
         reserved.Add(rear);
