@@ -9,9 +9,9 @@ public partial class Main
     private readonly HashSet<int> collapsedPlatoons = [];
     private readonly record struct RosterEntry(Piece? Unit, Platoon? Group);
 
-    private RosterEntry[] Rows()
+    private RosterEntry[] Rows(Piece[]? units=null)
     {
-        var units = RosterRows();
+        units ??= RosterRows();
         var rows = new List<RosterEntry>();
         foreach (var group in view.Platoons)
         {

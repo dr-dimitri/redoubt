@@ -177,7 +177,7 @@ public partial class Main
                 Line(c-new Vector2(4,-4),c+new Vector2(4,-4),cross,1.6f);
                 Strip(new(x+5,y+32),rect.Size.X-10,members.Sum(p=>p.Health),members.Sum(p=>p.Stats.Health));
             }
-            var rows = Rows();
+            var rows = Rows(units);
             firstRow = Math.Clamp(firstRow,0,Math.Max(0,rows.Length-RowCount));
             if (rows.Length > RowCount)
             {
@@ -196,7 +196,23 @@ public partial class Main
             Fill(AllButton,AllButton.HasPoint(cursor) ? Hover : Slate);
             Frame(AllButton,Trim);
             Text("Mobil  Q",AllButton.GetCenter().X,ListTop-12,12,Ivory,true);
-            for (int row=0; row<RowCount && firstRow+row<rows.Length; row++)
+            // The rows have a three-point gap. Group their backgrounds and
+            // atlas regions, but keep badges and text above each portrait.
+            int count = Math.Min(RowCount,rows.Length-firstRow);
+            for (int row=0; row<count; row++)
+            {
+                if (rows[firstRow+row].Unit is not Piece unit) continue;
+                var rect = UnitRow(row);
+                bool selected = session.Selection.Contains(unit.Id);
+                Fill(rect,rect.HasPoint(cursor) ? Hover : selected ? Active : Slate);
+                if (selected) Fill(new(rect.Position,new Vector2(3,rect.Size.Y)),Mine);
+                if (Guide.Unit==unit.Id) Frame(rect,Brass,3);
+                if (preview>=0 && session.Group(preview).Contains(unit.Id)) Frame(rect,Brass);
+            }
+            for (int row=0; row<count; row++)
+                if (rows[firstRow+row].Unit is Piece unit)
+                    Picture(unit.Kind,UnitRow(row).Position+new Vector2(21,19),34);
+            for (int row=0; row<count; row++)
             {
                 var entry = rows[firstRow+row];
                 var rect = UnitRow(row);
@@ -209,13 +225,6 @@ public partial class Main
                 bool selected = session.Selection.Contains(unit.Id);
                 float y = rect.Position.Y;
                 var tone = selected ? Mine : Muted;
-                Fill(rect,rect.HasPoint(cursor) ? Hover : selected ? Active : Slate);
-                if (selected)
-                    Fill(new(rect.Position.X,y,3,rect.Size.Y),Mine);
-                if (Guide.Unit==unit.Id) Frame(rect,Brass,3);
-                if (preview>=0 && session.Group(preview).Contains(unit.Id))
-                    Frame(rect,Brass);
-                Picture(unit.Kind,new(rect.Position.X+21,y+19),34);
                 float textX=rect.Position.X+41, right=rect.End.X-4;
                 var slots = Memberships(unit.Id);
                 int badges = Math.Min(3,slots.Length);
@@ -253,7 +262,12 @@ public partial class Main
                         unit.Automatic != null || unit.Duty != null ? ShelterTint : tone
                 };
                 Text(activity,textX,y+29,11,status,maxWidth:right-textX);
-                Strip(new(textX,y+33),right-textX,unit.Health,unit.Stats.Health);
+            }
+            for (int row=0; row<count; row++)
+            {
+                if (rows[firstRow+row].Unit is not Piece unit) continue;
+                var rect = UnitRow(row);
+                Strip(rect.Position+new Vector2(41,33),rect.Size.X-45,unit.Health,unit.Stats.Health);
             }
             if (rows.Length>RowCount)
             {

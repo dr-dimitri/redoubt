@@ -935,12 +935,28 @@ Truppmarkierungen und Effekte können sich zwischen Spielschritten bewegen.
 Prüfe bei Änderungen an den Ebenen außerdem die Trefferflächen mit
 `--bedienung --klein`, den Seitenwechsel, die taktische Karte und F11.
 
+Mit `--canvas=normal` erfasst der Fronttest zusätzlich die CPU-Zeit des
+Hauptthreads und seiner Zeichenfunktionen sowie die Zeichenaufrufe der
+Oberfläche und der sichtbaren 3D-Szene. `--canvas=neu` baut jede sichtbare
+Zeichenliste für jedes Bild neu auf. `--canvas=statisch` behält die
+Zeichenlisten nach dem Vorlauf bei. `--canvas=leer` blendet alle
+Zeichenebenen aus, während das Bodenmaterial dieselbe Fläche ausspart.
+Diese vier Diagnosen benötigen `--vergleich` und laufen getrennt vom
+`--hudtest` und von der Zeitmessung für #97. Die [Metal-Versuche](Renderer.md)
+beschreiben die zusätzlichen Zähler im Godot-Fork und den Bildvergleich.
+
+```sh
+python3 docs/front.py build/Redoubt.app --60fps --canvas=normal > build/canvas.csv
+"$app" --fullscreen --max-fps 60 -- --benchmark --front --vergleich --canvas=neu
+```
+
 Bleibt beim Start vier Sekunden lang die erwartete Vollbildfläche aus,
 fordert die App einmal ein Fenster an. Manchmal schließt macOS dadurch
 bereits den Wechsel ins Vollbild ab. Öffnet sich das Fenster, geht es
 mit F11 zurück. Der Test meldet den Versuch als `ANZEIGE WIEDERHOLUNG`.
 Für jeden Wechsel bleiben höchstens 12 Sekunden. Die App bricht den Fronttest nach
-60 Sekunden ab. Falls schon der Start der Engine oder die
+60 Sekunden in Echtzeit ab, auch bei festem Simulationstakt mit `--fixed-fps`.
+Falls schon der Start der Engine oder die
 Bildausgabe blockiert, beendet das Skript den betreffenden Prozess nach
 70 Sekunden (`--zeitlimit`). Ein Fehler beendet die Serie mit Fehlercode.
 Verwirf eine unvollständige CSV und wiederhole die Serie nach der Korrektur.

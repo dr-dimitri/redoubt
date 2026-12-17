@@ -125,6 +125,7 @@ public partial class Main : Node3D
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         SetupHudLayers();
+        SetupFrameOptions(args);
         hud.VisibilityChanged += UpdateGroundArea;
         hud.Resized += () => { ResizeCamera(); hud.QueueRedraw(); };
         hud.AddChild(actions);
@@ -475,6 +476,7 @@ public partial class Main : Node3D
             view.Impacts.Length > 0 || view.Throws.Count > 0 || view.Explosions.Count > 0;
         if (Stopped ? view.Finished && troops.EffectsMoving : action || troops.EffectsMoving)
             Motion?.Invoke();
+        if (canvasProbe?.Frozen==true) return;
         if (!Stopped && updateHud)
             hud.QueueRedraw();
         else if (!Stopped && (troops.MarkersMoving || view.Impacts.Length > 0))

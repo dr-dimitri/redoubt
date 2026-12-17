@@ -400,10 +400,14 @@ public partial class Main
     {
         GroupMarkers();
         DrawTravelPreview();
+        var size = Size;
+        float zoom = camera.Size;
+        // Allow for the entire compact badge, including the treatment cross.
+        var badges = FieldArea.Grow(40);
         foreach (var p in view.Contacts)
-            Token(p, false);
+            Token(p,false,size,zoom,badges);
         foreach (var p in view.Own)
-            Token(p, true);
+            Token(p,true,size,zoom,badges);
         DrawPlatoons();
     }
 
@@ -486,7 +490,7 @@ public partial class Main
     private int routesTick = -1;
     private readonly System.Collections.Generic.Dictionary<(Cell, Cell, int), Cell[]> routes = [];
 
-    private void Token(Piece p, bool own)
+    private void Token(Piece p, bool own, Vector2 size, float zoom, Rect2 badges)
     {
         if (p.Underground(view.Tick))
             return;
@@ -499,9 +503,10 @@ public partial class Main
             if (!OnMap(at))
                 at = Screen(p.Cell);
         }
-        if (p.Garrisoned && at.Y < Header-Pixels*.2f)
+        float pixels = size.Y/zoom;
+        if (p.Garrisoned && at.Y < Header-pixels*.2f)
             return;
-        if (at.X < -Pixels || at.X > Size.X + Pixels || at.Y < Header - Pixels || at.Y > Size.Y - Deck + Pixels)
+        if (at.X < -pixels || at.X > size.X + pixels || at.Y < Header - pixels || at.Y > size.Y - Deck + pixels)
             return;
         bool selected = own && session.Selection.Contains(p.Id);
         var tint = own ? Mine : Enemy;
@@ -579,7 +584,7 @@ public partial class Main
             else canvas.DrawCircle(at,3,Mine);
             return;
         }
-        if (own && camera.Size>=20 && p.PlatoonNumber is int number)
+        if (own && zoom>=20 && p.PlatoonNumber is int number)
         {
             var badge=new Rect2(at.X-10,at.Y-11,20,20);
             Fill(badge,selected ? Ivory : Ink);
@@ -597,10 +602,11 @@ public partial class Main
             canvas.DrawCircle(at + Vector2.Right * Pixels * .35f, 2.5f, tint);
             return;
         }
-        bool compact = ready && !hq && !selected && camera.Size >= 10;
+        bool compact = ready && !hq && !selected && zoom >= 10;
         float offset = hq || p.Kind==Kind.Factory ? -1.39f : airBuild ? -1.02f : -.61f;
-        var origin = at + new Vector2(0, balloon ? -Pixels * .49f - 9 :
-            compact ? Pixels * .28f : Pixels * offset - 9);
+        var origin = at + new Vector2(0, balloon ? -pixels * .49f - 9 :
+            compact ? pixels * .28f : pixels * offset - 9);
+        if (compact && p.Kind.GroundTroop() && !badges.HasPoint(origin)) return;
         if (hq && Location.TrenchVictory)
         {
             // A lock replaces the health bar for invulnerable headquarters.
@@ -969,18 +975,40 @@ public partial class Main
     private void DrawCards()
     {
         var hovering = CardAt(cursor);
-        for (int i = 0; i < Roster.Construction.Count; i++)
+        // Keep overlapping text in its original order. Backgrounds, frames,
+        // portraits and separators occupy disjoint areas on adjacent cards.
+        int count = Roster.Construction.Count;
+        Span<Rect2> rects = stackalloc Rect2[count];
+        for (int i=0; i<count; i++)
         {
             var kind = Roster.Construction[i];
-            var rect = Card(i);
+            rects[i] = Card(i);
+            Fill(rects[i],blueprint==kind ? Brass : kind==hovering ? new("415553") : new("263434"));
+        }
+        for (int i=0; i<count; i++)
+        {
+            var kind = Roster.Construction[i];
+            Frame(rects[i],blueprint==kind || kind==hovering ? Brass : new("48534c"));
+        }
+        for (int i=0; i<count; i++)
+        {
+            var kind = Roster.Construction[i];
+            var rect = rects[i];
+            bool muted = !view.UnlimitedSupply && view.Supply<kind.Info().Cost && !kind.Barrier();
+            Picture(kind,new(rect.Position.X+31,rect.GetCenter().Y),52,muted);
+        }
+        foreach (var rect in rects)
+            Line(new(rect.Position.X+62,rect.GetCenter().Y),new(rect.End.X-9,rect.GetCenter().Y),Hairline);
+        for (int i=0; i<count; i++)
+        {
+            var kind = Roster.Construction[i];
+            var rect = rects[i];
             var data = kind.Info();
             bool affordable = (view.UnlimitedSupply || view.Supply >= data.Cost);
             bool available = affordable || kind.Barrier();
             bool active = blueprint == kind;
             var tone = active ? Ink : available ? Brass : new Color("859187");
             var txt = active ? Ink : available ? Ivory : Muted;
-            Fill(rect, active ? Brass : kind == hovering ? new("415553") : new("263434"));
-            Frame(rect, active || kind == hovering ? Brass : new("48534c"));
             var center = rect.GetCenter();
             string hotkey = kind switch
             {
@@ -988,11 +1016,9 @@ public partial class Main
                 _ => Array.IndexOf(NumberKeys,kind).ToString()
             };
             float label=rect.Position.X+62;
-            Picture(kind,new(rect.Position.X+31,center.Y),52,!available);
             string caption = kind == Kind.Balloon ? "Ballon" : data.Name;
             Text(caption,label,center.Y-8,12,txt);
             Text(hotkey,rect.End.X-16,center.Y-8,11,active ? Ink : Muted,true);
-            Line(new(label,center.Y),new(rect.End.X-9,center.Y),Hairline);
             Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s",label,center.Y+17,12,
                 !affordable && !active ? Enemy : tone);
         }

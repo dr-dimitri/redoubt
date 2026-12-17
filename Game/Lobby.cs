@@ -9,6 +9,7 @@ using Side = Redoubt.Side;
 public partial class Lobby : Control
 {
     private readonly Button[] places = new Button[Somme.PracticeMaps.Count];
+    private ulong frontDeadline;
     private readonly Button[] sides = new Button[2];
     private readonly Button[] levels = new Button[3];
     private readonly Button[] modes = new Button[5];
@@ -135,11 +136,7 @@ public partial class Lobby : Control
             {
                 difficulty = Difficulty.Schwer;
                 if (!args.Contains("--grabenfilm"))
-                    GetTree().CreateTimer(60).Timeout += () =>
-                    {
-                        GD.PrintErr("Fronttest nach 60 s ohne vollständige Bildausgabe abgebrochen.");
-                        GetTree().Quit(1);
-                    };
+                    frontDeadline = Time.GetTicksMsec()+60_000;
             }
             Choose(args.Contains("--pozieres") ? 1 : 0);
             if (front && args.Contains("--serre"))
@@ -164,6 +161,14 @@ public partial class Lobby : Control
 
     public override void _Process(double delta)
     {
+        // --fixed-fps can advance the menu clock much faster than the macOS
+        // full-screen transition. The watchdog always measures wall time.
+        if (frontDeadline!=0 && Time.GetTicksMsec()>=frontDeadline)
+        {
+            GD.PrintErr("Fronttest nach 60 s ohne vollständige Bildausgabe abgebrochen.");
+            GetTree().Quit(1);
+            return;
+        }
         if (audition!=null && (sampleLeft-=delta)<=0) StopSample();
         if (!limitFrames)
             return;

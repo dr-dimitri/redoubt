@@ -1,3 +1,269 @@
+# Oberfläche und Metal-Renderer · 17. Dezember 2026
+
+Für [#98](https://github.com/dr-dimitri/redoubt/issues/98),
+[#101](https://github.com/dr-dimitri/redoubt/issues/101) und
+[#104](https://github.com/dr-dimitri/redoubt/issues/104) wurden drei
+signierte macOS-Exporte in wechselnder Reihenfolge gestartet.
+
+- **#105** ist die bisherige App aus `dd1f65b`.
+- **HUD** ist die neue App mit dem offiziellen Godot 4.8 .NET. Sie bündelt
+  die getrennten Flächen der Einheitenliste und der Baukarten. Die Liste
+  verwendet dieselbe sortierte Truppenauswahl wie die Gruppentasten.
+  Kompakte Truppensymbole, die vollständig unter den Leisten liegen,
+  entfallen mit einer Reserve von 40 logischen Punkten.
+- **Fork** verwendet denselben Spielcode mit dem [ARM64-Versuch](Renderer.md),
+  begrenzt den opaken Farbdurchgang, setzt die Umgebungsverdeckung in der
+  Auflösung ihrer vier Schichten zusammen und verbindet die drei Streifen
+  geglätteter Linien.
+
+Alle drei liefen auf dem Apple M2 Pro mit Metal 4 und Forward+ bei
+3456 × 2168, 3D-Faktor 1, FXAA, SSAO und Sonnenschatten. Es blieben
+46 Trupps zu Beginn, Zoom 10, Startwert 1916 und der klassische Gegner.
+Auf 55 Bilder Vorlauf folgten 480 Messbilder mit 32 Schritten. Der Kampf
+in Beaumont-Hamel lief an Graben B von Schritt 582 bis 614, in Pozières
+an Graben C von 569 bis 601. Bei der Fahrt schwenkte die Kamera zweimal
+um zwei Felder nach links und rechts. Die Obergrenze war 60 FPS.
+Die Zeitläufe enthalten weder Profiler noch Bildaufnahmen.
+
+## Vergleich mit dem 30-Prozent-Ziel
+
+Die [Einzelmessungen](Renderer-97.csv) enthalten die Startreihenfolge,
+die Bildabstände und den Speicher. Die CPU-Zeit zählt alle Threads,
+die GPU-Zeit nur das Spielfenster. Beide sind in Millisekunden pro Bild
+angegeben und überlappen sich. Das Ziel aus
+[#97](https://github.com/dr-dimitri/redoubt/issues/97) ist jeweils
+70 % des Medians der [Referenzläufe mit `1d3c453`](Gefecht-97.csv)
+bei gleicher Kamerabewegung. Diese Referenz stammt aus der vorigen Serie
+auf demselben Gerät. Der Vergleich mit den ursprünglich in #97 genannten
+festen Grenzwerten 5,307 / 9,842 ms und 5,249 / 9,227 ms führt zum
+gleichen Ergebnis.
+
+**Das Ziel bleibt auf beiden Karten offen.** Die Tabellen zeigen pro
+Stand und Szene den Median aus fünf Läufen. Negative Änderungen bedeuten
+kürzere Zeiten. Die letzte Spalte gibt an, wie viel der Fork noch
+einsparen müsste.
+
+- Die erste Serie (`end` und `extra`, 60 Läufe) verglich #105, HUD und
+  einen ersten Versuch mit sechs logischen Punkten Rand (`Alle 6 Pt`).
+  Sie liefert die Werte für #105. Gegenüber #105 änderten sich die Mediane
+  mit der neuen Oberfläche in dieser Serie um −1,0 bis +0,4 % auf der CPU
+  und −0,1 bis +0,2 % auf der GPU.
+- Die zweite Serie (`rand`, 40 Läufe) verglich die endgültigen Exporte
+  HUD und Fork (`Alle`) unmittelbar nacheinander in wechselnder Reihenfolge.
+  Sie liefert die Werte für HUD und Fork. Beide enthalten die Korrektur
+  beim Laden der Geländenetze. Der Fork spart mit 21 physischen Pixeln
+  Filterrand 24,7 % der Fläche des opaken Durchgangs aus.
+
+| Szene | Zeit | #97 | #105 | HUD | Fork | HUD ggü. #97 | Fork ggü. #97 | Rest in ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel fest | CPU | 7,490 | 7,459 | 7,536 | 7,474 | +0,6 % | −0,2 % | 2,231 |
+| Beaumont-Hamel fest | GPU | 14,097 | 13,680 | 13,694 | 12,291 | −2,9 % | −12,8 % | 2,424 |
+| Beaumont-Hamel Fahrt | CPU | 7,529 | 7,323 | 7,340 | 7,558 | −2,5 % | +0,4 % | 2,287 |
+| Beaumont-Hamel Fahrt | GPU | 14,032 | 14,220 | 14,219 | 12,631 | +1,3 % | −10,0 % | 2,808 |
+| Pozières fest | CPU | 7,395 | 7,518 | 7,585 | 7,737 | +2,6 % | +4,6 % | 2,560 |
+| Pozières fest | GPU | 13,153 | 12,858 | 12,890 | 11,836 | −2,0 % | −10,0 % | 2,629 |
+| Pozières Fahrt | CPU | 7,603 | 7,135 | 7,254 | 7,533 | −4,6 % | −0,9 % | 2,211 |
+| Pozières Fahrt | GPU | 13,223 | 13,357 | 13,366 | 12,068 | +1,1 % | −8,7 % | 2,812 |
+
+Im direkten Vergleich mit HUD sank die GPU-Zeit im endgültigen Fork
+in allen 20 Paaren. Bei fester Kamera betrug die Ersparnis 10,2 % und
+8,2 %, bei den Fahrten 11,2 % und 9,7 %. Die CPU-Zeit sank in neun
+Paaren. Beim Schwenken stieg ihr Median in Beaumont-Hamel um 3,0 %
+und in Pozières um 3,8 %. Im ersten Versuch mit sechs Punkten Rand
+sank die GPU-Zeit gegenüber #105 ebenfalls in allen 20 Paaren. Wegen
+der im Bildtest gefundenen Randabweichungen wurde dieser Ausschnitt
+verworfen.
+
+| Szene | CPU-Spannweite #105 → HUD → Fork | GPU-Spannweite #105 → HUD → Fork |
+|---|---|---|
+| Beaumont-Hamel fest | 4,510–7,679 → 4,972–8,425 → 5,547–8,323 | 13,658–13,846 → 13,662–13,974 → 12,136–12,341 |
+| Beaumont-Hamel Fahrt | 6,848–7,417 → 7,100–7,550 → 6,293–7,692 | 14,156–14,546 → 14,135–14,537 → 12,585–12,665 |
+| Pozières fest | 4,047–8,037 → 7,230–8,287 → 6,618–8,028 | 12,803–12,924 → 12,784–13,015 → 11,714–12,186 |
+| Pozières Fahrt | 6,846–7,296 → 7,126–7,865 → 7,172–8,045 | 13,324–13,417 → 13,311–13,629 → 11,950–12,145 |
+
+## Bildabstände und Speicher
+
+Die 100 Hauptläufe erreichten durchschnittlich 59,97 bis 60,08 FPS. In 73 Fällen
+war vor dem Vorlauf ein erneuter Vollbildwechsel nötig (`retry`).
+Die Prüfung bestätigte bei allen Läufen durchgehend 3456 × 2168 während
+des Gefechts. Die folgenden Werte stehen jeweils für **#105 → HUD → Fork**.
+P95 und P99 beziehen sich auf die tatsächlichen Bildabstände in ms.
+Der Schrittwert berücksichtigt nur die 32 Bilder mit Simulationsschritt.
+Die Bytes zählen verwaltete Anfragen des Hauptthreads pro Bild. RSS ist
+der residente Prozessspeicher am Ende des Messintervalls in MiB.
+
+| Szene | P95 | P99 | P95 mit Schritt | Bytes pro Bild | RSS |
+|---|---|---|---|---|---|
+| Beaumont-Hamel fest | 17,35 → 17,27 → 17,33 | 17,61 → 20,74 → 18,56 | 17,29 → 21,40 → 20,68 | 13591 → 13116 → 13659 | 874 → 873 → 862 |
+| Beaumont-Hamel Fahrt | 17,39 → 17,05 → 16,97 | 20,75 → 17,74 → 17,50 | 21,29 → 20,79 → 17,53 | 26451 → 25980 → 26518 | 877 → 877 → 865 |
+| Pozières fest | 17,29 → 17,29 → 17,28 | 17,47 → 17,59 → 18,26 | 17,31 → 18,32 → 20,52 | 15133 → 14942 → 15485 | 864 → 867 → 854 |
+| Pozières Fahrt | 16,89 → 17,38 → 17,36 | 17,56 → 19,54 → 17,59 | 17,64 → 20,00 → 17,68 | 25245 → 25065 → 25598 | 867 → 866 → 850 |
+
+Trotz 60 FPS im Mittel überschritten einzelne Bilder das Budget von
+16,67 ms. In Beaumont-Hamel bei fester Kamera lag P99 mit dem offiziellen
+Export bei 20,74 ms gegenüber 17,61 ms in #105. In der ersten Serie waren
+es 17,97 ms. Bei den Fahrten schnitt der Fork bei P99 besser ab als HUD.
+Die schwankenden CPU-Werte und der Aufwand für den Eigenbau sprechen
+gegen einen Wechsel des Standardexports. Die Spieländerungen sparen auf
+allen vier Strecken verwaltete Speicheranforderungen. Der zusätzliche
+Aufruf des Compositors im Versuch kostet rund 540 Bytes pro Bild.
+
+## Zeichenlisten
+
+Die [Canvas-Messungen](Canvas-104.csv) sind unabhängig vom Zeitvergleich.
+Für die Diagnose vor der Bündelung lief der Spielstand aus #105 mit
+ergänzten Zählern pro Modus und Karte zweimal in umgekehrter Reihenfolge.
+Die Tabelle zeigt das Mittel der beiden Laufwerte. `drawCpu` umfasst
+die C#-Zeichenfunktionen einschließlich synchroner Godot-Aufrufe.
+Diese Zeit ist in Hauptthread und Prozess enthalten. Die letzten drei
+Zeitspalten sind Millisekunden pro Bild.
+
+| Karte | Zeichenliste | Aufrufe der C#-Ebenen in 480 Bildern | 2D pro Bild | 3D sichtbar | Zeichenfunktionen | Hauptthread | Prozess |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | Immer neu | 5760 | 526,9 | 129,5 | 2,553 | 4,741 | 7,098 |
+| Beaumont-Hamel | Regulär | 1192 | 526,9 | 129,5 | 0,656 | 3,049 | 5,043 |
+| Beaumont-Hamel | Statisch | 0 | 550,0 | 129,5 | 0 | 3,421 | 5,774 |
+| Beaumont-Hamel | Leer | 0 | 0 | 129,5 | 0 | 1,621 | 3,604 |
+| Pozières | Immer neu | 5760 | 457,8 | 95,5 | 2,703 | 4,950 | 7,646 |
+| Pozières | Regulär | 1192 | 457,8 | 95,5 | 0,608 | 3,611 | 6,238 |
+| Pozières | Statisch | 0 | 409,0 | 95,5 | 0 | 3,022 | 5,519 |
+| Pozières | Leer | 0 | 0 | 95,5 | 0 | 3,897 | 6,915 |
+
+Die statische Liste hält den Inhalt am Ende des Vorlaufs fest.
+Eine leere Liste entfernt auch die Sichtmaske. Beides dient allein
+der Diagnose. Die sichtbare 3D-Arbeit blieb in allen vier Fällen gleich.
+Das reguläre Wiederverwenden der Listen spart gegenüber dem kompletten
+Neuaufbau rund zwei Millisekunden pro Bild in den Zeichenfunktionen.
+Dieser Vorteil war bereits in #105 enthalten.
+
+Die neuen Zeichenlisten reduzieren im offiziellen Export die 2D-Aufrufe
+in Beaumont-Hamel von 526,9 auf 431,6 (−18,1 %) und in Pozières von
+457,8 auf 388,4 (−15,2 %). Der Fork mit verbundenen Linien kommt auf
+311,6 und 277,7. Die Zahl der sichtbaren 3D-Aufrufe bleibt gleich.
+Ein Diagnoselauf mit neun unerwarteten Zeichenfunktionen bei eingefrorener
+Liste wurde verworfen und wiederholt.
+
+Die folgenden Werte stammen aus je einem separaten Lauf mit Zählern im
+[Renderer](Renderer.md#vergleich-wiederholen). `frueh` zeigt den Stand vor
+der Bündelung mit Ausschnitt und kompakter SSAO, `profil` den neuen Stand
+ohne und mit allen drei Optionen. Die ersten drei Zahlenspalten zählen
+die häufigsten Ursachen neuer Gruppen pro Bild. Hinzu kommen eine erste
+Gruppe und ein Materialwechsel. Die letzten beiden Spalten sind verstrichene
+Mikrosekunden in Godot pro Bild, einschließlich möglicher Wartezeiten.
+
+| Karte | Stand | Polygon | Befehlstyp | Textur | Aufzeichnen | Ausgeben |
+|---|---|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | Vorher | 260,7 | 144,3 | 119,9 | 157 | 160 |
+| Beaumont-Hamel | HUD | 231,8 | 111,5 | 86,2 | 158 | 148 |
+| Beaumont-Hamel | Alle | 111,9 | 111,5 | 86,2 | 157 | 129 |
+| Pozières | Vorher | 214,7 | 120,5 | 120,6 | 151 | 155 |
+| Pozières | HUD | 204,1 | 95,7 | 86,6 | 160 | 153 |
+| Pozières | Alle | 93,4 | 95,7 | 86,6 | 135 | 98 |
+
+Nach dem Verbinden der Linien bleiben höchstens 26,4 bzw. 21,0 direkt
+benachbarte Polygone mit gleichem Grundzustand pro Bild übrig. Für eine
+weitere Zusammenfassung über Befehlsgrenzen hinweg oder einen zusätzlichen
+Texturspeicher ist der mögliche Gewinn zu klein. Die zwischen 0,23 und
+0,31 ms gemessene Verarbeitung beider Schleifen erklärt allein keinen
+großen Anteil der Prozesszeit. Auch die deutlich geringere Zahl von
+Zeichenaufrufen brachte keinen belastbaren CPU-Gewinn.
+
+## Einzelversuche und GPU-Profil
+
+Je zwei weitere Läufe bei fester Kamera grenzen die Beiträge ein
+(`single`). Alle enthalten dieselbe neue Oberfläche. Der unveränderte
+Eigenbau und der Fork verwenden dieselben ARM64-Bauoptionen. Die zweite
+Serie begann in umgekehrter Reihenfolge. Die Läufe mit korrigiertem
+Ausschnitt wurden anschließend auf beiden Karten wiederholt. Angegeben
+ist das Mittel der beiden Laufwerte je Karte in ms pro Bild, jeweils
+**Beaumont-Hamel / Pozières**. Die kleine Stichprobe dient der Diagnose.
+Für den Gesamtgewinn zählt die gemeinsame Messung oben.
+
+| Eigenbau | CPU | GPU | P99 | RSS in MiB |
+|---|---:|---:|---:|---:|
+| Godot 4.8 unverändert | 8,134 / 7,939 | 13,681 / 12,768 | 19,22 / 17,49 | 857 / 849 |
+| Fork, alles aus | 7,233 / 7,632 | 13,861 / 12,862 | 20,22 / 18,36 | 869 / 850 |
+| Nur Ausschnitt | 5,845 / 7,364 | 12,727 / 12,060 | 19,77 / 17,95 | 871 / 851 |
+| Nur kompakte SSAO | 7,758 / 7,766 | 13,290 / 12,472 | 18,79 / 17,45 | 864 / 859 |
+| Nur verbundene Linien | 6,248 / 8,166 | 13,756 / 12,959 | 20,20 / 17,61 | 862 / 851 |
+
+Das Aussparen der verdeckten Fläche im opaken Durchgang hatte den
+größten Effekt. Die kompakte SSAO sparte in beiden Szenen ebenfalls
+GPU-Zeit. Die Wirkung der Linien auf die CPU wechselte je nach Karte
+das Vorzeichen.
+
+Separate Profile mit `--gpu-profile -- --ssao-profile` trennen die
+SSAO-Arbeit in drei Schritte. Die Tabelle zeigt den Median der letzten
+fünf Profilausgaben eines Laufs in ms pro Bild. Die zusätzlichen
+Zeitstempel und getrennten Befehlslisten kosten selbst Zeit.
+
+| Karte | Fork | Gather | Blur | Interleave | Opak | Tiefenvorlauf |
+|---|---|---:|---:|---:|---:|---:|
+| Beaumont-Hamel | Aus | 0,703 | 0,102 | 0,336 | 7,419 | 1,589 |
+| Beaumont-Hamel | Alle | 0,708 | 0,102 | 0,032 | 6,123 | 1,591 |
+| Pozières | Aus | 0,707 | 0,102 | 0,335 | 6,835 | 1,775 |
+| Pozières | Alle | 0,708 | 0,100 | 0,031 | 5,865 | 1,460 |
+
+Bei 2880 × 1800 im Fenster (`fenster`, je ein Lauf) änderte sich die
+GPU-Zeit vom offiziellen Export zum Fork in Beaumont-Hamel von 11,229
+auf 10,195 ms, in Pozières von 11,179 auf 11,108 ms. Die CPU benötigte
+7,049 → 6,140 und 7,060 → 6,394 ms. Wegen der Einzelmessung und der
+kleinen GPU-Differenz in Pozières lässt sich der Gewinn bei nativer
+Auflösung nicht auf alle Fenstergrößen übertragen.
+
+## Bildvergleich und Bedienung
+
+Für den [Bildtest](Renderer.md#vergleich-wiederholen) liefen beide Karten
+in nativer Auflösung mit eingefrorener Spiel- und Shader-Zeit. Pro Karte
+und Variante entstanden fünf Paare mit und ohne Kameraoptionen. Die
+Linienoption blieb innerhalb eines Paares gleich.
+
+- Mit sechs logischen Punkten Reserve unterschieden sich am Rand von
+  Pozières noch 50 Pixel um mehr als eine Farbstufe. Die Ursache war die
+  Suche von FXAA entlang langer Kanten. Mit 21 physischen Pixeln Reserve
+  waren die zehn Paare für den Ausschnitt allein zunächst bytegleich.
+  Im abschließenden Test nach der Änderung am Laden der Netze unterschieden
+  sich neun Paare gar nicht und im Gefechtsbild von Beaumont-Hamel genau
+  ein Pixel (366, 1646) um eine Stufe je Kanal. Geprüft wurden Gefecht,
+  Auswahl, eingeklappte Leiste, Pause und SSAO-Ansicht. Einen Lauf mit
+  verschobener Kamera hat der Test verworfen. Er wurde wiederholt.
+- Mit zusätzlicher kompakter SSAO wich die SSAO-Ansicht höchstens um
+  eine von 255 Stufen ab. Im fertigen Gefechtsbild betrug die mittlere
+  absolute Abweichung je Farbkanal 0,00254 bzw. 0,00231 Stufen. Einzelne
+  Kanten wichen um bis zu 73 bzw. 57 Stufen ab. Mehr als vier Stufen
+  betrafen 0,00396 % bzw. 0,00386 % der Kanalwerte. Es waren keine Lücken
+  oder versetzten Schatten erkennbar. Die Bilder sind nicht pixelgleich.
+- Auf beiden Karten wechselte der SSAO-Puffer bei 2049 × 1201 Pixeln
+  korrekt von 513 × 301 auf volle Größe, zurück und wieder auf volle
+  Größe beim Wechsel von Low auf Medium, Low und Widerruf der Anforderung.
+- Bei getrennten Starts können sich Wind, Wolken und Gewässer unterscheiden.
+  Geprüft wurden Zoom 2, 5, 10 und Übersicht. Kopfzeile, Listenbereich und
+  untere Leiste stimmten im Frontbild des offiziellen Exports mit #105
+  pixelgenau überein. Pro Karte und Export erfasste `--zoomfahrt` je 17
+  Bilder mit Zoom, Schwenk und Drehung an den Übergängen 3,8, 10 und 25.
+  Die Bildänderung am Wechsel lag jeweils höchstens 2 % vom Median der
+  zugehörigen Fahrt entfernt.
+
+Bei der ersten Abnahme meldete Godot beim erneuten Auslesen von
+`MeshInstance3D.Mesh` in `BuildRelief` einmal `Handle is not initialized`.
+Die Eingabeprüfungen liefen trotzdem bis zum Ende. Die Geländeerstellung
+reicht die Netze jetzt direkt an die Reliefdarstellung weiter. Beide
+Exporte bestanden anschließend `--anzeigetest`, `--bedienung --klein`,
+`--sommetest --klein` und `--abnahme --macbook --kompakt` ohne Fehler. Die
+Kameratests für beide Seiten und Karten ergaben gleiche Maus-, Trackpad-
+und Zoomwerte. Geprüft wurden auch die Treffpunkte nach F11, das
+Randscrollen vor und nach Klick und Zoom, die taktische Karte, die
+Schlachtfeldansicht und die Rückkehr aus dem Leerlauf.
+
+Der reguläre Export bestand außerdem die Grabenprüfung und den
+Leerlauftest. Die ruhende Kamera am Hauptquartier
+erreichte auf beiden Karten 5,0 FPS bei 20 Schritten in fünf Sekunden.
+In Beaumont-Hamel liefen Übersicht und Pause beim ersten Mal mit 12,0
+und 14,4 FPS. Bei der Wiederholung waren es wie in Pozières 5,0 und
+2,0 FPS. Die Ursache des einmalig höheren Werts blieb offen.
+In der freien Übung mit bewegten Trupps erreichten die Übersichten
+60,0 und 60,1 FPS, in der Pause jeweils 2,0 FPS ohne Simulationsschritt.
+
 # Rechenzeit im laufenden Gefecht · 17. Dezember 2026
 
 Für [#97](https://github.com/dr-dimitri/redoubt/issues/97) liefen der

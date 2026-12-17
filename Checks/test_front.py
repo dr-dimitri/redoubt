@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from docs.front import main, measure
+from docs.front import canvas_profile, main, measure
 
 
 class FrontTest(unittest.TestCase):
@@ -43,6 +43,34 @@ class FrontTest(unittest.TestCase):
         command = self.run.call_args.args[0]
         self.assertEqual(command[2:5], ["--max-fps", "60", "--"])
         self.assertIn("--kamerafahrt", command[5:])
+
+    @patch("sys.stderr")
+    def test_canvas_mode_and_renderer_options(self, _stderr):
+        counts = dict(mode="statisch", callbacks=0, mainCpu=3.0, drawCpu=0,
+                      canvasCalls=550, worldCalls=129.5)
+        data = json.dumps(dict(self.row, canvas=counts, options=["--scissor"]))
+        output = f"{self.line}\nFRONTDATEN {data}\n"
+        self.run.return_value = subprocess.CompletedProcess([], 0, output, "")
+        args = ("Redoubt", self.row["map"], (3456, 2168), False, "nichts", 70)
+        row = measure(*args, canvas="statisch", options=["--scissor"])
+        self.assertIn("--canvas=statisch", self.run.call_args.args[0])
+        self.assertEqual(row["canvasCalls"], 550)
+        with self.assertRaisesRegex(ValueError, "Canvas"):
+            measure(*args, canvas="leer")
+        with self.assertRaisesRegex(ValueError, "Renderer"):
+            measure(*args, canvas="statisch")
+
+    def test_canvas_profile_counts_only_measured_passes(self):
+        def batch(frame):
+            return f"CANVAS_RD {frame} 20 30 1 0 1 0 6 8 7 0 0 4"
+        lines = [batch(9), "CANVAS_START 9", batch(10), batch(10), batch(11), batch(12)]
+        row = canvas_profile(lines, 2, False)
+        self.assertEqual((row["recordUs"], row["renderUs"], row["polygon"]), (30, 45, 9))
+        with self.assertRaisesRegex(ValueError, "Unvollständig"):
+            canvas_profile(lines, 4, False)
+        self.assertEqual(canvas_profile(["CANVAS_START 9"], 2, True)["recordUs"], 0)
+        with self.assertRaisesRegex(ValueError, "Unvollständig"):
+            canvas_profile(lines, 2, True)
 
     @patch("sys.argv", ["front.py", "Redoubt.app", "--60fps", "--laeufe", "1"])
     @patch("sys.stderr")
