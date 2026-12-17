@@ -3,7 +3,7 @@ namespace Redoubt;
 public sealed partial class Battle
 {
     // Commands addressed to an officer or to exactly his whole platoon are
-    // missions. A subset, a mixed selection or an ordinary group stays manual.
+    // missions. A subset or several platoons still receive individual orders.
     public static Platoon? SelectedPlatoon(BattleView view, IReadOnlySet<int> ids)
     {
         if (ids.Count==0 || view.Platoons.Length==0) return null;
@@ -11,8 +11,15 @@ public sealed partial class Battle
             (ids.Count==1 || ids.SetEquals(view.Members(g.Number).Select(p=>p.Id))));
     }
 
-    private static bool Available(Piece p) => !p.Directed && !p.CanRelease && !p.BoundToHouse &&
-        p.Response==null && p.Repairing==null;
+    // M, U, Z and T address the foot troops. An accompanying gun or
+    // aircraft cannot turn a mission into individual orders for the men.
+    public static Platoon? SelectedGroundPlatoon(BattleView view, IEnumerable<Piece> units) =>
+        view.Platoons.Length==0 ? null :
+            SelectedPlatoon(view,units.Where(p=>p.Kind.GroundTroop()).Select(p=>p.Id).ToHashSet());
+
+    // Let a temporary reaction finish before assigning the next post.
+    // A retreat is issued only once and must reach those members as well.
+    private static bool Available(Piece p) => p.CanFollowPlatoon && p.Response==null;
 
     public string? DirectPlatoon(Side side, int number, Mission task, Cell? point=null,
         Cell? end=null, int? zone=null)
@@ -24,19 +31,19 @@ public sealed partial class Battle
         var officer = pieces[id];
         var view = Observe(side);
         var members = view.Members(number).ToArray();
-        if (officer.BoundToHouse || officer.Entering) return "Zuerst das Gebäude verlassen";
+        if (officer.HasHouseOrder) return "Zuerst das Gebäude verlassen";
         if (!Enum.IsDefined(task)) return "Unbekannter Zugauftrag";
         if (task==Mission.Retreat)
         {
             if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
-            foreach (var member in members.Where(p=>p.Id!=id && Available(p)))
+            foreach (var member in members.Where(p=>p.Id!=id && p.CanFollowPlatoon))
                 Withdraw(member,view);
             groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null, Decision=null, Bound=null };
             return null;
         }
         if (task==Mission.Capture)
         {
-            zone ??= NearestZone(members.Where(p=>p.Id==id || Available(p)).ToArray(),view);
+            zone ??= NearestZone(members.Where(p=>p.Id==id || p.CanFollowPlatoon).ToArray(),view);
             if (zone is not int i || i<0 || i>=Map.Zones.Count)
                 return "Keine erreichbare Kontrollzone";
             point = Map.Zones[i].Cell;

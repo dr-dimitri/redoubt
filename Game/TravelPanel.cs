@@ -30,7 +30,9 @@ public partial class Main
             }
         }
         // Bound pathfinding to one representative even for a mass attack.
-        var leader=Battle.SelectedPlatoon(view,session.Selection)?.Leader;
+        int? leader=null;
+        if (Commands.Platoon is { Direct:true } group)
+            leader=zone!=null ? group.Officer.Id : view.PlanCommand(session.Selection,target,altDown).Group?.Leader;
         var unit=selected.FirstOrDefault(p=>p.Id==leader) ?? selected.MinBy(p=>p.Cell.Distance(target))!;
         if (walkKey is not { } last || !ReferenceEquals(last.View,view) || last.Id!=unit.Id ||
             last.Destination!=target || last.Zone!=zone)

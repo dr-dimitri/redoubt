@@ -182,8 +182,7 @@ public partial class Lobby
         var zone = active.Location.Zones[0].Cell;
         match.Command(zone);
         active._Process(110);
-        Menu();
-        Click(active.ManagementEntry(Main.Management.Defend).GetCenter());
+        Click(active.Special("Gebiet verteidigen").GetCenter());
         active._Process(30);
         var defenders = match.View.Members(group.Number).ToArray();
         int craters = defenders.Count(p=>active.Location.Crater(p.Cell));
@@ -198,6 +197,9 @@ public partial class Lobby
         var edge = new Cell(37,29);
         match.Command(edge);
         active._Process(80);
+        // A single subordinate has no direct defence button. The explicit
+        // platoon menu must still address the entire formation.
+        match.Select([defenders.First(p=>p.Kind!=Kind.Officer).Id],false);
         Menu();
         Click(active.ManagementEntry(Main.Management.Defend).GetCenter());
         active._Process(30);

@@ -16,9 +16,9 @@ internal static class AutonomyText
 
     internal static string Description(this Autonomy level, bool trenches, bool practice) => level switch
     {
-        Autonomy.Manual => "Trupps halten ihre Position. Freie Trupps weichen einen Schritt aus.",
+        Autonomy.Manual => "Freie Trupps verteidigen ihren Standort und machen bei Bedarf Platz.",
         Autonomy.Protection => "Freie Trupps suchen bei Gefahr Deckung oder einen Unterstand.",
-        Autonomy.Support => "Zusätzlich Abstand halten, Stellungen beziehen und vor Ort reparieren.",
+        Autonomy.Support => "Zusätzlich verteilen, Abstand halten, reparieren und Verwundete aufsuchen.",
         Autonomy.Independent when trenches => "Freie Trupps wählen Gräben und verstärken umkämpfte Abschnitte.",
         Autonomy.Independent when practice => "Freie Trupps verteilen sich auf die Ziele A und B.",
         Autonomy.Independent => "Freie Trupps sichern Ziele und schützen bei Bedarf das eigene HQ.",
@@ -105,7 +105,7 @@ public partial class Main
         int held = troops.Count(p=>p.CanRelease);
         Button(InheritButton,$"0   Vorgabe übernehmen   ·   {custom}",enabled:custom>0);
         Button(ReleaseButton,$"J   Freigeben   ·   {held} von {troops.Length}",enabled:held>0);
-        Text("Direkte Aufträge gehen vor. J lässt laufende Märsche und Patrouillen bestehen.",o.X+30,o.Y+479,15,Ivory);
+        Text("Einzelbefehle gehen vor. Der Offizier führt den Zug auf jeder F2-Stufe.",o.X+30,o.Y+479,15,Ivory);
         Text(any ? $"Runde Zahl am Trupp = eigene Stufe ({custom} von {troops.Length}). Bau und Ausbildung bleiben bei dir." :
             "Bau und Ausbildung bleiben bei dir. Eigene Stufen haben Vorrang vor der Vorgabe.",o.X+30,o.Y+504,14,Muted);
     }

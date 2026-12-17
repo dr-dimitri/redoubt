@@ -10,7 +10,7 @@ beginne mit dem [Schnellstart im Gefecht](#schnellstart-im-gefecht).
 | --- | --- |
 | Eine Partie einrichten | [Spielweisen](#fünf-spielweisen) · [Kampagne](#kampagne-die-somme) · [Ton](#ton-und-lautstärke) · [Grabenherrschaft](#grabenherrschaft) · [Computergegner](#computergegner) |
 | Die Steuerung lernen | [Übungsheft](#übungsheft) · [Freie Übung](#freie-übung) · [Tastenbelegung](#tastenbelegung) · [Kamera und Pause](#kamera-und-pause) |
-| Trupps führen | [Gruppen und Befehle](#gruppen-und-befehle) · [Zugführung](#einen-zug-führen-lassen) · [Autonomie](#autonomie-der-eigenen-bodentrupps) · [Sanitätsdienst](#sanitätsdienst) |
+| Trupps führen | [Taktikübersicht](Taktik.md) · [Gruppen und Befehle](#gruppen-und-befehle) · [Zugführung](#einen-zug-führen-lassen) · [Autonomie](#autonomie-der-eigenen-bodentrupps) · [Sanitätsdienst](#sanitätsdienst) |
 | Die Basis ausbauen | [Einheiten und Bauten](#einheiten-und-bauten) · [Ausbildung](#kaserne-und-warteschlange) · [Baubereiche](#baubereiche) · [Reparaturen](#befestigungen-und-reparaturen) |
 
 ## Fünf Spielweisen
@@ -207,10 +207,11 @@ auf allen Stufen bei. Mit J kannst du auch diese Verteilung freigeben.
 Für eine Hausbesatzung bleibt **E** der Auszug. Beim Neustart bleibt
 die Vorgabe erhalten, Ausnahmen für einzelne Trupps entfallen.
 
-Nach **D** (Deckung) oder **Z** (Einnahme) sichern die Trupps auf den
+Nach **D** (Deckung) oder **Z** (Einnahme) sichern freie Trupps auf den
 Stufen 1 bis 3 die erreichte Position. Ab Stufe 2 dürfen sie bei Gefahr
 kurz Schutz suchen und kehren danach zurück. Auf Stufe 4 können sie nach
-Abschluss sofort ein neues Ziel wählen. Mit **V** bindest du sie am Ort.
+Abschluss ein neues Ziel wählen. Zugmitglieder folgen nach einem solchen
+Einzelauftrag wieder dem Offizier. Mit **V** bindest du sie am Ort.
 
 ### Computergegner
 
@@ -455,7 +456,11 @@ Spezialbefehle. Bei Infanterie sind das **Angreifen**, **Hinterhalt**,
 **Graben stürmen** und **Bajonett**. Ein Sanitäter hat **Versorgen**,
 **Patrouille** und **Rückzug**. Beim Zug oder seinem führenden Offizier
 erscheinen **Verteidigen**, **Patrouille**, **Einnehmen** und **Rückzug**.
-**M** heißt dann **Position**. Unter **Zug** verwaltest du den Verband.
+**M** heißt dann **Position**. Zeige auf einen Zugauftrag, um zu sehen,
+wie viele Mitglieder folgen können. **12 von 13** bedeutet beispielsweise,
+dass ein Mitglied noch durch einen persönlichen Befehl gebunden ist.
+Unter **Zug** verwaltest du den Verband. Wählst du einen Untergebenen
+einzeln, findest du dort auch **Gebiet verteidigen** für den ganzen Zug.
 
 Sobald Geschütze zur Auswahl gehören, erscheinen ihre vier Feuerbefehle.
 Du kannst zum Beispiel **Trommelfeuer** und einen Graben anklicken,
@@ -493,7 +498,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Z + Ziffer | Zug auswählen | Z halten und die Nummer drücken. Die 0 steht für Zug 10. |
 | T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück, feuern unterwegs weiter und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
-| J | Freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
+| J | Freigeben | Löst Halt, Stellung oder Verteilung nach dem Rückzug. Die Trupps folgen wieder dem Offizier oder ihrer Autonomie. Laufende Märsche und Patrouillen bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
 | F3 | Seite wechseln | Beim Üben ohne Computergegner die andere Seite übernehmen. |
 | F4 | Ton | Gesamten Ton und einzelne Effekte ein- oder ausschalten, anhören und regeln. |
@@ -531,12 +536,19 @@ ihre Nummern.
    auf die Zugzeile zentriert die Kamera. Wähle einzelne Mitglieder für
    eigene Befehle oder **Zug → Herauslösen**.
 
-Ein Zugauftrag gilt auf allen vier Autonomiestufen. Ein direkter Auftrag
-an ein Mitglied hat Vorrang. Nach Abschluss kehrt es zum Zug zurück.
-**S** und **V** binden es bis **J** oder zu einem neuen Einzelbefehl.
+Bei **M**, **U**, **Z** und **T** entscheidet die Auswahl der Fußtrupps.
+Der Offizier allein oder der vollständige Zug erhält einen Zugauftrag.
+Markierst du den Offizier und nur einen Teil seiner Leute oder mehrere
+Züge, erhalten die gewählten Trupps Einzelaufträge. Mitgewählte Geschütze
+behalten ihren Feuerauftrag. **T** ruft auch gewählte Flugzeuge zurück.
+
+Ein Zugauftrag gilt auf allen vier Autonomiestufen. Ein persönlicher Auftrag
+an einen Untergebenen hat Vorrang. Nach Abschluss kehrt er zum Zug zurück.
+**S** und **V** binden ihn bis **J** oder zu einem neuen Einzelbefehl.
 Nach dem Rückzug bleibt die Verteilung an der eigenen Linie bis zur
-Freigabe erhalten. Manuell besetzte Häuser und laufende Reparaturen bleiben
-gebunden.
+Freigabe erhalten. Manuelle Hausbesatzungen und gezielte Reparaturaufträge
+bleiben gebunden. Auch automatisch reparierende oder kurz ausweichende
+Trupps folgen dem Zugrückzug.
 
 **Gebiet verteidigen** legt den Kreis beim Erteilen des Auftrags fest.
 Der Zug sucht im Umkreis von sechs Feldern erreichbare Stellungen mit
@@ -1030,8 +1042,9 @@ die Zone, die die meisten ausgewählten Bodentrupps erreichen können.
 Bei gleicher Anzahl zählt die geringste Gesamtzahl an Schritten.
 Die goldenen Linien zeigen das Ziel. Über die **Buchstaben** neben
 dem Befehl kannst du direkt eine Zone wählen und auch eine eigene
-verstärken. Trupps bleiben nach der Einnahme dort, bis sie einen neuen
-Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
+verstärken. Ein geführter Zug sichert die Zone. Einzeln beauftragte
+Zugmitglieder schließen sich danach wieder an. Freie Trupps bleiben dort,
+bis sie einen neuen Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
 Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
 freien Platz.
 

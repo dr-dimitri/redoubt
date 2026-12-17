@@ -607,8 +607,10 @@ public sealed partial class Battle
             Cell = next, MoveAt = Tick + Map.TravelTicks(piece.Cell,next), Repairing = null,
             Waiting = false, HoldingCover = false,
             Garrisoned = entered, WindowOrder = false,
-            DefenceHouse = entered && !piece.Entering && piece.PlatoonNumber is int number &&
-                platoons[(int)piece.Side][number].Order?.Task==Mission.Defend,
+            // Seeking cover (D or a reaction) is temporary like a defensive
+            // post. Only a specific doorway order or ambush binds a member.
+            DefenceHouse = entered && piece.PlatoonNumber!=null &&
+                (!piece.Entering || piece.Assignment?.Kind==OrderKind.Cover),
             Entering = piece.Entering && !(entered && arrived),
             Target = arrived && (entered || piece.Automatic != null || piece.Assignment is AmbushOrder) ? null : piece.Target
         };
@@ -639,10 +641,12 @@ public sealed partial class Battle
         foreach (var crew in pieces.Values.Where(p => p.PioneerActive(Tick) && p.Response==null)
                      .OrderBy(p => p.RepairOrder == null).ThenBy(p => p.Id).ToArray())
         {
-            // A guard stays put and gives defence priority over automatic repairs.
+            // A pioneer can work at a quiet post. Movement and defence of
+            // the post take precedence unless the player ordered the repair.
             if (crew.RepairOrder == null && (Level(crew) < Autonomy.Support || crew.Halted ||
-                crew.Assignment?.Kind == OrderKind.Hold && pieces.Values.Any(p =>
-                CanEngage(crew,p))))
+                crew.Joining || crew.Station is Cell post && post!=crew.Cell ||
+                (crew.Station!=null || crew.Assignment?.Kind==OrderKind.Hold) &&
+                pieces.Values.Any(p=>CanEngage(crew,p))))
             {
                 if (crew.Repairing != null)
                     pieces[crew.Id] = crew with { Repairing = null };

@@ -20,6 +20,17 @@ public partial class Main
         return BarOrders().FirstOrDefault(b=>b.Order.Kind==kind && b.Order!=cease).Rect;
     }
     internal Rect2 Special(string caption) => BarOrders().Single(b=>b.Order.Caption==caption).Rect;
+    internal bool ActiveOrder(Key key) => Highlighted(BarOrders().Single(b=>b.Order.Key==key).Order);
+    internal int AttackOptions => Commands.Featured.Concat(Commands.More).Count(o=>o.Kind==OrderKind.Attack);
+    internal void CheckMissionButtons(int expected)
+    {
+        var commands=Commands;
+        var missions=BarOrders().Select(b=>b.Order).Where(o=>CommandedPlatoon(o)!=null).ToArray();
+        if (missions.Length!=5 || missions.Any(o=>Recipients(o)!=expected) ||
+            commands.Management.Any(o=>o.Action==Management.Defend) ||
+            commands.More.Count(o=>o.Kind==OrderKind.Capture)!=1)
+            throw new Exception($"Zugbefehle oder Empfänger für {expected} Mitglieder");
+    }
     internal Rect2 ManagementEntry(Management action)
     {
         int index=Array.FindIndex(OpenList,o=>o.Action==action);

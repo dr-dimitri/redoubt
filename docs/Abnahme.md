@@ -1,3 +1,62 @@
+# Befehlsvorrang und Marschtaktiken
+
+Am 17. Dezember 2026 wurden die [Taktiken der Trupps und Offiziere](Taktik.md)
+mit dem Stand `fb76efb` verglichen. In Serre liefern **Feindkontakt** und
+**Sprungwechsel** je 40 Aufstellungen auf zwei Seiten mit vier F2-Stufen.
+Das ergibt je 320 Versuche pro Taktik und Übung. Die Verluste zählen alle
+Versuche einschließlich Fehlschlägen und Verlusten des Offiziers.
+
+| Marschtaktik | Feindkontakt erfüllt | Verluste | Sprungwechsel erfüllt | Verluste |
+| --- | ---: | ---: | ---: | ---: |
+| Geschlossen | 284/320 | 72 | 192/320 | 132 |
+| Flexibel | 320/320 | 8 | 320/320 | 9 |
+| Auftragsorientiert | 320/320 | 8 | 320/320 | 6 |
+| Überschlagend | 320/320 | 45 | 288/320 | 77 |
+
+**Flexibel und Auftragsorientiert bleiben getrennt.** Bei gleicher Seite,
+Aufstellung, F2-Stufe und gleichem Startwert unterscheiden sich die
+Messwerte in 33 der 320 Paare bei Feindkontakt und 52 der 320 Paare
+beim Sprungwechsel. In 77 dieser insgesamt 85 Fälle weicht die Dauer ab.
+Beim Sprungwechsel verlor der auftragsorientierte Zug dreimal einen
+Trupp weniger. Die beiden Übungen bilden nur einen Teil der Spielsituationen ab.
+
+**Deckung während eines Sprungs bleibt möglich.** Eine Variante, die
+den Deckungswechsel der vorrückenden Gruppe bei direktem Beschuss
+unterband, verlängerte 15 Märsche. In sechs davon blieben je 45 Lebenspunkte
+weniger übrig. Eine zweite Variante mit eingeschränkter Deckungssuche und
+festen Sprungplätzen verlängerte ebenfalls 15 Märsche. Drei Züge behielten
+je 27 Lebenspunkte mehr, sechs verloren je 88 zusätzliche Lebenspunkte.
+Beide Varianten wurden verworfen. Ein Trupp kann weiter Deckung suchen
+und dabei den Sprung unterbrechen. Der Zug behält sein Marschziel.
+
+Die beiden CSV-Dateien aus den folgenden Läufen stimmen für alle 2.560
+Versuche jeweils bytegenau mit der Ausgangsversion überein. Die gezielt
+geänderten Fälle wie Rückzug während einer Reparatur oder Hausdeckung
+prüft [OrderPriority.cs](../Checks/OrderPriority.cs) für beide Seiten.
+
+**Doppelte Einträge.** Bei Auswahl des Offiziers oder des ganzen Zugs
+steht **Verteidigen** direkt in der Leiste. Der zweite Eintrag **Gebiet
+verteidigen** im Zugmenü entfällt dort. Bei einem Untergebenen bleibt er über das Menü
+zugänglich. Ein Teilangriff erscheint nur, wenn mindestens zwei Gruppen
+der Auswahl angreifen können. **Einnehmen** bleibt zusätzlich unter
+**Mehr**, weil sich dort einzelne Zielbuchstaben auswählen lassen.
+**Halt** und **Stellung** bleiben getrennt. Nur bei Stellung versorgt ein
+Sanitäter am Platz weiter.
+
+**Weitere Prüfungen.** `--wechsel 12` prüfte 17.411 Eingaben in 96 Läufen.
+Die Protokolle von `--eingriffe 10` sind für alle 960 Partien unverändert.
+Von 13.863 Aufträgen wurden 13.834 angenommen. In 29 Fällen fehlte ein
+freier Platz an der Zone. Pakettest, Abnahme, Bedienung und 22 Übungsläufe
+bestanden im macOS-Export. In Serre waren bei 1024 × 640 auf beiden Seiten
+in Zoom 29 und 10 jeweils alle 39 Trupps sichtbar. Der Median der
+Bildzeit lag auf dem M2 Pro zwischen 8,28 und 8,31 ms.
+
+```sh
+dotnet run -c Release --project Checks -- --zuege
+dotnet run -c Release --no-build --project Checks -- --zugtaktik > build/marsch.csv
+dotnet run -c Release --no-build --project Checks -- --zugtaktik --sprungwechsel > build/spruenge.csv
+```
+
 # Übung und Balance beim Sprungwechsel · 17. Dezember 2026
 
 Für die neue [Übung in Serre](Spielhandbuch.md#sprungwechsel-in-serre)

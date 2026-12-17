@@ -133,6 +133,8 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public bool Garrisoned { get; init; }
     public bool DefenceHouse { get; init; }
     public bool BoundToHouse => Garrisoned && !DefenceHouse;
+    public bool HasHouseOrder => BoundToHouse || Entering && Assignment?.Kind!=OrderKind.Cover;
+    public bool CanFollowPlatoon => Kind.GroundTroop() && !Directed && !CanRelease && !BoundToHouse;
     public int? RepairOrder { get; init; }
     public int? Repairing { get; init; }
     public bool Damaged(int tick) => Kind.Repairable() && Ready(tick) && Health < Stats.Health;
