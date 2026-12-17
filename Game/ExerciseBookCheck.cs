@@ -177,6 +177,32 @@ public partial class Lobby
                     if (player==Side.Blue) await Capture(tag+"-Spiel");
                     switch (entry.Id)
                     {
+                        case LessonBook.Bounds:
+                        {
+                            Click(active.UnitRow(0).GetCenter());
+                            Press(Key.M);
+                            Click(active.Screen(a));
+                            active._Process(Session.StepSeconds);
+                            var group=session.View.Platoons.Single();
+                            Check(group is { Tactic:MarchTactic.Flexible,Bound.Number:1,
+                                Decision.Choice.Action:MarchAction.Bounding },"Erster selbstständiger Sprung");
+                            Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                            var hit=active.ManagementEntry(Main.Management.Tactic).GetCenter();
+                            using (var hover=new InputEventMouseMotion { Position=hit,GlobalPosition=hit })
+                                GetViewport().PushInput(hover,true);
+                            await Drawn();
+                            Check(active.DeckText.Contains("Sprung 1"),"Beginn · "+active.DeckText);
+                            await Capture(tag+"-Beginn");
+                            for (int i=0;i<32 && session.View.Platoons.Single().Bound?.Number==1;i++)
+                                active._Process(Session.StepSeconds);
+                            await Drawn();
+                            Check(session.View.Platoons.Single().Bound is { Number:2 } next &&
+                                next.Moving.SequenceEqual(group.Bound!.Covering) && active.DeckText.Contains("Sprung 2"),
+                                "Ablösung · "+active.DeckText);
+                            await Capture(tag+"-Wechsel");
+                            Press(Key.Escape);
+                            break;
+                        }
                         case LessonBook.Passage:
                             Click(active.UnitRow(0).GetCenter());
                             Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
@@ -324,6 +350,18 @@ public partial class Lobby
                     await Frame();
                     await Capture(tag+"-Ende");
                     Check(run.State==AttemptState.Solved,"Auswertung");
+                    if (entry.Id==LessonBook.Bounds)
+                    {
+                        Check(run.March is { Handoffs:>=2,CompletedBounds:>=2 } own &&
+                            own.AutomaticBounds==own.Bounds && active.MarchTrials is { } rows &&
+                            rows.Player==session.Result &&
+                            rows.Closed is { Inputs:1,March: { Tactic:"Geschlossen",Bounds:0 } } &&
+                            rows.Flexible is { Inputs:1,State:AttemptState.Solved } && rows.Flexible.March==own &&
+                            rows.Objective is { Inputs:1,State:AttemptState.Solved,
+                                March: { Tactic:"Auftragsorientiert",AutomaticBounds:>=3 } } &&
+                            rows.Bounding is { Inputs:1,State:AttemptState.Solved,
+                                March: { Tactic:"Überschlagend",AutomaticBounds:0,Handoffs:>=2 } },"Vier Vergleichszüge");
+                    }
                     if (entry.Id==LessonBook.Passage)
                     {
                         Check(run.March is { Sent:1,Returned:1,AtGoal:>=6,OrderTicks:>0 } &&
@@ -355,7 +393,7 @@ public partial class Lobby
                     Click(active.DialogButton("Neu starten"));
                     await Frame();
                     Check(session.View.Tick==0 && session.Match.Paused && session.Attempt!=run,"Neustart");
-                    if (entry.Id==LessonBook.Passage)
+                    if (entry.Id is LessonBook.Passage or LessonBook.Bounds)
                     {
                         Check(active.MarchTrials==null && session.Attempt!.March==null,"Vergleich zurückgesetzt");
                         Press(Key.Enter);
@@ -364,6 +402,32 @@ public partial class Lobby
                         Check(session.Result is { State:AttemptState.Failed,March.OrderTicks:null } &&
                             active.MarchTrials!=null,"Vergleich bei Zeitablauf ohne Befehl");
                         if (player==Side.Blue) await Capture(tag+"-Zeit");
+                    }
+                    if (entry.Id==LessonBook.Bounds)
+                    {
+                        Click(active.DialogButton("Ohne Ballon"));
+                        await Frame();
+                        session=active.Current;
+                        Check(active.MarchTrials==null && session.Attempt!.Lesson.Plan!.First==a &&
+                            !session.View.Own.Any(p=>p.Kind==Kind.Balloon),"Später Kontakt");
+                        Press(Key.Enter);
+                        Click(active.UnitRow(0).GetCenter());
+                        Press(Key.M);
+                        Click(active.Screen(a));
+                        active._Process(Session.StepSeconds);
+                        Check(session.View.Platoons.Single().Bound==null,"Sprung vor Sichtkontakt");
+                        active._Process(lesson.Limit*Session.StepSeconds);
+                        await Frame();
+                        Check(session.Result is { State:AttemptState.Solved,Inputs:1,
+                            March: { Detours:>0,AutomaticBounds:>0,Handoffs:0 } },"Kurzer Sprung ohne Ablösung");
+                        await Capture(tag+"-Spät");
+                        Click(active.DialogButton("Mit Ballon"));
+                        await Frame();
+                        Check(active.MarchTrials==null && active.Current.View.Own.Any(p=>p.Kind==Kind.Balloon),
+                            "Frühe Sicht wiederhergestellt");
+                    }
+                    if (entry.Id==LessonBook.Passage)
+                    {
                         Click(active.DialogButton("Neu starten"));
                         await Frame();
                         Press(Key.Enter);

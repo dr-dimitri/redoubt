@@ -1,3 +1,79 @@
+# Übung und Balance beim Sprungwechsel · 17. Dezember 2026
+
+Für die neue [Übung in Serre](Spielhandbuch.md#sprungwechsel-in-serre)
+wurden dieselben 40 Aufstellungen mit der Zugführung aus Schritt 2
+und nach dem Abgleich gespielt. Jede Taktik erhielt bei Spielbeginn
+einen Marschbefehl zu Punkt 1. Beide Seiten und alle vier F2-Stufen
+ergeben je 320 Versuche. Verluste schließen den Offizier und alle
+Fehlversuche ein. Sprünge und Wechsel beziehen sich auf den neuen Stand.
+
+| Vorgabe | Erfüllt vorher | Erfüllt jetzt | Verluste vorher | Verluste jetzt | Sprünge abgeschlossen / begonnen | Wechsel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Geschlossen | 192/320 | 192/320 | 132 | 132 | 0/0 | 0 |
+| Flexibel | 316/320 | 320/320 | 43 | 9 | 493/651 | 442 |
+| Auftragsorientiert | 316/320 | 320/320 | 44 | 6 | 484/603 | 411 |
+| Überschlagend | 288/320 | 288/320 | 77 | 77 | 1.841/2.119 | 1.547 |
+
+Die vier früheren Fehlschläge je automatischer Vorgabe betrafen Gold
+bei spätem Kontakt mit Startwert 10034. Beim schrägen Anmarsch wartet
+der Offizier jetzt vor einer unmittelbaren Bedrohung. Ein weiterer
+Trupp unterstützt die Eskorte aus der Formation. Sind alle Posten
+am Weg bereits für die eigenen Trupps erreichbar, kostet ein weiterer
+Sprung [zehn Punkte mehr](Erweiterungen.md#entscheidung-bei-feindkontakt).
+Die Zahl der begonnenen Sprünge sank bei beiden automatischen Vorgaben,
+die Zahl der Ablösungen blieb gleich.
+
+Für die **Dauer** zählen je automatischer Vorgabe die 316 Aufträge,
+die vor und nach dem Abgleich gelangen. Der Mittelwert sank bei Flexibel von 24,85 auf
+24,23 Sekunden und bei Auftragsorientiert von 24,01 auf 23,31 Sekunden.
+Die mittlere verbleibende Kampfkraft änderte sich von 91,93 auf 91,90 %
+bzw. von 92,31 auf 92,45 %. Weniger Ausfälle können also mit mehr
+Verwundungen bei den übrigen Trupps einhergehen.
+
+| Lage | Märsche mit automatischem Sprung je Vorgabe | Davon mit Ablösung | Verluste flexibel | Verluste auftragsorientiert |
+| --- | ---: | ---: | ---: | ---: |
+| Frühe Sicht | 64/64 | 64 | 3 | 3 |
+| Doppelposten | 64/64 | 64 | 3 | 0 |
+| Freier Weg | 0/64 | 0 | 0 | 0 |
+| MG am Wegrand | 0/64 | 0 | 0 | 0 |
+| Später Kontakt | 64/64 | 0 | 3 | 3 |
+
+Im [geführten Versuch](screenshots/spiel/sprungvergleich.png) mit Blau
+und F2-Stufe 3 lösten sich die Gruppen viermal ab. Nach 37,25 Sekunden
+standen alle acht Trupps im Zielradius. Über **Ohne Ballon** erreichte
+der Offizier dieselbe Position nach einem Umweg und einem Sprung in
+23 Sekunden mit sieben Trupps im Radius. Beide Versuche blieben
+verlustfrei. Die Aufstellungen teilen Marschbahn und Posten, haben
+aber eigene Startwerte. Ein früher Sichtkontakt kann den Marsch
+verlängern. Die Ergebnisse gelten für die festen Übungsgegner.
+
+Beim bisherigen **Feindkontakt auf dem Marsch** lösten beide
+automatischen Vorgaben wieder alle 320 Aufträge. Die Verluste sanken
+von 18 bzw. 21 auf je acht. Alle acht entfielen auf die MG-Stellung.
+Sämtliche 280 bzw. 284 abgestellten Trupps kehrten zurück. Bei beiden
+Übungen stimmten die bisherigen Messfelder für Geschlossen und
+Überschlagend vor und nach dem Abgleich zeilenweise überein.
+
+Die [Vergleichsserien](Erweiterungen.md#übungen-mit-mehreren-schritten)
+ergaben je 1.280 Ergebnisse. Das Entscheidungsprotokoll enthält 7.533
+Einträge beim Sprungwechsel und 5.281 beim Feindkontakt. Beide CSV-Dateien und
+beide JSONL-Dateien waren bei Wiederholung bytegleich. In den
+480 Partien von `--liga 10` und `--spiegel 40` änderten sich gegenüber
+Schritt 2 insgesamt 149 Verläufe und zehn Sieger. Bei `--autonomie 20`
+wechselte in einer von 240 Partien der Sieger. Bei `--eingriffe 10`
+gewann in allen 960 Partien dieselbe Seite wie vorher. Alle vier
+Wiederholungen waren bytegleich.
+
+Die vollständige Kernprüfung, 96 Befehlswechseltests, 32 Grabenangriffe,
+Zielwahl, Zugführung und Somme bestanden. Der signierte macOS-Export
+bestand Pakettest, Übungsheft mit beiden Ballonvarianten auf beiden
+Seiten, Bedienung, Gefechtsabnahme und Kampagne. Bei 2880 × 1800,
+Zoom 10 und 46 Trupps mit Zugführung lag das 95. Perzentil der
+Bildzeiten unter Metal bei 11,25 ms in Beaumont-Hamel und 10,51 ms
+in Pozières. Davon waren bis zu sieben bzw. sechs Trupps sichtbar.
+In Serre mit allen 39 Trupps im Bild bei 1024 × 640 und Zoom 10
+waren es 11,17 ms auf Blau und 11,59 ms auf Gold.
+
 # Dynamische Lagebeurteilung · 17. Dezember 2026
 
 Im [Zugvergleich in Serre](Spielhandbuch.md#zugvergleich-in-serre)

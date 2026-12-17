@@ -2,7 +2,7 @@ using Redoubt;
 
 if (args.FirstOrDefault()=="--zugtaktik")
 {
-    ExerciseChecks.CompareTactics(args.Contains("--entscheidungen"));
+    ExerciseChecks.CompareTactics(args.Contains("--entscheidungen"),args.Contains("--sprungwechsel"));
     return;
 }
 

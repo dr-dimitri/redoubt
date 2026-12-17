@@ -22,6 +22,7 @@ internal static partial class ExerciseChecks
         {
             Variants(side,log);
             MarchExercise(side);
+            BoundingExercise(side);
             DecisionChecks(side,model,log);
             foreach (var item in Entries.Skip(1))
                 for (int n=0;n<40;n++)
@@ -185,16 +186,17 @@ internal static partial class ExerciseChecks
     }
 
     // Each policy sees all forty deployments from the same starting state.
-    internal static void CompareTactics(bool trace)
+    internal static void CompareTactics(bool trace,bool bounds)
     {
         if (!trace)
             Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück,"+
-                "Startwert,Auftragssekunden,Lebenspunkte,KampfkraftProzent,Szenario,Sprünge,Wechsel");
+                "Startwert,Auftragssekunden,Lebenspunkte,KampfkraftProzent,Szenario,Sprünge,Wechsel"+
+                (bounds ? ",Automatisch,Abgeschlossen,Sprungschritte,ErsterSprunggrund" : ""));
         foreach (var side in Enum.GetValues<Side>())
         foreach (var level in Enum.GetValues<Autonomy>())
         for (int layout=0;layout<40;layout++)
         {
-            var lesson=OpenCase(Passage,side,LessonMode.Challenge,layout,level:level);
+            var lesson=OpenCase(bounds ? Bounds : Passage,side,LessonMode.Challenge,layout,level:level);
             bool solved=false;
             foreach (var tactic in Enum.GetValues<MarchTactic>())
             {
@@ -218,9 +220,10 @@ internal static partial class ExerciseChecks
                         Check(group.Screen==null || group.Screen.Started==pending.Started,"Zweite Sicherung vor der Rückkehr");
                     }
                     pending=group?.Screen;
-                    if (trace && group?.Decision is { } decision && decision!=previous)
+                    if (trace && group?.Decision is { } decision && (decision!=previous || group.Bound?.Started==view.Tick))
                         Console.WriteLine(JsonSerializer.Serialize(new {
                             Side=side, F2=(int)level+1, Layout=layout, lesson.Start.Seed, view.Tick, group.Number,
+                            Exercise=lesson.Start.Id,Bound=group.Bound?.Number,
                             decision.Situation, decision.Choice, decision.Alternative, decision.Reason
                         },json));
                     previous=group?.Decision;
@@ -230,8 +233,23 @@ internal static partial class ExerciseChecks
                 Check(m.OrderTicks==result.Ticks && m.Returned<=m.Sent && m.Health<=MarchReport.FullHealth &&
                     (tactic is not (MarchTactic.Closed or MarchTactic.Bounding) || m.Detours+m.Screens+m.Sent==0) &&
                     (m.Bounds>0 ? m.Handoffs<m.Bounds : m.Handoffs==0) &&
+                    m.Handoffs<=m.CompletedBounds && m.CompletedBounds<=m.Bounds && m.BoundTicks>=m.Bounds &&
+                    m.BoundTicks<=result.Ticks && m.AutomaticBounds==(tactic==MarchTactic.Bounding ? 0 : m.Bounds) &&
+                    (m.FirstBoundReason!=null)==(m.AutomaticBounds>0) &&
                     (tactic!=MarchTactic.Closed || m.Bounds==0) && (tactic!=MarchTactic.Bounding || m.Handoffs>0),
                     "Ungültige Marschwertung · "+tactic);
+                if (bounds && tactic is MarchTactic.Flexible or MarchTactic.Objective)
+                {
+                    bool appropriate=(layout%5) switch
+                    {
+                        0 or 1 => m.Handoffs>0,
+                        2 => m.Bounds+m.Detours+m.Screens==0,
+                        3 => m.Bounds==0 && m.Detours>0,
+                        _ => m.Bounds>0 && m.Detours>0
+                    };
+                    Check(appropriate && result.State==AttemptState.Solved,
+                        $"Sprungwechsel · {lesson.Start} · {tactic} · {result.State} · {m}");
+                }
                 if (result.State==AttemptState.Solved)
                 {
                     Check(m.AtGoal>=6 && m.Sent-m.Returned<=result.Losses,"Fehlende Trupps am Ziel oder auf dem Rückweg");
@@ -242,7 +260,8 @@ internal static partial class ExerciseChecks
                     string times=FormattableString.Invariant(
                         $"{lesson.Start.Seed},{m.OrderTicks*Session.StepSeconds:0.##},{m.Health},{m.Strength*100:0.00}");
                     Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},"+
-                        $"{m.AtGoal},{m.Detours},{m.Screens},{m.Sent},{m.Returned},{times},{MarchName(lesson.Start)},{m.Bounds},{m.Handoffs}");
+                        $"{m.AtGoal},{m.Detours},{m.Screens},{m.Sent},{m.Returned},{times},{MarchName(lesson.Start)},{m.Bounds},{m.Handoffs}"+
+                        (bounds ? $",{m.AutomaticBounds},{m.CompletedBounds},{m.BoundTicks},{m.FirstBoundReason}" : ""));
                 }
             }
             Check(solved,$"Weder geschlossen noch flexibel gelöst · {side} · {level} · {lesson.Start.Seed}");
@@ -265,6 +284,7 @@ internal static partial class ExerciseChecks
         switch (start.Id)
         {
             case Passage:
+            case Bounds:
                 game.Order([2],OrderKind.Advance,point:mistake ? new(a.X,a.Y+1) : a);
                 break;
             case Drum:

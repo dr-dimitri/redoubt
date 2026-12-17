@@ -728,6 +728,14 @@ Vorschau über zwölf Wegschritte und die kurzen Fristen für das Sammeln
 und die Rückkehr zum gemeinsamen Marsch sind Spielwerte. Sie halten
 den Zug auf dem Weg zum verteidigten Ziel zusammen.
 
+Für die Übung [Sprungwechsel in Serre](Spielhandbuch.md#sprungwechsel-in-serre)
+bleiben Gelände und Sichtregeln der Karte erhalten. In zwei der fünf
+Vergleichslagen sind dieselben Infanterieposten aufgestellt. Ein eigener
+Beobachtungsballon macht sie in einer davon schon zu Beginn sichtbar.
+Standort und Einsatz des Ballons dienen dem Vergleich früher und später
+Aufklärung. Für diesen konkreten Marsch wird kein historisches Vorbild
+angenommen.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite

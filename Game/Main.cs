@@ -447,9 +447,7 @@ public partial class Main : Node3D
                     if (session.Attempt is { } attempt)
                     {
                         recordMessage = LessonRecords.Finish(attempt,view.Tick);
-                        if (attempt.March!=null)
-                            MarchTrials=(session.Result!,MarchReport.Reference(attempt.Lesson,MarchTactic.Closed),
-                                MarchReport.Reference(attempt.Lesson,MarchTactic.Flexible));
+                        if (attempt.March!=null) CompareMarch(attempt.Lesson);
                     }
                     if (session.Match.Campaign is { Stars:>0 } completed)
                         recordMessage=FinishMission?.Invoke(completed) ?? "";

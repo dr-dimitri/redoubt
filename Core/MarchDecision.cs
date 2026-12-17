@@ -4,7 +4,7 @@ namespace Redoubt;
 
 public enum MarchAction { Advance, Fight, Cover, Bypass, Screen, Bounding, Regroup }
 
-public readonly record struct BoundEstimate(int Threats,bool GuardedGoal,int Sheltered,int DelayTicks);
+public readonly record struct BoundEstimate(int Threats,bool GuardedGoal,int Sheltered,int DelayTicks,bool Engaged=false);
 
 // A decision is a snapshot, separate from the orders that carry it out.
 // No unit IDs, hidden orders, random source or mutable path data enter the rating.
@@ -102,7 +102,8 @@ public sealed record MarchDecision(MarchSituation Situation, MarchOption Choice,
         int strength=4*s.Losses+(100-s.Health)/4+2*Math.Max(0,6-s.Fit);
         int protection=Math.Min(4,2*estimate.Sheltered);
         int danger=(estimate.GuardedGoal ? 6 : 0)+4*Math.Min(2,estimate.Threats-1);
-        var bound=new MarchOption(MarchAction.Bounding,Math.Max(1,12+delay+priority+strength-protection-danger));
+        int contact=estimate.Engaged ? 10 : 0;
+        var bound=new MarchOption(MarchAction.Bounding,Math.Max(1,12+delay+priority+strength+contact-protection-danger));
         if (bound.Cost<Choice.Cost)
         {
             string reason=estimate.GuardedGoal ? "Verteidigtes Ziel" :
@@ -110,7 +111,7 @@ public sealed record MarchDecision(MarchSituation Situation, MarchOption Choice,
             return new(s,bound,Choice,reason);
         }
         if (Alternative is { } other && other.Cost<=bound.Cost) return this with { Situation=s };
-        string stay=strength>delay && strength>priority ? "Zug angeschlagen" :
+        string stay=estimate.Engaged ? "Zug im Gefecht" : strength>delay && strength>priority ? "Zug angeschlagen" :
             s.Urgent ? "Einnahme eilt" : "Sprung zu langsam";
         return new(s,Choice,bound,stay);
     }

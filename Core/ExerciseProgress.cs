@@ -20,7 +20,7 @@ public sealed partial class Attempt
 
     private void PrepareStep(Battle battle)
     {
-        if (Start.Id==LessonBook.Passage && battle.Tick==0) battle.RecordMarch=ObserveMarch;
+        if (Start.Id is LessonBook.Passage or LessonBook.Bounds && battle.Tick==0) battle.RecordMarch=ObserveMarch;
         if (Start.Id==LessonBook.Hide && stage==1 && battle.Tick==seenAt+8)
             battle.Order(Start.Side.Other(),[3],OrderKind.Advance,point:Plan.Second);
         if (Start.Id==LessonBook.Aid && Challenge && battle.Tick==5*Battle.TicksPerSecond)
@@ -42,7 +42,8 @@ public sealed partial class Attempt
             case LessonBook.Leader: Replacement(view); break;
             case LessonBook.Release: Bindings(view); break;
             case LessonBook.Aid: Patients(view); break;
-            case LessonBook.Passage: MarchPast(view); break;
+            case LessonBook.Passage:
+            case LessonBook.Bounds: MarchPast(view); break;
         }
     }
 

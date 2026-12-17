@@ -105,6 +105,11 @@ du diese Marschweise vor. Nach dem Marsch siehst du im
 schnell ein geschlossener und ein flexibel geführter Zug dieselbe Lage
 bewältigen und wie viel Kampfkraft den Trupps bleibt.
 
+In der Übung [Überschlagendes Vorgehen](docs/Spielhandbuch.md#sprungwechsel-in-serre)
+kannst du beobachten, wie die Gruppen A und B einander ablösen.
+Versuche denselben Marsch mit und ohne Aufklärung durch den Ballon.
+Am Ende siehst du die Ergebnisse aller vier Taktiken nebeneinander.
+
 | Die drei Züge im Überblick | Die Trupps aus der Nähe |
 | :---: | :---: |
 | [![In Serre ist der zweite Zug der Alliierten mit allen 13 Mitgliedern ausgewählt.](docs/Serre-Auswahl.png)](docs/Serre-Auswahl.png) | [![Die drei deutschen Züge in Serre bei Zoom 10 mit den einzelnen Trupps und ihren Markierungen.](docs/screenshots/spiel/serre.png)](docs/screenshots/spiel/serre.png) |
@@ -124,7 +129,7 @@ bewältigen und wie viel Kampfkraft den Trupps bleibt.
 
 ## Reichen acht Punkte Vorsprung?
 
-**Wettlauf um 300** ist eine von [elf Aufgaben im Übungsheft](docs/Spielhandbuch.md#übungsheft).
+**Wettlauf um 300** ist eine von [zwölf Aufgaben im Übungsheft](docs/Spielhandbuch.md#übungsheft).
 Du hältst in Serre einen Graben, der Gegner zwei. Beide Seiten punkten
 gleichzeitig. Wie endet die Partie, wenn kein Graben mehr die Seite wechselt?
 

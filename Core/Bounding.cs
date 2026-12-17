@@ -12,14 +12,13 @@ public sealed record MarchBound(int Number,int Started,Cell Rear,Cell Front,
     public string MovingName => Number%2==1 ? "A" : "B";
     public string CoverName => Number%2==1 ? "B" : "A";
     public bool Includes(int id) => Moving.Contains(id) || Covering.Contains(id);
+    internal bool AtPosts(Piece officer,IEnumerable<Piece> members) =>
+        officer.Cell==Rear && members.All(p=>!Moving.Contains(p.Id) || p.Cell==p.Station);
 }
 
 public sealed partial class Battle
 {
     private const int BoundDuration=8*TicksPerSecond;
-
-    private static bool AtPosts(MarchBound bound,Piece officer,Piece[] members) =>
-        officer.Cell==bound.Rear && members.All(p=>!bound.Moving.Contains(p.Id) || p.Cell==p.Station);
 
     // Keep commitments while squads are moving. A threatened command post
     // or a warned impact on the formation cannot wait for the handoff.
@@ -30,7 +29,7 @@ public sealed partial class Battle
             view.Incoming.Any(s=>members.Any(p=>(p.Id==officer.Id || bound.Includes(p.Id)) &&
                 (s.Impact.Contains(p.Cell) || p.Station is Cell post && s.Impact.Contains(post)))))
             return group with { Bound=null, Decision=null, ResumeAt=Tick+3*TicksPerSecond };
-        if (!AtPosts(bound,officer,members)) return group;
+        if (!bound.AtPosts(officer,members)) return group;
 
         var next=AssessContact(group with { Bound=null,Decision=null },officer,members,view,order,threats);
         if (next.Decision==null || next.Decision.Choice.Action==MarchAction.Advance)
@@ -68,7 +67,7 @@ public sealed partial class Battle
         {
             if (members.Count(p=>bound.Includes(p.Id) && Eligible(p))!=bound.Moving.Length+bound.Covering.Length)
                 return Together();
-            bool arrived=AtPosts(bound,officer,members);
+            bool arrived=bound.AtPosts(officer,members);
             if (bound.CheckingRoute || !arrived)
             {
                 if (!arrived && Tick-bound.Started>=BoundDuration) return Together();
@@ -89,6 +88,7 @@ public sealed partial class Battle
             board.Trenches.Contains(route[0]) || board.Trenches.Contains(route[1])) return Together();
         int blockers=0;
         bool guarded=false;
+        int engaged=0;
         if (automatic)
         {
             // Only visible contacts threatening the local stretch of the order
@@ -98,6 +98,8 @@ public sealed partial class Battle
                 if (t.Id==group.ReleasedEnemy || !ThreatensRoute(t,route)) continue;
                 blockers++;
                 if (t.Cell.Within(order.Goal,t.Stats.Range+1)) guarded=true;
+                if (members.Any(p=>Available(p) && !p.Kind.SupportRole() && !p.Joining && p.Ready(Tick) &&
+                    p.Cell.Within(officer.Cell,Platoon.Radius) && CanEngage(p,t))) engaged++;
             }
             if (blockers==0 || bound==null && route.Length<=4) return EndBound();
         }
@@ -163,7 +165,8 @@ public sealed partial class Battle
                 view.Breaches,allowed:c=>BoundStep(view,next,c) && !Exposed(c));
             if (approach==null) return Together();
             int delay=Math.Max(0,arrival-ArrivalTicks(view,officer,approach));
-            var decision=baseline.CompareBound(new(blockers,guarded,posts.Values.Count(view.Cover),delay));
+            var decision=baseline.CompareBound(new(blockers,guarded,posts.Values.Count(view.Cover),delay,
+                blockers==engaged));
             group=group with { Decision=decision };
             if (decision.Choice.Action!=MarchAction.Bounding) return Together();
         }
