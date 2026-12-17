@@ -1,0 +1,134 @@
+using System.Collections.Immutable;
+
+namespace Redoubt;
+
+// The two groups exchange roles, not orders. Individual destinations stay
+// in Station and are fixed for the duration of a bound.
+public sealed record MarchBound(int Number,int Started,Cell Rear,Cell Front,
+    ImmutableArray<int> Moving,ImmutableArray<int> Covering)
+{
+    public string MovingName => Number%2==1 ? "A" : "B";
+    public string CoverName => Number%2==1 ? "B" : "A";
+    public bool Includes(int id) => Moving.Contains(id) || Covering.Contains(id);
+}
+
+public sealed partial class Battle
+{
+    private Platoon ArrangeBound(Platoon group,Piece officer,Piece[] members,BattleView view,
+        bool conducting,HashSet<Cell> occupied,HashSet<Cell> reserved)
+    {
+        var bound=group.Bound;
+        if (!conducting || group.Screen!=null || Tick<group.ResumeAt || officer.Garrisoned ||
+            officer.Health*2<=officer.Stats.Health ||
+            group.Order is not { Task:Mission.Position or Mission.Capture or Mission.Patrol } order ||
+            officer.Cell.Within(order.Goal,order.Task==Mission.Capture ? Platoon.Radius : 3))
+            return bound==null ? group : group with { Bound=null };
+
+        // Never exchange roles on a timer. If a post cannot be reached,
+        // let the normal formation negotiate the bottleneck before retrying.
+        Platoon Together() => group with { Bound=null, ResumeAt=Tick+3*TicksPerSecond };
+        bool Eligible(Piece p) => Fit(p) && p.Ready(Tick) && p.Cell.Within(officer.Cell,Platoon.Radius);
+        if (bound==null && members.Count(Eligible)<4) return group;
+        if (bound!=null)
+        {
+            if (members.Count(p=>bound.Includes(p.Id) && Eligible(p))!=bound.Moving.Length+bound.Covering.Length)
+                return Together();
+            if (officer.Cell!=bound.Rear || members.Any(p=>bound.Moving.Contains(p.Id) && p.Cell!=p.Station))
+            {
+                if (Tick-bound.Started>=8*TicksPerSecond) return Together();
+                foreach (var p in members)
+                    if ((bound.Includes(p.Id) || p.Id==officer.Id) && p.Station is Cell post) reserved.Add(post);
+                FollowBound(bound,officer,members,view,reserved);
+                return group;
+            }
+        }
+
+        var rear=bound?.Front ?? officer.Cell;
+        var threats=Threats(view);
+        bool Exposed(Cell c) => threats.Any(t=>t.Stats.Reaches(t.Cell,c));
+        if (rear.Within(order.Goal,3) || Exposed(rear) || rear!=officer.Cell && occupied.Contains(rear))
+            return Together();
+        var route=board.Route(rear,order.Goal,FixedSites(view),view.Breaches);
+        if (route is not { Length:>3 } || board.Trenches.Contains(rear) ||
+            board.Trenches.Contains(route[0]) || board.Trenches.Contains(route[1])) return Together();
+        var front=route[1];
+        int Forward(Cell c) => (c.X-rear.X)*(front.X-rear.X)+(c.Y-rear.Y)*(front.Y-rear.Y);
+        int Across(Cell c) => (c.Y-rear.Y)*(front.X-rear.X)-(c.X-rear.X)*(front.Y-rear.Y);
+        ImmutableArray<int> moving, covering;
+        if (bound==null)
+        {
+            // Separate lanes keep the line of stationary squads passable.
+            // The flank already engaging a threat takes the first watch.
+            var ready=members.Where(Eligible).OrderBy(p=>Across(p.Cell)).ThenBy(p=>Forward(p.Cell)).ToArray();
+            int split=ready.Length/2;
+            bool Engaged(Piece p) => threats.Any(t=>CanEngage(p,t));
+            if (ready.Take(split).Count(Engaged)>ready.Skip(split).Count(Engaged)) Array.Reverse(ready);
+            moving=[..ready.Take(split).Select(p=>p.Id)];
+            covering=[..ready.Skip(split).Select(p=>p.Id)];
+        }
+        else
+        {
+            moving=bound.Covering;
+            covering=bound.Moving;
+        }
+
+        // Leave the centre lane for the officer. Commit no stations until
+        // everyone in the moving group has a reachable, distinct place.
+        var next=new MarchBound((bound?.Number ?? 0)+1,Tick,rear,front,moving,covering);
+        var places=Nearby(front,4).Where(c=>board.Open(c) && BoundStep(view,next,c) &&
+            !reserved.Contains(c) && !occupied.Contains(c) && c!=front && c!=route[0] &&
+            Forward(c)>0 && Forward(front)-Forward(c) is >=0 and <=2 &&
+            c.Within(officer.Cell,Platoon.Radius)).ToHashSet();
+        if (places.Count<moving.Length) return Together();
+        var posts=new Dictionary<int,Cell>();
+        var blocked=new HashSet<Cell>(occupied);
+        var advance=members.Where(p=>moving.Contains(p.Id)).OrderByDescending(p=>Forward(p.Cell)).ToArray();
+        bool left=advance.Average(p=>Across(p.Cell))<=members.Where(p=>covering.Contains(p.Id)).Average(p=>Across(p.Cell));
+        foreach (var p in advance) blocked.Remove(p.Cell);
+        foreach (var p in advance)
+        {
+            var line=places.OrderBy(Exposed)
+                .ThenBy(c=>left ? Across(c)>=0 : Across(c)<=0)
+                .ThenByDescending(c=>view.Level(p)>=Autonomy.Protection && view.Cover(c))
+                .ThenBy(c=>Math.Abs(Forward(c)-Forward(front)))
+                .ThenBy(c=>p.Cell.Distance(c)).ThenBy(c=>c.Y).ThenBy(c=>c.X);
+            foreach (var c in line)
+            {
+                if (board.Route(p.Cell,c,blocked,view.Breaches,allowed:at=>BoundStep(view,next,at))==null) continue;
+                posts.Add(p.Id,c);
+                places.Remove(c);
+                break;
+            }
+            if (!posts.ContainsKey(p.Id)) return Together();
+        }
+        SetStation(officer,rear,false);
+        reserved.Add(rear);
+        foreach (var p in members.Where(p=>next.Includes(p.Id)))
+        {
+            var post=posts.GetValueOrDefault(p.Id,p.Cell);
+            SetStation(p,post,false);
+            reserved.Add(post);
+        }
+        FollowBound(next,officer,members,view,reserved);
+        return group with { Bound=next };
+    }
+
+    private static bool BoundStep(BattleView view,MarchBound bound,Cell at) =>
+        at.Within(bound.Rear,Platoon.Radius) && !view.Board.Trenches.Contains(at) &&
+        !view.Incoming.Any(s=>s.Impact.Contains(at));
+
+    private void FollowBound(MarchBound bound,Piece officer,Piece[] members,BattleView view,HashSet<Cell> reserved)
+    {
+        foreach (var p in members)
+        {
+            if (p.Id==officer.Id || bound.Includes(p.Id)) continue;
+            if (!Available(p)) SetStation(p,null,false);
+            else if (!p.Cell.Within(officer.Cell,3)) Assemble(p,officer.Cell,view,reserved);
+            else
+            {
+                SetStation(p,p.Cell,false);
+                reserved.Add(p.Cell);
+            }
+        }
+    }
+}

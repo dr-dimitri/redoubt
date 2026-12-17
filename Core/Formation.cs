@@ -31,7 +31,7 @@ public sealed partial class Battle
             if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
             foreach (var member in members.Where(p=>p.Id!=id && Available(p)))
                 Withdraw(member,view);
-            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null, Decision=null };
+            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null, Decision=null, Bound=null };
             return null;
         }
         if (task==Mission.Capture)
@@ -99,8 +99,11 @@ public sealed partial class Battle
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
                 current=PlanContact(current,officer,members,view,conducting);
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
+                if (current.Tactic==MarchTactic.Bounding)
+                    current=ArrangeBound(current,officer,members,view,conducting,occupied,reserved);
                 RecordMarch?.Invoke(Tick,side,group,current);
                 groups[current.Number]=current;
+                if (current.Bound!=null) continue;
                 if (current.Screen is { } detail)
                     members=members.Where(p=>!detail.Includes(p)).ToArray();
                 var passing=current.Contact;
@@ -258,6 +261,8 @@ public sealed partial class Battle
             group?.Order?.Task==Mission.Defend ? group.Order : null;
         var contact=group?.Contact;
         bool returning=group?.Returning?.Includes(unit)==true;
+        var leap=!unit.Joining && group?.Bound is { } bound && (unit.Id==group.Leader || bound.Includes(unit.Id))
+            ? bound : null;
         // A moving search window can alternate the costs of two routes on
         // every step. Include the whole defensive circle and its neighbours.
         var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop() &&
@@ -268,6 +273,7 @@ public sealed partial class Battle
             int cost = 0;
             foreach (var ally in friends)
                 cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
+            if (leap!=null) return Math.Min(cost,1);
             if (returning)
             {
                 // Avoid spending the entire march circling the rear ranks.
@@ -285,6 +291,8 @@ public sealed partial class Battle
         // release the post. Use the same boundary for movement and preview.
         else if (defence!=null)
             limit = c=>c.Within(defence.Goal,Platoon.Radius);
+        else if (leap!=null)
+            limit=c=>BoundStep(view,leap,c) && (unit.Kind!=Kind.Officer || Allowed(c));
         else if (!unit.Joining && contact!=null && unit.Treating==null && unit.PatientOrder==null)
             limit=contact.Includes(unit) ? c=>c==goal && view.Board.Adjacent(unit.Cell,c) : contact.Clear;
         return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,

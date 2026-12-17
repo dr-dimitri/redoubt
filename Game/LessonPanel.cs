@@ -171,6 +171,9 @@ public partial class Main
         Text(title,22,82,title.Length>19 ? 14 : 16,Brass,false,193);
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
         string hint = Guide.Text ?? run.Hint(Player);
+        if (hint!="" && lesson.Start.Id==LessonBook.Passage && run.Current==1 &&
+            view.Platoons.Any(g=>g.Leader==2 && g.Tactic==MarchTactic.Bounding && g.Screen==null))
+            hint="A und B wechseln sich ab. Erst wenn die vordere Gruppe und der Offizier bereit sind, folgt die nächste.";
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :
             $"Ziel {run.Completed+1} von {run.Required}    ·    {lesson.Goals[run.Current].Title}";
         if (run.Status!="" && !run.Ended) goal+="    ·    "+run.Status;
@@ -213,7 +216,9 @@ public partial class Main
         Trial(flexible,39);
         Line(c+new Vector2(-411,52),c+new Vector2(411,52),Hairline);
         var own=player.March!;
-        string info=$"{own.Tactic}   ·   Umwege {own.Detours}   ·   Sicherungen {own.Screens}   ·   Eingriffe {player.Inputs}";
+        string moves=own.Bounds>0 ? $"Sprünge {own.Bounds}   ·   Wechsel {own.Handoffs}" :
+            $"Umwege {own.Detours}   ·   Sicherungen {own.Screens}";
+        string info=$"{own.Tactic}   ·   {moves}   ·   Eingriffe {player.Inputs}";
         string record=player.Assisted ? "Mit Hilfe" : recordMessage;
         CellText($"{info}   ·   Spielzeit {LessonRecords.Time(player.Ticks)}"+(record=="" ? "" : "   ·   "+record),0,77,Brass,15);
         CellText("Dauer ab dem ersten Befehl zu Punkt 1. Beide Vergleichszüge starten sofort und erhalten nur diesen Befehl.",0,104,Muted,15);

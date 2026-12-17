@@ -128,6 +128,16 @@ internal static partial class TrafficChecks
         Check(Group(goal) is { Contact:null, Decision.Reason:"Gegner am Ziel", Decision.Alternative:null },
             "Gegner am Auftragsziel umgangen");
 
+        var switchToBounds=Start(8,flank);
+        Step(switchToBounds,side);
+        var oldScreen=Group(switchToBounds).Contact;
+        Check(switchToBounds.SetTactic(side,1,MarchTactic.Bounding)==null &&
+            oldScreen!=null && Group(switchToBounds) is { Contact:null,Bound:null } && Group(switchToBounds).Returning==oldScreen,
+            "Überschlagend übernimmt aktive Sicherung");
+        for (int i=0;i<80 && Group(switchToBounds).Bound==null;i++) Step(switchToBounds,side);
+        Check(Group(switchToBounds) is { Bound:not null,Screen:null,Order.Goal:var destination } && destination==end,
+            "Kein Sprung nach Rückkehr der Sicherung");
+
         var changed=Start(8,flank);
         Step(changed,side);
         var assigned=Group(changed).Screen!.Detail;

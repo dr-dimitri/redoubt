@@ -6,6 +6,8 @@ public sealed record MarchReport(string Tactic,int? OrderTicks,int AtGoal,int He
     public static int FullHealth => Squads*Kind.Infantry.Info().Health;
     public double Strength => (double)Health/FullHealth;
     public string ReturnLabel => Sent==0 ? "–" : $"{Returned}/{Sent}";
+    public int Bounds { get; init; }
+    public int Handoffs { get; init; }
 
     // Both the results screen and the balance series use the same single
     // order from tick zero. Each trial owns its clock, formation and RNG.
@@ -31,7 +33,7 @@ public sealed partial class Attempt
     public MarchReport? March { get; private set; }
     private int? orderedAt;
     private string? marchTactic;
-    private int detours, screens, sent, returned;
+    private int detours, screens, sent, returned, bounds, handoffs;
 
     private bool MarchOrdered(Platoon group) =>
         group.Order is { Task:Mission.Position } job && job.Goal==Plan.First;
@@ -56,6 +58,11 @@ public sealed partial class Attempt
         }
         if (before.Screen is { } previous)
             returned+=previous.Detail.Length-(after.Screen?.Detail.Length ?? 0);
+        if (after.Bound is { } bound && bound.Started==tick)
+        {
+            bounds++;
+            if (bound.Number>1) handoffs++;
+        }
     }
 
     private void MarchPast(BattleView view)
@@ -74,8 +81,11 @@ public sealed partial class Attempt
         }
         if (Start.Version>=2)
         {
-            March=new(marchTactic ?? "Kein Auftrag",view.Tick-orderedAt,near,health,detours,screens,sent,returned);
-            Report=$"{March.Tactic} · {near}/8 am Ziel · Kampfkraft {March.Strength:P1}\nUmwege {detours} · Sicherungen {screens} · Zurück {March.ReturnLabel}";
+            March=new(marchTactic ?? "Kein Auftrag",view.Tick-orderedAt,near,health,detours,screens,sent,returned)
+                { Bounds=bounds,Handoffs=handoffs };
+            string detail=bounds>0 ? $"Sprünge {bounds} · Wechsel {handoffs}" :
+                $"Umwege {detours} · Sicherungen {screens} · Zurück {March.ReturnLabel}";
+            Report=$"{March.Tactic} · {near}/8 am Ziel · Kampfkraft {March.Strength:P1}\n{detail}";
         }
         if (platoon==null || members<6)
         {

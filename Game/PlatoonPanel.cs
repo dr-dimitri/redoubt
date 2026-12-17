@@ -107,7 +107,7 @@ public partial class Main
         new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zwölf Fußtrupps wählen.",Action:Management.Enlist),
         new(null,"Herauslösen",Key.None,"Markierte Mitglieder aus ihrem Zug nehmen. Der Offizier bleibt.",Action:Management.Detach),
         new(null,"Gebiet verteidigen",Key.None,"Im Umkreis von sechs Feldern in Deckung gehen. Freie Häuser werden beim nächsten Auftrag verlassen.",Action:Management.Defend),
-        new(null,"Taktik",Key.None,"Klicken zum Wechseln. Geschlossen bleibt zusammen, flexibel erlaubt Sicherungen, auftragsorientiert auch längere Umwege.",Action:Management.Tactic),
+        new(null,"Taktik",Key.None,"Klicken, um die Marschtaktik dieses Zugs zu wechseln.",Action:Management.Tactic),
         new(null,"Sicherung zurückrufen",Key.None,"Die Sicherung bricht den Kampf ab und sucht einen sicheren Weg zum Offizier.",Action:Management.Recall),
         new(null,"Offizier zuweisen",Key.None,"Mit einem führungslosen Zug einen freien Offizier markieren.",Action:Management.Commission),
         new(null,"Ersatzoffizier bestellen",Key.None,"Ersatz in einer Kaserne ausbilden und vor Ort übernehmen lassen.",Action:Management.Request),
@@ -147,6 +147,7 @@ public partial class Main
             {
                 MarchTactic.Closed => MarchTactic.Flexible,
                 MarchTactic.Flexible => MarchTactic.Objective,
+                MarchTactic.Objective => MarchTactic.Bounding,
                 _ => MarchTactic.Closed
             }),
             Management.Recall => match.RecallScreen(Player,n),
@@ -208,7 +209,7 @@ public partial class Main
         string officer = group.Leader!=null || group.Replacement!=null ? "" :
             view.Pending(group.Number,Kind.Officer)>0 ? "  ·  Offizier bestellt" :
             view.UnlimitedSupply ? "  ·  Offizier frei" : $"  ·  Offizier {Kind.Officer.Info().Cost}";
-        bool split=group.Screen!=null;
+        bool split=group.Screen!=null || group.Bound!=null;
         Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+(split || decision!=null ? 42 : 51),13,Brass);
         if (group.Screen is { } contact)
         {
@@ -216,6 +217,8 @@ public partial class Main
             string task=group.Returning!=null ? "Rückkehr" : "Sicherung";
             Text($"Hauptteil {view.Members(group.Number).Count()-count-1} + Offizier    ·    {task} {count}",x,y+61,13,Mine);
         }
+        if (group.Bound is { } bound)
+            Text($"{bound.MovingName} rückt vor · {bound.Moving.Length}     {bound.CoverName} sichert · {bound.Covering.Length}",x,y+61,13,Mine);
         if (decision!=null)
             Text($"{decision.Choice.Label}  ·  {decision.Reason}",x,r.End.Y-8,13,Ivory,maxWidth:r.Size.X-24);
     }

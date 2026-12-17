@@ -709,6 +709,13 @@ verteidigen das Ziel. Die Stellungen sind für den Vergleich von Tempo,
 Verlusten und Zusammenhalt gewählt. Die historischen Geländedaten
 bleiben unverändert.
 
+Beim [überschlagenden Vorgehen](Spielhandbuch.md#überschlagendes-vorgehen)
+wechseln sich auf beiden Seiten zwei Gruppen beim Vorrücken und Sichern
+ab. Die Mindeststärke von vier Kampftrupps, die kurzen Sprünge und die
+Wartezeit von acht Spielsekunden sind für den Spielfluss gewählt.
+Gruppen A und B bezeichnen ihre Rollen im Spiel und lassen keinen
+Rückschluss auf die Gliederung eines bestimmten historischen Zugs zu.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite
