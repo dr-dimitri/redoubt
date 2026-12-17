@@ -267,6 +267,28 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
     public bool SeesAnyTile(Piece target) => Own.Any(p => p.Sees(target.Nearest(p.Cell),Tick));
     public bool Visible(Cell cell) => Own.Any(s => s.Sees(cell, Tick));
 
+    // Same visibility query for an entire row-major mask. Visit only the
+    // neighbourhood of each observer, including all edges of a large HQ.
+    public void FillVisibility(Span<bool> visible)
+    {
+        int width = Board.Width, height = Board.Height;
+        if (visible.Length!=width*height) throw new ArgumentException("Falsche Größe der Sichtmaske",nameof(visible));
+        visible.Clear();
+        foreach (var unit in Own)
+        {
+            if (!unit.Observing(Tick)) continue;
+            var area = unit.Area;
+            int r = unit.Stats.Sight;
+            int right = Math.Min(width-1,area.Right+r), bottom = Math.Min(height-1,area.Bottom+r);
+            for (int y=Math.Max(0,area.Top-r); y<=bottom; y++)
+            for (int x=Math.Max(0,area.Left-r); x<=right; x++)
+            {
+                int i = y*width+x;
+                if (!visible[i] && unit.Sees(new(x,y),Tick)) visible[i] = true;
+            }
+        }
+    }
+
     // A conservative test for reusing the visibility mask. Read each observer
     // at its own tick, even when both snapshots share the same piece.
     public bool SameObservers(BattleView previous)

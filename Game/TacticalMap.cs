@@ -81,12 +81,15 @@ public partial class Main
         return true;
     }
 
-    private void DrawTactical()
+    private void DrawTacticalBase()
     {
         Fill(new(Vector2.Zero,Size),Ink);
         Text("TAKTISCHE KARTE     /     "+Location.Name,32,42,21,Ivory);
         Text("N   ↑",Size.X-78,42,19,Brass);
-        DrawMiniMap(true);
+    }
+
+    private void DrawTacticalKey()
+    {
         Text(tripTarget==null ? "Klick wählt den Ausschnitt   ·   Tab loslassen zum Zurückkehren" :
             "Tab loslassen zum Springen   ·   Esc verwirft die Auswahl",Size.X/2,Size.Y-29,17,Ivory,true);
         Text("■  Eigene",32,Size.Y-29,16,Mine);
@@ -109,8 +112,8 @@ public partial class Main
             Fill(box,Ink);
             Frame(box,tint,2);
         }
-        if (unit.Kind==Kind.Officer) hud.DrawCircle(at,4,Brass);
-        else if (unit.Kind.GroundTroop()) hud.DrawCircle(at,2.7f,tint);
+        if (unit.Kind==Kind.Officer) canvas.DrawCircle(at,4,Brass);
+        else if (unit.Kind.GroundTroop()) canvas.DrawCircle(at,2.7f,tint);
         else Line(at-Vector2.Right*4,at+Vector2.Right*4,tint,3);
     }
 }

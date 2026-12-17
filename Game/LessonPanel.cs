@@ -39,7 +39,7 @@ public partial class Main
             if (!mini) Tile(cell,Brass,true);
             var badge=p-Vector2.Down*(mini ? 11 : Math.Max(26,Pixels*.55f));
             Line(p,badge,Brass,2);
-            hud.DrawCircle(badge,mini ? 7 : 12,Brass);
+            canvas.DrawCircle(badge,mini ? 7 : 12,Brass);
             Text(label,badge.X,badge.Y+(mini ? 4 : 5),mini ? 11 : 15,Ink,true);
         }
         switch (lesson.Start.Id)
@@ -70,7 +70,7 @@ public partial class Main
             {
                 var next=Point(cell);
                 Line(previous,next,tint,2);
-                hud.DrawCircle(next,2.4f,tint);
+                canvas.DrawCircle(next,2.4f,tint);
                 previous=next;
             }
         }

@@ -73,7 +73,7 @@ public partial class Main
             {
                 var point=Marker(member);
                 if (FieldArea.HasPoint(point))
-                    hud.DrawArc(point,9,0,Mathf.Tau,20,Brass,2,true);
+                    canvas.DrawArc(point,9,0,Mathf.Tau,20,Brass,2,true);
             }
         foreach (var mark in Markers)
         {

@@ -119,14 +119,14 @@ public partial class Main : Node3D
             }
         });
         landscape = new Landscape(Location);
-        landscape.Build(this);
+        landscape.Build(this,camera);
         troops = new Troops(this, landscape, camera);
         interfaceFont.BaseFont = ThemeDB.FallbackFont;
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        hud.Draw += DrawHud;
+        SetupHudLayers();
         hud.VisibilityChanged += UpdateGroundArea;
-        hud.Resized += ResizeCamera;
+        hud.Resized += () => { ResizeCamera(); hud.QueueRedraw(); };
         hud.AddChild(actions);
         actions.Alignment = BoxContainer.AlignmentMode.Center;
         actions.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
@@ -346,7 +346,7 @@ public partial class Main : Node3D
             camera.Transform = transform;
         }
         AimListener();
-        UpdateCursor();
+        UpdateCursor(fieldOnly:true,cameraMoved:true);
     }
 
     private void Pan(Vector2 shift)
@@ -475,10 +475,15 @@ public partial class Main : Node3D
             view.Impacts.Length > 0 || view.Throws.Count > 0 || view.Explosions.Count > 0;
         if (Stopped ? view.Finished && troops.EffectsMoving : action || troops.EffectsMoving)
             Motion?.Invoke();
-        // Camera and pointer changes invalidate the HUD themselves. Let
-        // Godot reuse its draw list between ticks when all markers are still.
-        if (!Stopped && (updateHud || troops.MarkersMoving || view.Impacts.Length > 0))
+        if (!Stopped && updateHud)
             hud.QueueRedraw();
+        else if (!Stopped && (troops.MarkersMoving || view.Impacts.Length > 0))
+        {
+            effects.QueueRedraw();
+            if (troops.MarkersMoving) markers.QueueRedraw();
+            // The piece under a stationary pointer can change between ticks.
+            if (troops.MarkersMoving && OnMap(cursor)) deck.QueueRedraw();
+        }
     }
 
     private void Notify(string text)
@@ -558,13 +563,14 @@ public partial class Main : Node3D
         RearmEdge();
     }
 
-    private void UpdateCursor()
+    private void UpdateCursor(bool fieldOnly=false, bool cameraMoved=false)
     {
         hover = OnMap(cursor) ? Pick(cursor) : new Cell(-1, -1);
         if (Battle.EnemyTrench(Location,Player,hover) && !previewTrench.Contains(hover))
             previewTrench = Battle.TrenchSection(Location,Player,hover);
         troops.Preview(view, blueprint, hover, plotStart);
-        hud.QueueRedraw();
+        if (fieldOnly) RefreshField(cameraMoved);
+        else hud.QueueRedraw();
     }
 
     private void GiveOrder(Cell target, bool attackBuilding = false)
@@ -706,6 +712,7 @@ public partial class Main : Node3D
             return;
         if (input is InputEventMouseMotion motion)
         {
+            bool overField = OnMap(cursor) && OnMap(motion.Position);
             cursor = motion.Position;
             if (motion.ButtonMask==0)
                 RearmEdge();
@@ -718,7 +725,7 @@ public partial class Main : Node3D
                 else
                     DragMap(-motion.Relative*.55f);
             }
-            UpdateCursor();
+            UpdateCursor(fieldOnly:overField);
         }
         if (input is InputEventPanGesture pan)
         {

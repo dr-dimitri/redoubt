@@ -42,7 +42,7 @@ public partial class Main
                 var a=Screen(from);
                 var b=Screen(cell);
                 Line(a,b,Ink,4);
-                hud.DrawDashedLine(a,b,slowStep ? Brass : Mine,2.4f,Math.Min(6,a.DistanceTo(b)*.6f));
+                canvas.DrawDashedLine(a,b,slowStep ? Brass : Mine,2.4f,Math.Min(6,a.DistanceTo(b)*.6f));
                 from=cell;
             }
             string who=selected.Length==1 ? "" : unit.Id==leader ? "Offizier   ·   " : "Vorderer Trupp   ·   ";

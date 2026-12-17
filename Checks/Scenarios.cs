@@ -56,7 +56,17 @@ internal static class Scenarios
 
     private static void CheckObservers(BattleView start)
     {
+        var mask = new bool[start.Board.Width*start.Board.Height];
+        void CheckMask(BattleView view)
+        {
+            view.FillVisibility(mask);
+            foreach (var cell in view.Board.Cells())
+                Require(mask[cell.Y*view.Board.Width+cell.X]==view.Visible(cell), "Sichtmaske weicht von der Spielsituation ab");
+        }
+        CheckMask(start);
+        CheckMask(start with { Own = [] });
         var unit = start.Own.First(p => p.Kind.GroundTroop());
+        CheckMask(start with { Own = [unit with { Cell = new(1,1), Opposite = new(0,0) }] });
         var area = start with { Own = [unit], Tick = 1 };
         var later = area with { Tick = 2, Supply = area.Supply + 1 };
         Require(later.SameObservers(area), "Unveränderte Sicht neu aufgebaut");
@@ -66,6 +76,8 @@ internal static class Scenarios
         {
             var old = area with { Own = [before] };
             var current = later with { Own = [after] };
+            CheckMask(old);
+            CheckMask(current);
             Require(!current.SameObservers(old) && !old.SameObservers(current), "Veraltete Sicht übernommen");
         }
         var next = unit.Cell with { X = unit.Cell.X + 1 };

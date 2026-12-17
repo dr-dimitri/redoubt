@@ -35,14 +35,14 @@ public partial class Main
                 foreach (int i in new[]{-1,0,1})
                 {
                     var dot = center+new Vector2(i*10,-i*6);
-                    hud.DrawCircle(dot,4,Slate);
-                    hud.DrawCircle(dot,3,color,false,1.8f,true);
+                    canvas.DrawCircle(dot,4,Slate);
+                    canvas.DrawCircle(dot,3,color,false,1.8f,true);
                 }
                 break;
             case OrderKind.Barrage:
             case OrderKind.Assault:
             case OrderKind.Attack:
-                hud.DrawArc(center,9,.03f,Mathf.Pi*1.49f,24,color,2,true);
+                canvas.DrawArc(center,9,.03f,Mathf.Pi*1.49f,24,color,2,true);
                 Stroke(-3,3,11,-11,2.4f);
                 Stroke(4,-11,11,-11);
                 Stroke(11,-11,11,-4);
@@ -63,14 +63,14 @@ public partial class Main
                 Stroke(-4,10,-9,5);
                 break;
             case OrderKind.Hold:
-                hud.DrawPolyline([center+new Vector2(-9,-8),center+new Vector2(0,-11),
+                canvas.DrawPolyline([center+new Vector2(-9,-8),center+new Vector2(0,-11),
                     center+new Vector2(9,-8),center+new Vector2(8,3),center+new Vector2(0,11),
                     center+new Vector2(-8,3),center+new Vector2(-9,-8)],color,2,true);
                 Stroke(-3,-4,-3,4,2.6f);
                 Stroke(3,-4,3,4,2.6f);
                 break;
             case OrderKind.Cover:
-                hud.DrawCircle(center+new Vector2(0,-5),4,color);
+                canvas.DrawCircle(center+new Vector2(0,-5),4,color);
                 Stroke(-11,-1,-7,-1);
                 Stroke(-7,-1,-5,7);
                 Stroke(-5,7,5,7);
@@ -79,16 +79,16 @@ public partial class Main
                 Stroke(-2,3,2,3,3);
                 break;
             case OrderKind.Ambush:
-                hud.DrawPolyline([center+new Vector2(-11,0),center+new Vector2(-5,-6),
+                canvas.DrawPolyline([center+new Vector2(-11,0),center+new Vector2(-5,-6),
                     center+new Vector2(4,-6),center+new Vector2(11,0),center+new Vector2(5,6),
                     center+new Vector2(-4,6),center+new Vector2(-11,0)],color,2,true);
-                hud.DrawCircle(center,3,color);
+                canvas.DrawCircle(center,3,color);
                 Stroke(-9,10,9,-10,2.6f);
                 break;
             case OrderKind.Capture:
                 Stroke(-6,11,-6,-10);
                 Stroke(-10,11,0,11);
-                hud.DrawColoredPolygon([center+new Vector2(-6,-10),center+new Vector2(10,-10),
+                canvas.DrawColoredPolygon([center+new Vector2(-6,-10),center+new Vector2(10,-10),
                     center+new Vector2(6,-5),center+new Vector2(10,0),center+new Vector2(-6,0)],color);
                 break;
             case OrderKind.Retreat:
@@ -103,7 +103,7 @@ public partial class Main
                 break;
             default:
                 Frame(new(center-Vector2.One*9,new(18,18)),color,2);
-                hud.DrawCircle(center,3.8f,color);
+                canvas.DrawCircle(center,3.8f,color);
                 break;
         }
     }

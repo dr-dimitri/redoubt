@@ -92,7 +92,7 @@ public partial class Main
             Frame(area,active ? Mine : Trim,active ? 2 : 1);
             var p = area.Position;
             var center = p + new Vector2(27,29);
-            hud.DrawCircle(center,14,Ink);
+            canvas.DrawCircle(center,14,Ink);
             Text(((int)level+1).ToString(),center.X,center.Y+5,14,Brass,true);
             Text(level.Title(),p.X+54,p.Y+22,16,active ? Mine : Ivory);
             if (active)

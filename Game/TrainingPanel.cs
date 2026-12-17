@@ -245,9 +245,9 @@ public partial class Main
             Fill(rect,over ? Hover : selected ? Active : Slate);
             Frame(rect,selected ? Mine : Trim,selected ? 2 : 1);
             var mark = new Vector2(rect.Position.X+14,rect.GetCenter().Y);
-            hud.DrawCircle(mark,6,selected ? Mine : Muted,false,1.3f,true);
+            canvas.DrawCircle(mark,6,selected ? Mine : Muted,false,1.3f,true);
             if (selected)
-                hud.DrawCircle(mark,3,Mine);
+                canvas.DrawCircle(mark,3,Mine);
             Text(RallyLabel(mode),rect.Position.X+25,mark.Y+4,12,selected ? Mine : Ivory);
             if (over && view.DefaultAutonomy==Autonomy.Support)
                 hint = mode==RallyMode.Defend ? "Neue Trupps sichern die Umgebung dieser Kaserne." :
@@ -297,7 +297,6 @@ public partial class Main
         Fill(close,close.HasPoint(cursor) ? Hover : Slate);
         Frame(close,Hairline);
         Text("Zurück  Esc",close.GetCenter().X,close.GetCenter().Y+4,12,Ivory,true);
-        DrawMiniMap();
         hint = DrawRecruits(post,hint);
         if (showStop && BarrageStop.HasPoint(cursor))
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
