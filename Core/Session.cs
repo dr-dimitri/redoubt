@@ -109,12 +109,14 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         return feedback;
     }
 
-    public string StopBarrage()
+    public string StopBarrage(bool selectedOnly=false)
     {
-        if (Attempt==null || Match.Paused) return Match.StopBarrage(Player);
+        var scope=selectedOnly ? Selection : null;
+        if (Attempt==null || Match.Paused) return Match.StopBarrage(Player,scope);
         var before=View;
-        var ids=before.Own.Where(p=>p.Assignment is FireOrder).Select(p=>p.Id).ToHashSet();
-        var result=Match.StopBarrage(Player);
+        var ids=before.Own.Where(p=>p.Assignment is FireOrder && (scope==null || scope.Contains(p.Id)))
+            .Select(p=>p.Id).ToHashSet();
+        var result=Match.StopBarrage(Player,scope);
         Attempt.Issued(before,View,ids,OrderKind.Stop,null,null,false);
         return result;
     }
@@ -131,28 +133,14 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     {
         if (target == null)
             return Match.Command(Player,Selection,null) ?? "Angehalten";
-        var view = View;
-        var members = view.Own.Where(p=>Selection.Contains(p.Id)).ToArray();
-        var guns = members.Where(p=>p.Kind.Artillery()).Select(p=>p.Id).ToArray();
-        string? moved = null;
-        if (guns.Length>0)
-        {
-            moved = Match.Relocate(Player,guns,target.Value);
-            members = members.Where(p=>!p.Kind.Artillery()).ToArray();
-            if (members.Length==0) return moved;
-        }
-        var participants = members.Select(p=>p.Id).ToArray();
-        if (!attackBuilding && view.StandingHouse(target.Value) && members.Any(p=>p.Kind.GroundTroop()) &&
-            view.Occupant(target.Value)?.Side != Computer)
-            return Match.Command(Player, participants, target, occupy:true) ?? "Gebäude besetzen";
-        if (target is Cell where && !attackBuilding && Battle.SelectedPlatoon(view,participants.ToHashSet()) is Platoon group)
-            return Match.DirectPlatoon(Player,group.Number,Mission.Position,where) ?? $"{group.Number}. Zug · Position";
-        // A fixed position must not veto an ordinary move.
-        if (members.Any(p=>p.Kind.Mobile()))
-            participants = members.Where(p=>p.Kind.Mobile() || p.Stats.Reaches(p.Cell,target.Value) &&
-                (view.StandingHouse(target.Value) || view.Contacts.Any(e=>e.Occupies(target.Value))))
-                .Select(p=>p.Id).ToArray();
-        return Match.Command(Player,participants,target) ?? moved ?? "Auftrag bestätigt";
+        var plan=View.PlanCommand(Selection,target.Value,attackBuilding);
+        string? moved=plan.Guns.Length>0 ? Match.Relocate(Player,plan.Guns,target.Value) : null;
+        if (plan.Action==TargetAction.Relocate) return moved!;
+        if (plan.Group is Platoon group)
+            return Match.DirectPlatoon(Player,group.Number,Mission.Position,target) ?? $"{group.Number}. Zug · Position";
+        if (plan.Action is TargetAction.Occupy or TargetAction.Occupied)
+            return Match.Command(Player,plan.Participants,target,occupy:true) ?? "Gebäude besetzen";
+        return Match.Command(Player,plan.Participants,target) ?? moved ?? "Auftrag bestätigt";
     }
 
     public void Step()

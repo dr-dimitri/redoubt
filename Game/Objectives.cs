@@ -77,7 +77,7 @@ public partial class Main
         for (int i=0; i<Location.Zones.Count; i++)
             if (point.DistanceSquaredTo(ZoneBadge(i)) <= 22*22 ||
                 Location.TrenchVictory && new Rect2(ZoneBadge(i).X-38,38,76,21).HasPoint(point) ||
-                blueprint==null && plotting==null && expanded==null &&
+                blueprint==null && !Targeting && expanded==null &&
                 (MiniMap.HasPoint(point) && point.DistanceSquaredTo(MiniBadge(i)) <= 8*8 ||
                  OnMap(point) && point.DistanceSquaredTo(MapBadge(i)) <= 17*17))
                 return i;

@@ -31,7 +31,10 @@ public partial class Lobby
             Click(active.Marker(unit),shift:true);
         if (!match.Selection.SetEquals(members.Select(p=>p.Id)))
             throw new Exception("Gemischte Auswahl für Grabenangriff");
-        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
+        active.CheckFeatured("Dauerfeuer","Trommelfeuer","Sperrfeuer","Feuer einstellen");
+        var before=match.View.Own;
+        Click(active.Special("Feuer einstellen").GetCenter());
+        Require(before.SequenceEqual(match.View.Own),"Inaktiver Teilstopp verändert Aufträge");
         await Frame();
         await Capture("Artilleriebefehle");
         Click(active.OrderRect(OrderKind.Barrage).GetCenter());
@@ -42,7 +45,7 @@ public partial class Lobby
             match.View.Own.Count(p=>p.Assignment is FireOrder {Mode:OrderKind.Barrage} && p.Target==unseen)!=3 ||
             match.View.Own.Count(p=>p.LastAim==unseen)!=1 ||
             match.View.Own.Any(p=>p.Kind.GroundTroop() && p.Assignment!=null))
-            throw new Exception("Dauerfeuer über die Artillerieliste");
+            throw new Exception("Dauerfeuer über die Befehlsleiste");
         var guns = match.View.Own.Where(p=>p.Kind==Kind.Heavy).ToArray();
         var fired=guns.Single(p=>p.LastAim==unseen);
         Require(active.PlayingAt(Sound.Distance,fired.Cell),"Abschuss bei nicht aufgeklärtem Ziel");
@@ -55,7 +58,6 @@ public partial class Lobby
         Press(Key.Escape);
         if (match.View.Own.Any(p=>p.Kind==Kind.Heavy && !guns.Contains(p)))
             throw new Exception("Abbruch hat den Feuerauftrag verändert");
-        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.FireLine).GetCenter());
         var from=active.Screen(unseen);
         var to=active.Screen(last);
@@ -93,27 +95,24 @@ public partial class Lobby
         await Frame();
         await Capture("Sperrfeuer-Aktiv");
         GD.Print("SPERRFEUER UND STAFFELUNG OK");
-        Click(active.ListButton(Main.UnitList.Infantry).GetCenter());
-        await Frame();
-        await Capture("Infanteriebefehle");
-        Click(active.OrderRect(OrderKind.Hold).GetCenter()-Vector2.Right*115);
+        Click(active.DirectButton(Key.V).GetCenter());
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
-            throw new Exception("Infanterieliste bei gemischter Auswahl");
+            throw new Exception("Stellung bei gemischter Auswahl");
         var unchanged=match.View.Own.Where(p=>p.Kind.Artillery()).ToArray();
         Click(active.DirectButton(Key.D).GetCenter());
         Require(unchanged.All(match.View.Own.Contains),"Gemischte Auswahl · Artillerie bei Deckung");
         Click(active.DirectButton(Key.V).GetCenter());
         Require(unchanged.All(match.View.Own.Contains),"Gemischte Auswahl · Artillerie bei Stellung");
-        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
-        Click(active.OrderRect(OrderKind.Stop).GetCenter());
+        Click(active.Special("Feuer einstellen").GetCenter());
+        await Drawn();
+        Require(active.DeckText=="Feuer eingestellt   ·   3 Stellungen","Rückmeldung zum Teilstopp");
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
             match.View.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage))
             throw new Exception("Feuer einstellen betrifft falsche Einheiten");
         Press(Key.S);
         foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
             Click(active.Marker(unit),shift:true);
-        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.Barrage).GetCenter());
         active._Process(1);
         Click(active.Screen(unseen));
@@ -134,7 +133,6 @@ public partial class Lobby
         Click(point);
         if (match.View.Own.Any(p=>p.Assignment is FireOrder))
             throw new Exception("Artillerie ohne Feuerbefehl");
-        Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
         Click(active.OrderRect(OrderKind.Assault).GetCenter());
         Click(point);
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2 ||
@@ -147,10 +145,26 @@ public partial class Lobby
         await Frame();
         await Capture("Trommelfeuer");
         Click(active.Marker(match.View.Own.First(p=>p.Kind==Kind.Sniper)));
+        active.CheckFeatured("Angreifen","Patrouille","Einnehmen","Rückzug");
         Click(active.BarrageStop.GetCenter());
+        await Drawn();
+        Require(active.DeckText=="Feuer eingestellt   ·   3 Stellungen","Rückmeldung zum Gesamtstopp");
         if (match.View.Own.Any(p=>p.Assignment?.Kind==OrderKind.Barrage) ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Assault)!=2)
             throw new Exception("Trommelfeuer Stop nach Auswahlwechsel");
+
+        match.Select(members.Select(p=>p.Id),false);
+        var goal=match.View.Board.Cells().Where(c=>Battle.PointError(match.View,c)==null)
+            .MinBy(c=>c.Distance(new Cell(14,12)));
+        Click(active.Special("Trommelfeuer").GetCenter());
+        Click(point);
+        Click(active.DirectButton(Key.M).GetCenter());
+        Click(Mini(goal));
+        Require(match.View.Own.Count(p=>p.Assignment is FireOrder {Mode:OrderKind.Assault})==3 &&
+            match.View.Own.Count(p=>p.Assignment is MarchOrder)==2,"Gleichzeitiges Trommelfeuer und Vorrücken");
+        Click(active.Special("Feuer einstellen").GetCenter());
+        Require(match.Selection.SetEquals(members.Select(p=>p.Id)) && match.View.Own.All(p=>p.Assignment is not FireOrder)
+            && match.View.Own.Count(p=>p.Assignment is MarchOrder)==2,"Fünf Klicks ohne Auswahlwechsel");
         GD.Print("GRABENANGRIFF OK");
     }
 
@@ -247,7 +261,12 @@ public partial class Lobby
         var members=match.View.Members(1).ToArray();
         var medic=members.Single(p=>p.Kind==Kind.Medic);
         var infantry=members.First(p=>p.Kind==Kind.Infantry);
+        Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));
+        active.CheckFeatured("Angreifen","Graben stürmen","Einnehmen","Rückzug");
         Click(active.Marker(medic));
+        active.CheckFeatured("Versorgen","Patrouille","Rückzug");
+        Require(!active.OrderRect(OrderKind.Attack).HasArea() && !active.OrderRect(OrderKind.Capture).HasArea(),
+            "Sanitäter mit unpassenden Befehlen");
         Click(active.ZoneBadge(0),ctrl:true);
         await Drawn();
         Require(active.DeckText.Contains("zuerst einen Trupp"),"Ungeeignete Auswahl");
@@ -270,6 +289,7 @@ public partial class Lobby
         Click(active.UnitRow(2).GetCenter());
         Piece Squad() => match.View.Own.Single(p=>match.Selection.Contains(p.Id));
         if (Squad().Kind!=Kind.Infantry) throw new Exception("Infanterie für Hinterhalt fehlt");
+        active.CheckFeatured("Angreifen","Hinterhalt","Graben stürmen","Bajonett");
         var sites = Battle.AmbushSites(match.View,match.Selection);
         var centre = new Cell(map.Board.Width/2,10);
         var site = sites.Keys.Where(c=>map.IsVillage ? match.View.StandingHouse(c) : map.Crater(c))
@@ -345,7 +365,7 @@ public partial class Lobby
         Press(Key.X);
         if (match.Player!=side || !match.View.Own.Single(p=>p.Id==soldier.Id).ManualBayonet)
             throw new Exception("Bajonett oder Spielerseite im Gefecht");
-        Click(active.BayonetButton.GetCenter());
+        Click(active.Special("Bajonett").GetCenter());
         if (match.View.Own.Any(p=>p.ManualBayonet))
             throw new Exception("Bajonett im Gefecht abnehmen");
         RestartGame();

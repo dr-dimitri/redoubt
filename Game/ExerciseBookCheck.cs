@@ -138,7 +138,6 @@ public partial class Lobby
                     {
                         case LessonBook.Drum:
                             Unit(2);
-                            Click(active.ListButton(Main.UnitList.Artillery).GetCenter());
                             Click(active.OrderRect(OrderKind.Assault).GetCenter());
                             Click(active.Screen(a));
                             active._Process(5);
@@ -199,8 +198,8 @@ public partial class Lobby
                         case LessonBook.Leader:
                             Click(active.UnitRow(0).GetCenter());
                             Unit(6,true);
-                            Click(active.ListButton(Main.UnitList.Platoon).GetCenter());
-                            Click(active.Entry(3).GetCenter());
+                            Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                            Click(active.ManagementEntry(Main.Management.Commission).GetCenter());
                             Check(session.View.Platoons.Single().Replacement==6,"Zuweisung");
                             break;
                         case LessonBook.Release:
@@ -229,7 +228,18 @@ public partial class Lobby
                             {
                                 Piece Patient() => session.View.Own.Single(p=>p.Id==id);
                                 if (Patient().Health>=Patient().Stats.Health) continue;
-                                Click(active.Marker(Patient()),MouseButton.Right);
+                                var at=active.Marker(Patient());
+                                CheckPointer(active,at,"Versorgen");
+                                if (id==4)
+                                {
+                                    if (player==Side.Blue) await Capture(tag+"-Versorgen");
+                                    Click(active.Special("Versorgen").GetCenter());
+                                    Click(at,MouseButton.Right);
+                                    Check(session.View.Own.Single(p=>p.Id==2).PatientOrder==null,"Abbruch per Rechtsklick");
+                                    Click(active.Special("Versorgen").GetCenter());
+                                    Click(at);
+                                }
+                                else Click(at,MouseButton.Right);
                                 Check(session.View.Own.Single(p=>p.Id==2).PatientOrder==id,"Direktauftrag");
                                 for (int i=0;i<100 && !session.Ended && Patient().Health<Patient().Stats.Health;i++)
                                     active._Process(.25);

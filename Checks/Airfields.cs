@@ -216,6 +216,13 @@ internal static class Airfields
         own = game.Observe(side).Own;
         Require(own.Single(p=>p.Id==soldier.Id)==soldier && own.Single(p=>p.Id==crew).RepairOrder==building,
             "Gemischter Reparaturauftrag");
+        var session=new Session(()=>game,side,Difficulty.Normal);
+        session.Select([soldier.Id,crew],false);
+        Require(session.View.PlanCommand(session.Selection,site).Action==TargetAction.Repair &&
+            session.Assist(Kind.Pioneer,blocked)!=null && session.View.Own.SequenceEqual(own),
+            "Ungültiges Reparaturziel lässt laufende Aufträge bestehen");
+        Require(session.Assist(Kind.Pioneer,site)==null && session.Selection.SetEquals([soldier.Id,crew]) &&
+            session.View.Own.Contains(soldier),"Gezielte Reparatur verändert die übrige Auswahl");
     }
 
     private static void ParallelCrews(Side side)

@@ -251,7 +251,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Aufgabe | Karte | Worauf es ankommt |
 | --- | --- | --- |
 | Zwei Abschnitte | Beaumont-Hamel | Sichere zwei Abschnitte in der vorgegebenen Reihenfolge. |
-| Trommelfeuer | La Boisselle | Prüfe den bestätigten Menüauftrag in der Liste und beende ihn auf das Signal. |
+| Trommelfeuer | La Boisselle | Prüfe den Feuerauftrag in der Liste und beende ihn auf das Signal. |
 | Sperrfeuer | La Boisselle | Verbinde die beiden Marken. Im selbstständigen Lauf bestätigst du auf der Minikarte und verwirfst eine zweite Vorschau mit **Esc** oder Rechtsklick. |
 | Hinterhalt | Longueval | Vergleiche deine Einschätzung mit der Gegensicht. Erst nach der Eingabe ist **F3** verfügbar. Mit Computergegner folgt der Vergleich im Ergebnis. |
 | Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 33 ungebundenen Einheiten. |
@@ -378,7 +378,7 @@ auch im Spiel den Modus.
    drückst du M und klickst ein Ziel an. Für eine Patrouille drückst du U
    und klickst nacheinander zwei Punkte an.
 3. Drücke Z für die nächste erreichbare freie oder gegnerische Kontrollzone
-   oder wähle unter **Infanterie** den Buchstaben neben dem Einnahmebefehl.
+   oder wähle unter **Mehr** den Buchstaben neben dem Einnahmebefehl.
    Du startest mit 340 Nachschub und erhältst 5 pro Sekunde. Jedes eigene
    Gebiet bringt weitere 3 pro Sekunde und öffnet einen Baubereich.
 4. Drücke **N** und klicke ins markierte Gebiet, um eine Kaserne zu bauen.
@@ -432,35 +432,55 @@ Beim Heranzoomen siehst du wieder die Einzeltrupps.
 ![Serre mit drei Zügen. Alle elf Mitglieder des zweiten Zugs sind ausgewählt.](Serre-Auswahl.png)
 
 Mit ausgewählten Bodentrupps erscheinen **Vorrücken M**, **Deckung D**,
-**Stellung halten V** und **Freigeben J** direkt über den Baukarten.
+**Stellung V** und **Freigeben J** direkt über den Baukarten.
 Bei gemischter Auswahl gelten diese vier Aktionen für die Bodentrupps.
 Für **Vorrücken** klickst du anschließend auf das Ziel. **Esc** oder ein
 Rechtsklick bricht die Vorschau ab. Die Zahl bei **Freigeben** nennt die
 Trupps, deren Halt oder Stellung du lösen kannst. Laufende Märsche bleiben erhalten.
 
-Öffne über den Baukarten **Infanterie**, **Artillerie** oder **Weitere**.
-Die Zahl zeigt, wie viele einsatzbereite Einheiten der Gattung markiert sind.
-Ein Listenbefehl gilt für alle passenden Einheiten in der Auswahl. So kannst
-du zum Beispiel mit derselben Gruppe erst der Artillerie ein Ziel zuweisen
-und anschließend die Fußtrupps vorrücken lassen. **Weitere** enthält die
-Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
+Links von den festen Befehlen stehen je nach Auswahl bis zu vier
+Spezialbefehle. Bei Infanterie sind das **Angreifen**, **Hinterhalt**,
+**Graben stürmen** und **Bajonett**. Ein Sanitäter hat **Versorgen**,
+**Patrouille** und **Rückzug**. Beim Zug oder seinem führenden Offizier
+erscheinen **Verteidigen**, **Patrouille**, **Einnehmen** und **Rückzug**.
+**M** heißt dann **Position**. Unter **Zug** verwaltest du den Verband.
 
-**Halt** und **Zentrieren** rechts in der Leiste gelten für die gesamte Auswahl.
-**Artillerie Stopp** links beendet alle eigenen Feueraufträge der Artillerie.
+Sobald Geschütze zur Auswahl gehören, erscheinen ihre vier Feuerbefehle.
+Du kannst zum Beispiel **Trommelfeuer** und einen Graben anklicken,
+dann **Vorrücken** und ein Ziel für die Fußtrupps wählen. Die Auswahl
+bleibt erhalten. Die Zahlen an den Schaltflächen zeigen, wie viele
+Einheiten ein Befehl anspricht. **Mehr** enthält die übrigen passenden
+Befehle und die Buchstaben für einzelne Ziele. **Esc** schließt das Menü.
+
+Auf der Karte zeigt das Symbol am Mauszeiger, was ein **Rechtsklick**
+oder **Ctrl-Klick** an dieser Stelle bewirkt. Über einem freien Haus
+steht beispielsweise **Besetzen**, mit gedrückter **Alt**-Taste
+**Angreifen**. Bei einer gemischten Auswahl weist **+ Verlegen** auf
+die zusätzliche Bewegung der Geschütze hin. Ob der Weg frei ist, prüft
+das Spiel beim Erteilen des Auftrags.
+
+**Halt S** und **Zentrieren C** rechts in der Leiste gelten für die gesamte
+Auswahl. **Feuer einstellen** betrifft nur feuernde Geschütze der Auswahl.
+**Alle Geschütze · Feuer aus** ganz links beendet alle eigenen Feueraufträge,
+auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
+
+| Drei Geschütze und zwei Fußtrupps | Sanitäter mit dem Zeiger über einem Verwundeten |
+| --- | --- |
+| [![Die Zahlen vor den Befehlen zeigen drei Geschütze, zwei Fußtrupps und fünf Einheiten für Halt.](screenshots/spiel/befehlsleiste.png)](screenshots/spiel/befehlsleiste.png) | [![Am verwundeten Trupp erscheint ein grünes Kreuz mit dem Hinweis Versorgen.](screenshots/spiel/versorgen.png)](screenshots/spiel/versorgen.png) |
 
 | Taste | Schaltfläche | Wirkung |
 | --- | --- | --- |
-| F | Feind angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
+| F | Angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
 | M | Vorrücken | Ziel anklicken. Bei Feindkontakt in Reichweite bleiben die Trupps stehen, kämpfen und setzen ihren Marsch anschließend fort. |
-| U | Patrouillieren | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
+| U | Patrouille | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
 | I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
-| V | Stellung halten | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
-| D | In Deckung gehen | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
+| V | Stellung | Am aktuellen Platz bleiben, selbstständig verteidigen und bis zum nächsten Auftrag niemanden verfolgen. |
+| D | Deckung | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
 | Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
-| Z | Kontrollzone einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
+| Z | Einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
 | T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
-| J | Stellung freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
+| J | Freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
 | F3 | Seite wechseln | Beim Üben ohne Computergegner die andere Seite übernehmen. |
 | F4 | Ton | Gesamten Ton und einzelne Effekte ein- oder ausschalten, anhören und regeln. |
@@ -487,7 +507,7 @@ Befehle für MG-Nester und Doppeldecker. Esc schließt die Liste.
 3. Klicke links auf die Zugzeile oder wähle den Offizier allein. Mit **Z**
    lässt du den Zug ein Gebiet einnehmen und sichern. Mit **Rechtsklick**
    auf den Boden oder **M** bezieht er eine Position. **U** startet eine
-   Patrouille zwischen zwei Punkten. **Zug → Gebiet verteidigen** sichert
+   Patrouille zwischen zwei Punkten. **Verteidigen** sichert
    die Umgebung des Offiziers. **T** befiehlt den Rückzug.
 4. Der Pfeil links klappt die Mitgliederliste ein und aus. Ein Doppelklick
    auf die Zugzeile zentriert die Kamera. Wähle einzelne Mitglieder für
@@ -546,7 +566,9 @@ Entfernung heilt er auf jeder Stufe einen eigenen verwundeten Fußtrupp
 um **sechs Lebenspunkte je Sekunde**. Zwei Sanitäter können gleichzeitig
 zwei verschiedene Trupps behandeln. Offiziere und andere Sanitäter zählen
 dazu. Ein Rechtsklick mit einem einzelnen Sanitäter auf einen Verwundeten
-erteilt einen direkten Auftrag.
+erteilt einen direkten Auftrag. Oder klicke auf **Versorgen** und dann
+auf einen der markierten Verwundeten. Dafür muss genau ein Sanitäter
+ausgewählt sein. Die übrigen Einheiten behalten ihre Aufträge.
 
 Ab Stufe 3 sucht er in einem Umkreis von vier Feldern um seinen Ausgangsort
 oder den Offizier nach Patienten. Bei der Auswahl zählt zuerst der niedrigste
@@ -591,7 +613,7 @@ für Handgranaten bleiben unverändert.
 
 ### Hinterhalt
 
-Wähle Infanterie und drücke **Umschalt + H** oder öffne **Infanterie → Hinterhalt**.
+Wähle Infanterie und drücke **Umschalt + H** oder klicke auf **Hinterhalt**.
 Klicke auf einen grün markierten Granattrichter oder ein noch stehendes
 Dorfgebäude. Auch beschädigte Häuser und Scheunen kommen infrage. Ein
 bereits dort stehender Infanterietrupp kann sich am Platz verstecken.
@@ -643,7 +665,7 @@ die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 Wähle Infanterie und Flammenwerfer. Wenn du auf einen gegnerischen
 Graben zeigst, erscheint eine rote Umrandung um die verbundene Linie.
 Ein **Linksklick** erteilt den Fußtrupps den Auftrag. Für die Geschütze
-in einer gemischten Auswahl wählst du zusätzlich **Artillerie → Trommelfeuer**
+in einer gemischten Auswahl wählst du zusätzlich **Trommelfeuer**
 und klickst auf den gewünschten Graben.
 
 - Infanterie und Flammenwerfer verteilen sich auf unterschiedliche
@@ -652,11 +674,11 @@ und klickst auf den gewünschten Graben.
 - Jede ausgewählte Artilleriestellung wechselt im **Trommelfeuer** zwischen
   den für sie erreichbaren Feldern. Auch verschüttete Stellen gehören
   weiter zur Linie. Scharfschützen und Pioniere behalten ihren Auftrag.
-- Für ein einzelnes Feld wählst du **Artillerie → Dauerfeuer** und klickst
+- Für ein einzelnes Feld wählst du **Dauerfeuer** und klickst
   das Ziel an. **Umschalt + F** öffnet dieselbe Zielwahl.
   Das geht im unbekannten Gebiet und läuft auch nach
   einem Einsturz weiter. Die Anzeige nennt die Zeit bis zum nächsten Schuss.
-- Für **Artillerie → Sperrfeuer** oder **I** ziehst du mit gedrückter
+- Für **Sperrfeuer** oder **I** ziehst du mit gedrückter
   linker Maustaste eine Linie. Alternativ klickst du Anfang und Ende
   an. Beides geht auch auf der Minikarte. Gold markiert auf dem Spielfeld
   die erreichbaren Felder, Rot die ausgelassenen. Häuser mit eigenen
@@ -667,8 +689,8 @@ und klickst auf den gewünschten Graben.
   zuletzt gewählte Feld wird übersprungen, wenn das nächste Geschütz
   eine andere Wahl hat. Die [Streuung](#reichweite-und-automatische-deckung) bleibt bestehen.
   Stellungen ohne erreichbares Feld behalten ihren bisherigen Auftrag.
-- **Artillerie → Feuer einstellen** beendet die Feueraufträge der markierten
-  Geschütze. **Artillerie Stopp** links beendet alle eigenen Feueraufträge
+- **Feuer einstellen** beendet die Feueraufträge der markierten
+  Geschütze. **Alle Geschütze · Feuer aus** links beendet alle eigenen Feueraufträge
   der Artillerie, auch nach einem Auswahlwechsel oder in der Kaserne.
   Der Grabenangriff der Trupps läuft weiter. Mit **S** beendest du nur
   die Aufträge der aktuellen Auswahl. Bereits abgefeuerte Geschosse
@@ -866,9 +888,10 @@ die Auswahl mit halber Infanteriegeschwindigkeit. Gräben einschließlich
 Leitern und Einbruchstellen, Trichter und die Talsenke sind gesperrt.
 
 Geschütze feuern nur auf Befehl. **F** wählt einen sichtbaren Gegner,
-**Umschalt + F** ein Feld und **I** eine Linie. Diese Befehle findest du
-auch im Artilleriemenü. Ein Feuerauftrag beendet die Fahrt nach dem aktuellen
-Schritt. Erst im Stand kann das Geschütz feuern. Mit **S** hältst du es an.
+**Umschalt + F** ein Feld und **I** eine Linie. Den Angriff findest du
+unter **Mehr**, **Dauerfeuer** und **Sperrfeuer** direkt in der Leiste.
+Ein Feuerauftrag beendet die Fahrt nach dem aktuellen Schritt. Erst im
+Stand kann das Geschütz feuern. Mit **S** hältst du es an.
 
 ### Reichweite und automatische Deckung
 
@@ -1078,7 +1101,9 @@ acht Lebenspunkte pro Sekunde wieder her. Mehrere Pioniere können sich auf
 unterschiedliche Ziele verteilen. Pro Ziel arbeitet ein Trupp.
 
 Wähle den Pionier und klicke mit der rechten Maustaste auf eine beschädigte
-Stellung, die Hülle oder die Bodenstation eines Ballons. Dieser Auftrag hat
+Stellung, die Hülle oder die Bodenstation eines Ballons. Alternativ wählst
+du **Reparieren** und klickst auf ein markiertes Ziel. Dann erhalten nur
+die ausgewählten Pioniere den Auftrag. Dieser Auftrag hat
 Vorrang. Der Pionier läuft bei Bedarf in Reichweite. Ein neuer Marschbefehl
 unterbricht die Reparatur. Mit **S** beendest du den Auftrag und hältst
 den Trupp an. **J** gibt ihn wieder frei.

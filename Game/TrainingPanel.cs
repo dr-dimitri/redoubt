@@ -21,7 +21,7 @@ public partial class Main
     internal Rect2 SwitchDeck => DeckButton(StanceButton(0).Position.X-129,123);
     private Piece? TrainingOfficer()
     {
-        if (blueprint!=null || plotting!=null || session.Selection.Count==0) return null;
+        if (blueprint!=null || Targeting || session.Selection.Count==0) return null;
         var officer = view.Own.FirstOrDefault(p=>p.Kind==Kind.Officer && p.Ready(view.Tick) &&
             session.Selection.Contains(p.Id));
         if (officer==null) return null;

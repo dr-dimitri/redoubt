@@ -357,7 +357,7 @@ public partial class Main
                 canvas.DrawPolyline(line,new Color("ff4338"),2.6f,true);
             }
         }
-        if (plotting == null && blueprint == null && CanAttackHouses && HouseAtCursor() is Cell house)
+        if (!Targeting && blueprint == null && CanAttackHouses && HouseAtCursor() is Cell house)
             Tile(house, view.Occupant(house)?.Side == Player.Other() ? Enemy :
                 view.Houses[house] == 0 || ShowStances ? Mine : Brass, true);
         foreach (var line in view.Lines)
@@ -457,6 +457,7 @@ public partial class Main
                 Text("!",badge.X,badge.Y+6,17,Enemy,true);
             }
         DrawWaypoints();
+        DrawCommandCursor();
         if (drag is Vector2 start && start.DistanceTo(cursor) > 6)
         {
             var box = new Rect2(start, cursor - start).Abs();
@@ -518,7 +519,7 @@ public partial class Main
         var tint = own ? Mine : Enemy;
         if (selected)
         {
-            if (p.Concealed && plotting==null && blueprint==null)
+            if (p.Concealed && !Targeting && blueprint==null)
                 foreach (var cell in Battle.AmbushFields(view.Board,p.Cell))
                     Tile(cell,new Color(ShelterTint,.6f),false);
             if (p.Garrisoned)
@@ -737,7 +738,7 @@ public partial class Main
         view.Own.FirstOrDefault(p=>p.Garrisoned && session.Selection.Contains(p.Id)) : null;
 
     internal Rect2 BayonetButton => DeckButton((TrainingOfficer()==null ? StanceButton(0) : SwitchDeck).Position.X-149,143);
-    private bool ShowBayonet => blueprint==null && view.Own.Any(p=>p.Kind==Kind.Infantry &&
+    private bool ShowBayonet => blueprint==null && !Commands.Featured.Contains(blade) && view.Own.Any(p=>p.Kind==Kind.Infantry &&
         session.Selection.Contains(p.Id) && p.Ready(view.Tick));
 
     private void ToggleBayonet()
@@ -795,7 +796,7 @@ public partial class Main
         var hovering = direct ? null : CardAt(cursor);
         string info;
         var color = Ivory;
-        if (plotting != null)
+        if (Targeting)
         {
             info = messageTime > 0 ? message : PlotHint();
             color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint :
@@ -851,6 +852,8 @@ public partial class Main
         }
         else if (CanEnlist && AtCursor(view.Own) is { Kind:Kind.Officer } leader)
             info = messageTime>0 ? message : $"{leader.Name}   ·   Umschalt + Rechtsklick zum Unterstellen";
+        else if (SingleMedic is Piece medic && AtCursor(view.Own.Where(p=>view.CanTreat(medic,p))) is Piece patient)
+            info = $"Rechtsklick zum Versorgen   ·   {patient.Name}   ·   {patient.Health} / {patient.Stats.Health}";
         else if (view.Own.Any(p => p.Kind == Kind.Pioneer && session.Selection.Contains(p.Id)) &&
             AtCursor(view.Own.Where(p => p.Damaged(view.Tick))) is Piece repair)
         {

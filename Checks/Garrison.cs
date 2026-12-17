@@ -77,6 +77,9 @@ internal static class Garrison
         int hp = session.View.Houses[site];
         Require(hp < Buildings.HouseHealth && hp > 0, "Test braucht beschädigtes Haus");
         session.Select(session.View.Own.Where(p=>p.Kind.GroundTroop()).Select(p=>p.Id),false);
+        Require(session.View.PlanCommand(session.Selection,site).Action==TargetAction.Occupy &&
+            session.View.PlanCommand(session.Selection,site,attackBuilding:true).Action==TargetAction.Attack &&
+            session.View.Own.All(p=>!p.Entering),"Vorschau der Hausbefehle mit und ohne Alt");
         session.Command(site);
         Require(Soldier(game,side).Entering && session.View.Own.Count(p=>p.Entering) == 1, "Gruppeneinzug");
         game.Paused = true;

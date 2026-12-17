@@ -15,6 +15,13 @@ public sealed partial class Battle
     private static bool GunGround(Board board, Scenario map, Cell cell) =>
         board.Open(cell) && !map.RoughGround.Contains(cell);
 
+    public static string? GunDestinationError(BattleView view, IReadOnlySet<int> selected, Cell goal)
+    {
+        if (!GunGround(view.Board,view.Map,goal)) return "Geschütze brauchen ebenen Boden";
+        if (view.Own.Any(p=>selected.Contains(p.Id) && p.Kind.Artillery() && p.Cell==goal)) return null;
+        return view.Own.Concat(view.Contacts).Any(p=>p.Kind!=Kind.Biplane && p.Occupies(goal)) ? OccupiedSite : null;
+    }
+
     private bool DeployGun(Piece post, Kind kind, HashSet<Cell> occupied)
     {
         foreach (var door in Exits(post.Area))
@@ -80,9 +87,8 @@ public sealed partial class Battle
         var guns = view.Own.Where(p=>selected.Contains(p.Id) && p.Kind.Artillery() && p.Ready(Tick))
             .OrderBy(p=>p.Cell.Distance(goal)).ThenBy(p=>p.Id).ToArray();
         if (guns.Length==0 || guns.Length!=selected.Count) return "Einsatzbereite Geschütze wählen";
-        if (!GunGround(board,Map,goal)) return "Geschütze brauchen ebenen Boden";
+        if (GunDestinationError(view,selected,goal) is string error) return error;
         var blocked = GunObstacles(view);
-        if (blocked.Contains(goal) && !guns.Any(p=>p.Cell==goal)) return OccupiedSite;
         var reserved = new HashSet<Cell>();
         var candidates = Nearby(goal,Math.Max(1,(int)Math.Ceiling(Math.Sqrt(guns.Length))))
             .OrderBy(c=>c.Distance(goal)).ToArray();

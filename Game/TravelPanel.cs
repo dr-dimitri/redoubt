@@ -6,11 +6,13 @@ using System.Linq;
 public partial class Main
 {
     private (BattleView View,int Id,Cell Destination,int? Zone)? walkKey;
+    private Rect2 travelHint;
     internal TravelPreview? Walk { get; private set; }
 
     private void DrawTravelPreview()
     {
-        if (Stopped || drag!=null || blueprint!=null || plotting!=null || expanded!=null ||
+        travelHint=default;
+        if (Stopped || drag!=null || blueprint!=null || Targeting || expanded!=null ||
             session.Selection.Count==0 || HoveredPlatoon!=null) return;
         int? zone=ZoneAt(cursor);
         var target=zone is int i ? Location.Zones[i].Cell : MiniMap.HasPoint(cursor) ? MiniCell() : hover;
@@ -59,6 +61,7 @@ public partial class Main
         float y=Mathf.Clamp(anchor.Y-h-15,Header+8,BottomEdge-h-8);
         if (zone!=null) y=Mathf.Clamp(anchor.Y-h*.5f,Header+8,BottomEdge-h-8);
         var box=new Rect2(x,y,w,h);
+        travelHint=box;
         Fill(box,Ink);
         Frame(box,Walk==null ? Enemy : Mine);
         Text(text,x+13,y+20,15,Ivory);

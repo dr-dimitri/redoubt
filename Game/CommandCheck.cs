@@ -8,8 +8,8 @@ public partial class Lobby
 {
     private Vector2 InfantryOrder(Main active,OrderKind? kind,int? zone=null)
     {
-        if (kind!=null && kind!=OrderKind.Stop)
-            Click(active.ListButton(Main.UnitList.Infantry).GetCenter());
+        if (zone!=null || !active.OrderRect(kind).HasArea())
+            Click(active.ListButton(Main.OrderMenu.More).GetCenter());
         return zone is int index ? active.ZoneButton(index).GetCenter() : active.OrderRect(kind).GetCenter();
     }
 

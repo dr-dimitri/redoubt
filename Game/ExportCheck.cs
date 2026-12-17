@@ -578,6 +578,14 @@ public partial class Lobby
         if (level == Difficulty.Leicht)
         {
             Press(Key.H);
+            var nest=Site(Kind.Nest,home);
+            Build(Kind.Nest,nest);
+            Click(active.Screen(nest));
+            active.CheckFeatured("Angreifen");
+            Require(!active.OrderRect(OrderKind.Retreat).HasArea() && !active.OrderRect(OrderKind.Advance).HasArea(),
+                "Unbewegliches MG-Nest mit Marschbefehl");
+            RestartGame();
+            Press(Key.H);
             var buildSite = Site(Kind.Barracks,home with { Y=home.Y+2 });
             await CheckTraining(active,buildSite,capture);
             RestartGame();
@@ -655,9 +663,19 @@ public partial class Lobby
                 match.Match.Command(player.Other(),[enemy.Id],enemy.Cell);
                 active._Process(.25);
                 Click(active.Screen(Pioneer().Cell));
+                active.CheckFeatured("Reparieren","Angreifen","Einnehmen","Rückzug");
+                CheckPointer(active,active.Marker(Balloon()),"Reparieren");
                 Click(active.Marker(Balloon()),MouseButton.Right);
                 if (Pioneer().RepairOrder != Balloon().Id)
                     throw new Exception("Reparatur über die Hülle fehlt");
+                Click(active.Special("Reparieren").GetCenter());
+                Click(active.Screen(Pioneer().Cell));
+                Require(Pioneer().RepairOrder==Balloon().Id,"Ungültiges Ziel unterbricht die Reparatur");
+                Press(Key.Escape);
+                Press(Key.S);
+                Click(active.Special("Reparieren").GetCenter());
+                Click(active.Marker(Balloon()));
+                Require(Pioneer().RepairOrder==Balloon().Id,"Reparatur über die Befehlsleiste");
                 for (int i = 0; i < 15 && Pioneer().Repairing == null; i++)
                     active._Process(.25);
                 if (Pioneer().Repairing != Balloon().Id)
@@ -682,6 +700,7 @@ public partial class Lobby
             Click(active.Marker(Plane()));
             if (Plane().Flight?.Phase != FlightPhase.Parked || !match.Selection.SetEquals([Plane().Id]))
                 throw new Exception($"Gelandeter Doppeldecker nicht auswählbar {Plane()}");
+            active.CheckFeatured("Angreifen","Rückflug");
             if (capture)
                 await Capture($"{map.Name}-Landung");
             var goal = Site(Kind.Wire,home);
@@ -789,6 +808,8 @@ public partial class Lobby
                 }
                 RestartGame();
                 Click(active.Screen(troop.Cell));
+                CheckPointer(active,active.Screen(house),"Besetzen");
+                CheckPointer(active,active.Screen(house),"Angreifen",alt:true);
                 Click(active.Screen(house), MouseButton.Right);
                 if (!match.View.Own.Single(p => p.Id == troop.Id).Entering)
                     throw new Exception($"Besetzung abgewiesen {house} {troop.Kind}");

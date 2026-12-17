@@ -62,7 +62,7 @@ public partial class Main
         if (click.DoubleClick) CenterSelection();
     }
 
-    private enum Management { Enlist, Detach, Defend, Commission, Request, Reinforce, Disband }
+    internal enum Management { Enlist, Detach, Defend, Commission, Request, Reinforce, Disband }
     private static readonly OrderButton[] administration =
     [
         new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zehn Fußtrupps wählen.",Action:Management.Enlist),

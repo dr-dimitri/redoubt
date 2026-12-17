@@ -327,7 +327,7 @@ public sealed partial class Battle
             return "Zuerst eine Einheit wählen";
         if (target is Cell at && group.Length==1 && pieces.TryGetValue(group[0],out var medic) &&
             medic.Side==side && medic.Kind==Kind.Medic &&
-            pieces.Values.FirstOrDefault(p=>p.Cell==at && Patient(p,medic)) is Piece patient)
+            pieces.Values.FirstOrDefault(p=>p.Cell==at && p.PatientOf(medic,Tick)) is Piece patient)
             return Treat(medic,patient);
         if (occupy && target is Cell siteToEnter)
             return EnterHouse(side, group, siteToEnter);

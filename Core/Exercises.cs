@@ -58,7 +58,7 @@ public static partial class LessonBook
             }
             return Exercise(s,"Trommelfeuer",map,new("Bestätige die Grabenlinie. Beende den Auftrag erst beim Signal.",focus),units,
             [
-                ("Linie bestätigen","Artillerie wählen. Im Menü Trommelfeuer anklicken. Die Umrandung zeigt die zusammenhängende Linie."),
+                ("Linie bestätigen","Artillerie wählen. Trommelfeuer in der Leiste anklicken. Die Umrandung zeigt die zusammenhängende Linie."),
                 ("Signal abwarten","In der Liste steht jetzt Trommelfeuer. Warte auf das Signal im Aufgabenfeld."),
                 ("Auftrag beenden","Jetzt S für Halt drücken. Der Eintrag in der Liste verschwindet.")
             ]);
