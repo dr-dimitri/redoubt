@@ -10,7 +10,41 @@ public partial class Main
     internal (Vector3,float) CameraState => (focus,camera.Size);
     internal bool Advancing => plotting==OrderKind.Advance;
     internal bool CommandsOpen => expanded!=null;
-    internal bool MenuFits => expanded==UnitList.Infantry && FieldArea.Encloses(MenuArea) &&
+    internal Rect2 OrderRect(OrderKind? kind)
+    {
+        if (expanded!=null)
+        {
+            int index=Array.FindIndex(OpenList,o=>o.Kind==kind);
+            if (index>=0) return Entry(index);
+        }
+        return BarOrders().FirstOrDefault(b=>b.Order.Kind==kind && b.Order!=cease).Rect;
+    }
+    internal Rect2 Special(string caption) => BarOrders().Single(b=>b.Order.Caption==caption).Rect;
+    internal Rect2 ManagementEntry(Management action)
+    {
+        int index=Array.FindIndex(OpenList,o=>o.Action==action);
+        if (index<0) throw new Exception($"Fehlender Zugbefehl {action}");
+        return Entry(index);
+    }
+    internal string CursorLabel => CursorCommand().Text;
+    internal void CheckFeatured(params string[] labels)
+    {
+        var actual=Commands.Featured.Select(Caption).ToArray();
+        if (!actual.SequenceEqual(labels))
+            throw new Exception($"Direktbefehle {string.Join(", ",actual)} statt {string.Join(", ",labels)}");
+        foreach (var (rect,order) in BarOrders())
+        {
+            var text=MeasureCommand(order,rect.Size.X,Recipients(order));
+            float width=interfaceFont.GetStringSize(text.Label,fontSize:text.Font).X;
+            if (width>text.Width)
+                throw new Exception($"Befehl {text.Label} abgeschnitten · {width} von {text.Width} bei {Size}");
+        }
+        var buttons=BarOrders().Select(b=>b.Rect).Concat(menus.Where(ShowList).Select(ListButton)).Append(BarrageStop)
+            .OrderBy(r=>r.Position.X).ToArray();
+        if (buttons.Any(r=>!OrderBar.Encloses(r)) || buttons.Zip(buttons.Skip(1)).Any(pair=>pair.First.Intersects(pair.Second)))
+            throw new Exception($"Befehle überlappen bei {Size}");
+    }
+    internal bool MenuFits => expanded==OrderMenu.More && FieldArea.Encloses(MenuArea) &&
         OpenList.Select((_,i)=>Entry(i)).All(r=>MenuArea.Encloses(r)) &&
         Enumerable.Range(0,Location.Zones.Count).All(i=>OrderRect(OrderKind.Capture).Encloses(ZoneButton(i)));
 
@@ -44,6 +78,13 @@ public partial class Main
 // --bedienung uses the exported game's viewport, clock and real command paths.
 public partial class Lobby
 {
+    private void CheckPointer(Main active,Vector2 point,string expected,bool alt=false)
+    {
+        using var motion=new InputEventMouseMotion { Position=point, GlobalPosition=point, AltPressed=alt };
+        GetViewport().PushInput(motion,true);
+        Require(active.CursorLabel==expected,$"Zeiger bei {point} · {active.CursorLabel} statt {expected}");
+    }
+
     private static void Require(bool ok,string detail)
     {
         if (!ok) throw new Exception($"Bedienung · {detail}");
@@ -276,7 +317,7 @@ public partial class Lobby
             }
             if (!active.Location.TrenchVictory) Require(active.Countdown(0)=="","Countdown im HQ-Gefecht");
         }
-        void Open() => Click(active.ListButton(Main.UnitList.Infantry).GetCenter());
+        void Open() => Click(active.ListButton(Main.OrderMenu.More).GetCenter());
         void Check()
         {
             Require(active.MenuFits && match.Selection.SetEquals([id]),"Befehlsliste neben Einheiten");
@@ -317,8 +358,8 @@ public partial class Lobby
         Require(!active.CommandsOpen && !match.Selection.Contains(id),"Wechsel der Zeile");
         Click(active.UnitRow(0).GetCenter());
         Open();
-        Click(active.Entry(9).GetCenter());
-        Require(!active.CommandsOpen && !active.Advancing && match.Selection.Count==1,"Unterste Zeile");
+        Click(active.OrderRect(OrderKind.Patrol).GetCenter());
+        Require(!active.CommandsOpen && !active.Advancing && match.Selection.Count==1,"Patrouille über Mehr");
         Press(Key.Escape);
         Open();
         var before=match.View.Own;

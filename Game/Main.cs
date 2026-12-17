@@ -417,7 +417,7 @@ public partial class Main : Node3D
                 var previous = view;
                 view = session.View;
                 updateHud |= HudChanged(previous);
-                if (expanded!=null && Participants(expanded).Length==0) expanded=null;
+                if (expanded is OrderMenu menu && !ShowList(menu)) expanded=null;
                 if (selected!=null)
                     session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
                 foreach (var group in view.Platoons)
@@ -450,7 +450,8 @@ public partial class Main : Node3D
                     ShowActions();
                     break;
                 }
-                if (plotting is OrderKind kind && !CanPlot(kind,plotList))
+                if (plotting is OrderKind kind && !CanPlot(kind,plotList) ||
+                    assisting is Kind role && !Commands.Units.Any(p=>p.Kind==role))
                     CancelPlot();
                 if (blueprint == Kind.Airfield && (airfieldSite is not Cell suggested ||
                     Battle.PlacementError(view, Kind.Airfield, suggested) != null))
@@ -629,6 +630,17 @@ public partial class Main : Node3D
     public override void _UnhandledInput(InputEvent input)
     {
         if (SoundOpen || tabSeconds!=null && TacticalInput(input)) return;
+        if (input is InputEventWithModifiers modifiers)
+        {
+            shiftDown=modifiers.ShiftPressed;
+            altDown=modifiers.AltPressed;
+            if (input is InputEventKey mod && mod.Keycode is Key.Shift or Key.Alt)
+            {
+                if (mod.Keycode==Key.Shift) shiftDown=mod.Pressed;
+                else altDown=mod.Pressed;
+                markers.QueueRedraw();
+            }
+        }
         if (!session.Match.Paused && !session.Ended && AutonomyInput(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
@@ -657,7 +669,7 @@ public partial class Main : Node3D
                 CloseTraining();
                 return;
             }
-            if (key.Keycode == Key.Escape && (blueprint != null || drag != null || plotting != null))
+            if (key.Keycode == Key.Escape && (blueprint != null || drag != null || Targeting))
             {
                 DiscardPlot();
                 return;
@@ -827,7 +839,7 @@ public partial class Main : Node3D
         bool right = button.ButtonIndex == MouseButton.Right || button.ButtonIndex == MouseButton.Left && button.CtrlPressed;
         if (!right && button.ButtonIndex != MouseButton.Left)
             return;
-        if (right && (blueprint != null || plotting != null))
+        if (right && (blueprint != null || Targeting))
         {
             DiscardPlot();
             return;
@@ -864,7 +876,7 @@ public partial class Main : Node3D
         if (ZoneAt(cursor) is int zone)
         {
             if (right)
-                Issue(ButtonFor(OrderKind.Capture),zone,UnitList.Infantry);
+                Issue(ButtonFor(OrderKind.Capture) with { Scope=UnitScope.Ground },zone);
             else if (MiniMap.HasPoint(cursor))
                 MapTrip(Location.Zones[zone].Cell);
             else
@@ -884,7 +896,7 @@ public partial class Main : Node3D
         if (MiniMap.HasPoint(cursor))
         {
             var cell = MiniCell();
-            if (plotting != null)
+            if (Targeting)
                 PlotPoint(cell);
             else if (right)
                 GiveOrder(cell,button.AltPressed);
@@ -913,29 +925,21 @@ public partial class Main : Node3D
             return;
         if (!right && HoveredPlatoon is int number)
             PickPlatoon(number,button);
-        else if (plotting != null)
+        else if (Targeting)
             PlotPoint(PlotHover);
         else if (blueprint is Kind type)
             PlaceBuilding(type,hover,button.ShiftPressed);
         else if (right)
-        {
-            Piece? friendly = null;
-            if (view.Own.Any(p => p.Kind == Kind.Pioneer && session.Selection.Contains(p.Id)))
-                friendly = AtCursor(view.Own.Where(p => p.Damaged(view.Tick)));
-            if (friendly == null && view.Own.Any(p => p.Flight != null && session.Selection.Contains(p.Id)))
-                friendly = AtCursor(view.Own.Where(p => p.Kind == Kind.Airfield && p.Ready(view.Tick)));
-            Cell? house = CanAttackHouses ? HouseAtCursor() : null;
-            GiveOrder(friendly?.Cell ?? AtCursor(view.Contacts)?.Nearest(hover) ?? house ?? hover,button.AltPressed);
-        }
+            GiveOrder(RightPoint(),button.AltPressed);
         else
             drag = cursor;
     }
 
     private System.Collections.Immutable.ImmutableArray<Cell> previewTrench = [];
-    private bool TrenchHover => !Stopped && blueprint==null && plotting is null or OrderKind.Assault && drag==null &&
+    private bool TrenchHover => !Stopped && blueprint==null && assisting==null && plotting is null or OrderKind.Assault && drag==null &&
         Battle.EnemyTrench(Location,Player,hover);
     private bool SelectedAttacker(Piece p) => session.Selection.Contains(p.Id) &&
-        p.Commandable(view.Tick) && (plotting!=null || !p.Kind.Artillery()) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
+        p.Commandable(view.Tick) && (Targeting || !p.Kind.Artillery()) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
     private bool CanOrderAssault => TrenchHover && view.Own.Any(SelectedAttacker);
     private bool InTrenchRange(Piece p) => !p.Kind.Artillery() ||
         previewTrench.Any(c=>p.Stats.Reaches(p.Cell,c));

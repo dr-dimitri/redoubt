@@ -172,6 +172,8 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
+| [Befehlsleiste mit gemischter Auswahl](screenshots/spiel/befehlsleiste.png) | 17. Dezember 2026 | `--abnahme` | `Sperrfeuer-Aktiv.png` |
+| [Mauszeiger beim Versorgen](screenshots/spiel/versorgen.png) | 17. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Versorgen.png` |
 | [Zugauswahl in Serre](Serre-Auswahl.png) | 16. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
 | [Spielauswahl](screenshots/spiel/spielauswahl.png) | 16. Dezember 2026 | `--sommetest` | `Start.png` |
 | [Tonregler](screenshots/spiel/ton.png) | 16. Dezember 2026 | `--sommetest` | `Ton.png` |

@@ -91,16 +91,32 @@ internal static class FireOrderChecks
 
     private static void Changes()
     {
+        var session=new Session(()=>Course(),SideA,Difficulty.Normal);
+        var ids=Group(session.Match,3);
+        session.Select(ids[..2],false);
+        var goal=new Cell(3,8);
+        Require(session.View.PlanCommand(session.Selection,goal).Action==TargetAction.Relocate,
+            "Rechtsklick verlegt Artillerie");
+        session.Match.Relocate(SideA,[ids[1]],goal);
+        session.Order([ids[0],ids[2]],OrderKind.Barrage,point:Focus);
+        var moving=session.View.Own.Single(p=>p.Id==ids[1]);
+        Require(moving.Assignment is GunMove && session.StopBarrage(selectedOnly:true)=="Feuer eingestellt   ·   1 Stellung" &&
+            session.View.Own.Single(p=>p.Id==ids[0]).Assignment==null && session.View.Own.Contains(moving) &&
+            session.View.Own.Single(p=>p.Id==ids[2]).Assignment is FireOrder &&
+            session.StopBarrage()=="Feuer eingestellt   ·   1 Stellung","Teilstopp lässt Fahrt und fremde Auswahl unangetastet");
+
         var game=Course();
         var group=Group(game,3);
         game.Order(SideA,group,OrderKind.Barrage,point:Focus);
         Shots(game,15);
         game.Order(SideA,group,OrderKind.FireLine,point:Focus,end:new(24,7));
         Require(Shots(game,26).Single().LastAttack==41,"Zielwechsel hat Staffelung zurückgesetzt");
-        game.Order(SideA,[group[2]],OrderKind.Stop);
+        Require(game.StopBarrage(SideA,new HashSet<int>{group[2]})=="Feuer eingestellt   ·   1 Stellung",
+            "Teilstopp zählt nur markierte Feueraufträge");
         Require(Shots(game,80).Single().LastAttack==121,"Vorzeitige Freigabe nach Teilstopp");
         Require(Shots(game,60).Single().LastAttack==181,"Lücke nach Teilstopp");
-        game.StopBarrage(SideA);
+        Require(game.StopBarrage(SideA)=="Feuer eingestellt   ·   2 Stellungen" &&
+            game.StopBarrage(SideA)=="Kein Feuerauftrag aktiv","Rückmeldung zum Artilleriestopp");
         Require(Shots(game,130).Count==0,"Feuer nach Stopp");
 
         var lost=Course();
@@ -195,7 +211,7 @@ internal static class FireOrderChecks
         game.Advance();
         Require(game.Observe(SideA).Shots(0).Single()==first,"Flug während Pause");
         game.Paused=false;
-        game.StopBarrage(SideA);
+        Require(game.StopBarrage(SideA)=="Feuer eingestellt   ·   1 Stellung","Einzahl beim Artilleriestopp");
         game.Dismantle(SideA,post);
         Shots(game,Battle.WarningTicks-1);
         var before=game.Observe(SideA);

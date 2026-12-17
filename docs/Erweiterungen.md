@@ -217,8 +217,14 @@ die Startseite gebunden.
    eine Kaserne als Warteort gewählt wird.
 5. Verbinde Tastenkürzel, Schaltfläche, Vorschau, Zeigertext und Status
    der Einheitenliste. Die Liste `Orders` in [OrderBar.cs](../Game/OrderBar.cs)
-   verknüpft Beschriftung, Kürzel und Hinweis. Klick und Tastatur
-   rufen dieselbe Funktion auf. Gruppenzuordnungen und Auswahl bleiben in
+   verknüpft Beschriftung, Kürzel und Hinweis. [ContextOrders.cs](../Game/ContextOrders.cs)
+   ordnet die direkten Befehle und das Menü **Mehr** je Auswahl zu.
+   Zeichnung, Mausklick und Hinweis verwenden dieselben Einträge.
+   [CommandCursor.cs](../Game/CommandCursor.cs) und der Rechtsklick verwenden
+   dieselbe Zielzelle und [PlanCommand](../Core/CommandTarget.cs). Die Vorschau
+   sieht nur die eigene `BattleView` und verändert keine Aufträge.
+   Prüfe Mischgruppen, den Abbruch und die erneute Zielprüfung beim Klick.
+   Gruppenzuordnungen und Auswahl bleiben in
    [Groups.cs](../Core/Groups.cs) und [Session.cs](../Core/Session.cs).
    Aktualisiere [Tasten.txt](../Game/Tasten.txt) für die F1-Hilfe und
    erzeuge die Druckfassung mit `python3 docs/tasten.py` und ReportLab.

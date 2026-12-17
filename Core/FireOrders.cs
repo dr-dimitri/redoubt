@@ -145,11 +145,13 @@ public sealed partial class Battle
         };
     }
 
-    public string StopBarrage(Side side)
+    public string StopBarrage(Side side, IReadOnlySet<int>? selection = null)
     {
-        var posts = pieces.Values.Where(p=>p.Side==side && p.Assignment is FireOrder)
+        var posts = pieces.Values.Where(p=>p.Side==side && p.Assignment is FireOrder &&
+                (selection==null || selection.Contains(p.Id)))
             .Select(p=>p.Id).ToArray();
         return posts.Length==0 ? "Kein Feuerauftrag aktiv" :
-            Command(side,posts,null) ?? $"Feuer eingestellt   ·   {posts} Stellungen";
+            Command(side,posts,null) ?? $"Feuer eingestellt   ·   {posts.Length} " +
+                (posts.Length==1 ? "Stellung" : "Stellungen");
     }
 }

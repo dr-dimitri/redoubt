@@ -6,7 +6,9 @@ using System.Linq;
 public partial class Main
 {
     private OrderKind? plotting;
-    private UnitList? plotList;
+    private Kind? assisting;
+    private bool Targeting => plotting!=null || assisting!=null;
+    private UnitScope? plotList;
     private Cell? plotStart;
     private Vector2? lineDrag;
 
@@ -17,11 +19,12 @@ public partial class Main
     }
 
     private Cell PlotHover => MiniMap.HasPoint(cursor) ? MiniCell() :
+        assisting is Kind role ? SupportPoint(role) :
         plotting==OrderKind.Ambush && !Location.Crater(hover) ? HouseAtCursor() ?? hover : hover;
     private Piece[] SelectedGuns() => view.Own.Where(p=>session.Selection.Contains(p.Id) &&
         p.Kind.Artillery() && p.Ready(view.Tick)).ToArray();
 
-    private bool CanPlot(OrderKind order,UnitList? list) => view.Own.Any(p =>
+    private bool CanPlot(OrderKind order,UnitScope? list) => view.Own.Any(p =>
         session.Selection.Contains(p.Id) && p.Commandable(view.Tick) && (list==null || Category(p)==list) &&
         (order switch
         {
@@ -43,6 +46,7 @@ public partial class Main
     private void CancelPlot()
     {
         plotting = null;
+        assisting = null;
         plotList = null;
         plotStart = null;
         lineDrag = null;
@@ -51,6 +55,9 @@ public partial class Main
 
     private string PlotHint()
     {
+        if (assisting!=null)
+            return (assisting==Kind.Medic ? "Versorgen   ·   Verwundeten Trupp wählen" :
+                "Reparieren   ·   Beschädigte Stellung oder Ballon wählen") + "   ·   Esc oder Rechtsklick bricht ab";
         if (plotting==OrderKind.FireLine)
             return plotStart==null ? "Sperrfeuer   ·   Linie ziehen oder zwei Felder anklicken   ·   Esc bricht ab" :
                 "Sperrfeuer   ·   Endpunkt wählen   ·   Rot wird ausgelassen   ·   Esc bricht ab";
@@ -134,6 +141,23 @@ public partial class Main
 
     private void PlotPoint(Cell point)
     {
+        if (assisting is Kind role)
+        {
+            var supportError=session.Assist(role,point);
+            if (supportError==null)
+            {
+                CancelPlot();
+                var after=session.View;
+                ConfirmOrder(after);
+                view=after;
+                routes.Clear();
+            }
+            string response=supportError ?? (role==Kind.Medic ? "Versorgung beauftragt" : "Reparatur beauftragt");
+            playtest?.Record(view.Tick,role==Kind.Medic ? "Treat" : "Repair",
+                Commands.Units.Where(p=>p.Kind==role).Select(p=>p.Id),response,point);
+            Notify(response);
+            return;
+        }
         if (plotting is not OrderKind kind)
             return;
         if (kind==OrderKind.Patrol && plotStart is Cell start && Battle.PointError(view,start)!=null)
@@ -213,6 +237,11 @@ public partial class Main
             Text(number,center.X,center.Y+5,14,tone,true);
         }
 
+        if (assisting is Kind role)
+        {
+            foreach (var target in SupportTargets(role)) Tile(target.Cell,ShelterTint,true);
+            return;
+        }
         if (plotting==OrderKind.FireLine)
         {
             DrawFireLine();

@@ -443,6 +443,16 @@ internal static partial class PlatoonChecks
         g.SetAutonomy(Blue,Autonomy.Support,g.Observe(Blue).Own.Where(p=>p.Kind==Kind.Medic).Select(p=>p.Id));
         Step(g,65);
         Require(Get(a).Health==140 && Get(b).Health==140 && Get(remote).Health==10,$"Grenzen der Versorgung {Get(a).Health} {Get(b).Health} {Get(remote).Health}");
+        var session=new Session(()=>g,Blue,Difficulty.Normal);
+        session.Select([first],false);
+        Require(session.View.PlanCommand(session.Selection,Get(remote).Cell).Action==TargetAction.Treat,
+            "Sanitäter erkennt den Verwundeten");
+        session.Select([first,a],false);
+        var before=session.View.Own;
+        Require(session.Assist(Kind.Medic,Get(a).Cell)!=null && session.View.Own.SequenceEqual(before),
+            "Gesunder Trupp löst keinen Marsch aus");
+        Require(session.Assist(Kind.Medic,Get(remote).Cell)==null && Get(first).PatientOrder==remote &&
+            session.Selection.SetEquals([first,a]) && before.Contains(Get(a)),"Versorgung mit gemischter Auswahl");
         Require(g.Command(Blue,[first],Get(remote).Cell)==null,"Direkte Versorgung");
         Step(g,100);
         Require(Get(remote).Health==85 && Get(first).PatientOrder==null,"Direktes Ziel nicht geheilt");

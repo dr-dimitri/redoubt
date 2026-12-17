@@ -13,7 +13,7 @@ public partial class Main
     internal static string PlatoonCount(int total,int selected) => selected>0 && selected<total ?
         $"{selected}/{total}" : $"{total}/{Platoon.Limit+1}";
 
-    private int? HoveredPlatoon => !Stopped && blueprint==null && plotting==null &&
+    private int? HoveredPlatoon => !Stopped && blueprint==null && !Targeting &&
         drag==null && OnMap(cursor) ? Markers.Where(m=>m.Label.HasPoint(cursor))
             .Select(m=>(int?)m.Number).FirstOrDefault() : null;
 

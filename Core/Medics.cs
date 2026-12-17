@@ -1,5 +1,11 @@
 namespace Redoubt;
 
+public sealed partial record Piece
+{
+    public bool PatientOf(Piece medic,int tick) => Id!=medic.Id && Side==medic.Side &&
+        Kind.GroundTroop() && Health>0 && Health<Stats.Health && Ready(tick) && !Underground(tick);
+}
+
 public sealed partial class Battle
 {
     public const int AidRadius = 4;
@@ -21,12 +27,9 @@ public sealed partial class Battle
     internal bool Ignored(Piece unit) => unit.Kind==Kind.Medic &&
         medicalContacts.GetValueOrDefault(unit.Id) && Map.Lines[(int)unit.Side.Other()].BeyondFront(unit.Cell);
 
-    private bool Patient(Piece p, Piece medic) => p.Id!=medic.Id && p.Side==medic.Side &&
-        p.Kind.GroundTroop() && p.Health>0 && p.Health<p.Stats.Health && p.Ready(Tick) && !p.Underground(Tick);
-
     private string? Treat(Piece medic,Piece patient)
     {
-        if (!medic.Ready(Tick) || medic.BoundToHouse || !Patient(patient,medic))
+        if (!medic.Ready(Tick) || medic.BoundToHouse || !patient.PatientOf(medic,Tick))
             return "Einen verwundeten eigenen Trupp wählen";
         if (pieces.Values.Any(p=>p.Id!=medic.Id && p.PatientOrder==patient.Id))
             return "Patient bereits zugewiesen";
@@ -72,7 +75,7 @@ public sealed partial class Battle
                 return board.NearestRoute(medic.Cell,goals,blocked,breaches,medic.Garrisoned,allowed:Local);
             }
             var patients = from p in view.Own
-                where Patient(p,medic) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)
+                where p.PatientOf(medic,Tick) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)
                 let path = Approach(p)
                 where path!=null
                 orderby p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
@@ -87,7 +90,7 @@ public sealed partial class Battle
             }
             if (updated.Treating==null)
             {
-                if (direct && (!pieces.TryGetValue(medic.PatientOrder!.Value,out var p) || !Patient(p,medic)))
+                if (direct && (!pieces.TryGetValue(medic.PatientOrder!.Value,out var p) || !p.PatientOf(medic,Tick)))
                     updated = updated with { PatientOrder=null, Waiting=false };
                 else if (direct)
                     updated = updated with { Waiting=true };
@@ -104,7 +107,7 @@ public sealed partial class Battle
         foreach (var medic in pieces.Values)
         {
             if (medic.Treating is not int id || medic.MoveAt>Tick || medic.Underground(Tick) ||
-                !pieces.TryGetValue(id,out var patient) || !Patient(patient,medic) ||
+                !pieces.TryGetValue(id,out var patient) || !patient.PatientOf(medic,Tick) ||
                 !medic.Cell.Within(patient.Cell,1))
                 continue;
             // Alternating 1 and 2 at four fixed steps per second gives 6 HP/s.
