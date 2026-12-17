@@ -1,3 +1,41 @@
+# Entscheidung des Offiziers · 17. Dezember 2026
+
+Die [Vergleichstests](../Checks/MarchDecision.cs) spielen dieselbe
+Flanke für beide Seiten. Von acht gesunden Infanterietrupps binden
+zwei den Gegner, wenn der Rückweg frei ist. Bei 80 von 140 Lebenspunkten pro Trupp
+bleibt der Zug beisammen und bevorzugt Deckung. Mit dringender
+Einnahme oder auftragsorientierter Taktik übernimmt wieder eine
+Sicherung. Die Tests prüfen außerdem vier frühere Ausfälle, neu
+bestellte Plätze, Zielnähe, gegnerische Deckung, Rollenwahl,
+Gleichstand und einen Graben ohne Rückweg. Die [Marschtests](../Checks/MarchTactics.cs)
+prüfen zusätzlich einen kurzen, durch Trichter verlangsamten Umweg,
+eine zweite Gefahr sowie eine während der Sicherung sinkende Zugstärke.
+Ein verborgener Gegner verändert weder die Wahl noch die Bewertung.
+
+Zwei Wiederholungen des [Vergleichs in Serre](#zugtaktik-bei-feindkontakt--17-dezember-2026)
+lieferten für die 240 Fälle dieselben CSV-Daten wie vor der Erweiterung.
+Auch die beiden Protokolle mit `--zugtaktik --entscheidungen` stimmten
+überein. Sie enthalten jeweils 560 Einträge, davon 240 für freien Marsch,
+160 für Binden und 160 für Umgehen. Ein Eintrag erfasst eine veränderte
+Bewertung. Ein einzelner Kontakt kann mehrere Einträge erzeugen.
+Für die erste blaue Aufstellung nennt die Entscheidung in Schritt 10
+acht Punkte für Binden und 19 für gemeinsames Kämpfen.
+
+Die 96 Läufe mit Befehlswechseln und die 32 gemeinsamen Grabenangriffe
+bestanden. Die 720 Partien aus `--liga 10`, `--spiegel 40` und
+`--autonomie 20` endeten alle. Die Sieg-, Unentschieden- und
+Niederlagenzahlen jeder Vergleichsgruppe stimmten mit der ersten
+Zugtaktik überein. Einzelne Verläufe und Spielzeiten änderten sich.
+
+Der signierte macOS-Export bestand Pakettest, Bedienung einschließlich
+Vollbildwechsel, Übungsheft für beide Seiten, Gefechtsabnahme und
+Somme-Kampagne. Die Bildmessung der 39 Einheiten blieb im ersten
+Fensterlauf stehen. Die Wiederholung mit `--always-on-top` lief durch.
+Unter Metal bei 2880 × 1800, Zoom 10 und 46 aktiven Einheiten mit
+Zugführung lag das 95. Perzentil der Bildzeiten in Beaumont-Hamel bei
+10,56 ms und in Pozières bei 10,34 ms. Die Messung umfasst 32
+Simulationsschritte je Karte.
+
 # Zugtaktik bei Feindkontakt · 17. Dezember 2026
 
 Der [Vergleich in Serre](../Checks/Exercises.cs) mit `--zugtaktik` führt

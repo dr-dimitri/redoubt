@@ -21,7 +21,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Feueraufträge, Munition und Flugbahn | [FireOrders.cs](../Core/FireOrders.cs), [Ammunition.cs](../Core/Ammunition.cs), [Artillery.cs](../Core/Artillery.cs), [Waypoints.cs](../Game/Waypoints.cs), [Explosions.cs](../Game/Explosions.cs) | [FireOrders.cs](../Checks/FireOrders.cs), [ExportCheck.cs](../Game/ExportCheck.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
-| Umgehen, Binden und Wiederanschluss | [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs), [Battle.cs](../Core/Battle.cs) | [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
+| Umgehen, Binden und Wiederanschluss | [MarchDecision.cs](../Core/MarchDecision.cs), [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs) | [Abwägung](../Checks/MarchDecision.cs), [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
@@ -424,6 +424,51 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   auch ohne Modell funktionieren. Für #30 beide Teilnehmer mit derselben
   Spielregel und demselben Startwert messen.
 
+### Entscheidung bei Feindkontakt
+
+`AssessContact` ermittelt aus der eigenen Sicht, welche Handlungen
+zulässig sind. Ein freier Weg erlaubt den Weitermarsch. Bei Gefahr
+für die Route kommt ein Umweg infrage. Liegen bereits Zugmitglieder
+in gegnerischer Reichweite, prüft der Offizier stattdessen eine
+Sicherung. Die Obergrenzen von drei bzw. sieben zusätzlichen Schritten,
+die Mindeststärke, die freie Rückroute und die Sperre einer zweiten
+Sicherung gelten vor der Bewertung. Bei mehreren Gegnern, unmittelbar
+am Ziel oder bei einem gefährdeten Offizier bleibt der Zug zusammen.
+
+[`MarchDecision.Compare`](../Core/MarchDecision.cs) vergleicht den
+gemeinsamen Kampf mit der zulässigen Alternative. Die kleinere Punktzahl
+gewinnt. Bei Gleichstand darf der gesamte Zug ausweichen, eine Aufteilung
+unterbleibt. Die Werte dienen dem Spielabgleich.
+
+| Möglichkeit | Aufwand |
+| --- | --- |
+| Gemeinsam kämpfen oder Deckung bevorzugen | 10 Grundpunkte plus gegnerische Feuerkraft, 3 für gegnerische Deckung, bis zu 4 Punkte Abzug für eigene Überlegenheit. Auftragsorientiert erhöht die Kosten des Kampfhalts um 6, eine dringende Einnahme um weitere 8. |
+| Umgehen | Ein Punkt je zusätzlichem Zeitschritt gegenüber dem direkten Weg. Beide Wege verwenden `ArrivalTicks` einschließlich Gelände und Diagonalen. |
+| Binden | Umwegkosten plus 3 je Trupp, 2 je fehlendem kampffähigen Trupp bis acht, 4 je unersetztem Ausfall, 1 je vier fehlenden Prozentpunkten mittlerer Gesundheit, 6 bei höchstens acht Wegschritten zum Ziel, 10 für gegnerische Deckung und die halbe längste Rückwegzeit in Schritten. Hinzu kommt das Risiko der gewählten Trupps, abzüglich 2 je gedecktem Standort. |
+
+Feuerkraft ist die mit der Restgesundheit gewichtete Waffenleistung je
+Spielsekunde. Ab der Leistung von sieben gesunden Infanterietrupps
+sinkt der Aufwand für den Kampf pro weiterem vollen Infanterietrupp um
+einen Punkt. Die Reserve umfasst einsatzfähige Kampftrupps im
+Führungsradius. Neue Ausbildungsplätze zählen nicht als Ausfälle.
+`ScreenCandidates` prüft den Weg zum ersten sicheren Wegpunkt des
+Offiziers. Je zehn fehlende Prozentpunkte Gesundheit erhöhen das Risiko
+um einen Punkt. Pioniere erhalten sieben Zusatzpunkte, Scharfschützen
+ohne Deckung oder in gegnerischer Reichweite fünf. Die Auswahl bewertet
+je Trupp das Risiko, die halbe Rückwegzeit und den Deckungsabzug.
+Bei gleichem Wert hat Infanterie Vorrang, danach die kleinere ID.
+Eine begonnene Sicherung behält ihre Besetzung. Neue Gefahr kann sie
+beenden. Der tatsächliche Rückweg richtet sich immer nach dem Offizier.
+
+`Platoon.Decision` speichert die Bewertung zum Entscheidungszeitpunkt.
+Sie ist nur der eigenen Seite zugänglich. Die unveränderliche
+`MarchSituation` enthält keine Trupp-IDs, Gegenspielerbefehle oder
+Verweise auf die Simulation. `--zugtaktik --entscheidungen` gibt je
+geänderter Bewertung eine JSON-Zeile mit Lage, Wahl, ggf. Alternative
+und Grund aus. Für spätere Lernversuche die Eingabedaten von Ergebnis,
+Grund, Seitenkennung und Übungsaufstellung getrennt halten. Die
+Modellübergabe der freien Trupps bleibt unverändert.
+
 ## Autonomie und Gegner trennen
 
 - Die Stufen sind aufsteigend geordnet. Die Seitenvorgabe gilt auch für
@@ -629,6 +674,7 @@ die ausführbare Datei der .NET-Ausgabe.
 checks=Checks/bin/Release/net10.0/Checks.dll
 dotnet "$checks" --marsch
 dotnet "$checks" --zugtaktik > build/zugtaktik.csv
+dotnet "$checks" --zugtaktik --entscheidungen > build/zugentscheidungen.jsonl
 dotnet "$checks" --grabenangriff
 dotnet "$checks" --sommetest
 dotnet "$checks" --zielwahl

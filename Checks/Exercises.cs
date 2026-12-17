@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Redoubt;
 using static Redoubt.LessonBook;
 
@@ -183,9 +185,11 @@ internal static partial class ExerciseChecks
     }
 
     // Same ten deployments, seeds, sides and F2 levels for each policy.
-    internal static void CompareTactics()
+    internal static void CompareTactics(bool trace)
     {
-        Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück");
+        var json=new JsonSerializerOptions { Converters={new JsonStringEnumConverter()} };
+        if (!trace)
+            Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück");
         foreach (var side in Enum.GetValues<Side>())
         foreach (var level in Enum.GetValues<Autonomy>())
         for (int layout=0;layout<10;layout++)
@@ -199,11 +203,18 @@ internal static partial class ExerciseChecks
             var detours=new HashSet<int>();
             var pending=new HashSet<int>();
             int sent=0, back=0;
+            MarchDecision? previous=null;
             while (!game.Ended)
             {
                 game.Step();
                 var view=game.View;
                 var group=view.Platoons.SingleOrDefault();
+                if (trace && group?.Decision is { } decision && decision!=previous)
+                    Console.WriteLine(JsonSerializer.Serialize(new {
+                        Side=side, F2=(int)level+1, Layout=layout, view.Tick, group.Number,
+                        decision.Situation, decision.Choice, decision.Alternative, decision.Reason
+                    },json));
+                previous=group?.Decision;
                 foreach (var id in pending.ToArray())
                 {
                     if (group?.Screen?.Detail.Contains(id)==true) continue;
@@ -226,7 +237,8 @@ internal static partial class ExerciseChecks
             }
             var result=game.Result!;
             int near=game.View.Members(1).Count(p=>p.Id!=2 && p.Cell.Within(lesson.Plan.First,Platoon.Radius));
-            Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},{near},{detours.Count},{screens.Count},{sent},{back}");
+            if (!trace)
+                Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},{near},{detours.Count},{screens.Count},{sent},{back}");
         }
     }
 

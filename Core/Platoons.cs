@@ -24,6 +24,7 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
     public const int PerSide = 10;
     public const int Radius = 6;
     public MarchTactic Tactic { get; init; } = MarchTactic.Flexible;
+    public MarchDecision? Decision { get; init; }
     public MarchContact? Contact { get; init; }
     public MarchContact? Returning { get; init; }
     public MarchContact? Screen => Returning ?? (Contact is { Bypass:false } ? Contact : null);
@@ -262,7 +263,7 @@ public sealed partial class Battle
             groups[number] = group with { Replacement=null };
         if (group.Screen!=null) groups[number]=LeaveDetail(group,lost.Id);
         if (group.Leader!=lost.Id) return;
-        groups[number] = group with { Leader=null, Rally=lost.Cell, Contact=null, Returning=null, ReleasedEnemy=null };
+        groups[number] = group with { Leader=null, Rally=lost.Cell, Contact=null, Returning=null, ReleasedEnemy=null, Decision=null };
         foreach (var member in pieces.Values.Where(p=>p.Side==lost.Side && p.PlatoonNumber==number))
             pieces[member.Id] = member with { Station=null, Joining=false, Waiting=false, AidBase=member.Cell };
     }

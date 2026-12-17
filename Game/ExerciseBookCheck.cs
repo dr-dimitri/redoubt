@@ -150,9 +150,17 @@ public partial class Lobby
                             Check(session.View.Platoons.Single().Order?.Goal==a,"Position bestätigen");
                             for (int i=0;i<32 && session.View.Platoons.Single().Contact==null;i++)
                                 active._Process(Session.StepSeconds);
-                            Check(session.View.Platoons.Single().Contact is { Bypass:false },"Sicherung");
+                            var decision=session.View.Platoons.Single().Decision;
+                            Check(session.View.Platoons.Single().Contact is { Bypass:false } &&
+                                decision is { Choice.Action:MarchAction.Screen, Alternative:not null },"Sicherung");
                             Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                            var tactic=active.ManagementEntry(Main.Management.Tactic).GetCenter();
+                            using (var hover=new InputEventMouseMotion { Position=tactic, GlobalPosition=tactic })
+                                GetViewport().PushInput(hover,true);
                             await Drawn();
+                            Check(active.DeckText.Contains($"Binden {decision!.Choice.Cost}") &&
+                                active.DeckText.Contains($"{decision.Alternative!.Value.Label} {decision.Alternative.Value.Cost}"),
+                                "Abwägung im Zugmenü · "+active.DeckText);
                             await Capture(tag+"-Sicherung");
                             if (player==Side.Gold)
                             {

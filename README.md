@@ -94,8 +94,9 @@ ohne Zugbindung. Wie viele Befehle sparst du mit der Zugführung?
 
 Bei **Feindkontakt auf dem Marsch** soll ein Zug mit acht Trupps an
 zwei Gegnern vorbei zu Punkt 1 gelangen. Im [Zugmenü](docs/Spielhandbuch.md#taktik-bei-feindkontakt)
-kannst du die Taktik wechseln und eine Sicherung zurückrufen. Probiere
-dieselbe Lage mit „Geschlossen“ und „Flexibel“ aus.
+siehst du, wie sich der Offizier entscheidet und warum. Zeige auf
+**Taktik**, um den Aufwand der möglichen Wege zu vergleichen. Ein Klick
+wechselt die Taktik. Du kannst die Sicherung auch vorzeitig zurückrufen.
 
 | Die drei Züge im Überblick | Die Trupps aus der Nähe |
 | :---: | :---: |
