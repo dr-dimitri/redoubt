@@ -68,6 +68,11 @@ public partial class Main
     private void PaintLayer(CanvasItem layer, Action draw)
     {
         canvas = layer;
+        if (canvasProbe!=null)
+        {
+            canvasProbe.Draw(draw);
+            return;
+        }
         if (hudSamples == null)
         {
             draw();
@@ -132,6 +137,7 @@ public partial class Main
     // crossing a panel boundary still goes through the full refresh.
     private void RefreshField(bool cameraMoved)
     {
+        if (canvasProbe?.Frozen==true) return;
         if (Inspecting || Tactical || expanded!=null || Stopped)
         {
             hud.QueueRedraw();

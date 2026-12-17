@@ -1,4 +1,5 @@
 using Godot;
+using System.Collections.Generic;
 
 internal sealed partial class Landscape
 {
@@ -8,7 +9,7 @@ internal sealed partial class Landscape
     // Share the terrain meshes with an unlit canvas. Its single RGBA16F
     // target holds only static detail, at the same resolution as the scene.
     // The ordinary material still handles weather, puddles and all damage.
-    private void BuildRelief(Camera3D camera)
+    private void BuildRelief(Camera3D camera, List<ArrayMesh> tiles)
     {
         var target = new SubViewport
         {
@@ -19,10 +20,9 @@ internal sealed partial class Landscape
         var bake = GrainMaterial("res://GroundRelief.gdshader");
         bake.SetShaderParameter("soil_scan",soil.GetShaderParameter("soil_scan"));
         bake.SetShaderParameter("meadow_scan",soil.GetShaderParameter("meadow_scan"));
-        foreach (var child in Ground.GetChildren())
+        foreach (var tile in tiles)
         {
-            if (child is not MeshInstance3D tile) continue;
-            var sheet = new MeshInstance2D { Mesh = tile.Mesh, Material = bake };
+            var sheet = new MeshInstance2D { Mesh = tile, Material = bake };
             target.AddChild(sheet);
             // The vertex shader projects the mesh. Its XY bounds in world
             // units are unrelated to the part of the screen it covers.

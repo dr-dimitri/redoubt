@@ -7,6 +7,48 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    private CanvasProbe? canvasProbe;
+
+    private sealed class CanvasProbe(string mode)
+    {
+        // Darwin CLOCK_THREAD_CPUTIME_ID. Do not count waits for Metal as CPU work.
+        [System.Runtime.InteropServices.DllImport("libSystem.B.dylib")]
+        private static extern ulong clock_gettime_nsec_np(int id);
+        private static ulong ThreadTime => clock_gettime_nsec_np(16);
+        private readonly int thread = System.Environment.CurrentManagedThreadId;
+        private readonly ulong start = ThreadTime;
+        private ulong drawing;
+        private int callbacks, canvasCalls, worldCalls;
+        internal bool Frozen => mode is "statisch" or "leer";
+
+        internal void Draw(Action draw)
+        {
+            ulong before = ThreadTime;
+            draw();
+            drawing += ThreadTime-before;
+            callbacks++;
+        }
+
+        internal void Sample(Rid viewport)
+        {
+            if (thread!=System.Environment.CurrentManagedThreadId)
+                throw new Exception("Threadwechsel in der Canvas-Messung");
+            int Calls(RenderingServer.ViewportRenderInfoType type) =>
+                RenderingServer.ViewportGetRenderInfo(viewport,type,RenderingServer.ViewportRenderInfo.DrawCallsInFrame);
+            canvasCalls += Calls(RenderingServer.ViewportRenderInfoType.Canvas);
+            worldCalls += Calls(RenderingServer.ViewportRenderInfoType.Visible);
+        }
+
+        internal object Result(int images)
+        {
+            double mainCpu = (ThreadTime-start)/(images*1e6);
+            if (mainCpu<=0 || worldCalls<=0 || (mode=="leer")!=(canvasCalls==0) || Frozen!=(callbacks==0))
+                throw new Exception($"Ungültige Canvas-Messung {mode}, {canvasCalls} Zeichenaufrufe, {callbacks} Rückrufe");
+            return new { mode, callbacks, mainCpu, drawCpu=drawing/(images*1e6),
+                canvasCalls=canvasCalls/(double)images, worldCalls=worldCalls/(double)images };
+        }
+    }
+
     // Sample only the managed draw callbacks in a separate diagnostic run.
     private Dictionary<CanvasItem,(int Count, long Bytes)>? hudSamples;
 
@@ -144,6 +186,13 @@ public partial class Main
         bool fixedClock = args.Contains("--vergleich");
         bool pan = args.Contains("--kamerafahrt");
         bool checkHud = args.Contains("--hudtest");
+        var options = args.Where(a=>a is "--scissor" or "--kompakt-ao" or "--join-outlines").ToArray();
+        if ((options.Length>0 || args.Contains("--canvas-profile")) &&
+            !ClassDB.ClassHasMethod("RenderSceneBuffersRD",FrameOptions.Request))
+            throw new ArgumentException("Renderer-Versuche benötigen den Godot-Fork");
+        string? probe = args.FirstOrDefault(a=>a.StartsWith("--canvas="))?.Split('=',2)[1];
+        if (probe!=null && (!fixedClock || checkHud || probe is not ("normal" or "neu" or "statisch" or "leer")))
+            throw new ArgumentException("--canvas=normal|neu|statisch|leer benötigt --vergleich ohne --hudtest");
         if ((pan || checkHud) && !fixedClock)
             throw new ArgumentException("Kamerafahrt und HUD-Test benötigen --vergleich");
         string omit = args.FirstOrDefault(a=>a.StartsWith("--ohne="))?.Split('=',2)[1] ?? "nichts";
@@ -186,6 +235,15 @@ public partial class Main
             hudSamples = new(13);
             fogLayer.Draw += () => meshes++;
         }
+        if (probe!=null)
+        {
+            // Keep the ground material and the 3D scene unchanged even with
+            // empty lists. Hide the children, never the HUD root.
+            if (probe=="leer")
+                foreach (var child in hud.GetChildren().OfType<CanvasItem>()) child.Hide();
+            GD.Print($"CANVAS_START {Engine.GetFramesDrawn()}");
+            canvasProbe = new(probe);
+        }
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         var before = process.TotalProcessorTime;
         ulong previous = Time.GetTicksUsec();
@@ -197,12 +255,21 @@ public partial class Main
                 focus = startFocus + Vector3.Right * (2*Mathf.Sin(Mathf.Tau*(i+1)/240f));
                 Aim();
             }
+            if (probe=="neu")
+            {
+                hud.QueueRedraw();
+                objectives.QueueRedraw();
+                orders.QueueRedraw();
+                miniBase.QueueRedraw();
+                cards.QueueRedraw();
+            }
             await DrawFrame();
             ulong now = Time.GetTicksUsec();
             frames[i] = (now-previous)/1000.0;
             previous = now;
             gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
             renderCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport);
+            canvasProbe?.Sample(viewport);
             if (tick==view.Tick) continue;
             steps.Add(frames[i]);
             tick = view.Tick;
@@ -210,6 +277,8 @@ public partial class Main
         }
         double cpu = (process.TotalProcessorTime-before).TotalMilliseconds/frames.Length;
         long bytes = (GC.GetAllocatedBytesForCurrentThread()-allocated)/frames.Length;
+        var canvasResult = canvasProbe?.Result(frames.Length);
+        canvasProbe = null;
         gpu /= frames.Length;
         renderCpu /= frames.Length;
         RenderingServer.ViewportSetMeasureRenderTime(viewport,false);
@@ -245,12 +314,14 @@ public partial class Main
             zone = Letter(zone), force, platoons, visible, zoom = camera.Size, start, tick, fixedClock, omit,
             active, calls, dispatches, evaluation, metal, Policy.LoadMs, Policy.ReferenceOnly,
             Policy.Version, Policy.Actual, rssMiB=process.WorkingSet64/1048576d,
-            images = frames.Length, fps = 1000 / frames.Average(), pan, bytes,
+            images = frames.Length, fps = 1000 / frames.Average(), pan, bytes, options, canvas = canvasResult,
             median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
         });
         if (output!=null)
         {
             SetProcess(false);
+            if (args.Contains("--bildtest"))
+                await CheckFrameOptions(output,args.Contains("--kompakt-ao"));
             hud.Hide();
             camera.Size = 5;
             Aim();

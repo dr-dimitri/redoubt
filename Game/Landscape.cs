@@ -100,8 +100,11 @@ internal sealed partial class Landscape(Scenario map)
     // Keep one height field for gameplay and rendering. Meshes share the
     // samples at their edges, including normals from the neighbouring tile.
     // Godot can then cull each patch before shading its triangles.
-    private void BuildGround(Node3D root, ShaderMaterial soil)
+    private List<ArrayMesh> BuildGround(Node3D root, ShaderMaterial soil)
     {
+        // Keep the managed mesh wrappers alive until both views own each
+        // tile. Looking them up on the nodes can race Godot's GC handles.
+        var tiles = new List<ArrayMesh>();
         int stride = columns+1;
         heights = new float[stride*(rows+1)];
         var surfaces = new Color[heights.Length];
@@ -165,7 +168,9 @@ internal sealed partial class Landscape(Scenario map)
             arrays[(int)Mesh.ArrayType.Custom0] = groundZ;
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles,arrays,flags:ScalarAttribute);
             root.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = soil });
+            tiles.Add(mesh);
         }
+        return tiles;
     }
 
     // Keep this repeating field independent of the scenery and simulation.
@@ -200,8 +205,8 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("chalk", village || map.Landmark!=null ? .94f : .45f);
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
-        BuildGround(Ground,soil);
-        BuildRelief(camera);
+        var tiles = BuildGround(Ground,soil);
+        BuildRelief(camera,tiles);
 
         for (int y = 0; y < map.Board.Height; y++)
         for (int x = 0; x < map.Board.Width; x++)
