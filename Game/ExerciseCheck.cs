@@ -31,7 +31,23 @@ public partial class Lobby
             Click(active.Marker(unit),shift:true);
         if (!match.Selection.SetEquals(members.Select(p=>p.Id)))
             throw new Exception("Gemischte Auswahl für Grabenangriff");
-        active.CheckFeatured("Dauerfeuer","Trommelfeuer","Sperrfeuer","Feuer einstellen");
+        // Check every combination of troop types in the first platoon, with
+        // and without artillery. The final combination is the entire group.
+        var groups=match.View.Members(1).Concat(members.Where(p=>p.Kind.Artillery()))
+            .GroupBy(p=>p.Kind).ToArray();
+        for (int mask=1;mask<(1<<groups.Length);mask++)
+        {
+            match.Select(groups.Where((_,i)=>(mask & (1<<i))!=0).SelectMany(g=>g).Select(p=>p.Id),false);
+            active.CheckOrderLayout();
+        }
+        GD.Print($"BEFEHLSLEISTE OK · {(1<<groups.Length)-1} Auswahlen");
+        active.CheckSection(Main.OrderMenu.Platoon,"Position");
+        active.CheckSection(Main.OrderMenu.Skills,"Dauerfeuer","Trommelfeuer","Sperrfeuer","Feuer einstellen");
+        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+        Require(active.MenuFits(Main.OrderMenu.Platoon),"Zugaufträge bei zusätzlicher Artillerie");
+        Press(Key.Escape);
+        match.Select(members.Select(p=>p.Id),false);
+        active.CheckSection(Main.OrderMenu.Skills,"Dauerfeuer","Trommelfeuer","Sperrfeuer","Feuer einstellen");
         Require(active.AttackOptions==3,"Gemeinsamer Angriff und Teilangriffe für Bodentrupps und Artillerie");
         var before=match.View.Own;
         Click(active.Special("Feuer einstellen").GetCenter());
@@ -96,7 +112,11 @@ public partial class Lobby
         await Frame();
         await Capture("Sperrfeuer-Aktiv");
         GD.Print("SPERRFEUER UND STAFFELUNG OK");
+        var fireButton=active.Special("Feuer einstellen");
+        var releaseButton=active.DirectButton(Key.J);
         Click(active.DirectButton(Key.V).GetCenter());
+        Require(releaseButton==active.DirectButton(Key.J) && fireButton==active.Special("Feuer einstellen"),
+            "Stellung verschiebt die Befehle der gemischten Auswahl");
         if (match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Hold)!=2 ||
             match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Stellung bei gemischter Auswahl");
@@ -153,7 +173,7 @@ public partial class Lobby
         await Frame();
         await Capture("Trommelfeuer");
         Click(active.Marker(match.View.Own.First(p=>p.Kind==Kind.Sniper)));
-        active.CheckFeatured("Angreifen","Patrouille","Einnehmen","Rückzug");
+        active.CheckSection(Main.OrderMenu.General,"Vorrücken","Deckung","Stellung","Freigeben","Halt","Angreifen","Patrouille","Einnehmen","Rückzug");
         Click(active.BarrageStop.GetCenter());
         await Drawn();
         Require(active.DeckText=="Feuer eingestellt   ·   3 Stellungen","Rückmeldung zum Gesamtstopp");
@@ -264,7 +284,7 @@ public partial class Lobby
             active._Process(.25);
             if (match.Selection.Count!=13)
                 throw new Exception($"Zugauswahl {side}");
-            Click(active.BayonetButton.GetCenter());
+            Click(active.DirectButton(Key.X).GetCenter());
             var selected = match.View.Members(i+1).Where(p=>p.ManualBayonet).ToArray();
             if (selected.Length!=6 || selected.Any(p=>p.Kind!=Kind.Infantry))
                 throw new Exception($"Bajonett per Klick {side}");
@@ -290,16 +310,31 @@ public partial class Lobby
         var medic=members.Single(p=>p.Kind==Kind.Medic);
         var infantry=members.First(p=>p.Kind==Kind.Infantry);
         active.CheckMissionButtons(members.Length);
+        active.CheckSection(Main.OrderMenu.General,"Deckung","Stellung","Freigeben","Halt","Angreifen");
+        active.CheckSection(Main.OrderMenu.Skills,"Bajonett","Versorgen");
+        Click(active.ListButton(Main.OrderMenu.Skills).GetCenter());
+        Require(active.MenuFits(Main.OrderMenu.Skills),"Spezialfähigkeiten des Zugs");
+        await Drawn();
+        await Capture("Spezialfähigkeiten-"+active.Location.Name);
+        Click(active.OrderRect(OrderKind.Ambush).GetCenter());
+        Require(!active.CommandsOpen && active.PlottingAmbush,"Hinterhalt aus den Spezialfähigkeiten");
+        Press(Key.Escape);
         Click(active.Marker(infantry));
         Press(Key.V);
         Click(active.Marker(members.Single(p=>p.Kind==Kind.Officer)));
-        active.CheckFeatured("Verteidigen","Patrouille","Einnehmen","Rückzug");
+        active.CheckSection(Main.OrderMenu.Platoon,"Position","Verteidigen","Patrouille","Einnehmen","Rückzug");
         active.CheckMissionButtons(members.Length-1);
+        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+        Require(active.MenuFits(Main.OrderMenu.Platoon),"Zielwahl im Offiziersmenü");
+        Click(active.ZoneButton(1).GetCenter());
+        Require(match.View.Platoons[0].Order is { Task:Mission.Capture,Zone:1 },"Ziel B für den Zug");
         Press(Key.Z);
         Require(active.ActiveOrder(Key.Z),"Zugauftrag nicht markiert");
+        var releaseButton=active.DirectButton(Key.J);
         Press(Key.S);
         Require(!active.ActiveOrder(Key.Z) && active.ActiveOrder(Key.S),"Halt und Zugmarsch zugleich aktiv");
-        Press(Key.J);
+        Require(releaseButton==active.DirectButton(Key.J),"Halt verschiebt die Freigabe des Offiziers");
+        Click(releaseButton.GetCenter());
         Require(active.ActiveOrder(Key.Z) && match.View.Members(1).Single(p=>p.Id==infantry.Id).CanRelease,
             "Freigabe beim Offizier löst persönlichen Befehl");
         Press(Key.T);
@@ -310,9 +345,9 @@ public partial class Lobby
         RestartGame();
         Click(active.UnitRow(0).GetCenter(),twice:true);
         Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));
-        active.CheckFeatured("Angreifen","Graben stürmen","Einnehmen","Rückzug");
+        active.CheckSection(Main.OrderMenu.Skills,"Graben stürmen");
         Click(active.Marker(medic));
-        active.CheckFeatured("Versorgen","Patrouille","Rückzug");
+        active.CheckSection(Main.OrderMenu.Skills,"Versorgen");
         Require(!active.OrderRect(OrderKind.Attack).HasArea() && !active.OrderRect(OrderKind.Capture).HasArea(),
             "Sanitäter mit unpassenden Befehlen");
         Click(active.ZoneBadge(0),ctrl:true);
@@ -337,7 +372,7 @@ public partial class Lobby
         Click(active.UnitRow(2).GetCenter());
         Piece Squad() => match.View.Own.Single(p=>match.Selection.Contains(p.Id));
         if (Squad().Kind!=Kind.Infantry) throw new Exception("Infanterie für Hinterhalt fehlt");
-        active.CheckFeatured("Angreifen","Hinterhalt","Graben stürmen","Bajonett");
+        active.CheckSection(Main.OrderMenu.Skills,"Hinterhalt","Graben stürmen","Bajonett");
         var sites = Battle.AmbushSites(match.View,match.Selection);
         var centre = new Cell(map.Board.Width/2,10);
         var site = sites.Keys.Where(c=>map.IsVillage ? match.View.StandingHouse(c) : map.Crater(c))

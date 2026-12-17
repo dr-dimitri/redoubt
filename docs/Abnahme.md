@@ -1,3 +1,43 @@
+# Befehlsleiste im macOS-Export · 17. Dezember 2026
+
+Die [Befehlsleiste](Spielhandbuch.md#befehlsleiste) nutzt 16 logische
+Pixel der bisherigen Bau- und Ausbildungskarten für die Überschriften.
+Der untere Rand bleibt insgesamt 130 Pixel hoch. Minikarte und
+Einheitenliste behalten ihren Platz. Bei ausgewählter Kaserne,
+Waffenfabrik oder ausgewähltem Flugplatz bleibt die Warteschlange
+in voller Höhe erhalten.
+
+Die Abnahme kombiniert die sechs Bodentruppentypen des ersten Übungszugs
+in Beaumont-Hamel und drei schwere Geschütze als siebte Gruppe. Für alle
+127 nicht leeren Auswahlen prüft sie die Zuordnung der Befehle, die Breite
+der Überschriften und Schaltflächen sowie die Abstände zur Minikarte und
+zu den benachbarten Schaltflächen. Die folgenden Klicktests ergänzen diese Prüfung.
+
+| Auswahl | Prüfschritt |
+| --- | --- |
+| Infanterie | **Mehr** öffnen, mit F11 das Fenster wechseln, Patrouille und Zielbuchstaben prüfen. |
+| [Ganzer Zug](screenshots/spiel/spezialfaehigkeiten.png) | Fünf Zugaufträge rechts prüfen. Unter **Weitere** einen Hinterhalt starten und die Vorschau abbrechen. |
+| Führender Offizier | Ein Mitglied mit **Stellung** binden. Zwölf von dreizehn Mitgliedern können folgen. Unter **Zug** Ziel B anklicken. Nach **Halt** an der bisherigen Stelle auf **Freigeben** klicken und die Fortsetzung prüfen. |
+| [Geschütze und Fußtrupps](screenshots/spiel/befehlsleiste.png) | Alle vier Feuerbefehle bleiben erreichbar. **Stellung** lässt das Artilleriefeuer weiterlaufen. **Freigeben** und **Feuer einstellen** bleiben am selben Platz. Der Feuerstopp lässt die Stellung der Fußtrupps bestehen. |
+| Zug mit Geschützen | **Position** bleibt rechts sichtbar. Das Menü **Zug** enthält die weiteren Zugaufträge und passt ins Spielfeld. |
+
+`./pruefen.sh`, Pakettest, Abnahme im kleinen Fenster und 22 Übungsläufe
+bestanden. Die Bedienungsprüfung im randlosen Fenster maß im normalen
+Gefecht 1232 × 688 logische Pixel Spielfeld bei 1024 × 640 Bildpunkten
+und 1488 × 851 bei 3456 × 2168. Das Übungsheft belegt oben zusätzlich
+56 logische Pixel. Bei der Messung in Serre waren bei 1024 × 640 auf
+beiden Seiten und bei Zoom 29 und 10 alle 39 Trupps sichtbar. Auf dem
+Apple M2 Pro lag der Median der Bildzeiten zwischen 8,16 und 8,47 ms,
+das 95. Perzentil zwischen 9,24 und 9,34 ms.
+
+Die Abnahme bestand auch im nativen Vollbild mit 3456 × 2168 Pixeln.
+Bei mehreren Starts meldete macOS zunächst Vollbild in Fenstergröße.
+Die Abnahme lief mit `--fullscreen --resolution 3456x2168`. Beide
+Bedienungstests bestanden anschließend ohne vorgegebene Auflösung.
+F11 wechselte mit offenem Menü von 1024 × 640 ins Vollbild und zurück
+sowie vom Vollbild zu 1280 × 800 und zurück. Nach dem Wechsel stimmten
+Hinweis, angeklickter Buchstabe und Zielauftrag überein.
+
 # Befehlsvorrang und Marschtaktiken
 
 Am 17. Dezember 2026 wurden die [Taktiken der Trupps und Offiziere](Taktik.md)
@@ -38,8 +78,8 @@ prüft [OrderPriority.cs](../Checks/OrderPriority.cs) für beide Seiten.
 steht **Verteidigen** direkt in der Leiste. Der zweite Eintrag **Gebiet
 verteidigen** im Zugmenü entfällt dort. Bei einem Untergebenen bleibt er über das Menü
 zugänglich. Ein Teilangriff erscheint nur, wenn mindestens zwei Gruppen
-der Auswahl angreifen können. **Einnehmen** bleibt zusätzlich unter
-**Mehr**, weil sich dort einzelne Zielbuchstaben auswählen lassen.
+der Auswahl angreifen können. Die Zielbuchstaben für **Einnehmen**
+stehen bei Einzelbefehlen unter **Mehr** und bei Zugaufträgen unter **Zug**.
 **Halt** und **Stellung** bleiben getrennt. Nur bei Stellung versorgt ein
 Sanitäter am Platz weiter.
 

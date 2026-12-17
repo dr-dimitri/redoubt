@@ -279,8 +279,16 @@ die Startseite gebunden.
 5. Verbinde Tastenkürzel, Schaltfläche, Vorschau, Zeigertext und Status
    der Einheitenliste. Die Liste `Orders` in [OrderBar.cs](../Game/OrderBar.cs)
    verknüpft Beschriftung, Kürzel und Hinweis. [ContextOrders.cs](../Game/ContextOrders.cs)
-   ordnet die direkten Befehle und das Menü **Mehr** je Auswahl zu.
-   Zeichnung, Mausklick und Hinweis verwenden dieselben Einträge.
+   ordnet die direkten Befehle und Menüeinträge je Auswahl den Bereichen
+   **Allgemein**, **Spezialfähigkeiten** und **Offizier** zu. Ordne M, U,
+   Z und T nach `Battle.SelectedGroundPlatoon` ein. Die Zielbuchstaben
+   gehören in das Menü des jeweiligen Einnahmebefehls.
+   [OrderLayout.cs](../Game/OrderLayout.cs) berechnet die Flächen für
+   Zeichnung, Mausklick und Hinweis aus demselben Auswahlstand und der
+   Fenstergröße. Halte den unteren Rand bei 130 und die Seitenleiste bei
+   176 logischen Pixeln. Prüfe Beschriftungen, Menüs und Mischgruppen
+   mit [ControlsCheck.cs](../Game/ControlsCheck.cs) und
+   [ExerciseCheck.cs](../Game/ExerciseCheck.cs) bei 1024 × 640 und im Vollbild.
    [CommandCursor.cs](../Game/CommandCursor.cs) und der Rechtsklick verwenden
    dieselbe Zielzelle und [PlanCommand](../Core/CommandTarget.cs). Die Vorschau
    sieht nur die eigene `BattleView` und verändert keine Aufträge.

@@ -9,7 +9,7 @@ public partial class Lobby
     private Vector2 InfantryOrder(Main active,OrderKind? kind,int? zone=null)
     {
         if (zone!=null || !active.OrderRect(kind).HasArea())
-            Click(active.ListButton(Main.OrderMenu.More).GetCenter());
+            Click(active.MenuFor(kind).GetCenter());
         return zone is int index ? active.ZoneButton(index).GetCenter() : active.OrderRect(kind).GetCenter();
     }
 

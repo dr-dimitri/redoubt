@@ -214,7 +214,7 @@ public partial class Lobby
         Click(active.ZoneBadge(0),MouseButton.Right);
         if (Squad().Assignment is not { Kind:OrderKind.Capture, ReferenceId:0 } || Squad().Duty!=null)
             throw new Exception("Direktes Ziel A");
-        Click(active.ListButton(Main.OrderMenu.More).GetCenter());
+        Click(active.ListButton(Main.OrderMenu.General).GetCenter());
         if (capture) await Capture($"{active.Location.Name}-Grabenauswahl");
         Click(active.ZoneButton(2).GetCenter());
         active._Process(1);

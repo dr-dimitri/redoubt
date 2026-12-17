@@ -8,8 +8,12 @@ public partial class Main
     // One snapshot drives drawing, help and hit testing, including a menu that
     // stays open across simulation ticks. Selection can change between ticks.
     private sealed record PlatoonContext(Platoon Group, Piece Officer, int Following, int Total, bool Direct);
-    private sealed record OrderContext(Piece[] Units, OrderButton[] Featured, OrderButton[] More,
-        OrderButton[] Management, OrderButton[] Ground, OrderButton[] Common, PlatoonContext? Platoon=null);
+    private sealed record OrderSection(OrderMenu Id, OrderButton[] Buttons, OrderButton[] Entries);
+    private sealed record OrderContext(Piece[] Units, bool HasGround, OrderSection[] Sections, PlatoonContext? Platoon=null)
+    {
+        public OrderSection Section(OrderMenu menu) => Sections[(int)menu];
+        public IEnumerable<OrderButton> All => Sections.SelectMany(s=>s.Buttons.Concat(s.Entries));
+    }
     private OrderContext? context;
     private BattleView? contextView;
     private readonly HashSet<int> contextIds=[];
@@ -31,15 +35,16 @@ public partial class Main
     private OrderContext BuildCommands()
     {
         var units=view.Own.Where(p=>contextIds.Contains(p.Id) && p.Commandable(view.Tick)).ToArray();
-        if (units.Length==0)
-            return new([],[],[],[],[],contextIds.Count==0 ? [] : [ButtonFor(null)]);
         bool Has(Kind kind) => units.Any(p=>p.Kind==kind);
         int troops=units.Count(p=>p.Kind.GroundTroop());
-        int guns=units.Count(p=>p.Kind.Artillery());
+        bool guns=units.Any(p=>p.Kind.Artillery());
+        bool mixed=units.Any(p=>Category(p)!=Category(units[0]));
         var formation=Battle.SelectedGroundPlatoon(view,units);
-        bool platoon=formation!=null && troops==units.Length;
-        var features=new List<OrderButton>();
+        var general=new List<OrderButton>();
         var more=new List<OrderButton>();
+        var skills=new List<OrderButton>();
+        var officerOrders=new List<OrderButton>();
+        var management=new List<OrderButton>();
         var attack=ButtonFor(OrderKind.Attack);
         var patrol=ButtonFor(OrderKind.Patrol) with { Scope=UnitScope.Ground };
         var capture=ButtonFor(OrderKind.Capture) with { Scope=UnitScope.Ground };
@@ -47,27 +52,53 @@ public partial class Main
         if (troops==0) retreat=retreat with { Caption="Rückflug", Hint="Zum Heimatflugplatz zurückkehren." };
         else if (formation!=null)
             retreat=retreat with { Hint="Freie Zugmitglieder zurückrufen. Persönliche Aufträge der Untergebenen bleiben bestehen." };
-        if (guns>0)
-            features.AddRange([bombard,drum,fireLine,cease]);
-        if (platoon)
-            features.AddRange([administration.Single(o=>o.Action==Management.Defend),patrol,capture,retreat]);
-        if (Has(Kind.Medic)) features.Add(aid);
-        if (Has(Kind.Pioneer)) features.Add(repair);
-        if (units.Any(p=>p.Stats.Power>0)) features.Add(attack);
-        if (Has(Kind.Infantry)) features.Add(ButtonFor(OrderKind.Ambush) with { Scope=UnitScope.Ground });
-        if (Has(Kind.Infantry) || Has(Kind.Flame)) features.Add(assault);
-        if (Has(Kind.Infantry)) features.Add(blade);
-        if (!platoon)
+
+        if (guns) skills.AddRange([bombard,drum,fireLine,cease]);
+        if (Has(Kind.Medic)) skills.Add(aid);
+        if (Has(Kind.Pioneer)) skills.Add(repair);
+        if (Has(Kind.Infantry)) skills.Add(ButtonFor(OrderKind.Ambush) with { Scope=UnitScope.Ground });
+        if (Has(Kind.Infantry) || Has(Kind.Flame)) skills.Add(assault);
+        if (Has(Kind.Infantry))
         {
-            bool specialist=Has(Kind.Pioneer) || Has(Kind.Flame);
-            if (troops>0 && !specialist) features.Add(patrol);
-            if (units.Any(p=>p.Kind.Captures())) features.Add(capture);
-            if (troops>0 || Has(Kind.Biplane)) features.Add(retreat);
-            if (specialist) features.Add(patrol);
+            if (formation!=null && !guns) skills.Insert(0,blade);
+            else skills.Add(blade);
         }
-        // The target letters remain available even with a direct Z button.
-        more.AddRange(features.Where((o,i)=>i>=4 && o!=blade || o.Kind==OrderKind.Capture));
-        if (units.Any(p=>Category(p)!=Category(units[0])))
+
+        if (troops>0)
+        {
+            var march=ButtonFor(OrderKind.Advance) with { Scope=UnitScope.Ground };
+            if (formation==null) general.Add(march);
+            else officerOrders.Add(march with { Caption="Position", Hint="Ziel wählen. Der Zug bezieht dort Position." });
+            general.Add(ButtonFor(OrderKind.Cover) with { Scope=UnitScope.Ground });
+            general.Add(ButtonFor(OrderKind.Hold) with { Scope=UnitScope.Ground });
+            general.Add(release);
+        }
+        if (units.Length>0) general.Add(ButtonFor(OrderKind.Stop));
+        if (units.Any(p=>p.Stats.Power>0))
+            (guns && troops>0 ? more : general).Add(attack);
+
+        // A mission and its explicit zone picker belong to the same section.
+        // Artillery keeps all four fire controls even alongside a whole platoon.
+        if (formation!=null)
+        {
+            var destinations=troops==units.Length ? officerOrders : management;
+            destinations.AddRange([administration.Single(o=>o.Action==Management.Defend),patrol,capture,retreat]);
+            if (destinations==officerOrders) management.Add(capture);
+        }
+        else
+        {
+            // Keep the three movement orders together when role-specific
+            // buttons or separate orders for several categories need space.
+            var destinations=troops>0 && (skills.Count>=2 || mixed) ? more : general;
+            if (troops>0) destinations.Add(patrol);
+            if (units.Any(p=>p.Kind.Captures()))
+            {
+                if (destinations==general) general.Add(capture);
+                more.Add(capture);
+            }
+            if (troops>0 || Has(Kind.Biplane)) destinations.Add(retreat);
+        }
+        if (mixed)
         {
             foreach (var group in units.GroupBy(Category))
             {
@@ -83,7 +114,7 @@ public partial class Main
             }
             if (troops>0 && Has(Kind.Biplane))
             {
-                more.Add(retreat with { Caption="Rückzug · Bodentrupps", Key=Key.None, Scope=UnitScope.Ground });
+                (formation==null ? more : management).Add(retreat with { Caption="Rückzug · Bodentrupps", Key=Key.None, Scope=UnitScope.Ground });
                 more.Add(retreat with { Caption="Rückflug · Flugzeuge", Key=Key.None, Scope=UnitScope.Other,
                     Hint="Nur Flugzeuge zum Heimatflugplatz zurückrufen." });
             }
@@ -97,27 +128,26 @@ public partial class Main
             int following=members.Count(p=>p.Id==leader || p.CanFollowPlatoon);
             target=new(focus,officer,following,members.Length,formation!=null);
         }
-        var management=administration.Where(o=>o.Action switch
+        management.AddRange(administration.Where(o=>o.Action switch
         {
             Management.Enlist => troops==units.Length && units.Count(p=>p.Kind==Kind.Officer)==1 && CanEnlist,
             Management.Detach => focus!=null && units.Any(p=>p.Kind!=Kind.Officer) &&
                 units.All(p=>p.Kind==Kind.Officer || p.PlatoonNumber==focus.Number),
-            Management.Defend => !platoon && focus?.Leader!=null,
+            Management.Defend => formation==null && focus?.Leader!=null,
             Management.Tactic or Management.Recall => focus?.Leader!=null,
             Management.Request or Management.Commission => focus is { Leader:null },
             Management.Reinforce => focus!=null && view.Missing(focus).Any(),
             _ => focus!=null
-        }).Select(o=>o.Action==Management.Tactic ? o with { Caption="Taktik · "+focus!.TacticLabel } : o).ToArray();
-        OrderButton[] ground=troops==0 ? [] :
-        [
-            ButtonFor(OrderKind.Advance) with { Caption=formation!=null ? "Position" : "Vorrücken", Scope=UnitScope.Ground,
-                Hint=formation!=null ? "Ziel wählen. Der Zug bezieht dort Position." : ButtonFor(OrderKind.Advance).Hint },
-            ButtonFor(OrderKind.Cover) with { Scope=UnitScope.Ground },
-            ButtonFor(OrderKind.Hold) with { Scope=UnitScope.Ground },
-            release
-        ];
-        return new(units,features.Take(4).ToArray(),more.ToArray(),management,ground,
-            [ButtonFor(OrderKind.Stop),ButtonFor(null)],target);
+        }).Select(o=>o.Action==Management.Tactic ? o with { Caption="Taktik · "+focus!.TacticLabel } : o));
+
+        // Preserve the most frequent actions. Extra abilities stay with their
+        // troop type, never in the menu for general orders or platoon command.
+        int slots=formation!=null && !guns ? 2 : 4;
+        return new(units,troops>0,[
+            new(OrderMenu.General,general.ToArray(),more.ToArray()),
+            new(OrderMenu.Skills,skills.Take(slots).ToArray(),skills.Skip(slots).ToArray()),
+            new(OrderMenu.Platoon,officerOrders.ToArray(),management.ToArray())
+        ],target);
     }
 
     private PlatoonContext? CommandedPlatoon(OrderButton order) => order.Action==Management.Defend ? Commands.Platoon :

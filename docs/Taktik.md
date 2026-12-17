@@ -2,9 +2,15 @@
 
 **Wer soll handeln?** Wähle einzelne Trupps für persönliche Aufträge.
 Wähle den führenden Offizier allein oder seinen gesamten Zug für einen
-gemeinsamen Auftrag. Die Befehlsleiste nennt dann **M** „Position“.
-Im Hinweis zu einem Zugauftrag siehst du, wie viele Mitglieder ihm folgen
-können. Ein gespeicherter Gruppenplatz erleichtert nur die Auswahl.
+gemeinsamen Auftrag. Ein gespeicherter Gruppenplatz erleichtert die Auswahl.
+
+Die [Befehlsleiste](Spielhandbuch.md#befehlsleiste) ordnet die Befehle
+nach ihrer Wirkung. Unter **Allgemein** gibst du den markierten Trupps
+direkte Anweisungen. Unter **Spezialfähigkeiten** stehen die Aktionen
+ihrer Truppengattungen. Unter **Offizier** führst und verwaltest du den Zug.
+Bei einem Zugauftrag siehst du, wie viele Mitglieder folgen können.
+
+[![Ein Zug in Beaumont-Hamel. Unter Spezialfähigkeiten ist Weitere mit Reparieren, Hinterhalt und Graben stürmen geöffnet. Rechts stehen die fünf Zugaufträge.](screenshots/spiel/spezialfaehigkeiten.png)](screenshots/spiel/spezialfaehigkeiten.png)
 
 ## Was alle Bodentrupps können
 
@@ -55,16 +61,16 @@ erweitern die eigene Sicht.
 **Z halten und 1 bis 9 oder 0 drücken** wählt einen der zehn möglichen
 Züge. Ein Zug umfasst den Offizier und bis zu zwölf weitere Trupps.
 Mit **Umschalt + Rechtsklick** auf den Offizier oder seine Zugzeile
-unterstellst du ihm ausgewählte Trupps. Über **Zug** kannst du Mitglieder
-herauslösen, Verluste ersetzen, bei Führungsausfall einen Offizier
-zuweisen oder bestellen und den Zug auflösen.
+unterstellst du ihm ausgewählte Trupps. Über **Zug** oder **Zug verwalten**
+kannst du Mitglieder herauslösen, Verluste ersetzen, bei Führungsausfall
+einen Offizier zuweisen oder bestellen und den Zug auflösen.
 
 | Zugauftrag | Was der Offizier regelt |
 | --- | --- |
 | **M** Position | Zum gewählten Punkt marschieren und die Mitglieder um den Offizier verteilen. |
 | **U** Patrouille | Den Zug zwischen zwei Punkten führen. Die gewählte Marschtaktik gilt in beiden Richtungen. |
-| **Z** Einnehmen | Eine Zone ansteuern und anschließend sichern. **Z** kurz antippen für die automatische Zielwahl oder unter **Mehr** den Buchstaben anklicken. |
-| **Verteidigen** | Im festen Umkreis von sechs Feldern um den bisherigen Standort des Offiziers getrennte Posten und Deckung suchen. Bei Auswahl eines Untergebenen erreichst du denselben Zugauftrag über **Zug → Gebiet verteidigen**. |
+| **Z** Einnehmen | Eine Zone ansteuern und anschließend sichern. **Z** kurz antippen für die automatische Zielwahl oder unter **Zug** den Buchstaben anklicken. Bei Einzelaufträgen stehen die Buchstaben unter **Mehr**. |
+| **Verteidigen** | Im festen Umkreis von sechs Feldern um den bisherigen Standort des Offiziers getrennte Posten und Deckung suchen. Bei Auswahl eines Untergebenen erreichst du denselben Zugauftrag über **Zug verwalten → Gebiet verteidigen**. |
 | **T** Rückzug | Den Offizier und die freien Mitglieder zurückrufen. Auch gerade ausweichende oder automatisch reparierende Trupps erhalten den Rückzug. Persönliche Aufträge der Untergebenen bleiben bestehen. |
 
 Bei **M**, **U**, **Z** und **T** zählt die Auswahl der Bodentrupps.

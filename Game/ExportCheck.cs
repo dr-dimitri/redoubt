@@ -615,7 +615,7 @@ public partial class Lobby
             var nest=Site(Kind.Nest,home);
             Build(Kind.Nest,nest);
             Click(active.Screen(nest));
-            active.CheckFeatured("Angreifen");
+            active.CheckSection(Main.OrderMenu.General,"Halt","Angreifen");
             Require(!active.OrderRect(OrderKind.Retreat).HasArea() && !active.OrderRect(OrderKind.Advance).HasArea(),
                 "Unbewegliches MG-Nest mit Marschbefehl");
             RestartGame();
@@ -697,7 +697,7 @@ public partial class Lobby
                 match.Match.Command(player.Other(),[enemy.Id],enemy.Cell);
                 active._Process(.25);
                 Click(active.Screen(Pioneer().Cell));
-                active.CheckFeatured("Reparieren","Angreifen","Einnehmen","Rückzug");
+                active.CheckSection(Main.OrderMenu.Skills,"Reparieren");
                 CheckPointer(active,active.Marker(Balloon()),"Reparieren");
                 Click(active.Marker(Balloon()),MouseButton.Right);
                 if (Pioneer().RepairOrder != Balloon().Id)
@@ -734,7 +734,7 @@ public partial class Lobby
             Click(active.Marker(Plane()));
             if (Plane().Flight?.Phase != FlightPhase.Parked || !match.Selection.SetEquals([Plane().Id]))
                 throw new Exception($"Gelandeter Doppeldecker nicht auswählbar {Plane()}");
-            active.CheckFeatured("Angreifen","Rückflug");
+            active.CheckSection(Main.OrderMenu.General,"Halt","Angreifen","Rückflug");
             if (capture)
                 await Capture($"{map.Name}-Landung");
             var goal = Site(Kind.Wire,home);

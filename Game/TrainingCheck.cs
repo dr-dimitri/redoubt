@@ -167,7 +167,7 @@ public partial class Lobby
         Click(active.Screen(officer.Cell),MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=3)
             throw new Exception("Zuweisung auf der Karte");
-        active.CheckFeatured("Verteidigen","Patrouille","Einnehmen","Rückzug");
+        active.CheckSection(Main.OrderMenu.Platoon,"Position","Verteidigen","Patrouille","Einnehmen","Rückzug");
         Click(active.Special("Gebiet verteidigen").GetCenter());
         active._Process(32);
         if (match.View.Platoons.Last().Order?.Task!=Mission.Defend ||
