@@ -140,5 +140,9 @@ internal static partial class TrafficChecks
         var equal=Rate(approach,estimate with { DelayTicks=16 });
         Check(equal.Choice.Action==MarchAction.Fight && equal.Alternative?.Cost==equal.Choice.Cost,
             "Bei Gleichstand keinen Sprung beginnen");
+        var engaged=Rate(approach,estimate with { Engaged=true });
+        Check(engaged is { Choice.Action:MarchAction.Fight,Alternative.Action:MarchAction.Bounding,
+            Reason:"Zug im Gefecht" } && engaged.Alternative.Value.Cost==normal.Choice.Cost+10,
+            "Bestehenden Feuerkontakt bei der Sprungwahl berücksichtigen");
     }
 }

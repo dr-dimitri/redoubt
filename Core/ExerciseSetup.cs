@@ -17,6 +17,7 @@ public sealed partial class Battle
         switch (s.Id)
         {
             case LessonBook.Passage:
+            case LessonBook.Bounds:
                 Check(Enlist(side,Enumerable.Range(2,1+MarchReport.Squads)));
                 Order(side.Other(),pieces.Values.Where(p=>p.Side!=side && p.Kind.GroundTroop())
                     .Select(p=>p.Id),OrderKind.Hold);

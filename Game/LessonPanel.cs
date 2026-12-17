@@ -7,7 +7,17 @@ public partial class Main
 {
     private bool slow;
     private LessonResult? comparison;
-    internal (LessonResult Player,LessonResult Closed,LessonResult Flexible)? MarchTrials { get; private set; }
+    internal sealed record MarchComparison(LessonResult Player,LessonResult Closed,LessonResult Flexible,
+        LessonResult? Objective,LessonResult? Bounding);
+    internal MarchComparison? MarchTrials { get; private set; }
+
+    private void CompareMarch(Lesson lesson)
+    {
+        LessonResult Trial(MarchTactic tactic) => MarchReport.Reference(lesson,tactic);
+        bool bounds=lesson.Start.Id==LessonBook.Bounds;
+        MarchTrials=new(session.Result!,Trial(MarchTactic.Closed),Trial(MarchTactic.Flexible),
+            bounds ? Trial(MarchTactic.Objective) : null,bounds ? Trial(MarchTactic.Bounding) : null);
+    }
 
     private void FocusExercise()
     {
@@ -23,6 +33,7 @@ public partial class Main
             LessonBook.Route => (origin,23),
             LessonBook.Mass => (new Cell(40,21),29),
             LessonBook.Passage => (new Cell(40,origin.Y),27),
+            LessonBook.Bounds => (new Cell((origin.X+lesson.Plan.First.X)/2,origin.Y),24),
             LessonBook.Race => (new Cell(41,19),32),
             _ => (new Cell(37,18),48)
         };
@@ -47,7 +58,8 @@ public partial class Main
         switch (lesson.Start.Id)
         {
             case LessonBook.Line: Pin(plan.First,"1"); Pin(plan.Second!.Value,"2"); break;
-            case LessonBook.Passage: Pin(plan.First,"1"); break;
+            case LessonBook.Passage:
+            case LessonBook.Bounds: Pin(plan.First,"1"); break;
             case LessonBook.Hide: Pin(plan.First,"◆"); break;
             case LessonBook.Drum when lesson.Start.Mode==LessonMode.Guided: Pin(plan.First,"◆"); break;
         }
@@ -104,6 +116,8 @@ public partial class Main
             ActionButton("Gesamtaufgabe",()=>Repeat(start with {Part=0}));
         else if (run.Current>0 && run.Lesson.Plan==null)
             ActionButton($"Nur Ziel {run.Current+1}",()=>Repeat(start with {Part=run.Current}));
+        if (run.Ended && LessonBook.OtherBalloonSetup(start) is { } paired)
+            ActionButton(run.Lesson.Units.Any(p=>p.Kind==Kind.Balloon) ? "Ohne Ballon" : "Mit Ballon",()=>Repeat(paired));
         if (start.Mode==LessonMode.Challenge)
             ActionButton("Neue Lage",()=>{
                 int seed=LessonBook.NextVariant(start.Seed);
@@ -167,13 +181,26 @@ public partial class Main
         var lesson = run.Lesson;
         bool own = run.Ended || Player==lesson.Start.Side;
         Line(new(0,59),new(Size.X,59),Hairline);
-        string title=lesson.Start.Id==LessonBook.Passage ? "Feindkontakt" : lesson.Title;
+        string title=lesson.Start.Id switch {
+            LessonBook.Passage => "Feindkontakt", LessonBook.Bounds => "Sprungwechsel", _ => lesson.Title
+        };
         Text(title,22,82,title.Length>19 ? 14 : 16,Brass,false,193);
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
         string hint = Guide.Text ?? run.Hint(Player);
         if (hint!="" && lesson.Start.Id==LessonBook.Passage && run.Current==1 &&
             view.Platoons.Any(g=>g.Leader==2 && g.Screen==null && (g.Bound!=null || g.Tactic==MarchTactic.Bounding)))
             hint="A und B wechseln sich ab. Erst wenn die vordere Gruppe und der Offizier bereit sind, folgt die nächste.";
+        if (hint!="" && lesson.Start.Id==LessonBook.Bounds && run.Current==1 &&
+            view.Platoons.FirstOrDefault(g=>g.Leader==2) is { } group)
+            hint=group.Bound switch
+            {
+                { CheckingRoute:true } => "Die Gruppen warten kurz. Bleibt der Weg frei, marschieren sie gemeinsam weiter.",
+                { Number:1 } when group.Decision!=null =>
+                    $"{group.Decision.Reason} · Der Offizier lässt in Sprüngen vorrücken. Öffne Zug und zeige auf Taktik.",
+                { } b => $"Sprung {b.Number} · {b.MovingName} rückt vor, {b.CoverName} sichert. Erst nach Ankunft wechseln die Gruppen.",
+                _ when run.March?.Bounds>0 => "Der Zug setzt den Auftrag gemeinsam fort. Das Ziel bleibt Punkt 1.",
+                _ => hint
+            };
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :
             $"Ziel {run.Completed+1} von {run.Required}    ·    {lesson.Goals[run.Current].Title}";
         if (run.Status!="" && !run.Ended) goal+="    ·    "+run.Status;
@@ -186,38 +213,56 @@ public partial class Main
         Text(slow ? "Tempo   × 0,5" : "Zeitlupe   × 0,5",SlowButton.GetCenter().X,93,15,slow ? Brass : Ivory,true);
     }
 
-    private void DrawMarchComparison(Vector2 c,LessonResult player,LessonResult closed,LessonResult flexible)
+    private void DrawMarchComparison(Vector2 c,MarchComparison trials)
     {
+        var player=trials.Player;
+        bool bounds=trials.Bounding!=null;
         void CellText(string value,int x,int y,Color tone,int size=16) => Text(value,c.X+x,c.Y+y,size,tone,true);
         const int head=-48;
         Text("Zugführung",c.X-414,c.Y+head,15,Muted);
-        CellText("Auftrag",-226,head,Muted,15);
-        CellText("Dauer",-105,head,Muted,15);
-        CellText("Verluste",0,head,Muted,15);
-        CellText("Kampfkraft",113,head,Muted,15);
-        CellText("Am Ziel",231,head,Muted,15);
-        CellText("Zurück / abgestellt",350,head,Muted,15);
+        int task=bounds ? -211 : -226, duration=bounds ? -120 : -105, losses=bounds ? -34 : 0;
+        int strength=bounds ? 61 : 113, atGoal=bounds ? 158 : 231;
+        CellText("Auftrag",task,head,Muted,15);
+        CellText("Dauer",duration,head,Muted,15);
+        CellText("Verluste",losses,head,Muted,15);
+        CellText("Kampfkraft",strength,head,Muted,15);
+        CellText("Am Ziel",atGoal,head,Muted,15);
+        if (bounds) CellText("Sprünge",251,head,Muted,15);
+        CellText(bounds ? "Wechsel" : "Zurück / abgestellt",350,head,Muted,15);
         void Trial(LessonResult result,int y,bool own=false)
         {
             var m=result.March!;
             var tone=own ? Brass : Ivory;
             Text(own ? "Dein Zug" : m.Tactic,c.X-414,c.Y+y,16,tone);
             bool solved=result.State==AttemptState.Solved;
-            CellText(solved ? "Erfüllt" : "Verfehlt",-226,y,solved ? tone : Enemy);
-            CellText(m.OrderTicks is int ticks ? LessonRecords.Time(ticks) : "–",-105,y,tone);
-            CellText(result.Losses.ToString(),0,y,tone);
-            CellText($"{m.Strength:P1}",113,y,tone);
-            CellText($"{m.AtGoal}/8",231,y,tone);
-            CellText(m.ReturnLabel,350,y,tone);
+            CellText(solved ? "Erfüllt" : "Verfehlt",task,y,solved ? tone : Enemy);
+            CellText(m.OrderTicks is int ticks ? LessonRecords.Time(ticks) : "–",duration,y,tone);
+            CellText(result.Losses.ToString(),losses,y,tone);
+            CellText($"{m.Strength:P1}",strength,y,tone);
+            CellText($"{m.AtGoal}/8",atGoal,y,tone);
+            if (bounds) CellText($"{m.CompletedBounds}/{m.Bounds}",251,y,tone);
+            CellText(bounds ? m.Handoffs.ToString() : m.ReturnLabel,350,y,tone);
         }
-        Fill(new(c+new Vector2(-426,-37),new(852,29)),Slate);
-        Trial(player,-17,true);
-        Trial(closed,12);
-        Trial(flexible,39);
-        Line(c+new Vector2(-411,52),c+new Vector2(411,52),Hairline);
         var own=player.March!;
-        string info=$"{own.Tactic}   ·   {own.Maneuvers()}   ·   Eingriffe {player.Inputs}";
         string record=player.Assisted ? "Mit Hilfe" : recordMessage;
+        Fill(new(c+new Vector2(-426,bounds ? -39 : -37),new(852,bounds ? 22 : 29)),Slate);
+        Trial(player,bounds ? -22 : -17,true);
+        Trial(trials.Closed,bounds ? 0 : 12);
+        Trial(trials.Flexible,bounds ? 22 : 39);
+        if (trials is { Objective:{ } objective,Bounding:{ } ordered })
+        {
+            Trial(objective,44);
+            Trial(ordered,66);
+            Line(c+new Vector2(-411,74),c+new Vector2(411,74),Hairline);
+            string choice=own.FirstBoundReason==null ? own.Maneuvers() :
+                $"Automatische Sprünge {own.AutomaticBounds} · zuerst {own.FirstBoundReason}";
+            CellText($"{own.Tactic}  ·  {choice}  ·  Eingriffe {player.Inputs}  ·  Spielzeit {LessonRecords.Time(player.Ticks)}"+
+                (record=="" ? "" : $"  ·  {record}"),0,94,Brass,14);
+            CellText("Sprünge abgeschlossen / begonnen   ·   Dauer ab Marschbefehl   ·   Vier Vergleichszüge mit je einem Befehl",0,115,Muted,14);
+            return;
+        }
+        Line(c+new Vector2(-411,52),c+new Vector2(411,52),Hairline);
+        string info=$"{own.Tactic}   ·   {own.Maneuvers()}   ·   Eingriffe {player.Inputs}";
         CellText($"{info}   ·   Spielzeit {LessonRecords.Time(player.Ticks)}"+(record=="" ? "" : "   ·   "+record),
             0,77,Brass,own.Bounds>0 && own.Screens+own.Detours>0 ? 13 : 15);
         CellText("Dauer ab dem ersten Befehl zu Punkt 1. Beide Vergleichszüge starten sofort und erhalten nur diesen Befehl.",0,104,Muted,15);
@@ -258,11 +303,13 @@ public partial class Main
             Row(lesson.Plan?.Brief ?? lesson.Assignment,-34,lesson.Plan==null ? 22 : 19,Ivory);
             if (start.Id==LessonBook.Route) { CompareRoutes(run,c); return; }
             int seconds=lesson.Limit/Battle.TicksPerSecond;
-            Row(start.Id==LessonBook.Passage ? $"Du hast {seconds} Sekunden. Eine Sicherung muss bis dahin wieder beim Zug sein." :
+            Row(start.Id==LessonBook.Bounds ? $"Du hast {seconds} Sekunden. Ob der Zug in Sprüngen vorrückt, entscheidet der Offizier." :
+                start.Id==LessonBook.Passage ? $"Du hast {seconds} Sekunden. Eine Sicherung muss bis dahin wieder beim Zug sein." :
                 $"Erreiche alle angezeigten Ziele in {seconds} Spielsekunden.",2,17,Ivory);
             Row(lesson.Start.Mode==LessonMode.Guided ? run.Hint(Player) :
                 "Die Anzeige oben zeigt den Fortschritt und die verbleibende Zeit.",40,16,Brass);
-            Row(start.Id==LessonBook.Passage ? "Am Ende siehst du, wie ein geschlossener und ein flexibel geführter Zug dieselbe Lage lösen." :
+            Row(start.Id==LessonBook.Bounds ? "Am Ende vergleichst du alle vier Taktiken. Auch ein Marsch ohne Sprünge kann gelingen." :
+                start.Id==LessonBook.Passage ? "Am Ende siehst du, wie ein geschlossener und ein flexibel geführter Zug dieselbe Lage lösen." :
                 "Leertaste   Pause     ·     R   Gleiche Lage     ·     F1   Tasten",91,15,Muted);
             return;
         }
@@ -274,7 +321,7 @@ public partial class Main
         }
         if (run.Ended && MarchTrials is { } trials)
         {
-            DrawMarchComparison(c,trials.Player,trials.Closed,trials.Flexible);
+            DrawMarchComparison(c,trials);
             return;
         }
         if (lesson.Plan!=null)

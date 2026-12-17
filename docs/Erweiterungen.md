@@ -22,7 +22,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Umgehen, Binden und Wiederanschluss | [MarchDecision.cs](../Core/MarchDecision.cs), [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs) | [Abwägung](../Checks/MarchDecision.cs), [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
-| Überschlagendes Vorgehen | [Bounding.cs](../Core/Bounding.cs), [MarchDecision.cs](../Core/MarchDecision.cs), [Formation.cs](../Core/Formation.cs), [Initiative.cs](../Core/Initiative.cs) | [Gruppenwechsel](../Checks/Bounding.cs), [Lagebeurteilung](../Checks/MarchReview.cs), [Abwägung](../Checks/MarchDecision.cs), [Marschaufträge](../Checks/MarchExercise.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
+| Überschlagendes Vorgehen | [Bounding.cs](../Core/Bounding.cs), [MarchDecision.cs](../Core/MarchDecision.cs), [Formation.cs](../Core/Formation.cs), [Initiative.cs](../Core/Initiative.cs) | [Gruppenwechsel](../Checks/Bounding.cs), [Lagebeurteilung](../Checks/MarchReview.cs), [Abwägung](../Checks/MarchDecision.cs), [Marschaufträge](../Checks/MarchExercise.cs), [Sprungwechsel](../Checks/BoundingExercise.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
@@ -59,7 +59,7 @@ von Beaumont-Hamel und eine für die Bedienübung gewählte Aufstellung.
 | `Units` und `Sections` | Die Reihenfolge der fertigen Einheiten und Gebäude legt ihre IDs ab null fest. Die Grabenkarte kann je Abschnitt Besitz und Punkte beider Seiten vorgeben. Eine leere Liste behält die Ausgangswerte der Karte. |
 | `Events` | Ein `TimedOrder` erteilt vor dem angegebenen Schritt einen regulären Einnahmeauftrag für Seite, Einheiten-ID und Zonenindex. Ein ausgefallener Trupp entfällt. |
 | `Goals` und `Limit` | Jedes `LessonGoal` hat Titel, Hinweis und eine Bedingung für die Sicht der Startseite. `SectionGoal` prüft Besitz, `VictoryGoal` den regulären Sieg. Erreichte Ziele bleiben vermerkt. Nach dem letzten erlaubten Schritt zählt zuerst die Zielerfüllung, dann der Ablauf der Zeit. |
-| `Plan` | Optionales Lernziel mit Bezugspunkten. Die zehn Aufgaben aus [Exercises.cs](../Core/Exercises.cs) verbinden die Ansicht der Startseite mit tatsächlich bestätigten Eingaben. `Milestone` kann wieder offen werden, etwa bei Verlust von B. |
+| `Plan` | Optionales Lernziel mit Bezugspunkten. Die elf Aufgaben aus [Exercises.cs](../Core/Exercises.cs) verbinden die Ansicht der Startseite mit tatsächlich bestätigten Eingaben. `Milestone` kann wieder offen werden, etwa bei Verlust von B. |
 | `Partition` | Standard ist `Regression`. Nur ausdrücklich zugewiesene Varianten kommen für automatische Serien infrage. |
 
 `new Session(lesson)` prüft unter anderem die Grundflächen, die Wege zu
@@ -102,11 +102,22 @@ der Herausforderung verteilen sich ab 10000 reihum auf Flankenposten,
 Pionier am Weg, MG-Stellung und verteidigtes Ziel. Je Gruppe gibt es
 fünf Marschbahnen mit je zwei Stellungen für den zweiten Kontakt.
 
+Die Übung [Überschlagendes Vorgehen](Spielhandbuch.md#sprungwechsel-in-serre)
+hat die Kennung `sprungwechsel` und Version 1. Je fünf aufeinanderfolgende
+Startwerte ab 10000 bilden eine Reihe aus früher Sicht, Doppelposten,
+freiem Weg, MG am Wegrand und spätem Kontakt. Vier Bahnen mit je zwei
+Flanken ergeben acht Reihen. `OtherBalloonSetup` verbindet die erste
+mit der letzten Lage jeder Reihe. Die geführte Übung verwendet die
+Aufstellung von 10000. Der Ballon steht am Ende der Einheitenliste,
+damit die IDs der Trupps und der beiden Posten gleich bleiben.
+Der Offizier erhält ausschließlich die regulären Beobachtungen.
+
 [`MarchReport.Reference`](../Core/MarchExercise.cs) startet für jede
 Taktik eine eigene Sitzung mit der Aufstellung, Startseite, Startstufe
-und dem Startwert des Spielers. Nur die Auswertung ruft beide
-Vergleichsläufe auf. Jeder erhält vor dem ersten Schritt genau einen
-Positionsauftrag. Das Ergebnisfenster behält die drei Ergebnisse bis
+und dem Startwert des Spielers. Die Auswertung beim Feindkontakt
+vergleicht Geschlossen und Flexibel, beim Sprungwechsel alle vier
+Taktiken. Jede Referenz erhält vor dem ersten Schritt genau einen
+Positionsauftrag. Das Ergebnisfenster behält die Ergebnisse bis
 zum Neustart oder Lagewechsel. Die Referenzen laufen als `Check`.
 Sie setzen keine Bestzeiten und liefern keine Trainingsdaten.
 
@@ -131,6 +142,14 @@ eine Gruppe die andere ablöst. Der erste Sprung nach einer Unterbrechung
 zählt deshalb nur als Sprung. Bei Fehlschlägen endet die Messung
 mit dem Versuch. Für einen [Zeitvergleich](Abnahme.md#zugvergleich-in-serre--17-dezember-2026)
 je Startwert, Seite und F2-Stufe nur beidseitig erfüllte Aufträge paaren.
+
+Mit `--zugtaktik --sprungwechsel` entstehen weitere 1.280 Läufe. Die
+CSV enthält zusätzlich die Zahl automatischer und abgeschlossener
+Sprünge, die Spielschritte in der Sprungformation und den Grund für
+den ersten automatischen Sprung. `MarchBound.AtPosts` prüft nach der
+Bewegung die Plätze der vorrückenden Gruppe und des Offiziers.
+`MarchPast` zählt jede Ankunft nur einmal, auch beim Warten auf die
+Lageprüfung. Die abschließende Ankunft kann ohne Ablösung bleiben.
 
 [ExerciseProgress.cs](../Core/ExerciseProgress.cs) prüft den Zustand
 unmittelbar vor und nach einem Befehl sowie nach jedem Spielschritt.
@@ -524,7 +543,13 @@ Kampfhalt. Das Zugmenü zeigt die Wahl und die günstigste Alternative.
 | Gemeinsam kämpfen oder Deckung bevorzugen | 10 Grundpunkte plus gegnerische Feuerkraft, 3 für gegnerische Deckung, bis zu 4 Punkte Abzug für eigene Überlegenheit. Auftragsorientiert erhöht die Kosten des Kampfhalts um 6, eine dringende Einnahme um weitere 8. |
 | Umgehen | Ein Punkt je zusätzlichem Zeitschritt gegenüber dem direkten Weg. Beide Wege verwenden `ArrivalTicks` einschließlich Gelände und Diagonalen. |
 | Binden | Umwegkosten plus 3 je Trupp, 2 je fehlendem kampffähigen Trupp bis acht, 4 je unersetztem Ausfall, 1 je vier fehlenden Prozentpunkten mittlerer Gesundheit, 6 bei höchstens acht Wegschritten zum Ziel, 10 für gegnerische Deckung und die halbe längste Rückwegzeit in Schritten. Hinzu kommt das Risiko der gewählten Trupps, abzüglich 2 je gedecktem Standort. |
-| Überschlagend | 12 Grundpunkte plus halbe Wartezeit in Schritten, 4 je Ausfall, 1 je vier fehlenden Prozentpunkten Gesundheit, 2 je fehlendem Kampftrupp bis sechs. Auftragsorientiert kommen 10 hinzu, bei einer eiligen Einnahme weitere 18. Abzüge von 2 je gedecktem Platz (höchstens 4), 6 für ein verteidigtes Ziel und 4 je weiterem Gegner auf der Route (höchstens 8). Mindestens 1 Punkt. |
+| Überschlagend | 12 Grundpunkte plus halbe Wartezeit in Schritten, 4 je Ausfall, 1 je vier fehlenden Prozentpunkten Gesundheit, 2 je fehlendem Kampftrupp bis sechs. 10 zusätzlich, wenn der Zug bereits alle Gegner am Weg bekämpfen kann. Auftragsorientiert kommen 10 hinzu, bei einer eiligen Einnahme weitere 18. Abzüge von 2 je gedecktem Platz (höchstens 4), 6 für ein verteidigtes Ziel und 4 je weiterem Gegner auf der Route (höchstens 8). Mindestens 1 Punkt. |
+
+`BoundEstimate.Engaged` setzt für jeden sichtbaren Gegner, der die
+betrachtete Strecke bedroht, mindestens einen freien, einsatzbereiten
+Kampftrupp im Führungsradius mit Reichweite und freier Sicht voraus.
+Ein einzelner erreichbarer Posten genügt bei mehreren Gegnern nicht.
+Die Vorgaben **Geschlossen** und **Überschlagend** umgehen diese Wertung.
 
 Bei **Flexibel** und **Auftragsorientiert** prüft `PlanContact` auch
 laufende Umwege und Sicherungen. Für einen zweiten Gegner zählt der
@@ -532,7 +557,13 @@ tatsächliche Weg des Offiziers aus `FormationRoute`. Bei blockierter
 Bewegung dient die geplante Route um den ersten Kontakt als Ersatz.
 Bedroht der zweite Gegner den Weg, endet der Umweg oder die Sicherung
 kehrt zurück. `AssessContact` berücksichtigt dabei beide Wege. Bei
-mehreren Kontakten erhält die Eskorte vorrangig den Gegner am Ziel.
+mehreren Kontakten hat der Gegner am Ziel für die Eskorte Vorrang,
+außer bei unmittelbarer Gefahr von vorn. Beim gemeinsamen Kampf vor
+einem verteidigten Ziel wartet der Offizier auch bei schrägem Anmarsch.
+Nach der Zielwache darf ein weiterer freier, kampffähiger Trupp zuerst
+einen Platz in der Formation wählen. Plätze außerhalb der Reichweite
+zum Posten kosten ihn 24 zusätzliche Punkte. Diese Hilfe bei der
+Platzwahl entfällt bei einer eiligen Einnahme und während einer Sicherung.
 
 Bei zurückkehrender Sicherung kann `Regroup` den Offizier vor einer
 bedrohten Strecke warten lassen. Voraussetzung sind mehr als vier
@@ -571,9 +602,10 @@ beenden. Der tatsächliche Rückweg richtet sich immer nach dem Offizier.
 `Platoon.Decision` speichert die Bewertung zum Entscheidungszeitpunkt.
 Sie ist nur der eigenen Seite zugänglich. Die unveränderliche
 `MarchSituation` enthält keine Trupp-IDs, Gegenspielerbefehle oder
-Verweise auf die Simulation. `--zugtaktik --entscheidungen` gibt je
-geänderter Bewertung eine JSON-Zeile mit Lage, Wahl, ggf. Alternative
-und Grund aus. Für spätere Lernversuche die Eingabedaten von Ergebnis,
+Verweise auf die Simulation. `--zugtaktik --entscheidungen` gibt bei
+geänderter Bewertung und bei jeder automatischen Ablösung eine JSON-Zeile
+mit Übung, Sprungnummer, Lage, Wahl, ggf. Alternative und Grund aus.
+Für spätere Lernversuche die Eingabedaten von Ergebnis,
 Grund, Seitenkennung und Übungsaufstellung getrennt halten. Die
 Modellübergabe der freien Trupps bleibt unverändert.
 
@@ -783,6 +815,8 @@ checks=Checks/bin/Release/net10.0/Checks.dll
 dotnet "$checks" --marsch
 dotnet "$checks" --zugtaktik > build/zugtaktik.csv
 dotnet "$checks" --zugtaktik --entscheidungen > build/zugentscheidungen.jsonl
+dotnet "$checks" --zugtaktik --sprungwechsel > build/sprungwechsel.csv
+dotnet "$checks" --zugtaktik --sprungwechsel --entscheidungen > build/sprungwechsel.jsonl
 dotnet "$checks" --grabenangriff
 dotnet "$checks" --sommetest
 dotnet "$checks" --zielwahl

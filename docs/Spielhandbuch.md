@@ -263,6 +263,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
 | Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
 | Feindkontakt auf dem Marsch | Serre | Führe Zug 1 mit dem Offizier und mindestens sechs der acht Trupps zu Punkt 1. Der [Zugvergleich](#zugvergleich-in-serre) zeigt Dauer, Verluste, Kampfkraft und Wiederanschluss. |
+| Überschlagendes Vorgehen | Serre | Lass den Offizier entscheiden, wann die Gruppen einander ablösen. Vergleiche beim [Sprungwechsel](#sprungwechsel-in-serre) alle vier Taktiken mit und ohne frühe Aufklärung. |
 
 Die Herausforderungen „Zwei Abschnitte“, „Hinterhalt“, „Infanteriemassenangriff“
 und „Wettlauf um 300“ bieten zusätzlich einen klassischen Computergegner.
@@ -675,6 +676,12 @@ Verluste, Verwundungen, lange Wartezeiten und eine eilige Einnahme
 sprechen dagegen. Während eines Umwegs oder bis zur Rückkehr einer
 Sicherung beginnt der Offizier keinen Sprung.
 
+Können die Trupps schon alle sichtbaren Gegner am Weg unter Feuer
+nehmen, bleibt der Zug eher zusammen. Auf dem Weg zu einem verteidigten
+Ziel wartet der Offizier bei unmittelbarer Gefahr von vorn. Ein freier
+Kampftrupp kann die Eskorte aus der Formation unterstützen. Eine
+dringende Einnahme hat weiterhin Vorrang.
+
 ![Zugmenü in Serre. Die Vorgabe bleibt Flexibel. Der Offizier wählt Überschlagend und nennt als Grund das verteidigte Ziel.](screenshots/spiel/automatischer-sprung.png)
 
 In diesem Beispiel schützt der Flankenposten in Serre eine befohlene
@@ -759,6 +766,49 @@ Deine Eingriffe wirken nur auf deinen eigenen Zug.
 | Am Ziel | Wie viele der acht Trupps bei Versuchsende zum Zug gehören und im Zielradius stehen. |
 | Zurück / abgestellt | Wie viele der abgestellten Trupps wieder aufgeschlossen haben. Auch nach einem Rückruf zählt erst die Ankunft. Ein Strich bedeutet, dass es keine Sicherung gab. |
 | Sprünge / Wechsel | Bei überschlagendem Vorgehen zählt jeder begonnene Sprung. Ein Wechsel zählt erst, wenn die bisher sichernde Gruppe nach der Ankunft der anderen vorrückt. |
+
+#### Sprungwechsel in Serre
+
+Wähle **Üben → Übungsheft → Überschlagendes Vorgehen → Geführt**.
+Lass **Flexibel** eingestellt. Halte **Z**, tippe **1**, drücke **M**
+und klicke auf **Punkt 1**. Du hast 90 Spielsekunden. Es gelten
+dieselben [Zielbedingungen](#zugvergleich-in-serre) wie beim Marsch
+mit Feindkontakt. Der Auftrag zählt auch dann, wenn der Zug den
+gesamten Weg gemeinsam zurücklegt.
+
+Der eigene Ballon zeigt schon beim Start zwei Posten vor dem Ziel.
+Öffne **Zug** und zeige auf **Taktik**. Mit **Zeitlupe** kannst du
+verfolgen, wie zuerst A und dann B vorrückt. Die Vorgabe bleibt
+**Flexibel**. Die Entscheidung für den einzelnen Sprung trifft der
+Offizier.
+
+![Zweiter Sprung in Serre. B rückt mit vier Trupps vor, A sichert. Das Zugmenü zeigt den Aufwand beider Möglichkeiten.](screenshots/spiel/sprungwechsel.png)
+
+**Ohne Ballon** startet aus der Auswertung die passende Herausforderung
+auf derselben Marschbahn. Gib denselben Befehl und beobachte, wann
+die Trupps die beiden Posten entdecken. Wähle anschließend **Mit Ballon**
+für die Gegenprobe. Beide Lagen haben eigene Bestzeiten.
+
+| Lage | Was du beobachten kannst |
+| --- | --- |
+| Frühe Sicht | Die Trupps können sich mehrmals ablösen, bevor sie das verteidigte Ziel erreichen. |
+| Doppelposten | Zwei Posten bedrohen den mittleren Wegabschnitt. Achte darauf, wann der Zug wieder gemeinsam marschiert. Diese Lage spielst du auch unter **Selbstständig**. |
+| Freier Weg | Ein entfernter Gegner gefährdet den Auftrag nicht. Vergleiche die Marschdauer mit der Vorgabe **Überschlagend**. |
+| MG am Wegrand | Ein kurzer Umweg kann den ganzen Zug aus der Reichweite des MG halten. |
+| Später Kontakt | Ohne Ballon bleibt weniger Strecke zum Wechseln. Auch ein einzelner Sprung kann sich lohnen. |
+
+**Neue Lage** wechselt in der Herausforderung zwischen 40 Aufstellungen.
+Nach jedem Versuch siehst du deinen Zug und vier Vergleichszüge. Jeder
+erhält bei Spielbeginn nur den Befehl zu Punkt 1. Startseite, Startwert
+und F2-Startstufe entsprechen deinem Versuch.
+
+![Auswertung für die Alliierten mit F2-Stufe Unterstützt. Der Offizier erreicht Punkt 1 mit acht Trupps nach 37,25 Sekunden.](screenshots/spiel/sprungvergleich.png)
+
+**Sprünge 4/5** bedeutet, dass die vorrückende Gruppe und der Offizier
+bei vier von fünf begonnenen Sprüngen ihre Plätze erreicht haben.
+**Wechsel 4** zählt die Ablösungen. Nach einer Unterbrechung kann eine
+neue Folge beginnen. Auch bei acht Trupps im Zielradius kann der Auftrag
+scheitern, wenn der Offizier ausfällt.
 
 ### Sanitätsdienst
 

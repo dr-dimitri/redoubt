@@ -135,17 +135,31 @@ public sealed partial class Battle
                 bool GuardsGoal(Piece p) => current.Tactic is MarchTactic.Flexible or MarchTactic.Objective &&
                     order is { Task:Mission.Position or Mission.Capture or Mission.Patrol } &&
                     p.Cell.Within(order.Goal,p.Stats.Range+1);
-                var contact = view.Contacts.Where(p=>p.Id!=passing?.Enemy && p.Id!=current.ReleasedEnemy &&
-                    (p.Kind.Captures() || p.Kind==Kind.Nest))
-                    .Where(p=>p.Cell.Within(centre,Platoon.Radius))
-                    .MinBy(p=>(!GuardsGoal(p),p.Cell.Distance(centre),p.Id));
+                var contacts=view.Contacts.Where(p=>p.Id!=passing?.Enemy && p.Id!=current.ReleasedEnemy &&
+                    (p.Kind.Captures() || p.Kind==Kind.Nest) && p.Cell.Within(centre,Platoon.Radius));
+                // At a defended goal a nearer threat can be between the
+                // officer and the defender, even on a diagonal approach.
+                bool approach=current.Screen==null &&
+                    current.Decision is { Choice.Action:MarchAction.Fight or MarchAction.Cover,Situation.Urgent:false } &&
+                    contacts.Any(p=>p.Ready(Tick) && GuardsGoal(p));
+                bool InFront(Piece p) => approach && p.Ready(Tick) && destination is Cell aim &&
+                    centre.Within(p.Cell,p.Stats.Range+1) &&
+                    (p.Cell.X-centre.X)*(aim.X-centre.X)+(p.Cell.Y-centre.Y)*(aim.Y-centre.Y)>0;
+                var contact=contacts.MinBy(p=>(!InFront(p),!GuardsGoal(p),p.Cell.Distance(centre),p.Id));
                 var escort = contact==null ? null : members.Where(p=>p.Id!=guard?.Id && !p.Kind.SupportRole() &&
                     p.Cell.Within(centre,Platoon.Radius) && Available(p))
+                    .MinBy(p=>(p.Cell.Distance(contact.Cell),p.Id));
+                bool threatened=contact!=null && InFront(contact);
+                // Keep one free squad close enough to support the escort.
+                // Both stay in formation and keep their usual combat stops.
+                var support=escort==null || contact==null || !threatened ? null :
+                    members.Where(p=>p.Id!=escort.Id && p.Id!=guard?.Id && Fit(p) && p.Ready(Tick) &&
+                        p.Cell.Within(centre,Platoon.Radius) && !CanEngage(p,contact))
                     .MinBy(p=>(p.Cell.Distance(contact.Cell),p.Id));
                 if (destination is Cell target && centre.Within(target,3) && guard!=null)
                     destination = centre;
                 if (destination is Cell forward && contact!=null && (escort!=null || guard!=null) &&
-                    forward.Distance(contact.Cell)<centre.Distance(contact.Cell) &&
+                    (threatened || forward.Distance(contact.Cell)<centre.Distance(contact.Cell)) &&
                     centre.Within(contact.Cell,contact.Stats.Range+1))
                     destination = centre;
                 if (officer.DefenceHouse && destination==centre) destination = order?.Goal;
@@ -162,7 +176,8 @@ public sealed partial class Battle
                 int radius = members.Length>11 ? Platoon.Radius-1 : 4;
                 bool protect=current.Decision?.Choice.Action==MarchAction.Cover;
                 var assigned = new List<(Cell Cell,Kind Kind)> { (centre,Kind.Officer) };
-                foreach (var member in members.Where(p=>p.Id!=officer.Id).OrderBy(p=>p.Id!=guard?.Id))
+                foreach (var member in members.Where(p=>p.Id!=officer.Id)
+                    .OrderBy(p=>p.Id==guard?.Id ? 0 : p.Id==support?.Id ? 1 : 2))
                 {
                     if (!Available(member) || !conducting || member.Treating!=null && member.Cell.Within(officer.Cell,AidRadius))
                     {
@@ -186,6 +201,7 @@ public sealed partial class Battle
                             crowd += Crowding(member.Kind,c,other.Kind,other.Cell);
                         int gap = Math.Abs(c.Distance(centre)-(member.Kind==Kind.Medic ? 2 : 3));
                         int shield = member.Id==escort?.Id ? 5*c.Distance(contact!.Cell) : 0;
+                        if (member.Id==support?.Id && !member.Stats.Reaches(c,contact!.Cell)) shield=24;
                         return 8*crowd + 2*gap + c.Distance(member.Cell) + shield -
                             (member.Station==c ? 3 : 0);
                     }
