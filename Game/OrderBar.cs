@@ -251,8 +251,23 @@ public partial class Main
         }
     }
 
+    private string GunReserve(Piece[] guns)
+    {
+        if (view.UnlimitedSupply) return "Munition unbegrenzt";
+        int waiting = guns.Count(g=>!view.HasAmmunition(g));
+        if (waiting==guns.Length)
+            return guns[0].Assignment is FireOrder first &&
+                guns.All(g=>g.Assignment is FireOrder order && order.Mode==first.Mode)
+                ? Activity(guns[0],view.Tick) : $"Keine Munition · Lieferung in {view.DeliverySeconds} s";
+        string estimate = $"Munition für ca. {view.ReserveSeconds(session.Selection)} s";
+        return waiting==0 ? estimate : $"{estimate}   ·   {waiting} ohne Munition";
+    }
+
+    internal string? ArtilleryStatus { get; private set; }
+
     private void DrawOrders()
     {
+        ArtilleryStatus=null;
         Fill(OrderBar,Ink);
         Fill(new(0,BottomEdge,Size.X,1),Hairline);
         if (BarrageCount>0) DrawBarrageStop();
@@ -279,11 +294,17 @@ public partial class Main
             Text("Einheit auf der Karte oder in der Liste auswählen",130,BottomEdge+22,13,Muted);
         else if (Commands.Ground.Length==0 && SelectedGuns() is {Length:>0} guns)
         {
-            int next=guns.Where(p=>p.Assignment is FireOrder).Select(p=>p.NextShot)
-                .DefaultIfEmpty(guns.Min(p=>p.FireAt)).Min();
-            int secs=Mathf.CeilToInt((next-view.Tick)/(float)Battle.TicksPerSecond);
-            Text(secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit",
-                DirectButton(Key.M).Position.X+8,BottomEdge+22,12,Brass);
+            string status = GunReserve(guns);
+            bool firing = guns.Any(p=>p.Assignment is FireOrder);
+            int? next = guns.Where(p=>(!firing || p.Assignment is FireOrder) && view.HasAmmunition(p))
+                .Min(p=>(int?)p.NextShot);
+            if (next is int at)
+            {
+                int secs=Mathf.CeilToInt((at-view.Tick)/(float)Battle.TicksPerSecond);
+                status = (secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit")+"   ·   "+status;
+            }
+            ArtilleryStatus=status;
+            Text(status,DirectButton(Key.M).Position.X+8,BottomEdge+22,12,next==null ? Enemy : Brass);
         }
         if (expanded==null) return;
         Fill(MenuArea,Ink);
@@ -465,6 +486,8 @@ public partial class Main
             return "Automatisch im Graben, beim Sturm und im Hinterhalt   ·   10 % Fehlschüsse";
         if (AutonomyButton.HasPoint(cursor))
             return "F2   Autonomie für die Auswahl oder als Vorgabe ändern   ·   J   Halt oder Stellung freigeben";
+        if (AmmunitionArea.HasPoint(cursor))
+            return AmmunitionHint;
         if (ZoneAt(cursor) is int index)
             return $"{Letter(index)}   ·   {ZoneStatus(index)}   ·   Klick zum Zentrieren   ·   Rechtsklick zum Einnehmen";
         if (BarrageStop.HasPoint(cursor) && BarrageCount>0)

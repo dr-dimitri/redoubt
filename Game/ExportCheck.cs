@@ -485,6 +485,39 @@ public partial class Lobby
         RestartGame();
     }
 
+    private async Task CheckAmmunition(Main active,bool capture)
+    {
+        var match=active.Current;
+        var gun=match.View.Own.Single(p=>p.Kind==Kind.Field);
+        Require(match.Selection.SetEquals([gun.Id]) && gun.Assignment is FireOrder,"Feldartillerie im Dauerfeuer");
+        await Drawn();
+        Require(active.ArtilleryStatus?.Contains("Munition für ca.")==true,"Reichdauer in der Befehlsleiste");
+        for (int i=0;i<3*Battle.DeliveryTicks && match.View.HasAmmunition(gun);i++)
+            active._Process(Session.StepSeconds);
+        var empty=match.View;
+        var point=active.AmmunitionArea.GetCenter();
+        using var motion=new InputEventMouseMotion { Position=point, GlobalPosition=point };
+        GetViewport().PushInput(motion,true);
+        await Drawn();
+        Require(active.DeckText.Contains("plus 1 je eigener Zone") && active.DeckText.Contains("Schwer 4"),
+            $"Munitionshinweis · {active.DeckText}");
+        Require(!empty.HasAmmunition(gun) &&
+            active.ArtilleryStatus==$"Dauerfeuer · Warte auf Munition · {empty.DeliverySeconds} s",
+            $"Munitionspause · {active.ArtilleryStatus}");
+        if (capture) await Capture($"{empty.Map.Name}-Feuerpause");
+        int delivery=Battle.DeliveryTicks-empty.Tick%Battle.DeliveryTicks;
+        active._Process(delivery*Session.StepSeconds);
+        Require(match.View.Ammunition==empty.Ammunition+match.View.AmmunitionDelivery,"Munitionslieferung");
+        active._Process(Session.StepSeconds);
+        await Drawn();
+        var resumed=match.View;
+        Require(resumed.Own.Single(p=>p.Id==gun.Id) is { Assignment:FireOrder, LastAttack:var shot } &&
+            shot==resumed.Tick && active.ArtilleryStatus?.Contains("Munition für ca.")==true,
+            "Automatische Fortsetzung des Feuerauftrags");
+        if (capture) await Capture($"{empty.Map.Name}-Lieferung");
+        GD.Print($"MUNITION {empty.Map.Name} {empty.Side} · Pause {empty.Tick} · Weiter {resumed.Tick}");
+    }
+
     private async Task CheckMatch(int mapIndex, Side player, Difficulty level)
     {
         await Frame();
@@ -498,7 +531,8 @@ public partial class Lobby
         var match = active.Current;
         var map = Somme.Maps[mapIndex];
         if (active.Location != map || match.Player != player || match.Difficulty != level ||
-            !match.Match.Paused || match.View.Tick != 0 || match.View.Supply != Battle.StartingSupply)
+            !match.Match.Paused || match.View.Tick != 0 || match.View.Supply != Battle.StartingSupply ||
+            match.View.Ammunition != Battle.StartingAmmunition)
             throw new Exception($"Startzustand {active.Location.Name} {match.Player} {match.Difficulty} " +
                 $"Pause {match.Match.Paused}, Schritt {match.View.Tick}, Vorrat {match.View.Supply}. " +
                 $"Erwartet {map.Name} {player} {level}");
@@ -771,9 +805,10 @@ public partial class Lobby
                 throw new Exception($"Grabenschaden fehlt {position} → {trench}");
             if (capture)
                 await Capture($"{map.Name}-Ausstieg");
+            await CheckAmmunition(active,capture);
             RestartGame();
-            if (match.View.Breaches.Count > 0 || match.View.Tick != 0)
-                throw new Exception("Grabenschaden nach Neustart");
+            if (match.View.Breaches.Count > 0 || match.View.Tick != 0 || match.View.Ammunition!=Battle.StartingAmmunition)
+                throw new Exception("Grabenschaden oder Munitionsstand nach Neustart");
             if (map.IsVillage)
             {
                 var house = match.View.Houses.Keys.MinBy(c => c.Distance(home));

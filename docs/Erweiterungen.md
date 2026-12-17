@@ -18,7 +18,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Hinterhalt und Tarnung | [Ambush.cs](../Core/Ambush.cs), [Battle.cs](../Core/Battle.cs), [Waypoints.cs](../Game/Waypoints.cs) | [Ambush.cs](../Checks/Ambush.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Explosionsvarianten | [effects.py](../art/effects.py), [Explosions.cs](../Game/Explosions.cs), [Burst.gdshader](../Game/Burst.gdshader) | [Kernprüfung](../Checks/Explosions.cs), [Import](../Game/DetailCheck.cs), [Spielansichten](../Game/BlastCheck.cs) |
-| Feueraufträge und Flugbahn | [FireOrders.cs](../Core/FireOrders.cs), [Artillery.cs](../Core/Artillery.cs), [Waypoints.cs](../Game/Waypoints.cs), [Explosions.cs](../Game/Explosions.cs) | [FireOrders.cs](../Checks/FireOrders.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
+| Feueraufträge, Munition und Flugbahn | [FireOrders.cs](../Core/FireOrders.cs), [Ammunition.cs](../Core/Ammunition.cs), [Artillery.cs](../Core/Artillery.cs), [Waypoints.cs](../Game/Waypoints.cs), [Explosions.cs](../Game/Explosions.cs) | [FireOrders.cs](../Checks/FireOrders.cs), [ExportCheck.cs](../Game/ExportCheck.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
@@ -331,6 +331,20 @@ Abstände vor dem nächsten Kampfschritt neu. Die kürzeren Perioden von
 5 und 10 Schritten teilen die längeren ohne Rest. Prüfe diese Annahme,
 wenn sich die Werte ändern. Die kleinste Zeitstufe ist eine Viertelsekunde.
 Bei mehr Schüssen als Zeitschritten sind Gleichstände unvermeidbar.
+
+`FireReadyGuns` berücksichtigt zuerst den frühesten fälligen Schuss,
+dann den am längsten zurückliegenden Abschuss und die ID. Erst wenn
+`SpendAmmunition` den Klassenpreis aus `Stats.AmmunitionCost` abbuchen
+kann, wählt `Barrage` das Feld und löst den Schuss aus. So bleiben bei
+Mangel auch der Zielindex und die Zufallsfolge erhalten.
+
+Nach Kampf und Besitzwechsel liefert `DeliverAmmunition` alle 120 Schritte
+an beide Seiten. Überfällige Gruppen werden ab dem nächsten Schritt
+wieder gestaffelt. `BattleView` zeigt nur den eigenen Vorrat.
+`ReserveSeconds` schätzt die Reichdauer aus der Auswahl und den laufenden
+Aufträgen bei voller Feuergeschwindigkeit ohne weitere Lieferungen.
+`UnlimitedSupply` gilt in der freien Übung auch für Artilleriemunition.
+Die [Spielwerte](Spielhandbuch.md#artilleriemunition) gelten ebenso für die KI.
 
 `BattleView.Shots` liefert die sichtbaren Positionen zwischen zwei
 Spielschritten. Die Zeit bis zum Einschlag und dessen Ort stammen aus

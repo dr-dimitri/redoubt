@@ -301,6 +301,8 @@ public partial class Main
         hint = DrawRecruits(post,hint);
         if (showStop && BarrageStop.HasPoint(cursor))
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
+        if (AmmunitionArea.HasPoint(cursor))
+            hint = AmmunitionHint;
         float start = school ? RallyButton(RallyMode.Defend).End.X+12 : Rail+2;
         Text(messageTime>0 ? message : hint,start,DeckTop+18,12,Ivory,maxWidth:Size.X-start-12);
     }
@@ -347,7 +349,8 @@ public partial class Main
             Picture(kind,new(pos.X+31,card.GetCenter().Y),54);
             Text(stats.Name,pos.X+62,pos.Y+15,13,Ivory);
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
-            Text($"{cost}  ·  {stats.Seconds} s",pos.X+62,pos.Y+29,11,Muted);
+            string ammunition = kind.Artillery() && !view.UnlimitedSupply ? $"  ·  {stats.AmmunitionCost} Munition pro Schuss" : "";
+            Text($"{cost}  ·  {stats.Seconds} s{ammunition}",pos.X+62,pos.Y+29,11,Muted);
             if (kind==Kind.Biplane && view.Aircraft(post.Cell) is Piece aircraft)
             {
                 var pick = RecruitButton(i,0);

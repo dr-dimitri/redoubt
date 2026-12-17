@@ -30,7 +30,7 @@ public static class BattlePlanner
         view = game.PlanAmbush(view,difficulty,engaged);
         game.PlanTargets(view,difficulty,false,engaged);
         foreach (var gun in view.Own.Where(p=>p.Kind.Artillery() && p.Ready(view.Tick) && !p.InTransit(view.Tick) &&
-            p.NextShot<=view.Tick && !engaged.Contains(p.Id)))
+            p.NextShot<=view.Tick && view.HasAmmunition(p) && !engaged.Contains(p.Id)))
         {
             // The computer also needs an explicit order. Reassess targets
             // after reloading instead of continuing on an empty field.
