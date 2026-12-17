@@ -52,6 +52,7 @@ internal static partial class TrafficChecks
             MarchCombat(side);
             Tactics(side);
             Bounding(side);
+            MarchReview(side);
             Decisions(side);
             House(side);
             Doorway(side);

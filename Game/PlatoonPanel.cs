@@ -218,8 +218,13 @@ public partial class Main
             Text($"Hauptteil {view.Members(group.Number).Count()-count-1} + Offizier    ·    {task} {count}",x,y+61,13,Mine);
         }
         if (group.Bound is { } bound)
-            Text($"{bound.MovingName} rückt vor · {bound.Moving.Length}     {bound.CoverName} sichert · {bound.Covering.Length}",x,y+61,13,Mine);
-        if (decision!=null)
+        {
+            string task=bound.CheckingRoute ? "bereit" : "rückt vor";
+            Text($"{bound.MovingName} {task} · {bound.Moving.Length}     {bound.CoverName} sichert · {bound.Covering.Length}",x,y+61,13,Mine);
+        }
+        if (group.Bound is { CheckingRoute:true })
+            Text("Offizier prüft den Marschweg",x,r.End.Y-8,13,Ivory);
+        else if (decision!=null)
             Text($"{decision.Choice.Label}  ·  {decision.Reason}",x,r.End.Y-8,13,Ivory,maxWidth:r.Size.X-24);
     }
 }

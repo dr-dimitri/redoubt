@@ -108,6 +108,20 @@ internal static partial class TrafficChecks
             Check(choice.Situation.Urgent==urgent && (choice.Choice.Action==MarchAction.Screen)==urgent,
                 "Zeitdruck bei der Einnahme");
         }
+        foreach (int score in new[]{260,270})
+        {
+            var race=Column(sections:true);
+            race.PrepareSections([new(side.Other(),side==Side.Gold ? score : 0,
+                side==Side.Blue ? score : 0),new(),new()]);
+            Check(Contact(race,task:Mission.Capture).Choice.Action==MarchAction.Screen,"Flanke vor der Einnahme");
+            Place(race,side,new(21,11));
+            Place(race,side.Other(),new(21,6),Kind.Nest);
+            Step(race,side);
+            var group=race.Observe(side).Platoons.Single();
+            Check(group is { Returning:not null,Bound:null,Order.Task:Mission.Capture,Decision:not null } &&
+                (group.Decision.Choice.Action==MarchAction.Regroup)==(score==260),
+                "Eilige Einnahme hat Vorrang vor dem Sammeln · "+group);
+        }
         var objective=Column(80);
         objective.SetTactic(side,1,MarchTactic.Objective);
         Check(Contact(objective).Choice.Action==MarchAction.Screen,"Auftrag höher gewichten");

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Redoubt;
 
-public enum MarchAction { Advance, Fight, Cover, Bypass, Screen, Bounding }
+public enum MarchAction { Advance, Fight, Cover, Bypass, Screen, Bounding, Regroup }
 
 public readonly record struct BoundEstimate(int Threats,bool GuardedGoal,int Sheltered,int DelayTicks);
 
@@ -33,6 +33,7 @@ public readonly record struct MarchOption(MarchAction Action, int Cost)
         MarchAction.Bypass => "Umgehen",
         MarchAction.Screen => "Binden",
         MarchAction.Bounding => "Überschlagend",
+        MarchAction.Regroup => "Sammeln",
         MarchAction.Cover => "Deckung",
         _ => "Gemeinsam kämpfen"
     };
@@ -91,7 +92,7 @@ public sealed record MarchDecision(MarchSituation Situation, MarchOption Choice,
             : together with { Alternative=pass, Reason=stay };
     }
 
-    // Only compare a feasible first bound with the best existing option.
+    // Only compare a feasible bound with the best existing option.
     // More time spent waiting for the formation weighs against a tight deadline.
     internal MarchDecision CompareBound(BoundEstimate estimate)
     {

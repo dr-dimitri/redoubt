@@ -722,6 +722,12 @@ bei Serre dient ein Zwischenziel hinter dem Flankenposten dazu, dieselbe
 Aufstellung mit einem anderen Auftrag zu prüfen. Die Aufstellung und die
 historische Karte bleiben unverändert.
 
+Bei der [dynamischen Lagebeurteilung](Spielhandbuch.md#taktik-bei-feindkontakt)
+kann derselbe Auftrag in Serre mehrere Entscheidungen auslösen. Die
+Vorschau über zwölf Wegschritte und die kurzen Fristen für das Sammeln
+und die Rückkehr zum gemeinsamen Marsch sind Spielwerte. Sie halten
+den Zug auf dem Weg zum verteidigten Ziel zusammen.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite

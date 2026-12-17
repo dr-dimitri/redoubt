@@ -58,6 +58,8 @@ public partial class Main
         {
             if (platoon.Screen is { } screen && screen.Includes(unit))
                 return platoon.Returning==null ? "Gegner binden" : unit.Waiting ? "Rückweg blockiert" : "Schließt auf";
+            if (unit.Id==platoon.Leader && platoon.Decision?.Choice.Action==MarchAction.Regroup)
+                return "Wartet auf Sicherung";
             if (platoon.Bound is { } bound)
             {
                 if (bound.Covering.Contains(unit.Id)) return $"{bound.CoverName} · Sichert";

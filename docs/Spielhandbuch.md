@@ -598,8 +598,10 @@ für den Auftrag. Die Punkte fassen Zeit und Risiko zusammen und kosten
 keinen Nachschub. Gibt es nur eine zulässige Möglichkeit, entfällt der
 Vergleich.
 
-Der Offizier berücksichtigt nur die eigene Sicht. Bleibt der Weg frei,
-marschiert der Zug weiter. Sonst vergleicht der Offizier den gemeinsamen
+Der Offizier prüft die nächsten **zwölf Wegschritte**. Er nutzt die
+Sicht deiner Seite. Ein Beobachter weiter vorn kann ihn also bereits
+vor einer Stellung warnen. Bleibt der Weg frei, marschiert der Zug
+weiter. Sonst vergleicht der Offizier den gemeinsamen
 Kampf mit einem sicheren Umweg oder, unter Beschuss, mit einer Sicherung.
 Fällt die Wahl auf einen Kampfhalt, prüft er, ob die Trupps
 [überschlagend vorgehen](#überschlagendes-vorgehen) können.
@@ -646,6 +648,17 @@ auslösen. Die Liste zeigt **Gegner binden**, **Schließt auf** oder
 in Deckung und prüfen ihn erneut. Bis zur Rückkehr darf der Offizier
 weiter ausweichen, aber keine zweite Sicherung einsetzen.
 
+**Sammeln.** Bedroht ein weiterer Gegner den Umweg, prüft der Offizier
+die Lage sofort neu. Vor einem verteidigten Ziel oder bei mehreren
+Gegnern kann er an einem sicheren Platz auf die Rückkehr der Sicherung
+warten. Dafür nimmt er sich bei **Flexibel** höchstens fünf und bei
+**Auftragsorientiert** höchstens drei Spielsekunden. Bei einer eiligen
+Einnahme entfällt die Pause. Ist der Rückweg blockiert, setzt der
+Hauptteil nach Ablauf der Frist den Auftrag fort. Die Sicherung sucht
+weiter nach einem sicheren Weg zum Zug.
+
+![Der Offizier wartet vor dem verteidigten Ziel in Serre. Im Zugmenü steht „Sammeln · Sicherung schließt auf“.](screenshots/spiel/sammeln.png)
+
 Die Rückkehr zum aktuellen Standort des Offiziers gilt auch auf F2-Stufe 1.
 Ab Stufe 2 darf die Sicherung in Deckung wechseln, ab Stufe 3 achtet sie
 bei der Platzwahl stärker auf Abstand. Stufe 4 bevorzugt zusätzlich
@@ -666,9 +679,19 @@ Sicherung beginnt der Offizier keinen Sprung.
 
 In diesem Beispiel schützt der Flankenposten in Serre eine befohlene
 Zwischenposition. Unten im Zugmenü steht **Überschlagend · Verteidigtes
-Ziel**. Der erste Sprung kostet in der Abwägung 10 Punkte, der gemeinsame
-Kampf 20. Sobald der Weg bei einer Ablösung frei ist, geht der Zug
-wieder gemeinsam vor. Deine Vorgabe bleibt **Flexibel**.
+Ziel**. Der erste Sprung kostet in der Abwägung 11 Punkte, der gemeinsame
+Kampf 20. Deine Vorgabe bleibt **Flexibel**.
+
+**Nach jedem Sprung** prüft der Offizier, ob sich ein weiterer Sprung
+lohnt. Bis dahin behalten die Gruppen ihre Aufgaben. Droht dem Offizier
+an seinem Standort oder am nächsten Platz Gefahr, bricht er den Sprung
+sofort ab. Das gilt auch bei einer Einschlagwarnung für die Gruppen
+oder ihre Plätze. Deine Einzelbefehle gelten jederzeit sofort.
+
+Zeigt der Zug **Prüft Marschweg**, halten beide Gruppen kurz ihre
+Plätze. Bleibt der Weg eine Spielsekunde lang frei, marschiert der Zug
+wieder gemeinsam. Kehrt die Gefahr vorher zurück, kann die bisherige
+Sicherungsgruppe den nächsten Sprung übernehmen.
 
 **Überschlagendes Vorgehen selbst vorgeben.** Wähle den Offizier oder
 den ganzen Zug. Klicke ausgehend von **Flexibel** zweimal auf
@@ -714,6 +737,12 @@ einen Pionier. **Selbstständig** steht der Pionier zuerst am Weg. In
 der **Herausforderung** kommen eine MG-Stellung und ein verteidigtes
 Ziel hinzu. **Neue Lage** wechselt durch 40 Aufstellungen. Mit **R**
 kannst du dieselbe Lage mit einer anderen Taktik wiederholen.
+
+Probiere in der **Herausforderung** den Startwert **10003** mit
+**Flexibel**. Gib nur den Befehl zu Punkt 1. Im Zugmenü kannst du
+verfolgen, wie der Offizier die Flanke sichert, einen Gegner umgeht,
+die Trupps sammelt und vor dem verteidigten Ziel einen Sprung befiehlt.
+Die Auswertung zeigt Umwege, Sicherungen und Sprünge im selben Marsch.
 
 ![Der eigene Marsch und die beiden Vergleichszüge nach dem Auftrag in Serre.](screenshots/spiel/zugvergleich.png)
 

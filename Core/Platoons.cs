@@ -54,7 +54,8 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
         }
         if (Returning is { } returning)
             return view.Members(Number).Any(p=>returning.Includes(p) && p.Waiting)
-                ? "Rückweg blockiert" : "Schließt auf";
+                ? "Rückweg blockiert" : Decision?.Choice.Action==MarchAction.Regroup ? "Sammelt Zug" : "Schließt auf";
+        if (Bound is { CheckingRoute:true }) return "Prüft Marschweg";
         if (Bound is { } bound) return $"{bound.MovingName} vor · {bound.CoverName} sichert";
         if (view.Own.Any(p=>p.PlatoonNumber==Number && p.Waiting))
             return "Weg blockiert";

@@ -98,6 +98,7 @@ public sealed partial class Battle
                 current = current with { Rally=officer.Cell, Order=order };
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
                 current=PlanContact(current,officer,members,view,conducting);
+                bool gathering=current.Decision?.Choice.Action==MarchAction.Regroup;
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
                 if (current.Tactic==MarchTactic.Bounding || current.Bound!=null ||
                     current.Decision?.Choice.Action is MarchAction.Fight or MarchAction.Cover)
@@ -115,6 +116,7 @@ public sealed partial class Battle
                 }
                 var centre = officer.Cell;
                 Cell? destination = conducting ? order?.Goal : null;
+                if (gathering) destination=centre;
                 if (destination is Cell goal && order?.Task is Mission.Position or Mission.Patrol &&
                     view.Own.Any(p=>p.Id!=officer.Id && HoldsPlace(p,goal) &&
                         (p.PlatoonNumber!=group.Number || !Available(p))))
@@ -130,10 +132,13 @@ public sealed partial class Battle
                     .MinBy(p=>(!section.Contains(p.Cell),p.Cell.Distance(section.Cell),p.Id));
                 // An escort takes the exposed place nearest a contact. The officer
                 // has ordinary health and protection from the terrain, like his men.
+                bool GuardsGoal(Piece p) => current.Tactic is MarchTactic.Flexible or MarchTactic.Objective &&
+                    order is { Task:Mission.Position or Mission.Capture or Mission.Patrol } &&
+                    p.Cell.Within(order.Goal,p.Stats.Range+1);
                 var contact = view.Contacts.Where(p=>p.Id!=passing?.Enemy && p.Id!=current.ReleasedEnemy &&
                     (p.Kind.Captures() || p.Kind==Kind.Nest))
                     .Where(p=>p.Cell.Within(centre,Platoon.Radius))
-                    .MinBy(p=>(p.Cell.Distance(centre),p.Id));
+                    .MinBy(p=>(!GuardsGoal(p),p.Cell.Distance(centre),p.Id));
                 var escort = contact==null ? null : members.Where(p=>p.Id!=guard?.Id && !p.Kind.SupportRole() &&
                     p.Cell.Within(centre,Platoon.Radius) && Available(p))
                     .MinBy(p=>(p.Cell.Distance(contact.Cell),p.Id));
