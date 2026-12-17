@@ -1,3 +1,42 @@
+# Automatische Wahl des überschlagenden Vorgehens · 17. Dezember 2026
+
+Im [geführten Marsch in Serre](Spielhandbuch.md#überschlagendes-vorgehen)
+erhält derselbe Zug mit **Flexibel** zwei verschiedene Aufträge aus
+derselben Startlage. Beim direkten Marsch zu Punkt 1 stellt der
+Offizier eine Sicherung ab. Liegt das befohlene Zwischenziel drei
+Felder hinter dem Infanterieposten in Marschrichtung, wählt er auf
+beiden Seiten **Überschlagend · Verteidigtes Ziel**. Die
+[Aufnahme aus dem Export](screenshots/spiel/automatischer-sprung.png)
+zeigt die unveränderte Vorgabe, die beiden Gruppen und den Aufwand.
+
+Die [Marschtests](../Checks/Bounding.cs) prüfen beide automatischen
+Vorgaben bis zur Ablösung und Ankunft. Sie prüfen außerdem Patrouille,
+Einnahme, eine nicht sichtbare Stellung, fehlende Plätze, Einzelhalt
+und den Wechsel zu **Geschlossen**. Der [Kostenvergleich](../Checks/MarchDecision.cs)
+prüft Deckung, Verluste, Zeitdruck und Gleichstand.
+
+Die beiden Durchläufe von `--zugtaktik` und die Entscheidungsprotokolle
+waren mit dem Stand vor dieser Änderung bytegleich. In den 640 Märschen
+mit **Flexibel** und **Auftragsorientiert** zum festen Punkt 1 begann
+kein automatischer Sprung. Die [1.280 Ergebnisse der bisherigen Serie](#überschlagendes-vorgehen--17-dezember-2026)
+belegen damit keine Verbesserung der Erfolgsquote. Laufende Umwege und
+zurückkehrende Sicherungen behalten in diesem Schritt Vorrang.
+
+In den 480 simulierten Partien von `--liga 10` und `--spiegel 40`
+begann der Offizier zweimal selbstständig einen Sprung. In beiden
+Fällen ging es um die Einnahme eines verteidigten Ziels. In Pozières
+mit Startwert 1923 entschied sich der blaue Zug in Schritt 570 dafür,
+in Beaumont-Hamel mit Startwert 1955 in Schritt 549. Dauer und
+Punktedifferenz dieser beiden Partien änderten sich. Alle Sieger
+blieben gleich. Eine Wiederholung lieferte dieselben Ergebnisse.
+
+Die vollständige Kernprüfung, 96 Befehlswechseltests und 32
+Grabenangriffe bestanden. Der signierte macOS-Export bestand
+Pakettest, Übungsheft mit beiden Seiten, Bedienung, Gefechtsabnahme
+und Kampagne. Bei 2880 × 1800, Zoom 10 und 46 Trupps mit Zugführung
+lag das 95. Perzentil der Bildzeiten unter Metal bei 10,79 ms in
+Beaumont-Hamel und 11,21 ms in Pozières.
+
 # Überschlagendes Vorgehen · 17. Dezember 2026
 
 Die [Serie in Serre](../Checks/Exercises.cs) prüft 40 Aufstellungen,

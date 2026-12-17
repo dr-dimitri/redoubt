@@ -716,6 +716,12 @@ Wartezeit von acht Spielsekunden sind für den Spielfluss gewählt.
 Gruppen A und B bezeichnen ihre Rollen im Spiel und lassen keinen
 Rückschluss auf die Gliederung eines bestimmten historischen Zugs zu.
 
+Für die [automatische Entscheidung](Erweiterungen.md#entscheidung-bei-feindkontakt)
+prüft der Offizier, ob sichtbare Gegner den Weg bedrohen. Im Spieltest
+bei Serre dient ein Zwischenziel hinter dem Flankenposten dazu, dieselbe
+Aufstellung mit einem anderen Auftrag zu prüfen. Die Aufstellung und die
+historische Karte bleiben unverändert.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite

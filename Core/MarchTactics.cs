@@ -24,9 +24,9 @@ public sealed partial class Battle
         var groups=platoons[(int)side];
         if (!Enum.IsDefined(tactic) || !groups.TryGetValue(number,out var group))
             return "Zug oder Taktik nicht verfügbar";
+        if (tactic==group.Tactic) return null;
         if (tactic is MarchTactic.Closed or MarchTactic.Bounding) group=Recall(group);
-        if (tactic!=group.Tactic) group=group with { Bound=null };
-        groups[number]=group with { Tactic=tactic, Decision=group.Contact==null ? null : group.Decision };
+        groups[number]=group with { Tactic=tactic, Bound=null, Decision=group.Contact==null ? null : group.Decision };
         return null;
     }
 
@@ -54,7 +54,7 @@ public sealed partial class Battle
     private Platoon LeaveDetail(Platoon group,int id)
     {
         if (group.Bound is { } bound && (group.Leader==id || bound.Includes(id)))
-            group=group with { Bound=null };
+            group=group with { Bound=null, Decision=null };
         if (group.Leader==id) return Recall(group);
         if (group.Screen is not { } contact || !contact.Detail.Contains(id)) return group;
         var rest=contact.Detail.Remove(id);
@@ -87,6 +87,8 @@ public sealed partial class Battle
     {
         if (group.ReleasedEnemy is int prior && !view.Contacts.Any(p=>p.Id==prior))
             group=group with { ReleasedEnemy=null };
+        // A running bound owns the formation until the next handoff.
+        if (group.Bound!=null) return group;
         if (!conducting || group.Tactic is MarchTactic.Closed or MarchTactic.Bounding ||
             group.Order is not { Task:Mission.Position or Mission.Capture or Mission.Patrol } order ||
             officer.Cell==order.Goal || group.Contact==null && Tick<group.ResumeAt) return Recall(group);

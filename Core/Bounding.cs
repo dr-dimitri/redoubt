@@ -14,19 +14,25 @@ public sealed record MarchBound(int Number,int Started,Cell Rear,Cell Front,
 
 public sealed partial class Battle
 {
+    private const int BoundDuration=8*TicksPerSecond;
+
     private Platoon ArrangeBound(Platoon group,Piece officer,Piece[] members,BattleView view,
         bool conducting,HashSet<Cell> occupied,HashSet<Cell> reserved)
     {
         var bound=group.Bound;
-        if (!conducting || group.Screen!=null || Tick<group.ResumeAt || officer.Garrisoned ||
+        bool automatic=group.Tactic is MarchTactic.Flexible or MarchTactic.Objective;
+        var baseline=automatic && bound==null ? group.Decision : null;
+        Platoon EndBound() => bound==null ? group : group with { Bound=null, Decision=null };
+        if (!conducting || group.Screen!=null || group.Contact!=null || Tick<group.ResumeAt || officer.Garrisoned ||
             officer.Health*2<=officer.Stats.Health ||
             group.Order is not { Task:Mission.Position or Mission.Capture or Mission.Patrol } order ||
             officer.Cell.Within(order.Goal,order.Task==Mission.Capture ? Platoon.Radius : 3))
-            return bound==null ? group : group with { Bound=null };
+            return EndBound();
 
         // Never exchange roles on a timer. If a post cannot be reached,
         // let the normal formation negotiate the bottleneck before retrying.
-        Platoon Together() => group with { Bound=null, ResumeAt=Tick+3*TicksPerSecond };
+        // A rejected proposal must leave the existing decision and timers intact.
+        Platoon Together() => baseline!=null ? group : group with { Bound=null, Decision=null, ResumeAt=Tick+3*TicksPerSecond };
         bool Eligible(Piece p) => Fit(p) && p.Ready(Tick) && p.Cell.Within(officer.Cell,Platoon.Radius);
         if (bound==null && members.Count(Eligible)<4) return group;
         if (bound!=null)
@@ -35,7 +41,7 @@ public sealed partial class Battle
                 return Together();
             if (officer.Cell!=bound.Rear || members.Any(p=>bound.Moving.Contains(p.Id) && p.Cell!=p.Station))
             {
-                if (Tick-bound.Started>=8*TicksPerSecond) return Together();
+                if (Tick-bound.Started>=BoundDuration) return Together();
                 foreach (var p in members)
                     if ((bound.Includes(p.Id) || p.Id==officer.Id) && p.Station is Cell post) reserved.Add(post);
                 FollowBound(bound,officer,members,view,reserved);
@@ -51,6 +57,21 @@ public sealed partial class Battle
         var route=board.Route(rear,order.Goal,FixedSites(view),view.Breaches);
         if (route is not { Length:>3 } || board.Trenches.Contains(rear) ||
             board.Trenches.Contains(route[0]) || board.Trenches.Contains(route[1])) return Together();
+        int blockers=0;
+        bool guarded=false;
+        if (automatic)
+        {
+            // Only visible contacts threatening the local stretch of the order
+            // justify a bound. A flank contact alone is handled by PlanContact.
+            foreach (var t in threats)
+            {
+                if (t.Id==group.ReleasedEnemy || !t.Cell.Within(officer.Cell,Platoon.Radius) ||
+                    !route.Take(Platoon.Radius).Any(c=>t.Stats.Reaches(t.Cell,c))) continue;
+                blockers++;
+                if (t.Cell.Within(order.Goal,t.Stats.Range+1)) guarded=true;
+            }
+            if (blockers==0 || baseline!=null && route.Length<=4) return EndBound();
+        }
         var front=route[1];
         int Forward(Cell c) => (c.X-rear.X)*(front.X-rear.X)+(c.Y-rear.Y)*(front.Y-rear.Y);
         int Across(Cell c) => (c.Y-rear.Y)*(front.X-rear.X)-(c.X-rear.X)*(front.Y-rear.Y);
@@ -81,6 +102,7 @@ public sealed partial class Battle
             c.Within(officer.Cell,Platoon.Radius)).ToHashSet();
         if (places.Count<moving.Length) return Together();
         var posts=new Dictionary<int,Cell>();
+        int arrival=0;
         var blocked=new HashSet<Cell>(occupied);
         var advance=members.Where(p=>moving.Contains(p.Id)).OrderByDescending(p=>Forward(p.Cell)).ToArray();
         bool left=advance.Average(p=>Across(p.Cell))<=members.Where(p=>covering.Contains(p.Id)).Average(p=>Across(p.Cell));
@@ -94,12 +116,22 @@ public sealed partial class Battle
                 .ThenBy(c=>p.Cell.Distance(c)).ThenBy(c=>c.Y).ThenBy(c=>c.X);
             foreach (var c in line)
             {
-                if (board.Route(p.Cell,c,blocked,view.Breaches,allowed:at=>BoundStep(view,next,at))==null) continue;
+                var path=board.Route(p.Cell,c,blocked,view.Breaches,allowed:at=>BoundStep(view,next,at));
+                if (path==null) continue;
+                if (baseline!=null) arrival=Math.Max(arrival,ArrivalTicks(view,p,path));
                 posts.Add(p.Id,c);
                 places.Remove(c);
                 break;
             }
             if (!posts.ContainsKey(p.Id)) return Together();
+        }
+        if (baseline!=null)
+        {
+            if (arrival>BoundDuration) return group;
+            int delay=Math.Max(0,arrival-ArrivalTicks(view,officer,route[..2]));
+            var decision=baseline.CompareBound(new(blockers,guarded,posts.Values.Count(view.Cover),delay));
+            group=group with { Decision=decision };
+            if (decision.Choice.Action!=MarchAction.Bounding) return group;
         }
         SetStation(officer,rear,false);
         reserved.Add(rear);
