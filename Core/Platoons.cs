@@ -6,6 +6,15 @@ public enum Mission { Position, Defend, Capture, Patrol, Retreat }
 
 public sealed record PlatoonOrder(Mission Task, Cell Goal, Cell? Return = null, int Zone = -1)
 {
+    public static Mission? MissionFor(OrderKind? kind) => kind switch
+    {
+        OrderKind.Advance => Mission.Position,
+        OrderKind.Patrol => Mission.Patrol,
+        OrderKind.Capture => Mission.Capture,
+        OrderKind.Retreat => Mission.Retreat,
+        _ => null
+    };
+
     public string Label => Task switch
     {
         Mission.Capture => $"Zone {(char)('A'+Zone)}",
@@ -45,8 +54,10 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
                 Replacement!=null ? "Ersatz unterwegs" : view.Pending(Number,Kind.Officer)>0 ?
                 "Ersatz bestellt" : "Offizier gefallen";
         var officer = view.Own.Single(p=>p.Id==Leader);
-        if (officer.Halted || officer.CanRelease)
-            return Order?.Task==Mission.Retreat ? "Rückzug · J" : "Hält · J";
+        if (officer.CanRelease)
+            return officer.Automatic?.AfterRetreat==true ? "Rückzug · J" : "Hält · J";
+        if (officer.BoundToHouse) return "Im Haus";
+        if (officer.Directed && officer.Assignment?.Kind!=OrderKind.Retreat) return "Einzelauftrag";
         if (Contact is { } contact)
         {
             if (contact.Bypass) return "Umgeht Gegner";

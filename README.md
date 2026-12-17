@@ -190,6 +190,7 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 > Die <kbd>Leertaste</kbd> pausiert die Partie. <kbd>F1</kbd> öffnet die Hilfe.
 
 [Erstes Gefecht gegen den Computer](docs/Spielhandbuch.md#schnellstart-im-gefecht) ·
+[Taktik der Trupps und Offiziere](docs/Taktik.md) ·
 [Alle Befehle](docs/Spielhandbuch.md#gruppen-und-befehle) ·
 [Tastenbelegung als PDF](output/pdf/Redoubt-Tastenbelegung.pdf)
 

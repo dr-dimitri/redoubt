@@ -426,7 +426,9 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   Beim Verlust der Kaserne entfallen nur die noch offenen neuen Plätze.
 - `ArrangeDefence` plant innerhalb des festen Kreises um `Order.Goal`.
   Es gelten die bekannten Hindernisse aus der eigenen `BattleView`.
-  `DefenceHouse` unterscheidet den automatischen Einzug vom Einzelbefehl.
+  `DefenceHouse` kennzeichnet bei Zugmitgliedern einen vorübergehenden
+  Aufenthalt zur Gebietsverteidigung, nach D oder einer Schutzreaktion.
+  Gezieltes Besetzen und Hinterhalt binden das Mitglied weiter.
   Die Routenvorschau nutzt dieselbe Türregel wie der Bewegungsschritt.
   Reserviere erreichbare Deckung vor der Vergabe freier Plätze. Für
   Standortwahl, Bewegung und Vorschau gilt derselbe Kreis. Ein Umweg
@@ -443,9 +445,19 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   im HUD `BattleView.BayonetActive`. Für Schüsse gibt es einen getrennten
   Zufallsstrom. Nahkampfverluste gehen vor der Granatenprüfung in dieselbe
   Schadensliste wie alle anderen Verluste des Schritts.
-- `SelectedPlatoon` erkennt die Auswahl des Offiziers oder genau des
-  ganzen Zuges. Einzelauftrag vor Zugauftrag vor örtlicher Unterstützung
-  vor freier Zielwahl. Der Zug besitzt einen Auftrag, jedes Mitglied ein
+- `SelectedPlatoon` erkennt den Offizier allein oder genau den ganzen Zug.
+  Für M, U, Z und T verwenden Befehlsleiste, Spielkern und Übungsauswertung
+  `PlatoonOrder.MissionFor` und `SelectedGroundPlatoon`. Bei T erhalten auch
+  ausgewählte Flugzeuge ihren Rückflug. Der Rechtsklick bleibt kontextabhängig
+  und wird in `PlanCommand` aufgelöst.
+- [Einzelauftrag vor Zugauftrag vor örtlicher Unterstützung vor freier
+  Zielwahl](Taktik.md#wenn-zwei-aufträge-zusammentreffen). `CanFollowPlatoon`
+  prüft persönliche Bindungen. Beim Verteilen der Posten wartet `Available`
+  zusätzlich eine örtliche Reaktion ab. Der einmalige Rückzug muss diese
+  Mitglieder sofort erreichen. Eine automatische Reparatur weicht dem
+  Abmarsch und der Verteidigung des Postens. Prüfe beides mit
+  [OrderPriority.cs](../Checks/OrderPriority.cs) und `--zuege`.
+  Der Zug besitzt einen Auftrag, jedes Mitglied ein
   eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für
   Einzelbefehle frei. Bei Führungsverlust entfallen die Zugziele der
   Mitglieder. Der Zug selbst behält seinen letzten Auftrag für die Übergabe.

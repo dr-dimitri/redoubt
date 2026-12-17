@@ -53,13 +53,18 @@ public sealed partial class Attempt
         if (Ended) return;
         Inputs++;
         if (Lesson.Plan==null || before.Side!=Start.Side) return;
-        var leader=Battle.SelectedPlatoon(before,ids);
-        bool mission=leader!=null && kind is null or OrderKind.Capture or OrderKind.Advance or OrderKind.Patrol or OrderKind.Retreat;
+        var formation=kind switch
+        {
+            null => Battle.SelectedPlatoon(before,ids),
+            _ when PlatoonOrder.MissionFor(kind)!=null =>
+                Battle.SelectedGroundPlatoon(before,before.Own.Where(p=>ids.Contains(p.Id))),
+            _ => null
+        };
         // Successful reissues replace the immutable record, even when the goal is unchanged.
         bool changed=after.Own.Any(p=>ids.Contains(p.Id) && !before.Own.Any(q=>ReferenceEquals(q,p))) ||
-            mission && after.Platoons.Any(g=>g.Number==leader!.Number && !ReferenceEquals(g,leader));
+            formation!=null && after.Platoons.Any(g=>g.Number==formation.Number && !ReferenceEquals(g,formation));
         Counts=!changed ? Counts with { Rejected=Counts.Rejected+1 } :
-            mission ? Counts with { Platoon=Counts.Platoon+1 } :
+            formation!=null ? Counts with { Platoon=Counts.Platoon+1 } :
             ids.Count>1 ? Counts with { Group=Counts.Group+1 } : Counts with { Single=Counts.Single+1 };
         switch (Start.Id)
         {

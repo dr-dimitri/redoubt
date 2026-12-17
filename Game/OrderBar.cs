@@ -15,12 +15,12 @@ public partial class Main
         new(OrderKind.Attack,"Angreifen",Key.F,"Sichtbaren Gegner angreifen. Das gewählte Ziel hat Vorrang, solange es sichtbar bleibt."),
         new(OrderKind.Advance,"Vorrücken",Key.M,"Ziel wählen. Unterwegs selbstständig kämpfen und danach weiterziehen."),
         new(OrderKind.Patrol,"Patrouille",Key.U,"Zwei Punkte wählen. Die Trupps laufen zwischen ihnen hin und her."),
-        new(OrderKind.Hold,"Stellung",Key.V,"Hier bleiben und die Stellung bis zum nächsten Auftrag verteidigen."),
-        new(OrderKind.Cover,"Deckung",Key.D,"Nächsten freien Graben, Granattrichter oder ein Dorfgebäude aufsuchen."),
+        new(OrderKind.Hold,"Stellung",Key.V,"Hier verteidigen. Sanitäter versorgen am Platz. J gibt die Stellung frei."),
+        new(OrderKind.Cover,"Deckung",Key.D,"Freie Deckung aufsuchen. Danach gilt wieder der Zugauftrag oder F2."),
         new(OrderKind.Ambush,"Hinterhalt",Key.H,"Der nächste erreichbare Infanterietrupp wartet nach 3 s unbeobachtet im Haus oder Trichter."),
         new(OrderKind.Capture,"Einnehmen",Key.Z,"Nächstes freies oder gegnerisches Ziel einnehmen. Buchstaben wählen das Ziel direkt."),
         new(OrderKind.Retreat,"Rückzug",Key.T,"Zur Befestigung oder zum HQ, dann automatisch verteilen. Flugzeuge kehren zurück."),
-        new(OrderKind.Stop,"Halt",Key.S,"Auftrag beenden. Bodentrupps bleiben bis zur Freigabe mit J oder einem neuen Auftrag hier."),
+        new(OrderKind.Stop,"Halt",Key.S,"Aufträge, Versorgung und Reparatur stoppen. Bodentrupps bleiben bis J oder zum Folgebefehl hier."),
         new(null,"Zentrieren",Key.C,"Kamera auf die ausgewählten Einheiten richten.")
     ];
     private Rect2 OrderBar => new(0,BottomEdge,Size.X,Bar);
@@ -133,7 +133,7 @@ public partial class Main
     private static readonly OrderButton blade = new(null,"Bajonett",Key.X,
         "Bajonett manuell umschalten. Automatisch im Graben, beim Sturm und im Hinterhalt.");
     private static readonly OrderButton release = new(null,"Freigeben",Key.J,
-        "Nur Halt oder Stellung lösen. Laufende Aufträge bleiben bestehen.",Scope:UnitScope.Ground);
+        "Halt, Stellung oder Verteilung nach Rückzug lösen. Märsche und Patrouillen laufen weiter.",Scope:UnitScope.Ground);
     private static OrderButton ButtonFor(OrderKind? kind) => Orders.Single(o=>o.Kind==kind);
     private OrderButton[] OpenList => expanded switch
     {
@@ -192,7 +192,7 @@ public partial class Main
         string label=menu ? order.Kind==OrderKind.Capture ? (Location.TrenchVictory ? "Graben einnehmen" : "Zone einnehmen") :
             order.Caption : Caption(order);
         bool showCount=!menu && (order==cease || order==release && count>0 ||
-            count>0 && count<Commands.Units.Length || order.Key==Key.S && count>1);
+            count>0 && count!=Commands.Units.Length || order.Key==Key.S && count>1);
         if (order==blade)
         {
             var infantry=Commands.Units.Where(p=>p.Kind==Kind.Infantry).ToArray();
@@ -405,9 +405,11 @@ public partial class Main
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
             return true;
         }
-        if (Commands.Ground.FirstOrDefault(o=>o.Key==key.Keycode) is OrderButton ground)
+        if (directKeys.Contains(key.Keycode))
         {
-            Issue(ground);
+            if (Commands.Ground.FirstOrDefault(o=>o.Key==key.Keycode) is OrderButton ground)
+                Issue(ground);
+            else Notify("Einen Bodentrupp wählen");
             return true;
         }
         if (key.Keycode==bombard.Key && key.ShiftPressed)
@@ -517,6 +519,12 @@ public partial class Main
                     MarchTactic.Objective => "Der Offizier gewichtet das Tempo stärker. Klick wechselt zu Überschlagend.",
                     _ => "Ab vier freien Kampftrupps sichern zwei Gruppen abwechselnd. Klick wechselt zu Geschlossen."
                 };
+            }
+            if (CommandedPlatoon(order) is { } target)
+            {
+                int planes=ReturningPlanes(order);
+                string flight=planes==0 ? "" : $" + {planes} im Rückflug";
+                return $"{target.Group.Number}. Zug · {target.Following} von {target.Total}{flight}   ·   {order.Hint}";
             }
             string scope=order switch
             {

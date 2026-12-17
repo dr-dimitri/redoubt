@@ -64,7 +64,8 @@ public partial class Main
         string action = plotting==OrderKind.Barrage ? "Dauerfeuer   ·   Kartenfeld wählen" :
             plotting==OrderKind.Ambush ? "Hinterhalt   ·   Haus oder Trichter wählen" :
             plotting==OrderKind.Assault ? "Gegnerischen Graben wählen" :
-            plotting == OrderKind.Advance ? "Vorrücken   ·   Ziel anklicken" :
+            plotting==OrderKind.Advance && Commands.Platoon is { Direct:true } ? "Position   ·   Zugziel anklicken" :
+            plotting==OrderKind.Advance ? "Vorrücken   ·   Ziel anklicken" :
             plotStart == null ? "Patrouille   ·   Ersten Punkt anklicken" : "Patrouille   ·   Zweiten Punkt anklicken";
         return action + "     ·     Esc oder Rechtsklick zum Abbrechen";
     }

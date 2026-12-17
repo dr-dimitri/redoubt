@@ -46,6 +46,13 @@ internal static partial class PlatoonChecks
         Scenarios();
         Reunion();
         Maneuvers();
+        foreach (var side in new[]{Blue,Gold})
+        {
+            MixedOrders(side);
+            LocalRepair(side);
+            RetreatPriority(side);
+            TemporaryCover(side);
+        }
         Casualties();
         Transfers();
         Planning();

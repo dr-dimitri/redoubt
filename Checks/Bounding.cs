@@ -143,6 +143,21 @@ internal static partial class TrafficChecks
             first.Moving.Any(id=>Unit(fire,side,id).Cell!=column[id-2]) &&
             fire.Observe(side.Other()).Contacts.All(p=>p.PlatoonNumber==null && p.Station==null),
             "Sichern und Vorrücken beim Kontakt oder fremde Zugdaten sichtbar");
+
+        var crossfire=Start(8,rows=>rows[4][9]='O');
+        crossfire.SetAutonomy(side,Autonomy.Support);
+        Guard(crossfire,new(9,3));
+        Guard(crossfire,new(11,10));
+        Step(crossfire,side);
+        var moving=Unit(crossfire,side,6);
+        Check(Group(crossfire).Bound is { } leap && leap.Moving.Contains(moving.Id) &&
+            moving.LastAttack==crossfire.Tick && moving.Response?.Destination==new Cell(9,4),
+            $"Deckungssuche unter Beschuss beim Sprung · {side} · {moving.Response}");
+        Step(crossfire,side);
+        Check(Group(crossfire) is { Bound:null, Tactic:MarchTactic.Bounding } &&
+            Group(crossfire).Order?.Goal==end && Unit(crossfire,side,6).Cell==new Cell(9,4),
+            "Deckungssuche unterbricht den Sprung und erhält das Marschziel");
+
         var direct=Start(4);
         Step(direct,side);
         var active=Group(direct).Bound!;

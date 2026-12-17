@@ -32,6 +32,7 @@ public partial class Lobby
         if (!match.Selection.SetEquals(members.Select(p=>p.Id)))
             throw new Exception("Gemischte Auswahl für Grabenangriff");
         active.CheckFeatured("Dauerfeuer","Trommelfeuer","Sperrfeuer","Feuer einstellen");
+        Require(active.AttackOptions==3,"Gemeinsamer Angriff und Teilangriffe für Bodentrupps und Artillerie");
         var before=match.View.Own;
         Click(active.Special("Feuer einstellen").GetCenter());
         Require(before.SequenceEqual(match.View.Own),"Inaktiver Teilstopp verändert Aufträge");
@@ -118,6 +119,13 @@ public partial class Lobby
         Click(active.Screen(unseen));
         if (match.Selection.Count!=3 || match.View.Own.Count(p=>p.Assignment?.Kind==OrderKind.Barrage)!=3)
             throw new Exception("Artillerie ohne Infanterie verliert die Zielwahl");
+        Press(Key.V);
+        Require(match.View.Own.Count(p=>p.Assignment is FireOrder)==3,"Stellung V beendet Artilleriefeuer");
+        var medic=match.View.Members(1).First(p=>p.Kind==Kind.Medic);
+        match.Select([medic.Id],true);
+        Require(match.Selection.Contains(medic.Id) && active.AttackOptions==1,
+            "Doppelter Angriff bei Geschützen mit Sanitäter");
+        match.Select([medic.Id],true);
         Press(Key.S);
         foreach (var unit in members.Where(p=>p.Kind.GroundTroop()))
             Click(active.Marker(unit),shift:true);
@@ -281,6 +289,26 @@ public partial class Lobby
         var members=match.View.Members(1).ToArray();
         var medic=members.Single(p=>p.Kind==Kind.Medic);
         var infantry=members.First(p=>p.Kind==Kind.Infantry);
+        active.CheckMissionButtons(members.Length);
+        Click(active.Marker(infantry));
+        Press(Key.V);
+        Click(active.Marker(members.Single(p=>p.Kind==Kind.Officer)));
+        active.CheckFeatured("Verteidigen","Patrouille","Einnehmen","Rückzug");
+        active.CheckMissionButtons(members.Length-1);
+        Press(Key.Z);
+        Require(active.ActiveOrder(Key.Z),"Zugauftrag nicht markiert");
+        Press(Key.S);
+        Require(!active.ActiveOrder(Key.Z) && active.ActiveOrder(Key.S),"Halt und Zugmarsch zugleich aktiv");
+        Press(Key.J);
+        Require(active.ActiveOrder(Key.Z) && match.View.Members(1).Single(p=>p.Id==infantry.Id).CanRelease,
+            "Freigabe beim Offizier löst persönlichen Befehl");
+        Press(Key.T);
+        Require(active.ActiveOrder(Key.T),"Rückzug des Zugs nicht markiert");
+        Press(Key.S);
+        Require(!active.ActiveOrder(Key.T) && match.View.Platoons[0].Status(match.View)=="Hält · J",
+            "Rückzug bleibt nach Halt markiert");
+        RestartGame();
+        Click(active.UnitRow(0).GetCenter(),twice:true);
         Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));
         active.CheckFeatured("Angreifen","Graben stürmen","Einnehmen","Rückzug");
         Click(active.Marker(medic));

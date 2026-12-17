@@ -19,16 +19,17 @@ public sealed partial class Battle
             return "Einsatzbereite Einheiten wählen";
         if (kind==OrderKind.Ambush)
             return Ambush(view,group,point);
-        if (kind is OrderKind.Capture or OrderKind.Advance or OrderKind.Patrol or OrderKind.Retreat &&
-            SelectedPlatoon(view,selected) is Platoon platoon)
+        if (PlatoonOrder.MissionFor(kind) is Mission mission && SelectedGroundPlatoon(view,group) is Platoon platoon)
         {
-            var mission = kind switch
+            if (DirectPlatoon(side,platoon.Number,mission,point,end,zone) is string error)
+                return error;
+            string missionLabel = $"{platoon.Number}. Zug · {platoons[(int)side][platoon.Number].Order!.Label}";
+            if (mission==Mission.Retreat && group.Any(p=>p.Flight!=null))
             {
-                OrderKind.Capture => Mission.Capture, OrderKind.Patrol => Mission.Patrol,
-                OrderKind.Retreat => Mission.Retreat, _ => Mission.Position
-            };
-            return DirectPlatoon(side,platoon.Number,mission,point,end,zone) ??
-                $"{platoon.Number}. Zug · {platoons[(int)side][platoon.Number].Order!.Label}";
+                foreach (var plane in group.Where(p=>p.Flight!=null)) Withdraw(plane,view);
+                missionLabel+=" + Rückflug";
+            }
+            return missionLabel;
         }
         if (kind==OrderKind.Barrage)
         {

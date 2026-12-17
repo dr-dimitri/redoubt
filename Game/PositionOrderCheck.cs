@@ -264,7 +264,7 @@ public partial class Lobby
         Check(Group().All(p=>p.Assignment?.Kind==OrderKind.Hold && p.Target==null),"Stellung halten");
         Press(Key.S);
         Press(Key.V);
-        Check(Group().All(p=>p.Assignment?.Kind==OrderKind.Hold),"Halten per Taste");
+        Check(Group().All(p=>p.Assignment?.Kind==OrderKind.Hold) && active.ActiveOrder(Key.V),"Halten per Taste");
         Click(InfantryOrder(active,OrderKind.Cover));
         Check(Group().All(p=>p.Assignment?.Kind==OrderKind.Cover && p.Target!=null),"Deckung");
         Press(Key.S);
@@ -279,7 +279,7 @@ public partial class Lobby
         }
         for (int i=0; i<90 && Group().Any(p=>p.Assignment?.Kind==OrderKind.Cover); i++)
             active._Process(.25);
-        Check(Group().Length==3 && Group().All(p=>match.View.Cover(p.Cell) &&
+        Check(Group().Length==3 && !active.ActiveOrder(Key.V) && Group().All(p=>match.View.Cover(p.Cell) &&
             p.Assignment?.Kind==OrderKind.Hold),"Ankunft in Deckung");
         RestartGame();
         GD.Print($"STELLUNGSBEFEHLE OK {active.Location.Name} {match.Player}");
