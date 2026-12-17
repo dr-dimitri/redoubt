@@ -95,9 +95,10 @@ ohne Zugbindung. Wie viele Befehle sparst du mit der Zugführung?
 Bei **Feindkontakt auf dem Marsch** müssen der Offizier und mindestens
 sechs der acht Trupps trotz mehrerer Gegner Punkt 1 erreichen. Im
 [Zugmenü](docs/Spielhandbuch.md#taktik-bei-feindkontakt) kannst du die
-Taktik wechseln und die Sicherung zurückrufen. Wähle **Überschlagend**,
-damit zwei Gruppen abwechselnd vorrücken und sichern. Die Einheitenliste
-zeigt dir, wer an der Reihe ist. Nach dem Marsch siehst du im
+Taktik wechseln und die Sicherung zurückrufen. Mit **Flexibel** oder
+**Auftragsorientiert** entscheidet der Offizier selbst, wann zwei
+Gruppen abwechselnd vorrücken und sichern. Mit **Überschlagend** gibst
+du diese Marschweise vor. Nach dem Marsch siehst du im
 [Vergleich](docs/Spielhandbuch.md#zugvergleich-in-serre), wie
 schnell ein geschlossener und ein flexibel geführter Zug dieselbe Lage
 bewältigen und wie viel Kampfkraft den Trupps bleibt.

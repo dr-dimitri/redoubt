@@ -172,7 +172,7 @@ public partial class Main
         Text($"Noch {Math.Ceiling((lesson.Limit-view.Tick)*Session.StepSeconds)} s",22,104,16,Ivory);
         string hint = Guide.Text ?? run.Hint(Player);
         if (hint!="" && lesson.Start.Id==LessonBook.Passage && run.Current==1 &&
-            view.Platoons.Any(g=>g.Leader==2 && g.Tactic==MarchTactic.Bounding && g.Screen==null))
+            view.Platoons.Any(g=>g.Leader==2 && g.Screen==null && (g.Bound!=null || g.Tactic==MarchTactic.Bounding)))
             hint="A und B wechseln sich ab. Erst wenn die vordere Gruppe und der Offizier bereit sind, folgt die nächste.";
         string goal = run.Ended ? $"{run.Completed} von {run.Required} erreicht" :
             $"Ziel {run.Completed+1} von {run.Required}    ·    {lesson.Goals[run.Current].Title}";

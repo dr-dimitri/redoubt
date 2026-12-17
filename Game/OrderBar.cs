@@ -500,14 +500,17 @@ public partial class Main
             if (order.Action==Management.Tactic && FocusedPlatoon() is { } platoon)
             {
                 if (platoon.Decision is { Choice:var chosen, Alternative:MarchOption other })
-                    return $"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}   ·   Klick wechselt Taktik";
+                {
+                    string costs=$"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}";
+                    return platoon.Bound is { } leap ? $"Sprung {leap.Number}   ·   {costs}" : costs+"   ·   Klick wechselt Taktik";
+                }
                 if (platoon.Bound is { } bound)
                     return $"Sprung {bound.Number}   ·   {bound.MovingName} rückt vor, {bound.CoverName} sichert bis zur Ankunft. Klick wechselt Taktik.";
                 return platoon.Tactic switch
                 {
                     MarchTactic.Closed => "Der Zug bleibt zusammen. Klick wechselt zu Flexibel.",
-                    MarchTactic.Flexible => "Der Zug kann umgehen oder eine Sicherung abstellen. Klick wechselt zu Auftragsorientiert.",
-                    MarchTactic.Objective => "Der Zug nimmt auch längere Umwege in Kauf. Klick wechselt zu Überschlagend.",
+                    MarchTactic.Flexible => "Offizier wählt Umgehen, Binden oder Sprünge. Klick wechselt zu Auftragsorientiert.",
+                    MarchTactic.Objective => "Der Offizier gewichtet das Tempo stärker. Klick wechselt zu Überschlagend.",
                     _ => "Ab vier freien Kampftrupps sichern zwei Gruppen abwechselnd. Klick wechselt zu Geschlossen."
                 };
             }

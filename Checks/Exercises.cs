@@ -203,6 +203,12 @@ internal static partial class ExerciseChecks
                 void Record(BattleView view)
                 {
                     var group=view.Platoons.SingleOrDefault();
+                    if (group!=null && tactic is MarchTactic.Flexible or MarchTactic.Objective)
+                    {
+                        Check((group.Bound!=null)==(group.Decision?.Choice.Action==MarchAction.Bounding) &&
+                            (group.Bound==null || group is { Screen:null,Contact:null,Decision.Situation.Bound:not null }) &&
+                            group.Tactic==tactic,"Sprung und Entscheidung stimmen nicht überein");
+                    }
                     if (pending!=null && group?.Leader is int leader)
                     {
                         var officer=view.Own.Single(p=>p.Id==leader);
@@ -223,7 +229,8 @@ internal static partial class ExerciseChecks
                 var m=result.March!;
                 Check(m.OrderTicks==result.Ticks && m.Returned<=m.Sent && m.Health<=MarchReport.FullHealth &&
                     (tactic is not (MarchTactic.Closed or MarchTactic.Bounding) || m.Detours+m.Screens+m.Sent==0) &&
-                    (tactic==MarchTactic.Bounding ? m.Bounds>m.Handoffs && m.Handoffs>0 : m.Bounds==0 && m.Handoffs==0),
+                    (m.Bounds>0 ? m.Handoffs<m.Bounds : m.Handoffs==0) &&
+                    (tactic!=MarchTactic.Closed || m.Bounds==0) && (tactic!=MarchTactic.Bounding || m.Handoffs>0),
                     "Ungültige Marschwertung · "+tactic);
                 if (result.State==AttemptState.Solved)
                 {

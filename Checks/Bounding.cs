@@ -5,16 +5,84 @@ internal static partial class TrafficChecks
     private static void Bounding(Side side)
     {
         Cell end=new(26,6);
-        Battle Start(int count,Action<char[][]>? terrain=null)
+        Battle Start(int count,Action<char[][]>? terrain=null,MarchTactic tactic=MarchTactic.Bounding)
         {
             var g=Course(side,terrain);
             var ids=column.Take(count+1).Select((c,i)=>Place(g,side,c,i==0 ? Kind.Officer : Kind.Infantry)).ToArray();
-            Check(g.Enlist(side,ids)==null && g.SetTactic(side,1,MarchTactic.Bounding)==null &&
+            Check(g.Enlist(side,ids)==null && g.SetTactic(side,1,tactic)==null &&
                 g.DirectPlatoon(side,1,Mission.Position,end)==null,"Überschlagendes Vorgehen vorbereiten");
             return g;
         }
         Platoon Group(Battle g) => g.Observe(side).Platoons.Single();
         Piece Officer(Battle g) => Unit(g,side,2);
+        void Guard(Battle g,Cell cell)
+        {
+            int id=Place(g,side.Other(),cell);
+            g.Order(side.Other(),[id],OrderKind.Hold);
+        }
+
+        Cell defended=new(18,6);
+        Battle Approach(MarchTactic tactic,int count=8)
+        {
+            var g=Start(count,tactic:tactic);
+            Place(g,side,new(13,10)); // The observer can see the post, but cannot engage it.
+            Guard(g,new(16,6));
+            Check(g.DirectPlatoon(side,1,Mission.Position,defended)==null,"Verteidigtes Ziel");
+            Step(g,side);
+            return g;
+        }
+        foreach (var tactic in new[]{ MarchTactic.Flexible,MarchTactic.Objective })
+        {
+            var auto=Approach(tactic);
+            var chosen=Group(auto);
+            Check(chosen is { Contact:null,Screen:null,Bound.Number:1,Decision: { Choice.Action:MarchAction.Bounding,
+                Reason:"Verteidigtes Ziel",Alternative.Action:MarchAction.Fight,Situation.Bound.GuardedGoal:true } } &&
+                chosen.Tactic==tactic && chosen.Order?.Goal==defended && auto.Observe(side.Other()).Platoons.Length==0,
+                $"Automatische Wahl · {tactic} · {chosen.Decision}");
+            Check(auto.SetTactic(side,1,tactic)==null && Group(auto)==chosen,"Erneute Vorgabe beendet Sprung");
+            for (int i=0;i<40 && Group(auto).Bound?.Number==1;i++) Step(auto,side);
+            Check(Group(auto).Bound is { Number:2 } next && next.Moving.SequenceEqual(chosen.Bound!.Covering)
+                && Group(auto).Decision==chosen.Decision,"Automatische Ablösung · "+Group(auto));
+            Step(auto,side,160);
+            Check(Group(auto) is { Bound:null,Decision:null } && Group(auto).Tactic==tactic &&
+                Officer(auto).Cell==defended,"Auftrag nach automatischem Sprung");
+            var cancel=Approach(tactic);
+            Check(cancel.SetTactic(side,1,MarchTactic.Closed)==null &&
+                Group(cancel) is { Bound:null,Decision:null } && Group(cancel).Order?.Goal==defended,
+                "Manuelle Vorgabe übernimmt laufenden Sprung");
+        }
+        Check(Group(Approach(MarchTactic.Closed)) is { Bound:null,Decision:null } &&
+            Group(Approach(MarchTactic.Bounding)) is { Bound:not null,Decision:null },
+            "Manuelle Taktiken automatisch geändert");
+        Check(Group(Approach(MarchTactic.Flexible,3)) is { Bound:null,Decision.Alternative:null },
+            "Zu wenige freie Trupps für zwei Gruppen");
+        var unseen=Start(8,tactic:MarchTactic.Flexible);
+        Guard(unseen,new(16,6));
+        Check(unseen.DirectPlatoon(side,1,Mission.Position,defended)==null,"Unbekannter Posten");
+        Step(unseen,side);
+        Check(Group(unseen) is { Bound:null,Decision:null },"Verdeckter Gegner löst Sprung aus");
+        foreach (var mission in new[]{Mission.Capture,Mission.Patrol})
+        {
+            var g=Start(8,tactic:MarchTactic.Flexible);
+            Guard(g,new(14,7));
+            Guard(g,new(15,7));
+            Check(g.DirectPlatoon(side,1,mission,end,column[0],zone:1)==null,"Marschauftrag vorbereiten");
+            var job=Group(g).Order;
+            Step(g,side);
+            Check(Group(g) is { Bound:not null,Decision.Choice.Action:MarchAction.Bounding } && Group(g).Order==job,
+                "Automatischer Sprung auf dem Weg zum Ziel · "+mission);
+        }
+        var danger=Start(8,tactic:MarchTactic.Flexible);
+        Guard(danger,new(15,5));
+        Guard(danger,new(15,7));
+        Step(danger,side);
+        Check(Group(danger) is { Bound:not null, Decision: { Reason:"Mehrere Gegner",Situation.Bound.Threats:2 } },
+            "Mehrere Gegner auf dem Marschweg");
+        int heldGuard=Group(danger).Bound!.Covering[0];
+        danger.Order(side,[heldGuard],OrderKind.Stop);
+        Check(Group(danger) is { Bound:null,Decision:null } && Unit(danger,side,heldGuard).Halted,
+            "Einzelhalt überstimmt automatische Entscheidung");
+
         foreach (int count in new[]{3,4,5,8,12})
         {
             var g=Start(count);
@@ -119,12 +187,18 @@ internal static partial class TrafficChecks
         Check(Group(capture).Bound==null && capture.Observe(side).Members(1).Any(p=>p.Id!=2 &&
             capture.Map.Zones[1].Contains(p.Cell)),"Zielwache fehlt");
 
-        var narrow=Start(6,rows=>
+        void Passage(char[][] rows)
         {
             foreach (var row in rows.Where((_,y)=>y!=6))
                 for (int x=11;x<=16;x++) row[x]='T';
             rows[column[2].Y][column[2].X]='.';
-        });
+        }
+        var cramped=Start(6,Passage,MarchTactic.Flexible);
+        Guard(cramped,new(15,6));
+        Step(cramped,side);
+        Check(Group(cramped) is { Bound:null,Decision: { Choice.Action:MarchAction.Fight,Alternative:null },ResumeAt:0 },
+            "Unmöglicher Sprung verändert die Entscheidung oder setzt eine Sperrfrist");
+        var narrow=Start(6,Passage);
         Step(narrow,side);
         Check(Group(narrow).Bound==null,"Sprung ohne freie Plätze");
         Step(narrow,side,200);

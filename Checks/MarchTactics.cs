@@ -77,16 +77,18 @@ internal static partial class TrafficChecks
             for (int y=0;y<rows.Length;y++) if (y!=6) rows[y][15]='T';
         });
         Step(blocked,side);
-        Check(Group(blocked) is { Contact:null, Decision.Alternative:null },"Gesperrter Umweg");
+        Check(Group(blocked) is { Contact:null,Bound.Number:1,Decision: { Choice.Action:MarchAction.Bounding,
+            Alternative.Action:MarchAction.Fight,Reason:"Marschweg bedroht" } },"Gesperrter Umweg");
         var slow=Start(8,new(15,6),kind:Kind.Nest,terrain:rows=>
         {
             foreach (var row in rows.Where((_,y)=>y!=6))
                 for (int x=10;x<=20;x++) row[x]='O';
         });
         Step(slow,side);
-        Check(Group(slow) is { Contact:null, Decision:{ Choice.Action:MarchAction.Fight,
-            Alternative.Action:MarchAction.Bypass, Situation.ExtraSteps:<=3, Reason:"Umweg zu langsam" } },
-            "Zeit durch Trichter trotz kurzem Umweg abwägen");
+        Check(Group(slow) is { Contact:null, Bound:not null, Decision: { Choice.Action:MarchAction.Bounding,
+            Alternative.Action:MarchAction.Fight, Situation: { ExtraSteps:<=3,Bound.Sheltered:>0 } } rated } &&
+            rated.Situation.DelayTicks>rated.Alternative.Value.Cost,
+            "Gedeckten Sprung mit Kampfhalt und langsamem Umweg durch Trichter vergleichen");
         foreach (var tactic in new[]{ MarchTactic.Flexible,MarchTactic.Objective })
         {
             var wide=Start(8,new(15,6),tactic,Kind.Nest,rows=>

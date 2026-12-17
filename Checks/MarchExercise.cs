@@ -58,6 +58,17 @@ internal static partial class ExerciseChecks
             game.Result.March!.Health==game.View.Own.Where(p=>p.Kind==Kind.Infantry).Sum(p=>p.Health),
             "Kampfkraft und Wiederanschluss im Spiel");
         game.Restart();
+        var post=lesson.Units.Single(p=>p.Side!=side && p.Kind==Kind.Infantry).Cell;
+        var behind=post with { X=post.X+(side==Side.Blue ? 3 : -3) };
+        game.Order([2],OrderKind.Advance,point:behind);
+        for (int i=0;i<32 && game.View.Platoons.Single().Bound==null;i++) game.Step();
+        Check(game.View.Platoons.Single() is { Tactic:MarchTactic.Flexible, Bound.Number:1,
+            Decision.Reason:"Verteidigtes Ziel" } && game.Attempt!.March is { Bounds:1,Sent:0 },
+            "Übung mit verteidigtem Zwischenziel · "+game.View.Platoons.Single());
+        March();
+        Steps(game,lesson.Limit);
+        Check(game.Result!.March is { Tactic:"Flexibel",Bounds:>=1 },"Automatischer Sprung als Taktikwechsel gezählt");
+        game.Restart();
         game.Match.Add(side,Kind.Infantry,goal,0);
         int extra=game.View.Own.Single(p=>p.Cell==goal).Id;
         Check(game.Match.Detach(side,1,[3,4,5])==null && game.Match.Enlist(side,[2,extra])==null,"Ersatz im Zug");

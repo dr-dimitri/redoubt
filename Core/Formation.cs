@@ -99,7 +99,8 @@ public sealed partial class Battle
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
                 current=PlanContact(current,officer,members,view,conducting);
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
-                if (current.Tactic==MarchTactic.Bounding)
+                if (current.Tactic==MarchTactic.Bounding || current.Bound!=null ||
+                    current.Decision?.Choice.Action is MarchAction.Fight or MarchAction.Cover)
                     current=ArrangeBound(current,officer,members,view,conducting,occupied,reserved);
                 RecordMarch?.Invoke(Tick,side,group,current);
                 groups[current.Number]=current;

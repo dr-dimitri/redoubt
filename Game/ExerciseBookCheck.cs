@@ -348,6 +348,37 @@ public partial class Lobby
                         Check(session.Result is { State:AttemptState.Solved,March: { Tactic:"Überschlagend",
                             Bounds:>1,Handoffs:>0,Sent:0 } },"Überschlagender Marsch im Vergleich");
                         if (player==Side.Blue) await Capture(tag+"-Sprünge");
+
+                        // The same flank post now protects the requested position.
+                        // Leave the officer on the default tactic throughout.
+                        Click(active.DialogButton("Neu starten"));
+                        await Frame();
+                        Press(Key.Enter);
+                        Click(active.UnitRow(0).GetCenter());
+                        var post=lesson.Units.Single(p=>p.Side!=player && p.Kind==Kind.Infantry).Cell;
+                        Press(Key.M);
+                        Click(active.Screen(post with { X=post.X+(player==Side.Blue ? 3 : -3) }));
+                        for (int i=0;i<32 && session.View.Platoons.Single().Bound==null;i++)
+                            active._Process(Session.StepSeconds);
+                        var automatic=session.View.Platoons.Single();
+                        Check(automatic is { Tactic:MarchTactic.Flexible,Bound.Number:1,Contact:null,
+                            Decision: { Choice.Action:MarchAction.Bounding,Reason:"Verteidigtes Ziel" } },
+                            "Automatischer Sprung · "+automatic.Decision);
+                        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                        button=active.ManagementEntry(Main.Management.Tactic).GetCenter();
+                        using (var hover=new InputEventMouseMotion { Position=button,GlobalPosition=button })
+                            GetViewport().PushInput(hover,true);
+                        await Drawn();
+                        Check(active.DeckText.Contains("Sprung 1") &&
+                            active.DeckText.Contains($"Überschlagend {automatic.Decision!.Choice.Cost}"),
+                            "Automatische Entscheidung im Zugmenü · "+active.DeckText);
+                        await Capture(tag+"-Offizier");
+                        Press(Key.Escape);
+                        Press(Key.M);
+                        Click(active.Screen(a));
+                        active._Process(lesson.Limit*Session.StepSeconds);
+                        await Frame();
+                        Check(session.Result?.March is { Tactic:"Flexibel",Bounds:>=1 },"Automatischer Sprung in der Wertung");
                     }
                     Click(active.DialogButton("Zur Auswahl"));
                     await Frame();

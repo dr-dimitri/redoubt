@@ -586,9 +586,9 @@ ihre eigenen Regeln.
 | Taktik | Entscheidung des Offiziers |
 | --- | --- |
 | Geschlossen | Es gelten die normalen Kampfhalte. Eine bereits eingesetzte Sicherung kehrt zurück. |
-| Flexibel | Der Offizier kann eine Gefahr gemeinsam umgehen oder eine kleine Sicherung einsetzen. Das ist die Startvorgabe. |
-| Auftragsorientiert | Der Offizier nimmt auch längere Umwege in Kauf. Die Obergrenze für die Sicherung bleibt gleich. |
-| Überschlagend | Zwei Gruppen rücken abwechselnd vor. Eine bleibt stehen und sichert, bis die andere ihre Plätze erreicht hat. |
+| Flexibel | Der Offizier entscheidet selbst über Umgehen, Binden und überschlagendes Vorgehen. Das ist die Startvorgabe. |
+| Auftragsorientiert | Der Offizier hat dieselbe Wahl. Er nimmt auch längere Umwege in Kauf und gewichtet die Wartezeit beim überschlagenden Vorgehen stärker. |
+| Überschlagend | Du gibst das abwechselnde Vorrücken und Sichern auch für freie Strecken vor. |
 
 **Warum hat der Offizier so entschieden?** Bei **Flexibel** und
 **Auftragsorientiert** steht der Grund bei Feindkontakt unten im
@@ -601,9 +601,11 @@ Vergleich.
 Der Offizier berücksichtigt nur die eigene Sicht. Bleibt der Weg frei,
 marschiert der Zug weiter. Sonst vergleicht der Offizier den gemeinsamen
 Kampf mit einem sicheren Umweg oder, unter Beschuss, mit einer Sicherung.
+Fällt die Wahl auf einen Kampfhalt, prüft er, ob die Trupps
+[überschlagend vorgehen](#überschlagendes-vorgehen) können.
 Dabei zählen die verfügbare Kampfkraft, Verwundungen, noch nicht ersetzte
 Verluste, Gegnerstärke und Deckung. Ein langer Rückweg oder ein nahes
-Auftragsziel sprechen gegen eine Aufteilung. Bei Gleichstand bleibt der
+Auftragsziel sprechen gegen das Abstellen einer Sicherung. Bei Gleichstand bleibt der
 Zug zusammen. Unter starkem Druck bevorzugen freie Trupps ab F2-Stufe 2
 nahe Deckung in der Formation. Der Marschauftrag bleibt bestehen.
 
@@ -619,7 +621,7 @@ der Offizier bereits beteiligte Trupps zum **Binden** zurücklassen. Sie
 feuern von ihrem Standort oder aus naher Deckung. Die übrigen Trupps
 ziehen an diesem Kontakt vorbei. Andere Gegner können den Vormarsch
 weiterhin aufhalten. Am Ziel, im Kreuzfeuer oder bei versperrtem Weg
-teilt der Offizier den Zug nicht auf.
+stellt der Offizier keine Sicherung ab.
 
 Für das **Binden** zählen die verfügbaren Kampftrupps im Führungsradius.
 Unter sechs bleibt der Zug zusammen. Bei sechs oder sieben darf ein Trupp
@@ -651,10 +653,27 @@ gedeckte Rückwege. Ein persönlicher Befehl hat immer Vorrang.
 
 #### Überschlagendes Vorgehen
 
-Wähle den Offizier oder den ganzen Zug. Klicke ausgehend von **Flexibel**
-zweimal auf **Zug → Taktik**. Gib wie gewohnt eine Position, eine
-Patrouille oder eine Einnahme vor. Du kannst auch während eines Marschs
-umschalten. Eine schon abgestellte Sicherung kehrt zuerst zum Zug zurück.
+**Den Offizier entscheiden lassen.** Lass **Flexibel** oder
+**Auftragsorientiert** eingestellt. Gib wie gewohnt eine Position,
+eine Patrouille oder eine Einnahme vor. Bedrohen sichtbare Gegner den
+Marschweg, kann der Offizier zwei Gruppen bilden. Mehrere Gegner auf
+dem Weg, ein verteidigtes Ziel und erreichbare Deckung sprechen dafür.
+Verluste, Verwundungen, lange Wartezeiten und eine eilige Einnahme
+sprechen dagegen. Während eines Umwegs oder bis zur Rückkehr einer
+Sicherung beginnt der Offizier keinen Sprung.
+
+![Zugmenü in Serre. Die Vorgabe bleibt Flexibel. Der Offizier wählt Überschlagend und nennt als Grund das verteidigte Ziel.](screenshots/spiel/automatischer-sprung.png)
+
+In diesem Beispiel schützt der Flankenposten in Serre eine befohlene
+Zwischenposition. Unten im Zugmenü steht **Überschlagend · Verteidigtes
+Ziel**. Der erste Sprung kostet in der Abwägung 10 Punkte, der gemeinsame
+Kampf 20. Sobald der Weg bei einer Ablösung frei ist, geht der Zug
+wieder gemeinsam vor. Deine Vorgabe bleibt **Flexibel**.
+
+**Überschlagendes Vorgehen selbst vorgeben.** Wähle den Offizier oder
+den ganzen Zug. Klicke ausgehend von **Flexibel** zweimal auf
+**Zug → Taktik**. Du kannst auch während eines Marschs umschalten.
+Eine schon abgestellte Sicherung kehrt zuerst zum Zug zurück.
 
 ![Erster Sprung in Serre. Im Zugmenü stehen vier vorrückende Trupps der Gruppe A und vier sichernde der Gruppe B. Links ist die Aufgabe jedes Trupps zu sehen.](screenshots/spiel/ueberschlagend.png)
 
@@ -665,8 +684,8 @@ wenn auch der Offizier seinen Platz erreicht hat, beginnt der nächste
 Wechsel. Zeige auf **Taktik**, um die Nummer des aktuellen Sprungs zu
 sehen. Die Einheitenliste zeigt für jeden Trupp **Rückt vor**, **Bereit**
 oder **Sichert**. Die Gruppen lösen sich selbst ab. Um den Zug wieder
-gemeinsam marschieren zu lassen, klicke einmal auf **Taktik** für
-**Geschlossen**. Der Auftrag bleibt erhalten.
+gemeinsam marschieren zu lassen, wähle **Geschlossen**. Der Auftrag
+bleibt erhalten.
 
 Für den ersten Sprung braucht der Offizier mindestens vier freie
 Kampftrupps im Umkreis von sechs Feldern. Sanitäter, nachrückender

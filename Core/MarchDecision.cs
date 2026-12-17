@@ -1,6 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace Redoubt;
 
-public enum MarchAction { Advance, Fight, Cover, Bypass, Screen }
+public enum MarchAction { Advance, Fight, Cover, Bypass, Screen, Bounding }
+
+public readonly record struct BoundEstimate(int Threats,bool GuardedGoal,int Sheltered,int DelayTicks);
 
 // A decision is a snapshot, separate from the orders that carry it out.
 // No unit IDs, hidden orders, random source or mutable path data enter the rating.
@@ -14,6 +18,8 @@ public readonly record struct MarchSituation(MarchTactic Tactic, int Fit, int Lo
     public int Sheltered { get; init; }
     public int GuardRisk { get; init; }
     public int ReturnTicks { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public BoundEstimate? Bound { get; init; }
     internal static int GuardLimit(int fit) => fit>=8 ? 2 : fit>=6 ? 1 : 0;
     public int MaxGuards => GuardLimit(Fit);
     public int MaxDetour => Tactic==MarchTactic.Objective || Urgent ? 7 : 3;
@@ -26,6 +32,7 @@ public readonly record struct MarchOption(MarchAction Action, int Cost)
         MarchAction.Advance => "Weitermarsch",
         MarchAction.Bypass => "Umgehen",
         MarchAction.Screen => "Binden",
+        MarchAction.Bounding => "Überschlagend",
         MarchAction.Cover => "Deckung",
         _ => "Gemeinsam kämpfen"
     };
@@ -82,5 +89,28 @@ public sealed record MarchDecision(MarchSituation Situation, MarchOption Choice,
         return cost<together.Choice.Cost || !s.Exposed && cost==together.Choice.Cost
             ? new(s,pass,together.Choice,reason)
             : together with { Alternative=pass, Reason=stay };
+    }
+
+    // Only compare a feasible first bound with the best existing option.
+    // More time spent waiting for the formation weighs against a tight deadline.
+    internal MarchDecision CompareBound(BoundEstimate estimate)
+    {
+        var s=Situation with { Bound=estimate };
+        int delay=estimate.DelayTicks/2;
+        int priority=(s.Tactic==MarchTactic.Objective ? 10 : 0)+(s.Urgent ? 18 : 0);
+        int strength=4*s.Losses+(100-s.Health)/4+2*Math.Max(0,6-s.Fit);
+        int protection=Math.Min(4,2*estimate.Sheltered);
+        int danger=(estimate.GuardedGoal ? 6 : 0)+4*Math.Min(2,estimate.Threats-1);
+        var bound=new MarchOption(MarchAction.Bounding,Math.Max(1,12+delay+priority+strength-protection-danger));
+        if (bound.Cost<Choice.Cost)
+        {
+            string reason=estimate.GuardedGoal ? "Verteidigtes Ziel" :
+                estimate.Threats>1 ? "Mehrere Gegner" : "Marschweg bedroht";
+            return new(s,bound,Choice,reason);
+        }
+        if (Alternative is { } other && other.Cost<=bound.Cost) return this with { Situation=s };
+        string stay=strength>delay && strength>priority ? "Zug angeschlagen" :
+            s.Urgent ? "Einnahme eilt" : "Sprung zu langsam";
+        return new(s,Choice,bound,stay);
     }
 }

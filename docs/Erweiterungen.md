@@ -22,7 +22,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Umgehen, Binden und Wiederanschluss | [MarchDecision.cs](../Core/MarchDecision.cs), [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs) | [Abwägung](../Checks/MarchDecision.cs), [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
-| Überschlagendes Vorgehen | [Bounding.cs](../Core/Bounding.cs), [Formation.cs](../Core/Formation.cs), [Initiative.cs](../Core/Initiative.cs) | [Gruppenwechsel](../Checks/Bounding.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
+| Überschlagendes Vorgehen | [Bounding.cs](../Core/Bounding.cs), [MarchDecision.cs](../Core/MarchDecision.cs), [Formation.cs](../Core/Formation.cs), [Initiative.cs](../Core/Initiative.cs) | [Gruppenwechsel](../Checks/Bounding.cs), [Abwägung](../Checks/MarchDecision.cs), [Zwischenziel](../Checks/MarchExercise.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
@@ -446,9 +446,11 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   Mitglieder nach einem gültigen Einzelbefehl, Verlust oder Herauslösen
   mit `LeaveDetail`. Persönliche Befehle und Zugzugehörigkeit bleiben
   voneinander unabhängig.
-- Für `MarchTactic.Bounding` plant [ArrangeBound](../Core/Bounding.cs)
-  nach der Rückkehr einer etwaigen Sicherung zwei Gruppen aus mindestens
-  vier freien Kampftrupps. `Platoon.Bound` hält die beiden ID-Listen,
+- [ArrangeBound](../Core/Bounding.cs) führt den ausdrücklichen Befehl
+  `MarchTactic.Bounding` und die Entscheidung `MarchAction.Bounding`
+  mit derselben Formation aus. Nach der Rückkehr einer etwaigen
+  Sicherung bilden mindestens vier freie Kampftrupps zwei Gruppen.
+  `Platoon.Bound` hält die beiden ID-Listen,
   den Beginn, die Nummer und die beiden Bezugspunkte des Sprungs fest.
   Der vordere Bezugspunkt liegt zwei Schritte auf der Route zum Ziel.
   Die erste Aufteilung folgt der seitlichen Lage der Trupps. Die Seite
@@ -491,18 +493,42 @@ in gegnerischer Reichweite, prüft der Offizier stattdessen eine
 Sicherung. Die Obergrenzen von drei bzw. sieben zusätzlichen Schritten,
 die Mindeststärke, die freie Rückroute und die Sperre einer zweiten
 Sicherung gelten vor der Bewertung. Bei mehreren Gegnern, unmittelbar
-am Ziel oder bei einem gefährdeten Offizier bleibt der Zug zusammen.
+am Ziel oder bei einem gefährdeten Offizier entfällt die Sicherung.
 
 [`MarchDecision.Compare`](../Core/MarchDecision.cs) vergleicht den
 gemeinsamen Kampf mit der zulässigen Alternative. Die kleinere Punktzahl
 gewinnt. Bei Gleichstand darf der gesamte Zug ausweichen, eine Aufteilung
 unterbleibt. Die Werte dienen dem Spielabgleich.
 
+Für `Flexible` und `Objective` prüft der Offizier bei einem vorgesehenen
+Kampfhalt mit oder ohne Deckung zusätzlich einen ersten Sprung. Ein
+gewählter Umweg oder eine Sicherung einschließlich Rückkehr hat Vorrang.
+Die direkte Route muss noch mindestens fünf Schritte lang sein. Bei
+Einnahmen bleibt der Bereich von sechs Feldern um die Zone der Zielwache
+vorbehalten. Mindestens ein sichtbarer Gegner im Führungsradius muss
+einen der nächsten sechs Wegschritte bedrohen. Eine reine Flankengefahr
+löst keinen Sprung aus.
+
+`ArrangeBound` sucht die tatsächlichen Plätze und Wege zunächst ohne
+Reservierungen zu verändern. Muss auch nur ein Trupp voraussichtlich
+länger als acht Sekunden gehen, entfällt der Vorschlag. `BoundEstimate`
+enthält die Zahl der Gegner am Weg, die Gefährdung des Ziels, gedeckte
+Plätze und die Wartezeit. Letztere ist die zusätzliche Zeit bis zur
+Ankunft des langsamsten Trupps gegenüber zwei direkten Schritten des
+Offiziers. `CompareBound` verlangt einen kleineren Aufwand als beim
+Kampfhalt. Das Zugmenü zeigt die Wahl und die günstigste Alternative.
+
 | Möglichkeit | Aufwand |
 | --- | --- |
 | Gemeinsam kämpfen oder Deckung bevorzugen | 10 Grundpunkte plus gegnerische Feuerkraft, 3 für gegnerische Deckung, bis zu 4 Punkte Abzug für eigene Überlegenheit. Auftragsorientiert erhöht die Kosten des Kampfhalts um 6, eine dringende Einnahme um weitere 8. |
 | Umgehen | Ein Punkt je zusätzlichem Zeitschritt gegenüber dem direkten Weg. Beide Wege verwenden `ArrivalTicks` einschließlich Gelände und Diagonalen. |
 | Binden | Umwegkosten plus 3 je Trupp, 2 je fehlendem kampffähigen Trupp bis acht, 4 je unersetztem Ausfall, 1 je vier fehlenden Prozentpunkten mittlerer Gesundheit, 6 bei höchstens acht Wegschritten zum Ziel, 10 für gegnerische Deckung und die halbe längste Rückwegzeit in Schritten. Hinzu kommt das Risiko der gewählten Trupps, abzüglich 2 je gedecktem Standort. |
+| Überschlagend | 12 Grundpunkte plus halbe Wartezeit in Schritten, 4 je Ausfall, 1 je vier fehlenden Prozentpunkten Gesundheit, 2 je fehlendem Kampftrupp bis sechs. Auftragsorientiert kommen 10 hinzu, bei einer eiligen Einnahme weitere 18. Abzüge von 2 je gedecktem Platz (höchstens 4), 6 für ein verteidigtes Ziel und 4 je weiterem Gegner auf der Route (höchstens 8). Mindestens 1 Punkt. |
+
+Während eines Sprungs bleibt die ursprüngliche Bewertung sichtbar.
+Die Vorgabe in `Platoon.Tactic` und der Auftrag bleiben erhalten. Bei der Ablösung
+endet das automatische Vorgehen, wenn der Weg frei ist. Ein Abbruch
+entfernt die zugehörige Entscheidung zusammen mit `Platoon.Bound`.
 
 Feuerkraft ist die mit der Restgesundheit gewichtete Waffenleistung je
 Spielsekunde. Ab der Leistung von sieben gesunden Infanterietrupps

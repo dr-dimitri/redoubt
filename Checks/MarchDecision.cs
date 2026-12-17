@@ -111,5 +111,20 @@ internal static partial class TrafficChecks
         var objective=Column(80);
         objective.SetTactic(side,1,MarchTactic.Objective);
         Check(Contact(objective).Choice.Action==MarchAction.Screen,"Auftrag höher gewichten");
+
+        var approach=fit.Situation with { Exposed=false };
+        var estimate=new BoundEstimate(1,false,0,12);
+        MarchDecision Rate(MarchSituation s,BoundEstimate e) => MarchDecision.Together(s,"Weg versperrt").CompareBound(e);
+        var normal=Rate(approach,estimate);
+        Check(normal.Choice.Action==MarchAction.Bounding && normal.Alternative?.Action==MarchAction.Fight &&
+            Rate(approach,estimate)==normal && Rate(approach,estimate with { Sheltered=2 }).Choice.Cost<normal.Choice.Cost,
+            "Sprungbewertung mit und ohne Deckung");
+        Check(Rate(approach with { Tactic=MarchTactic.Objective },estimate).Choice.Action==MarchAction.Fight &&
+            Rate(approach with { Urgent=true },estimate) is { Choice.Action:MarchAction.Fight,Reason:"Einnahme eilt" } &&
+            Rate(approach with { Losses=3 },estimate) is { Choice.Action:MarchAction.Fight,Reason:"Zug angeschlagen" },
+            "Zeitdruck oder Verluste sprechen gegen einen langsamen Sprung");
+        var equal=Rate(approach,estimate with { DelayTicks=16 });
+        Check(equal.Choice.Action==MarchAction.Fight && equal.Alternative?.Cost==equal.Choice.Cost,
+            "Bei Gleichstand keinen Sprung beginnen");
     }
 }
