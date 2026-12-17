@@ -92,7 +92,7 @@ public sealed partial class Battle
             if (!pieces.TryGetValue(id, out var unit) || unit.Side != side ||
                 !unit.Kind.GroundTroop() || !unit.Ready(Tick) || !unit.CanRelease)
                 continue;
-            pieces[id] = unit with { Halted = false, Assignment = null, Automatic = null, Target = null };
+            pieces[id] = unit with { Halted = false, Assignment = null, Automatic = null, Target = null, HoldingCover=false };
             released++;
         }
         return released;

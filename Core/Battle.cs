@@ -128,7 +128,8 @@ public sealed partial class Battle
                 Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false,
                 WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
                 ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
-                PlatoonNumber = null, Station = null, Joining = false, Waiting = false, DefenceHouse = false,
+                PlatoonNumber = null, Station = null, Joining = false, Waiting = false, WaitFor = null,
+                HoldingCover = false, DefenceHouse = false,
                 PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
@@ -314,11 +315,11 @@ public sealed partial class Battle
     }
 
     public string? Command(Side side, IEnumerable<int> ids, Cell? target, bool occupy = false) =>
-        ApplyCommand(side, ids, target, occupy, halt: target == null);
+        ApplyCommand(side, ids, target, occupy, halt: target == null, direct:true);
 
     // Clearing an old order during a transition is distinct from a player's Halt.
     private string? ApplyCommand(Side side, IEnumerable<int> ids, Cell? target, bool occupy = false,
-        bool halt = false)
+        bool halt = false, bool direct = false)
     {
         if (Paused || Finished)
             return "Partie angehalten";
@@ -342,6 +343,7 @@ public sealed partial class Battle
         bool Participates(Piece unit) => (!balloon || unit.Kind.CanEngageAir()) &&
             (!repairGroup || unit.Kind == Kind.Pioneer);
         HashSet<Cell>? fixedSites = null;
+        Dictionary<int,Cell>? waiting = null;
         foreach (int id in group)
         {
             if (!pieces.TryGetValue(id, out var piece) || piece.Side != side || !piece.Ready(Tick))
@@ -366,6 +368,15 @@ public sealed partial class Battle
             }
             else if (piece.Kind.GroundTroop())
             {
+                if (direct && !repairGroup && !balloon && board.Open(goal) && pieces.Values.Any(p=>p.Side==side &&
+                    !group.Contains(p.Id) && HoldsPlace(p,goal)) && !Observe(side).Contacts.Any(p=>p.Occupies(goal)))
+                {
+                    waiting ??= [];
+                    var path=WaitingRoute(Observe(side),piece,goal,waiting.Values.ToHashSet());
+                    if (path==null) return "Kein freier Warteplatz";
+                    waiting[id]=path.Length==0 ? piece.Cell : path[^1];
+                    continue;
+                }
                 fixedSites ??= FixedSites(Map,side,pieces.Values.Where(p=>p.Side==side));
                 int reach = houses.GetValueOrDefault(goal) > 0 ? piece.Stats.Range : repairGroup ? PioneerRadius : 0;
                 if (board.Route(piece.Cell,goal,fixedSites,breaches,reach,leaveHouse:piece.Garrisoned) != null)
@@ -390,7 +401,8 @@ public sealed partial class Battle
                 p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));
             pieces[id] = unit with
             {
-                Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
+                Station = null, Joining = false, Waiting = false, WaitFor = null, HoldingCover = false,
+                Treating = null, PatientOrder = null, AidBase = null,
                 Response = null, Duty = null, Halted = halt && unit.Kind.GroundTroop(),
                 Target = recall ? null : target, Automatic = null, Entering = false,
                 Assignment = null,
@@ -399,6 +411,9 @@ public sealed partial class Battle
                 Flight = !recall && target == unit.Target ? unit.Flight : unit.Flight?.Order(),
                 RepairOrder = repairGroup ? repair!.Id : null, Repairing = null
             };
+            queue.Remove(id);
+            if (waiting!=null && waiting.TryGetValue(id,out var place))
+                pieces[id]=WaitAt(pieces[id],target!.Value,place);
         }
         return null;
     }
@@ -413,6 +428,8 @@ public sealed partial class Battle
         impacts.Clear();
         ArrangeFormations();
         PrepareAid();
+        SpreadMarches();
+        UpdateWaitingPlaces();
         Move();
         Heal();
         LeaveShelters();
@@ -440,8 +457,10 @@ public sealed partial class Battle
     private void Move()
     {
         BattleView? blue=null, gold=null;
+        BattleView View(Side side) => side==Side.Blue ? blue ??= Observe(side) : gold ??= Observe(side);
         var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
         var hidden = pieces.Values.Where(p=>p.Concealed).ToArray();
+        var plans = new List<MovePlan>();
         foreach (int id in pieces.Keys.ToArray())
         {
             var piece = pieces[id];
@@ -449,7 +468,7 @@ public sealed partial class Battle
                 continue;
             if (piece.Kind.Artillery())
             {
-                MoveGun(piece,occupied);
+                PlanGun(piece,occupied,plans);
                 continue;
             }
             if (piece.Flight != null)
@@ -459,19 +478,18 @@ public sealed partial class Battle
             }
             if (piece.Response is { } response)
             {
-                MoveToCover(piece,response,occupied);
+                PlanCover(piece,response,occupied,plans);
                 continue;
             }
             if (piece.Target is not Cell goal)
             {
                 if (piece.Station is Cell station && station!=piece.Cell && (Available(piece) || piece.PatientOrder!=null))
                 {
-                    var view = piece.Side==Side.Blue ? blue ??= Observe(Side.Blue) : gold ??= Observe(Side.Gold);
-                    // Within one movement step the previous squad may already
-                    // have moved aside. Use its new position when routing the next.
-                    if (piece.PlatoonNumber is int n && platoons[(int)piece.Side][n].Order?.Task==Mission.Defend)
-                        view = view with { Own=view.Own.Select(p=>pieces[p.Id]).ToArray() };
-                    MoveInFormation(piece,station,view,occupied);
+                    var view = View(piece.Side);
+                    if (FormationRoute(view,piece,station) is {Length:>0} march)
+                        plans.Add(new(piece,march,march[0]==station && view.StandingHouse(station)));
+                    else
+                        pieces[id]=piece with { Waiting=true };
                 }
                 continue;
             }
@@ -502,7 +520,7 @@ public sealed partial class Battle
             var occupant = occupied.Contains(goal) ? pieces.Values.FirstOrDefault(p=>p.Id!=id &&
                 p.Kind!=Kind.Biplane && p.Occupies(goal) && (p.Side==piece.Side || !p.Concealed)) : null;
             if (piece.Entering && !houseGoal || (piece.Entering || piece.Assignment is AmbushOrder) &&
-                occupant!=null && (occupant.Side==piece.Side || Spots(piece,occupant)))
+                occupant!=null && (occupant.Side==piece.Side ? !Leaving(occupant) : Spots(piece,occupant)))
             {
                 // A race for the site may be lost after the order was accepted.
                 pieces[piece.Id] = piece with { Target = null, Entering = false,
@@ -516,9 +534,10 @@ public sealed partial class Battle
                     pieces[id] = piece with { Target = null, Assignment = null };
                     continue;
                 }
-                if (pieces.Values.Any(p=>p.Id!=id && p.Side==piece.Side && p.Cell==goal && p.Kind.GroundTroop()))
+                if (occupant!=null && occupant.Side==piece.Side && occupant.Kind.GroundTroop() && !Leaving(occupant))
                 {
-                    var nextGoal = AssaultPlace(piece,assault.Section,FixedSites(Observe(piece.Side)));
+                    var nextGoal = assault.Section.Contains(piece.Cell) ? null :
+                        AssaultPlace(piece,assault.Section,FixedSites(View(piece.Side)));
                     pieces[id] = piece with { Target = nextGoal, Assignment = nextGoal==null ? null : assault };
                     continue;
                 }
@@ -528,8 +547,8 @@ public sealed partial class Battle
             bool enemyGoal = piece.Assignment?.Kind==OrderKind.Attack || opponent!=null;
             bool close = opponent!=null && ApproachForMelee(piece,opponent);
             if (goal == piece.Cell || piece.Assignment is not MarchOrder and not AmbushOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
-                occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) &&
-                !pieces.Values.Any(p=>p.Cell==goal && p.Side==piece.Side && p.Automatic!=null && piece.Automatic==null))
+                occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) && piece.WaitFor==null &&
+                !(occupant!=null && CanPass(board,piece,occupant,Tick)))
             {
                 pieces[piece.Id] = piece with { Target = null };
                 continue;
@@ -538,51 +557,24 @@ public sealed partial class Battle
                 enemyHQ ? Map.Headquarters(piece.Side.Other()).Within(piece.Cell,piece.Stats.Range) :
                 (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range)))
                 continue;
-            // Prefer a free detour. In a blocked passage approach the obstruction
-            // so that enemies can be engaged, without ever stacking ground units.
             int reach = (enemyHQ || houseGoal) && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
             var limit = piece.Automatic?.RouteLimit(board,piece.Cell);
             // A route must not bend around an unseen ambush. The actual
             // step below still checks physical occupancy and blocked corners.
-            var known = occupied;
-            if (hidden.Length>0)
-            {
-                known = new HashSet<Cell>(occupied);
-                foreach (var guard in hidden)
-                    if (guard.Side!=piece.Side) known.Remove(guard.Cell);
-            }
+            var known=TravelObstacles(board,piece,Tick,pieces.Values);
+            var corners=hidden.Length==0 ? occupied : new HashSet<Cell>(occupied);
+            foreach (var guard in hidden)
+                if (guard.Side!=piece.Side) corners.Remove(guard.Cell);
             var path = piece.Assignment is TrenchOrder
-                ? AssaultPath(Observe(piece.Side),piece,goal,known)
-                : board.Route(piece.Cell, goal, known, breaches, reach, piece.Garrisoned, piece.Entering,limit);
-            if (path==null && piece.Automatic==null && board.Trenches.Contains(piece.Cell))
-            {
-                var open = new HashSet<Cell>(known);
-                foreach (var guard in pieces.Values.Where(p=>CanPass(board,piece,p)))
-                    open.Remove(guard.Cell);
-                if (open.Count!=known.Count)
-                    path = board.Route(piece.Cell,goal,open,breaches,reach,piece.Garrisoned,piece.Entering);
-            }
-            path ??= board.Route(piece.Cell, goal, null, breaches, reach, piece.Garrisoned, piece.Entering,limit);
-            if (path is not { Length: > 0 })
-                continue;
-            var next = path[0];
-            // The fallback route ignores congestion. Its first step must
-            // still respect occupied corners before we actually move.
-            if (!board.CornerClear(piece.Cell,next,occupied))
-                continue;
-            if (occupied.Contains(next))
-            {
-                if (PassGuard(piece,next,occupied))
-                    continue;
-                if (piece.Assignment is not MarchOrder || next != goal ||
-                    !pieces.Values.Any(p => p.Cell == goal && p.Side == piece.Side && p.Target == piece.Cell &&
-                        p.Assignment is MarchOrder && p.MoveAt <= Tick) ||
-                    board.PassingPlace(piece.Cell,occupied,breaches) is not Cell free)
-                    continue;
-                next = free;
-            }
-            StepTroop(piece,next,occupied,piece.Entering && next==goal);
+                ? AssaultPath(View(piece.Side),piece,goal,known)
+                : board.Route(piece.Cell,goal,known,breaches,reach,piece.Garrisoned,piece.Entering,limit,corners);
+            // Still approach an enemy blocking the only pass.
+            if (path==null && piece.WaitFor==null)
+                path=board.Route(piece.Cell,goal,null,breaches,reach,piece.Garrisoned,piece.Entering,limit);
+            if (path is {Length:>0})
+                plans.Add(new(piece,path,piece.Entering && path[0]==goal));
         }
+        MoveColumn(plans,occupied);
     }
 
     // A detour into shelter can also reach the current patrol waypoint.
@@ -594,22 +586,29 @@ public sealed partial class Battle
         var moved = piece with
         {
             Cell = next, MoveAt = Tick + Map.TravelTicks(piece.Cell,next), Repairing = null,
+            Waiting = false, HoldingCover = false,
             Garrisoned = entered, WindowOrder = false,
             DefenceHouse = entered && !piece.Entering && piece.PlatoonNumber is int number &&
                 platoons[(int)piece.Side][number].Order?.Task==Mission.Defend,
             Entering = piece.Entering && !(entered && arrived),
             Target = arrived && (entered || piece.Automatic != null || piece.Assignment is AmbushOrder) ? null : piece.Target
         };
-        if (arrived && piece.Assignment is MarchOrder march)
+        if (arrived && piece.WaitFor!=null)
+            moved = moved with { Target=null, Waiting=true };
+        else if (piece.Assignment is TrenchOrder assault)
+            moved = moved with { Assignment=assault with { Previous=piece.Cell } };
+        else if (arrived && piece.Assignment is MarchOrder march)
             moved = march.Second is Cell turn
                 ? moved with { Target = next == march.First ? turn : march.First }
                 : moved with { Target = null, Assignment = null };
         pieces[piece.Id] = moved;
-        // Cancel older friendly orders aimed at what used to be an empty building.
+        // A simultaneous race also ends for a rival that sees the winner.
         if (entered)
-            foreach (var other in pieces.Values.Where(p => p.Side == piece.Side && p.Target == next &&
-                p.Assignment?.Kind!=OrderKind.Barrage).ToArray())
-                pieces[other.Id] = other with { Target = null, Assignment = null, Entering = false };
+            foreach (var other in pieces.Values.Where(p => p.Target==next && p.Assignment?.Kind!=OrderKind.Barrage &&
+                (p.Side==piece.Side || p.Entering && Spots(p,moved))).ToArray())
+                pieces[other.Id] = other with { Target=null, Entering=false,
+                    Assignment=other.Assignment is AmbushOrder ? new Assignment(OrderKind.Hold) :
+                        other.Assignment?.Kind==OrderKind.Cover ? other.Assignment : null };
     }
 
     public const int RepairPerTick = 2;

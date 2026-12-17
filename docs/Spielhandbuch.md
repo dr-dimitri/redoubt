@@ -173,7 +173,7 @@ Eine kleine runde Zahl am Truppbild links zeigt eine eigene Stufe an.
 
 | Stufe | Verhalten freier Trupps |
 | --- | --- |
-| 1 · Manuell | Die Trupps verteidigen sich am Platz. Du befiehlst Ortswechsel selbst. |
+| 1 · Manuell | Du gibst die Marschbefehle. Freie Trupps verteidigen sich am Platz und können einen Schritt zur Seite gehen, um den Weg freizugeben. |
 | 2 · Schutz | Bei Gefahr suchen sie erreichbare Deckung oder einen Unterstand. |
 | 3 · Unterstützt | Neue Trupps verteilen sich und achten auf Abstand. Pioniere reparieren und Sanitäter suchen in der Nähe nach Verwundeten. Dies ist die Startvorgabe. |
 | 4 · Eigenständig | Freie Bodentrupps wählen erreichbare Ziele, verstärken umkämpfte Abschnitte und verteidigen im HQ-Gefecht bei Bedarf die Basis. |
@@ -669,7 +669,10 @@ in einer gemischten Auswahl wählst du zusätzlich **Trommelfeuer**
 und klickst auf den gewünschten Graben.
 
 - Infanterie und Flammenwerfer verteilen sich auf unterschiedliche
-  Grabenfelder. Sie versuchen, Abstand zu halten und sichtbare MG-Nester
+  Grabenfelder. Trupps desselben Typs übernehmen die Plätze möglichst
+  in ihrer Reihenfolge entlang der Front. Das spart Kreuzungen. Ist ein
+  Einstieg dicht besetzt, können freie Trupps im Graben zur nächsten Lücke
+  nachrücken. Sie versuchen, Abstand zu halten und sichtbare MG-Nester
   zu umgehen. Engstellen oder ein fehlender Ausweichweg können das verhindern.
 - Jede ausgewählte Artilleriestellung wechselt im **Trommelfeuer** zwischen
   den für sie erreichbaren Feldern. Auch verschüttete Stellen gehören
@@ -710,6 +713,22 @@ diagonale Schritt dauert wegen des längeren Wegs etwas länger. Die
 beiden Felder neben der durchquerten Ecke müssen frei sein. Hauseingänge,
 Grabenränder und Leitern behalten ihre bisherigen Zugänge.
 
+**Gemeinsam marschieren.** Ein Rechtsklick für mehrere Trupps verteilt
+sie um das gemeinsame Ziel. An einer Leiter warten die Nachfolgenden,
+bis der vordere Trupp den Ausstieg freigibt. Bei gleichem Vorrang kommt
+zuerst an die Reihe, wer länger auf das Feld wartet. Ein freier eigener
+Trupp kann mit einem Schritt ausweichen. Bei Gegenverkehr können zwei
+eigene Trupps die Plätze tauschen, wenn beide den Schritt gehen dürfen.
+Blockiert ein Gegner den Weg, kämpfen die Trupps nach den üblichen Regeln.
+
+**Daneben warten.** Halt, Stellung, gesicherte Deckung und Hausbesatzungen
+haben Vorrang. Schon auf dem Weg zur Deckung reserviert der Trupp seinen
+Platz. Andere Trupps suchen sich eine andere freie Deckung. Gibst du
+ausdrücklich dasselbe Marschziel vor, führt der Weg zum nächsten freien,
+erreichbaren Nachbarfeld. Vor einem Haus hält er den letzten Zugang frei.
+Er rückt nach, sobald das Ziel frei wird. Mit einem neuen Befehl kannst du
+das Warten beenden.
+
 **Vorrücken** und **Patrouillieren** gelten für die ausgewählten
 Bodentrupps. Wähle die Ziele mit Linksklick auf dem Spielfeld oder auf
 der Minikarte. Esc oder Rechtsklick bricht die Zielwahl ab. Bis zum
@@ -735,8 +754,9 @@ Bei **In Deckung gehen** verteilen sich die Trupps auf freie Plätze. Wer
 schon geschützt steht, bleibt dort. Intakte und beschädigte Dorfhäuser
 kommen infrage, eingestürzte Grabenstücke und Ruinen scheiden als Ziele
 aus. Geht die Deckung unterwegs verloren, sucht der Trupp erneut. Am Ziel
-bleibt er dort, bis ein neuer Auftrag folgt oder er auf Stufe 4
-eine Aufgabe übernimmt. Die Wege zur Deckung sind hellgrün.
+bleibt er dort, bis ein neuer Auftrag folgt, er auf Stufe 4 eine Aufgabe
+übernimmt oder sich wieder seinem Zug anschließt. Eine ausdrücklich
+befohlene Hausbesatzung bleibt im Haus. Die Wege zur Deckung sind hellgrün.
 
 Mit **Kontrollzone einnehmen** bleibt die Gruppe zusammen. Vorrang hat
 die Zone, die die meisten ausgewählten Bodentrupps erreichen können.

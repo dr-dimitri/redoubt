@@ -138,6 +138,9 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         if (plan.Action==TargetAction.Relocate) return moved!;
         if (plan.Group is Platoon group)
             return Match.DirectPlatoon(Player,group.Number,Mission.Position,target) ?? $"{group.Number}. Zug · Position";
+        if (plan.Action==TargetAction.Wait)
+            return Match.Command(Player,plan.Participants,target,occupy:View.StandingHouse(target.Value)) ??
+                "Warteplatz neben dem Ziel";
         if (plan.Action is TargetAction.Occupy or TargetAction.Occupied)
             return Match.Command(Player,plan.Participants,target,occupy:true) ?? "Gebäude besetzen";
         return Match.Command(Player,plan.Participants,target) ?? moved ?? "Auftrag bestätigt";

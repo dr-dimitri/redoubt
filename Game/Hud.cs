@@ -557,13 +557,14 @@ public partial class Main
                     {
                         var occupied = view.Own.Concat(view.Contacts).Where(x => x.Kind != Kind.Biplane)
                             .OccupiedCells();
+                        var lane = p.Response==null ? Battle.TravelObstacles(view,p) : occupied;
                         path = (p.Assignment is GunMove ? Battle.GunRoute(view,p.Cell,target) :
                             p.Station!=null && p.Target==null && p.Response==null ? Battle.FormationRoute(view,p,target) :
                             p.Assignment is TrenchOrder && p.Response==null
-                            ? Battle.AssaultPath(view,p,target,occupied)
-                            : view.Board.Route(p.Cell,target,occupied,view.Breaches,reach,p.Garrisoned,
+                            ? Battle.AssaultPath(view,p,target,lane)
+                            : view.Board.Route(p.Cell,target,lane,view.Breaches,reach,p.Garrisoned,
                                 p.Entering || p.Response!=null && view.StandingHouse(target),
-                                p.Response==null ? p.Automatic?.RouteLimit(view.Board,p.Cell) : null)) ?? [];
+                                p.Response==null ? p.Automatic?.RouteLimit(view.Board,p.Cell) : null,occupied)) ?? [];
                         routes[key] = path;
                     }
                     var from = at;

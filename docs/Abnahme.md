@@ -1,3 +1,40 @@
+# Gemeinsamer Marsch und Grabenangriff · 17. Dezember 2026
+
+Bei 32 Angriffen erreichten alle 1.101 überlebenden Infanterietrupps
+den befohlenen Grabenabschnitt. 51 der 1.152 eingesetzten Trupps fielen
+im Kampf. In den Läufen ohne Verteidiger kamen alle Angreifer an.
+
+Die [Prüfung](../Checks/Assaults.cs) verwendet den Startwert 1916,
+beide Seiten und beide Gefechtsarten in Beaumont-Hamel und Pozières.
+In jeder Partie erhalten alle Angreifer vor dem ersten Spielschritt
+gemeinsam den Befehl für die Mitte der gegnerischen Linie. Sie beginnen
+entweder entlang der eigenen Front oder dicht dahinter. Die Blockgröße
+richtet sich nach den erreichbaren Plätzen im zusammenhängenden Zielgraben,
+bis zu 64 Trupps. Vier gegnerische Infanterietrupps mit **Stellung halten**
+verteidigen in jedem zweiten Lauf den Zielgraben.
+
+| Aufstellung | Verteidiger | Läufe | Angekommen / gestartet | Letzter Auftrag beendet in Schritt |
+|---|---:|---:|---:|---:|
+| 32 an der Front | 0 | 8 | 256 / 256 | 185–226 |
+| 32 an der Front | 4 | 8 | 232 / 256 | 185–226 |
+| 32 dicht dahinter | 0 | 6 | 192 / 192 | 241–255 |
+| 32 dicht dahinter | 4 | 6 | 171 / 192 | 246–281 |
+| 64 dicht dahinter | 0 | 2 | 128 / 128 | 298–307 |
+| 64 dicht dahinter | 4 | 2 | 122 / 128 | 297–323 |
+
+`--grabenangriff` prüft eindeutige Sturmziele, Schrittdauer, Grabenränder,
+Doppelbelegungen und unmittelbare Umkehr vor dem Zielgraben. Jeder
+Verteidiger blieb bis zu seinem Ausfall auf seinem Feld. Die Angreifer
+hielten nach Abschluss des letzten Auftrags ihre Plätze für die weiteren
+20 geprüften Schritte.
+
+In `--marsch` verlassen vier Trupps den eigenen Graben über dieselbe
+Leiter in den Schritten 5, 10, 15 und 20. Das gilt auch bei umgekehrter
+Reihenfolge der Einheiten-IDs. Ein Gegner auf der einzigen Leiter wird
+im Nahkampf bekämpft. Weitere Prüfungen decken Gegenverkehr, freie
+Trupps auf Stufe 1, feste Stellungen, Hausbesatzungen, Zugführung und
+die erneute Zielwahl auf Stufe 4 ab.
+
 # Spielfeld mit dem offiziellen Godot-Export · 17. Dezember 2026
 
 **Mit dem offiziellen Godot spart Redoubt seit Beginn der Messreihe

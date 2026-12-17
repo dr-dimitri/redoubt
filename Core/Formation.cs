@@ -65,7 +65,8 @@ public sealed partial class Battle
             if (groups.Count==0) continue;
             var view = Observe(side);
             var occupied = view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
-            var reserved = view.Own.Where(p=>p.Target!=null).Select(p=>p.Target!.Value).ToHashSet();
+            var reserved = new HashSet<Cell>();
+            foreach (var p in view.Own) ReservePlaces(p,reserved,station:false);
             foreach (var group in view.Platoons)
             {
                 var members = view.Members(group.Number).OrderBy(p=>p.Id).ToArray();
@@ -100,6 +101,13 @@ public sealed partial class Battle
                 }
                 var centre = officer.Cell;
                 Cell? destination = conducting ? order?.Goal : null;
+                if (destination is Cell goal && order?.Task is Mission.Position or Mission.Patrol &&
+                    view.Own.Any(p=>p.Id!=officer.Id && HoldsPlace(p,goal) &&
+                        (p.PlatoonNumber!=group.Number || !Available(p))))
+                {
+                    var path=WaitingRoute(view,officer,goal,reserved);
+                    destination=path is { Length:>0 } ? path[^1] : centre;
+                }
                 Zone? section = order?.Task==Mission.Capture ? Map.Zones[order.Zone] : null;
                 // Keep one non-support squad on the scoring area. Leave the
                 // officer in cover nearby once a guard can take over.
@@ -179,7 +187,7 @@ public sealed partial class Battle
     {
         pieces[unit.Id] = unit with
         {
-            Station=goal, Joining=joining, Waiting=joining && goal==null ||
+            Station=goal, Joining=joining, Waiting=unit.WaitFor!=null && unit.Target==null || joining && goal==null ||
                 unit.Waiting && goal!=null && goal!=unit.Cell && goal==unit.Station
         };
     }
@@ -217,7 +225,7 @@ public sealed partial class Battle
     // fallback through a known danger area when a reunion is blocked.
     public static Cell[]? FormationRoute(BattleView view, Piece unit, Cell goal)
     {
-        var occupied = Blocked(unit,view);
+        var occupied = TravelObstacles(view,unit);
         if (occupied.Contains(goal)) return null;
         var threats = Threats(view);
         var defence = !unit.Joining && unit.Treating==null && unit.PatientOrder==null && unit.PlatoonNumber is int n
@@ -244,18 +252,8 @@ public sealed partial class Battle
         // release the post. Use the same boundary for movement and preview.
         else if (defence!=null)
             limit = c=>c.Within(defence.Goal,Platoon.Radius);
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,enterHouse:view.StandingHouse(goal));
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,
+            enterHouse:view.StandingHouse(goal),firstStep:Blocked(unit,view));
     }
 
-    private void MoveInFormation(Piece unit, Cell goal, BattleView view, HashSet<Cell> occupied)
-    {
-        if (unit.Cell==goal) return;
-        var path = FormationRoute(view,unit,goal);
-        if (path is not {Length:>0} || occupied.Contains(path[0]) || !board.CornerClear(unit.Cell,path[0],occupied))
-        {
-            pieces[unit.Id] = unit with { Waiting=true };
-            return;
-        }
-        StepTroop(unit with { Waiting=false },path[0],occupied,path[0]==goal && view.StandingHouse(goal));
-    }
 }

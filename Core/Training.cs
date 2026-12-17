@@ -160,7 +160,7 @@ public sealed partial class Battle
         // patrol area is enforced. Prefer room to spread on open ground.
         bool OpenGround(Cell c) => board.Open(c) && !board.Trenches.Contains(c) && !occupied.Contains(c);
         var door = defend ? doors.MaxBy(c=>(OpenGround(c),Board.Cardinal(c).Count(OpenGround))) :
-            doors.FirstOrDefault(c=>board.PassingPlace(c,occupied,breaches)!=null,doors[0]);
+            doors.FirstOrDefault(c=>board.PassingPlaces(c,occupied,breaches).Any(),doors[0]);
         int id = nextId;
         Add(post.Side,kind,door,Tick);
         var groups = platoons[(int)post.Side];

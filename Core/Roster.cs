@@ -103,6 +103,12 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public Cell? Station { get; init; }
     public bool Joining { get; init; }
     public bool Waiting { get; init; }
+    // While approaching a waiting place Target is the free tile, not the
+    // protected destination. Keep the order even after reaching that tile.
+    public Cell? WaitFor { get; init; }
+    // Independent squads may accept a new job after reaching cover. Until
+    // then a passing column still has no authority to move them.
+    internal bool HoldingCover { get; init; }
     public int? Treating { get; init; }
     public int? PatientOrder { get; init; }
     public Cell? AidBase { get; init; }
@@ -112,7 +118,7 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public Duty? Duty { get; init; }
     public bool Halted { get; init; }
     public bool CanRelease => Halted || Assignment?.Kind == OrderKind.Hold || Automatic is { AfterRetreat:true };
-    public bool Directed => Halted || Entering || RepairOrder != null || PatientOrder != null ||
+    public bool Directed => Halted || WaitFor!=null || Entering || RepairOrder != null || PatientOrder != null ||
         Assignment is not SecuredPosition &&
         (Assignment != null || Target != null && Automatic == null && Duty == null);
     public Posting? Automatic { get; init; }

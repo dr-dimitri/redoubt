@@ -648,3 +648,19 @@ Infanterie sinkt von 55 auf gerundet 28 Nachschub.
 Die gemeinsame Feldkante sichert auch an Biegungen einen sichtbaren Anschluss.
 Nachschubmangel hält die Reihe an. Bei nachträglicher Belegung oder
 Gebietsverlust entfallen nur die betroffenen Abschnitte.
+
+## Gemeinsamer Marsch · 17. Dezember 2026
+
+Für beide Seiten gilt die Entscheidung des Auftraggebers, dass auch auf
+Stufe 1 ein freier Trupp einem eigenen Trupp mit dem kleinsten nötigen
+Schritt Platz machen darf. An einer vorübergehend belegten Leiter warten
+die Nachfolgenden. Feindliche Trupps werden nach den geltenden Kampfregeln
+angegriffen. Sie machen dem Gegner keinen Platz.
+
+Ein ausdrückliches Marschziel auf einer gehaltenen oder reservierten
+Stellung führt zum nächsten freien Nachbarfeld. Der Trupp wartet dort,
+bis das Ziel frei ist. Ein Auftrag zum Platzmachen verdrängt weder eine
+Hausbesatzung noch einen Trupp aus seiner befohlenen Deckung. Nach
+abgeschlossenem Deckungsbefehl bleiben die bisherige eigene Zielwahl
+auf Stufe 4 und die Zugführung erhalten. Abstände und Gefechtsregeln
+gelten weiter.

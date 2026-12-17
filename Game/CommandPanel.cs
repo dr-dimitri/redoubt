@@ -50,6 +50,7 @@ public partial class Main
     private string Activity(Piece unit, int tick, bool compact = false)
     {
         if (unit.Halted) return "Halt · J";
+        if (unit.WaitFor!=null) return unit.Target==null ? "Wartet am Ziel" : "Zum Warteplatz";
         if (unit.Response?.Visit!=null)
             return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
         if (unit.Response is {Shell:true}) return "Artillerie!";

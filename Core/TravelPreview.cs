@@ -20,22 +20,28 @@ public sealed partial class Battle
         if (unit.Side!=view.Side || !unit.Commandable(view.Tick) || !unit.Kind.GroundTroop() ||
             !view.Board.Contains(target)) return null;
         Cell[]? path;
+        bool waiting=false;
         if (zone is int index)
         {
             if (!unit.Kind.Captures() || (uint)index>=view.Control.Length) return null;
             path=ZoneRoute(unit,view,index,Reservations(view.Own,unit));
+            waiting=path is {Length:>0} && !view.Map.Zones[index].Contains(path[^1]);
+        }
+        else if (ProtectedGoal(view.Own,unit,target))
+        {
+            path=WaitingRoute(view,unit,target);
+            waiting=true;
         }
         else
         {
-            var occupied=Blocked(unit,view);
+            var occupied=TravelObstacles(view,unit with { Automatic=null, WaitFor=null });
             bool enter=view.StandingHouse(target);
             path=view.Board.Route(unit.Cell,target,occupied,view.Breaches,
-                leaveHouse:unit.Garrisoned,enterHouse:enter)
+                leaveHouse:unit.Garrisoned,enterHouse:enter,firstStep:Blocked(unit,view))
                 ?? view.Board.Route(unit.Cell,target,FixedSites(view),view.Breaches,
                     leaveHouse:unit.Garrisoned,enterHouse:enter);
         }
         if (path==null) return null;
-        bool waiting=zone is int i && path.Length>0 && !view.Map.Zones[i].Contains(path[^1]);
         return new(path,ArrivalTicks(view,unit,path),waiting);
     }
 }

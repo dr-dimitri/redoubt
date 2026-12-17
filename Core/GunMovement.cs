@@ -37,9 +37,10 @@ public sealed partial class Battle
         return false;
     }
 
-    private static HashSet<Cell> GunObstacles(BattleView view)
+    private static HashSet<Cell> GunObstacles(BattleView view,Piece? gun=null)
     {
-        var blocked = view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
+        var blocked = gun==null ? view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane).OccupiedCells() :
+            TravelObstacles(view,gun);
         // Blocking these cells also bars cutting across their corners.
         blocked.UnionWith(view.Map.RoughGround);
         return blocked;
@@ -47,8 +48,9 @@ public sealed partial class Battle
 
     public static Cell[]? GunRoute(BattleView view, Cell start, Cell goal)
     {
-        var blocked = GunObstacles(view);
-        return blocked.Contains(goal) ? null : view.Board.Route(start,goal,blocked);
+        var gun=view.Own.FirstOrDefault(p=>p.Kind.Artillery() && p.Cell==start);
+        var blocked=GunObstacles(view,gun);
+        return blocked.Contains(goal) ? null : view.Board.Route(start,goal,blocked,firstStep:GunObstacles(view));
     }
 
     private Cell? GunPosition(Piece gun)
@@ -60,6 +62,7 @@ public sealed partial class Battle
             .Select(p=>p.Assignment is GunMove ? p.Target ?? p.Cell : p.Cell).ToArray();
         var reserved = view.Own.Where(p=>p.Kind==Kind.Factory).SelectMany(p=>Exits(p.Area))
             .Concat(peers).ToHashSet();
+        reserved.UnionWith(Reserved(gun));
         // A continuous front can wall off the first row. Search the friendly
         // support line too, with exactly the same obstacles as the actual move.
         var sites = new Dictionary<Cell,int>();
@@ -94,10 +97,12 @@ public sealed partial class Battle
             .OrderBy(c=>c.Distance(goal)).ToArray();
         foreach (var gun in guns)
         {
+            var lane=GunObstacles(view,gun);
+            var taken=Reserved(gun);
             foreach (var c in candidates)
             {
                 if (reserved.Count==0 && c!=goal || reserved.Contains(c) ||
-                    blocked.Contains(c) && c!=gun.Cell || board.Route(gun.Cell,c,blocked)==null)
+                    (blocked.Contains(c) || taken.Contains(c)) && c!=gun.Cell || board.Route(gun.Cell,c,lane)==null)
                     continue;
                 reserved.Add(c);
                 pieces[gun.Id] = gun with { Target=c==gun.Cell ? null : c,
@@ -109,7 +114,7 @@ public sealed partial class Battle
             $"Geschütze verlegen   ·   {reserved.Count} von {guns.Length} bestätigt";
     }
 
-    private void MoveGun(Piece gun, HashSet<Cell> occupied)
+    private void PlanGun(Piece gun,HashSet<Cell> occupied,List<MovePlan> plans)
     {
         if (gun.RollFrom!=null)
             pieces[gun.Id] = gun = gun with { RollFrom=null };
@@ -120,17 +125,19 @@ public sealed partial class Battle
                 pieces[gun.Id] = gun with { Target=GunPosition(gun) };
             return;
         }
-        var blocked = new HashSet<Cell>(occupied);
+        var blocked=TravelObstacles(board,gun,Tick,pieces.Values);
         blocked.UnionWith(Map.RoughGround);
-        if (!blocked.Contains(goal) && board.Route(gun.Cell,goal,blocked) is {Length:>0} path)
-        {
-            var next = path[0];
-            occupied.Remove(gun.Cell);
-            occupied.Add(next);
-            pieces[gun.Id] = gun with { Cell=next, MoveAt=Tick+2*Map.TravelTicks(gun.Cell,next),
-                Target=next==goal ? null : goal, Assignment=next==goal ? null : order };
-        }
+        if (!blocked.Contains(goal) && board.Route(gun.Cell,goal,blocked,firstStep:occupied) is {Length:>0} path)
+            plans.Add(new(gun,path));
         else
             pieces[gun.Id] = gun with { Target=null, Assignment=order.Automatic ? order : null };
+    }
+
+    private void StepGun(Piece gun,Cell next,HashSet<Cell> occupied)
+    {
+        occupied.Remove(gun.Cell);
+        occupied.Add(next);
+        pieces[gun.Id]=gun with { Cell=next, MoveAt=Tick+2*Map.TravelTicks(gun.Cell,next),
+            Target=next==gun.Target ? null : gun.Target, Assignment=next==gun.Target ? null : gun.Assignment };
     }
 }
