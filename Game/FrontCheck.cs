@@ -198,7 +198,9 @@ public partial class Main
         string omit = args.FirstOrDefault(a=>a.StartsWith("--ohne="))?.Split('=',2)[1] ?? "nichts";
         OmitEffect(omit);
         var viewport = GetViewport().GetViewportRid();
+        var field = fieldViewport?.GetViewportRid() ?? default;
         RenderingServer.ViewportSetMeasureRenderTime(viewport,true);
+        if (field.IsValid) RenderingServer.ViewportSetMeasureRenderTime(field,true);
         using var process = System.Diagnostics.Process.GetCurrentProcess();
         SetProcessUnhandledInput(false);
         SetProcess(!fixedClock);
@@ -229,6 +231,8 @@ public partial class Main
         double evaluation=Policy.EvaluationMs, metal=Policy.GpuMs;
         int active=sides.Sum(s=>battle.Observe(s).Own.Count(p=>p.Kind.GroundTroop()));
         double gpu = 0, renderCpu = 0;
+        double fieldGpu = 0, fieldCpu = 0;
+        Rect2I crop = fieldRect;
         int meshes = 0;
         if (checkHud)
         {
@@ -269,6 +273,12 @@ public partial class Main
             previous = now;
             gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
             renderCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(viewport);
+            if (fieldRect!=crop) throw new Exception("3D-Ausschnitt während der Messung geändert");
+            if (crop.HasArea())
+            {
+                fieldGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(field);
+                fieldCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(field);
+            }
             canvasProbe?.Sample(viewport);
             if (tick==view.Tick) continue;
             steps.Add(frames[i]);
@@ -279,9 +289,15 @@ public partial class Main
         long bytes = (GC.GetAllocatedBytesForCurrentThread()-allocated)/frames.Length;
         var canvasResult = canvasProbe?.Result(frames.Length);
         canvasProbe = null;
-        gpu /= frames.Length;
-        renderCpu /= frames.Length;
+        // Godot measures child viewports separately, before the window.
+        fieldGpu /= frames.Length;
+        fieldCpu /= frames.Length;
+        gpu = gpu/frames.Length + fieldGpu;
+        renderCpu = renderCpu/frames.Length + fieldCpu;
         RenderingServer.ViewportSetMeasureRenderTime(viewport,false);
+        if (field.IsValid) RenderingServer.ViewportSetMeasureRenderTime(field,false);
+        if (crop.HasArea() && (fieldGpu<=0 || fieldCpu<=0 || gpu<=fieldGpu || !GetWindow().Disable3D))
+            throw new Exception("Unvollständige Messung von Spielfeld und Fenster");
         if (steps.Count==0 || visible==0 || view.Finished)
             throw new Exception("Belastungsprobe ohne laufendes Gefecht");
         if (fixedClock && (tick-start!=8*Battle.TicksPerSecond || steps.Count!=tick-start))
@@ -315,9 +331,15 @@ public partial class Main
             active, calls, dispatches, evaluation, metal, Policy.LoadMs, Policy.ReferenceOnly,
             Policy.Version, Policy.Actual, rssMiB=process.WorkingSet64/1048576d,
             images = frames.Length, fps = 1000 / frames.Average(), pan, bytes, options, canvas = canvasResult,
-            median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu
+            median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu,
+            fieldX=crop.Position.X, fieldY=crop.Position.Y, fieldWidth=crop.Size.X, fieldHeight=crop.Size.Y, fieldGpu, fieldCpu
         });
-        if (output!=null)
+        if (args.Contains("--feldtest"))
+        {
+            SetProcess(false);
+            await CheckFieldViewport(output);
+        }
+        else if (output!=null)
         {
             SetProcess(false);
             if (args.Contains("--bildtest"))

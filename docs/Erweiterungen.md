@@ -662,11 +662,32 @@ Erzeuge Bodenspuren immer aus zwei aufeinanderfolgenden Ansichten derselben
 Seite. Prüfe in `CheckTrails` in [Benchmark.cs](../Game/Benchmark.cs)
 auch den Verlust des Sichtkontakts.
 
+[FieldViewport.cs](../Game/FieldViewport.cs) beschränkt die 3D-Ausgabe
+im laufenden Spiel auf das sichtbare Rechteck mit einem Rand für
+Umgebungsverdeckung und Kantenglättung. Die Kamera im `SubViewport`
+teilt sich die Welt mit der Fensterkamera. Bei orthografischer Projektion
+bleibt die Höhe pro physischem Pixel gleich. Der Versatz der Bildmitten
+verschiebt die Kamera entlang ihrer lokalen Achsen. Das Fenster zeichnet
+die Textur im Maßstab 1:1 und darüber die Bedienelemente. Eingaben,
+Truppmarkierungen, Sichtmaske und Detailstufen verwenden weiterhin
+die Projektion des ganzen Fensters.
+
+Die Randbreite für die Umgebungsverdeckung richtet sich nach dem
+Radius im [WorldEnvironment](../Game/Main.cs) und der kleinsten
+orthografischen Größe im jeweiligen Zoombereich ab 5, 10 und 20.
+Für die Kantenglättung kommen 21 physische Pixel hinzu. Dadurch bleiben
+die Puffer beim Schwenken und innerhalb eines Zoombereichs gleich groß.
+Unter Zoom 5, bei Pause, auf der taktischen Karte, bei ausgeblendeter
+Oberfläche oder während eines Fensterwechsels übernimmt die Fensterkamera.
+Es gibt pro Bild nur eine aktive 3D-Ausgabe. Bei Änderungen an deckenden
+Leisten `FieldArea` und die Bedingungen für den Ausschnitt mitprüfen.
+
 Bei ruhender Kamera berechnet [GroundRelief.cs](../Game/GroundRelief.cs)
 nach zwölf Bildern die Helligkeiten beider Bodentexturen, die feine
 Erdstruktur und die Geländehöhe einmal für den aktuellen Bildausschnitt.
 Die Kacheln teilen sich das vorhandene Geländenetz und eine RGBA16F-Textur
-in voller Auflösung. Bei 3456 × 2168 braucht die Textur rund 57 MiB.
+in voller Auflösung der aktiven Kamera. Bei 3456 × 2168 braucht die
+Textur rund 57 MiB, bei 3236 × 2028 rund 50 MiB.
 Die Farbtexturen, Wolken, Pfützen und Spuren bleiben dynamisch. Prüfe
 beim Vergleich besonders steile Kraterränder und Grabenseiten. Bei
 abweichender Höhe, während der Fahrt, mit MSAA oder über 80 MiB
@@ -923,17 +944,42 @@ Beaumont-Hamel und Graben C in Pozières.
 ```sh
 python3 docs/front.py build/Redoubt.app --60fps > build/front.csv
 python3 docs/front.py build/Redoubt.app --60fps --kamerafahrt > build/fahrt.csv
+python3 docs/front.py build/Redoubt.app --60fps --vollbild-3d > build/referenz.csv
+python3 docs/front.py build/Redoubt.app --60fps --vollbild-3d --kamerafahrt > build/referenz-fahrt.csv
 "$app" --fullscreen --max-fps 60 -- --benchmark --front --vergleich --hudtest
 "$app" --fullscreen --max-fps 60 -- --benchmark --front --vergleich --hudtest --pozieres
 ```
 
-Werte die CPU-Zeit des gesamten Prozesses und die GPU-Zeit des Spielfensters
-in Millisekunden pro Bild getrennt aus. `bytes` zählt den während der
-Messung auf dem Hauptthread angeforderten verwalteten Speicher pro Bild.
+Mit `--vollbild-3d` zeichnet die App die 3D-Welt auch unter den Leisten.
+Das funktioniert mit dem offiziellen Godot-Export im Fenster und im
+Vollbild. `fieldX`, `fieldY`, `fieldWidth` und `fieldHeight` beschreiben
+den Ausschnitt in physischen Pixeln. Bei direkter Ausgabe im Fenster
+sind die vier Werte null. Ältere Exporte lassen die Spalten leer.
+
+Werte die CPU-Zeit des gesamten Prozesses und die GPU-Zeit in
+Millisekunden pro Bild getrennt aus. `gpu` und `renderCpu` enthalten
+bereits die Summe aus Spielfeld und Fenster einschließlich der Ausgabe
+der Textur. `fieldGpu` und `fieldCpu` geben die jeweiligen Anteile des
+Spielfelds an. `bytes` zählt den während der Messung auf dem Hauptthread
+angeforderten verwalteten Speicher pro Bild.
 Für das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)
 müssen die Mediane beider Zeiten auf jeder Karte auf höchstens 70 % des
 Ausgangswerts sinken. Wechsle zwischen beiden Exporten ab und prüfe auch
 P95, P99 und die Bilder mit Simulationsschritt.
+
+Für den [Bildvergleich](../Game/FieldViewportCheck.cs) zusätzlich
+denselben Spielstand mit beiden Kameras zeichnen. Wiederhole den Aufruf
+mit `--pozieres` und beide Karten mit `--klein` für 1024 × 640 und
+2× MSAA. Verwende je Fenstergröße einen eigenen
+Ausgabeordner. Die Prüfung umfasst das erste Bild nach dem Wechsel,
+das ruhende Gelände und die Ränder an den Leisten. Der Test hält die
+Shaderzeit an. Verwende diese Läufe ausschließlich für die Bildprüfung.
+
+```sh
+mkdir -p build/feldtest
+"$app" --fullscreen --fixed-fps 60 --disable-vsync --time-scale 0 -- \
+  --benchmark --front --vergleich --feldtest --aufnahme="$PWD/build/feldtest"
+```
 
 Der gesonderte `--hudtest` zählt die Neuzeichnungen und die pro
 [Anzeigeebene](../Game/HudLayers.cs) im C#-Zeichenaufruf angeforderten
@@ -951,7 +997,9 @@ Oberfläche und der sichtbaren 3D-Szene. `--canvas=neu` baut jede sichtbare
 Zeichenliste für jedes Bild neu auf. `--canvas=statisch` behält die
 Zeichenlisten nach dem Vorlauf bei. `--canvas=leer` blendet alle
 Zeichenebenen aus, während das Bodenmaterial dieselbe Fläche ausspart.
-Diese vier Diagnosen benötigen `--vergleich` und laufen getrennt vom
+Diese vier Diagnosen verwenden die Fensterkamera für alle Varianten,
+damit auch die leere Oberfläche dieselbe 3D-Fläche hat. Sie benötigen
+`--vergleich` und laufen getrennt vom
 `--hudtest` und von der Zeitmessung für #97. Die [Metal-Versuche](Renderer.md)
 beschreiben die zusätzlichen Zähler im Godot-Fork und den Bildvergleich.
 

@@ -21,11 +21,11 @@ class FrontTest(unittest.TestCase):
                         cpu=6, renderCpu=0.4, gpu=15)
         self.line = "FRONT Beaumont-Hamel (3456, 2168), Graben B"
 
-    def measure(self, line=None, stderr="", **changes):
+    def measure(self, line=None, stderr="", full_frame=False, **changes):
         data = json.dumps(dict(self.row, **changes))
         output = f"{line or self.line}\nFRONTDATEN {data}\n"
         self.run.return_value = subprocess.CompletedProcess([], 0, output, stderr)
-        return measure("Redoubt", self.row["map"], (3456, 2168), False, "nichts", 70)
+        return measure("Redoubt", self.row["map"], (3456, 2168), False, "nichts", 70, full_frame=full_frame)
 
     @patch("sys.stderr")
     def test_complete_run(self, _stderr):
@@ -33,6 +33,21 @@ class FrontTest(unittest.TestCase):
         self.assertEqual(self.run.call_args.kwargs["timeout"], 70)
         self.assertIn("--vergleich", self.run.call_args.args[0])
         self.assertNotIn("--max-fps", self.run.call_args.args[0])
+
+    @patch("sys.stderr")
+    def test_field_and_window_are_both_measured(self, _stderr):
+        area = dict(fieldX=220, fieldY=0, fieldWidth=3236, fieldHeight=2028, fieldGpu=13, fieldCpu=.26)
+        self.assertEqual(self.measure(**area)["gpu"], 15)
+        for change in (dict(fieldX=221), dict(fieldHeight=0), dict(fieldGpu=0),
+                       dict(fieldGpu=15), dict(fieldCpu=.4), dict(fieldX=0, fieldWidth=3456, fieldHeight=2168)):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Spielfeld"):
+                self.measure(**dict(area, **change))
+        with self.assertRaisesRegex(ValueError, "Vollbildvergleich"):
+            self.measure(full_frame=True, **area)
+        with self.assertRaisesRegex(ValueError, "Spielfeld"):
+            self.measure(**dict.fromkeys(area, 0))
+        self.assertEqual(self.measure(full_frame=True, **dict.fromkeys(area, 0))["fieldGpu"], 0)
+        self.assertIn("--vollbild-3d", self.run.call_args.args[0])
 
     @patch("sys.stderr")
     def test_capped_camera_run(self, _stderr):

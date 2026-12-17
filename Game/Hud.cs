@@ -58,6 +58,12 @@ public partial class Main
         if (!hud.IsInsideTree()) return;
         var area = FieldArea.Grow(6);
         var size = Size;
+        if (fieldRect.HasArea())
+        {
+            area = (GetViewport().GetFinalTransform()*hud.GetGlobalTransformWithCanvas())*area;
+            area.Position -= fieldRect.Position;
+            size = fieldRect.Size;
+        }
         landscape.ShadeGround(!hud.Visible || Inspecting ? new(0,0,1,1) :
             new(area.Position.X/size.X,area.Position.Y/size.Y,area.End.X/size.X,area.End.Y/size.Y));
     }
