@@ -497,6 +497,9 @@ public partial class Main
         if (order!=null)
         {
             if (Disabled(order) is string reason) return reason;
+            if (order.Action==Management.Tactic &&
+                FocusedPlatoon()?.Decision is { Choice:var chosen, Alternative:MarchOption other })
+                return $"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}   ·   Klick wechselt Taktik";
             string scope=order switch
             {
                 { Helper:Kind.Medic }=>"Sanitäter", { Helper:Kind.Pioneer }=>"Pioniere",

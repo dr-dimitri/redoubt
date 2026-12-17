@@ -31,7 +31,7 @@ public sealed partial class Battle
             if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
             foreach (var member in members.Where(p=>p.Id!=id && Available(p)))
                 Withdraw(member,view);
-            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null };
+            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null, Decision=null };
             return null;
         }
         if (task==Mission.Capture)
@@ -52,7 +52,7 @@ public sealed partial class Battle
         // Only the officer receives the explicit command. Orders given directly
         // to individual members, including indefinite ones, are never cleared.
         ApplyCommand(side,[id],null);
-        groups[number] = groups[number] with { Order=new(task,goal,end,zone ?? -1) };
+        groups[number] = groups[number] with { Order=new(task,goal,end,zone ?? -1), Decision=null };
         return null;
     }
 
@@ -146,6 +146,7 @@ public sealed partial class Battle
                 // Keep the existing spacing for up to ten squads plus the
                 // officer. Larger formations need one more ring of cells.
                 int radius = members.Length>11 ? Platoon.Radius-1 : 4;
+                bool protect=current.Decision?.Choice.Action==MarchAction.Cover;
                 var assigned = new List<(Cell Cell,Kind Kind)> { (centre,Kind.Officer) };
                 foreach (var member in members.Where(p=>p.Id!=officer.Id).OrderBy(p=>p.Id!=guard?.Id))
                 {
@@ -174,7 +175,16 @@ public sealed partial class Battle
                         return 8*crowd + 2*gap + c.Distance(member.Cell) + shield -
                             (member.Station==c ? 3 : 0);
                     }
-                    var best = places.Where(Free).OrderBy(Cost).FirstOrDefault(member.Cell);
+                    // Keep the mission, scoring guard and ordinary combat stops.
+                    // Under pressure prefer a nearby sheltered place in formation.
+                    bool Shelter(Cell c) => (c==member.Cell || board.Adjacent(member.Cell,c)) && view.Cover(c) &&
+                        !view.Incoming.Any(s=>s.Impact.Contains(c)) &&
+                        (!board.Trenches.Contains(c) || board.Trenches.Contains(member.Cell) ||
+                            board.Route(c,officer.Cell,FixedSites(view),breaches)!=null);
+                    var free=places.Where(Free);
+                    var ranked=protect && !scoring && view.Level(member)>=Autonomy.Protection
+                        ? free.OrderByDescending(Shelter).ThenBy(Cost) : free.OrderBy(Cost);
+                    var best=ranked.FirstOrDefault(member.Cell);
                     reserved.Add(best);
                     assigned.Add((best,member.Kind));
                     SetStation(member,best,false);

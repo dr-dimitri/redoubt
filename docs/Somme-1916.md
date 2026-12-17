@@ -697,6 +697,11 @@ Zug zusammenbleibt, darf nur eine Sicherung mit ein oder zwei Trupps
 für höchstens zwölf Spielsekunden zurückbleiben. Diese Werte beschreiben keine
 historische Dienstvorschrift oder konkrete Begegnung am 1. Juli.
 
+Im zweiten Schritt der Zugführung wägt der Offizier die zulässigen
+Möglichkeiten nach Zeitaufwand und Risiko ab. Die [Kostenpunkte](Erweiterungen.md#entscheidung-bei-feindkontakt)
+sind Spielwerte. Sie machen die Folgen von Verlusten, Deckung, Umwegen
+und dem Zeitdruck einer Einnahme für beide Seiten nachvollziehbar.
+
 ## Artilleriemunition · 17. Dezember 2026
 
 Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite

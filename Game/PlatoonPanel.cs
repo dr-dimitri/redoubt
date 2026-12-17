@@ -193,11 +193,12 @@ public partial class Main
             return;
         }
         var missing = view.Missing(group).ToArray();
+        var decision=group.Decision;
         Text($"{group.Number}. ZUG  ·  {group.Order?.Label ?? "Sammeln"}",x,y+22,14,Brass);
         Text("Ist    Soll    Bestellt",x+158,y+22,12,Patina);
         foreach (var kind in Recruits.Where(k=>k!=Kind.Officer))
         {
-            y+=22;
+            y+=decision==null ? 22 : 18;
             Text(kind.Info().Name,x,y+22,14,Ivory);
             Text(view.Members(group.Number).Count(p=>p.Kind==kind).ToString(),x+165,y+22,14,Mine,true);
             Text(group.Strength.Count(k=>k==kind).ToString(),x+201,y+22,14,Ivory,true);
@@ -208,12 +209,14 @@ public partial class Main
             view.Pending(group.Number,Kind.Officer)>0 ? "  ·  Offizier bestellt" :
             view.UnlimitedSupply ? "  ·  Offizier frei" : $"  ·  Offizier {Kind.Officer.Info().Cost}";
         bool split=group.Screen!=null;
-        Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+(split ? 42 : 51),13,Brass);
+        Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+(split || decision!=null ? 42 : 51),13,Brass);
         if (group.Screen is { } contact)
         {
             int count=contact.Detail.Length;
             string task=group.Returning!=null ? "Rückkehr" : "Sicherung";
             Text($"Hauptteil {view.Members(group.Number).Count()-count-1} + Offizier    ·    {task} {count}",x,y+61,13,Mine);
         }
+        if (decision!=null)
+            Text($"{decision.Choice.Label}  ·  {decision.Reason}",x,r.End.Y-8,13,Ivory,maxWidth:r.Size.X-24);
     }
 }

@@ -29,7 +29,8 @@ internal static partial class TrafficChecks
             var g=Start(count,flank);
             Step(g,side);
             var group=Group(g);
-            Check((group.Contact?.Detail.Length ?? 0)==expected,$"Sicherung bei {count} Trupps");
+            Check((group.Contact?.Detail.Length ?? 0)==expected && group.Decision?.Situation.Fit==count,
+                $"Sicherung bei {count} Trupps");
             if (expected==0) continue;
             var contact=group.Contact!;
             Check(!contact.Bypass && contact.Detail.All(id=>
@@ -59,10 +60,11 @@ internal static partial class TrafficChecks
             Step(g,side);
             if (option==MarchTactic.Closed)
             {
-                Check(Group(g).Contact==null,"Geschlossener Zug weicht aus");
+                Check(Group(g) is { Contact:null, Decision:null },"Geschlossener Zug weicht aus");
                 continue;
             }
-            Check(Group(g).Contact is {Bypass:true},"Freies Umgehen des MG");
+            Check(Group(g) is { Contact.Bypass:true, Decision.Choice.Action:MarchAction.Bypass },
+                "Freies Umgehen des MG");
             for (int i=0;i<100;i++)
             {
                 Check(!Leader(g).Cell.Within(nest,4),"Umweg durch MG-Feuer");
@@ -75,7 +77,16 @@ internal static partial class TrafficChecks
             for (int y=0;y<rows.Length;y++) if (y!=6) rows[y][15]='T';
         });
         Step(blocked,side);
-        Check(Group(blocked).Contact==null,"Gesperrter Umweg");
+        Check(Group(blocked) is { Contact:null, Decision.Alternative:null },"Gesperrter Umweg");
+        var slow=Start(8,new(15,6),kind:Kind.Nest,terrain:rows=>
+        {
+            foreach (var row in rows.Where((_,y)=>y!=6))
+                for (int x=10;x<=20;x++) row[x]='O';
+        });
+        Step(slow,side);
+        Check(Group(slow) is { Contact:null, Decision:{ Choice.Action:MarchAction.Fight,
+            Alternative.Action:MarchAction.Bypass, Situation.ExtraSteps:<=3, Reason:"Umweg zu langsam" } },
+            "Zeit durch Trichter trotz kurzem Umweg abwägen");
         foreach (var tactic in new[]{ MarchTactic.Flexible,MarchTactic.Objective })
         {
             var wide=Start(8,new(15,6),tactic,Kind.Nest,rows=>
@@ -114,7 +125,8 @@ internal static partial class TrafficChecks
         var goal=Start(8,flank);
         Check(goal.DirectPlatoon(side,1,Mission.Position,new(11,10))==null,"Zielkontakt vorbereiten");
         Step(goal,side);
-        Check(Group(goal).Contact==null,"Gegner am Auftragsziel umgangen");
+        Check(Group(goal) is { Contact:null, Decision.Reason:"Gegner am Ziel", Decision.Alternative:null },
+            "Gegner am Auftragsziel umgangen");
 
         var changed=Start(8,flank);
         Step(changed,side);
@@ -153,7 +165,7 @@ internal static partial class TrafficChecks
             "Ungültiger Auftrag beendet Sicherung");
         direct.Order(side,[first],OrderKind.Hold);
         Check(!Group(direct).Contact!.Detail.Contains(first),"Einzelauftrag nicht sofort beachtet");
-        Check(direct.RecallScreen(side,1)==null && Group(direct).Returning!=null &&
+        Check(direct.RecallScreen(side,1)==null && Group(direct) is { Returning:not null, Decision:null } &&
             direct.RecallScreen(side,1)!=null,"Sicherung zurückrufen");
         Step(direct,side,50);
         Check(Unit(direct,side,first) is { CanRelease:true,Station:null } &&
@@ -177,11 +189,25 @@ internal static partial class TrafficChecks
         var crossfire=Start(10,flank);
         Place(crossfire,side.Other(),new(10,2));
         Step(crossfire,side);
-        Check(Group(crossfire).Contact==null,"Zug im Kreuzfeuer aufgeteilt");
+        Check(Group(crossfire) is { Contact:null, Decision.Choice.Action:MarchAction.Cover, Decision.Alternative:null },
+            "Zug im Kreuzfeuer aufgeteilt");
         var hidden=Start(8,flank);
         Place(hidden,side.Other(),new(19,5));
         Step(hidden,side);
-        Check(Group(hidden).Contact is {Detail.Length:2},"Verdeckter Gegner beeinflusst Entscheidung");
+        var known=Start(8,flank);
+        Step(known,side);
+        Check(Group(hidden).Contact is {Detail.Length:2} && Group(hidden).Decision==Group(known).Decision,
+            "Verdeckter Gegner beeinflusst Entscheidung");
+        Place(known,side.Other(),new(10,2));
+        Step(known,side);
+        Check(Group(known) is { Contact:null, Decision:null },"Neue Gefahr beendet Sicherung");
+        var reduced=Start(8,flank);
+        Step(reduced,side);
+        var detail=Group(reduced).Contact!.Detail;
+        reduced.Order(side,[10],OrderKind.Stop);
+        Step(reduced,side);
+        Check(Group(reduced).Contact==null && detail.Length==2 && Unit(reduced,side,10).Halted,
+            "Zwei Trupps sichern trotz gesunkener verfügbarer Stärke");
 
         var orders=Start(8,flank);
         Step(orders,side);
@@ -201,7 +227,7 @@ internal static partial class TrafficChecks
         int attacker=Place(lost,side.Other(),Leader(lost).Cell with { X=12 });
         Check(lost.SetBayonet(side.Other(),[attacker],true)==null,"Bajonett im Führungswechsel");
         Step(lost,side);
-        Check(Group(lost) is { Leader:null, Screen:null, Contact:null, Order.Task:Mission.Position } &&
+        Check(Group(lost) is { Leader:null, Screen:null, Contact:null, Decision:null, Order.Task:Mission.Position } &&
             lost.Observe(side).Members(1).All(p=>!p.Joining && p.Station==null),
             "Sicherung sucht gefallenen Offizier");
     }

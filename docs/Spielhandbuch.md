@@ -589,6 +589,28 @@ ihre eigenen Regeln.
 | Flexibel | Der Offizier kann eine Gefahr gemeinsam umgehen oder eine kleine Sicherung einsetzen. Das ist die Startvorgabe. |
 | Auftragsorientiert | Der Offizier nimmt auch längere Umwege in Kauf. Die Obergrenze für die Sicherung bleibt gleich. |
 
+**Warum hat der Offizier so entschieden?** Bei Feindkontakt steht der
+Grund unten im Zugmenü. Zeige auf **Taktik**, um zwei zulässige
+Möglichkeiten zu vergleichen. Die kleinere Zahl bedeutet weniger Aufwand
+für den Auftrag. Die Punkte fassen Zeit und Risiko zusammen und kosten
+keinen Nachschub. Gibt es nur eine zulässige Möglichkeit, entfällt der
+Vergleich.
+
+Der Offizier berücksichtigt nur die eigene Sicht. Bleibt der Weg frei,
+marschiert der Zug weiter. Sonst vergleicht der Offizier den gemeinsamen
+Kampf mit einem sicheren Umweg oder, unter Beschuss, mit einer Sicherung.
+Dabei zählen die verfügbare Kampfkraft, Verwundungen, noch nicht ersetzte
+Verluste, Gegnerstärke und Deckung. Ein langer Rückweg oder ein nahes
+Auftragsziel sprechen gegen eine Aufteilung. Bei Gleichstand bleibt der
+Zug zusammen. Unter starkem Druck bevorzugen freie Trupps ab F2-Stufe 2
+nahe Deckung in der Formation. Der Marschauftrag bleibt bestehen.
+
+Bei einer eiligen Einnahme gewichtet der Offizier den Zeitverlust durch
+einen Kampf stärker. In der Grabenherrschaft gilt das, wenn der Gegner
+bei unverändertem Besitz in höchstens 30 Sekunden siegen könnte. An der
+wechselnden Front gilt es in den letzten 15 Sekunden für das aktuelle
+Ziel. Bereits eigene Abschnitte lösen diese Eile nicht aus.
+
 Ein **Umweg** führt außerhalb der Waffenreichweite des erkannten Gegners
 zum ursprünglichen Ziel. Bei einem schwachen Gegner an der Flanke kann
 der Offizier bereits beteiligte Trupps zum **Binden** zurücklassen. Sie
@@ -603,11 +625,17 @@ sichern, ab acht höchstens zwei. Offizier, Sanitäter, Flammenwerfer,
 schwer Verwundete und Trupps mit Einzelbefehl übernehmen keine Sicherung.
 Im Zugmenü siehst du die Stärke von Hauptteil und Sicherung.
 
-![In Serre zieht der Offizier mit sieben Trupps zu Punkt 1. Ein Infanterietrupp bindet den Gegner. Das Zugmenü bietet den Rückruf an.](screenshots/spiel/feindkontakt.png)
+![In Serre bindet ein Infanterietrupp den Gegner. Das Zugmenü nennt den freien Rückweg und vergleicht den Aufwand beider Möglichkeiten.](screenshots/spiel/feindkontakt.png)
+
+In dieser Übung kann ein Trupp die Flanke sichern und den Zug wieder
+erreichen. Das Binden kostet in der gezeigten Lage 8 Punkte, das
+gemeinsame Gefecht 19. Mit mehreren Ausfällen kann derselbe Kontakt
+anders ausgehen.
 
 Die Sicherung verfolgt niemanden. Sie löst sich, wenn der Gegner abzieht,
-der Kontakt endet, der Hauptteil die Gefahr passiert hat oder die eigene
-Kampfkraft zu stark sinkt. Nach spätestens zwölf Spielsekunden beginnt
+der Kontakt endet, der Hauptteil die Gefahr passiert hat, ein weiterer
+Gegner den Zug gefährdet oder die eigene Kampfkraft zu stark sinkt.
+Nach spätestens zwölf Spielsekunden beginnt
 die Rückkehr. Mit **Zug → Sicherung zurückrufen** kannst du sie früher
 auslösen. Die Liste zeigt **Gegner binden**, **Schließt auf** oder
 **Rückweg blockiert**. Fehlt ein sicherer Weg, warten die Trupps möglichst
