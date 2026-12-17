@@ -19,6 +19,7 @@ public partial class Main : Node3D
     private Landscape landscape = null!;
     private Vector3 focus;
     private const float InitialYaw = -.155f;
+    private const float OcclusionRadius = .49f;
     private float yaw = InitialYaw;
     private bool overhead;
     private Vector3 BackAxis => new(Mathf.Sin(yaw), 0, Mathf.Cos(yaw));
@@ -113,15 +114,16 @@ public partial class Main : Node3D
                 FogDepthBegin = 47, FogDepthEnd = 82, FogDepthCurve = .87f, FogSkyAffect = 0,
                 FogDensity = Location.IsVillage ? .16f : .22f,
                 FogLightColor = new Color(Location.IsVillage ? "d4c7af" : "acbdcd"),
-                SsaoEnabled = true, SsaoRadius = .49f, SsaoIntensity = 2.4f, SsaoPower = 1.6f,
+                SsaoEnabled = true, SsaoRadius = OcclusionRadius, SsaoIntensity = 2.4f, SsaoPower = 1.6f,
                 SsaoLightAffect = .28f,
                 AdjustmentEnabled = true, AdjustmentContrast = 1.085f, AdjustmentSaturation = .94f
             }
         });
         landscape = new Landscape(Location);
-        landscape.Build(this,camera);
+        landscape.Build(this);
         troops = new Troops(this, landscape, camera);
         interfaceFont.BaseFont = ThemeDB.FallbackFont;
+        SetupField(args);
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         SetupHudLayers();

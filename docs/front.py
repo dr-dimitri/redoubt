@@ -15,6 +15,7 @@ WINDOW = (2880, 1800)
 SCENES = {"Beaumont-Hamel": ("B", 582), "Pozières": ("C", 569)}
 EFFECTS = ("nichts", "vegetation", "boden", "schatten", "ssao", "aa")
 TIMES = ("fps", "median", "p95", "p99", "step95", "cpu", "renderCpu", "gpu")
+FIELD = ("fieldX", "fieldY", "fieldWidth", "fieldHeight", "fieldGpu", "fieldCpu")
 CANVAS = ("normal", "neu", "statisch", "leer")
 COUNTERS = ("callbacks", "mainCpu", "drawCpu", "canvasCalls", "worldCalls")
 BATCHES = ("recordUs", "renderUs", "first", "clip", "material", "light", "polygon",
@@ -43,13 +44,15 @@ def canvas_profile(lines, images, empty):
 
 
 def measure(app, name, size, windowed, omit, limit, capped=False, pan=False,
-            canvas=None, native=False, options=()):
+            canvas=None, native=False, options=(), full_frame=False):
     command = [str(app), "--fullscreen"]
     if capped:
         command.extend(["--max-fps", "60"])
     command.extend(["--", "--benchmark", "--front", "--vergleich"])
     if pan:
         command.append("--kamerafahrt")
+    if full_frame:
+        command.append("--vollbild-3d")
     if windowed:
         command.extend(["--macbook", "--kompakt"])
     if name == "Pozières":
@@ -91,6 +94,15 @@ def measure(app, name, size, windowed, omit, limit, capped=False, pan=False,
     if (not all(math.isfinite(row[key]) and row[key] > 0 for key in TIMES)
             or not row["median"] <= row["p95"] <= row["p99"]):
         raise ValueError(f"Unvollständige Zeitmessung in {front[0]}")
+    # Earlier official exports had only the window and no field counters.
+    if any(key in row for key in FIELD):
+        x, y, w, h, gpu, cpu = (row[key] for key in FIELD)
+        if full_frame or canvas or options:
+            if any(row[key] for key in FIELD):
+                raise ValueError("Unerwarteter 3D-Ausschnitt im Vollbildvergleich")
+        elif not (0 <= x and 0 <= y and 0 < w <= size[0]-x and 0 < h <= size[1]-y
+                  and (w, h) != size and 0 < gpu < row["gpu"] and 0 < cpu < row["renderCpu"]):
+            raise ValueError("Unvollständige Messung von Spielfeld und Fenster")
     if canvas:
         data = row.get("canvas") or {}
         if (data.get("mode") != canvas or any(not math.isfinite(data[k]) or data[k] < 0 for k in COUNTERS)
@@ -118,6 +130,7 @@ def main():
     parser.add_argument("--profil", action="store_true", help="Effekte einzeln im Vollbild messen")
     parser.add_argument("--60fps", dest="capped", action="store_true", help="Wie im aktiven Spiel auf 60 FPS begrenzen")
     parser.add_argument("--kamerafahrt", action="store_true", help="Zweimal um zwei Felder nach links und rechts schwenken")
+    parser.add_argument("--vollbild-3d", action="store_true", help="Das gesamte Fenster als 3D-Referenz rendern")
     parser.add_argument("--canvas", choices=CANVAS, help="Erstellung und Wiederverwendung der Zeichenlisten vergleichen")
     parser.add_argument("--canvas-profile", action="store_true", help="Zusätzliche Canvas-Zähler aus dem Godot-Fork")
     parser.add_argument("--scissor", action="store_true", help="Verdeckte Bereiche im opaken Durchgang aussparen")
@@ -133,7 +146,7 @@ def main():
     native = tuple(map(int, args.nativ.split("x")))
     app = args.app / "Contents" / "MacOS" / "Redoubt"
     columns = ["run", "map", "width", "height", "zone", "force", "visible", "zoom",
-               "start", "tick", "images", "fixedClock", "omit", *TIMES, "capped", "pan", "bytes", "rssMiB"]
+               "start", "tick", "images", "fixedClock", "omit", *TIMES, "capped", "pan", "bytes", "rssMiB", *FIELD]
     if options:
         columns.append("options")
     if args.canvas:
@@ -152,7 +165,7 @@ def main():
                     variant = "vollständig" if omit == "nichts" else f"ohne {omit}"
                     print(f"Lauf {number}, {name} {size}, {variant}", file=sys.stderr, flush=True)
                     row = measure(app, name, size, windowed, omit, args.zeitlimit,
-                                  args.capped, args.kamerafahrt, args.canvas, args.canvas_profile, options)
+                                  args.capped, args.kamerafahrt, args.canvas, args.canvas_profile, options, args.vollbild_3d)
                     scene = (row["start"], row["tick"], row["visible"])
                     if reference.setdefault((name, size), scene) != scene:
                         raise ValueError("Start, Ende oder Truppzahl im Bild weichen ab")

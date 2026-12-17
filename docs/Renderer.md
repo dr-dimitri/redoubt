@@ -2,11 +2,17 @@
 
 Der normale [macOS-Export](../README.md#eigene-app-exportieren) bleibt
 universell für Apple Silicon und Intel. Er enthält die Änderungen an der
-Oberfläche aus [#104](https://github.com/dr-dimitri/redoubt/issues/104).
+Oberfläche aus [#104](https://github.com/dr-dimitri/redoubt/issues/104)
+und rendert die Welt mit einem [SubViewport](../Game/FieldViewport.cs).
+Dafür genügt das offizielle Godot 4.8 .NET. Zum Vergleich mit der
+bisherigen Fensterkamera dient `--vollbild-3d`.
+
 Die Versuche am Renderer lassen sich einzeln auf einem Mac mit Apple Silicon
 zuschalten. Der [Godot-Fork](https://github.com/dr-dimitri/godot/commit/f29f973b37ea2c546b74594d625f88e01b3dce4d)
 basiert auf `4.8-stable` (`6b1d9928d`). Alle drei Optionen sind im Fork
-standardmäßig aus. Die [Abnahme](Abnahme.md) trennt die Ergebnisse der
+standardmäßig aus. Sobald eine davon aktiv ist, verwendet Redoubt
+die ursprüngliche Fensterkamera, damit die Versuche dieselbe
+Ausgangsfläche behalten. Die [Abnahme](Abnahme.md) trennt die Ergebnisse der
 offiziellen App von denen des Forks.
 
 ## Zweiten Export bauen
@@ -90,10 +96,12 @@ oder einer eigenen Renderregion greift der reguläre Pfad.
 Die [Frontmessung](Erweiterungen.md#bildzeiten-vergleichen) mit und ohne
 die Schalter abwechselnd auf beiden Karten ausführen. Für den direkten
 Vergleich auch den unveränderten Eigenbau und das offizielle Template mit
-dem gleichen Spielstand messen. Ohne `--kamerafahrt` bleibt die Kamera fest.
+dem gleichen Spielstand messen. Für eine gemeinsame Referenz bei
+abgeschalteten Renderer-Versuchen `--vollbild-3d` setzen. Ohne
+`--kamerafahrt` bleibt die Kamera fest.
 
 ```sh
-python3 docs/front.py "$bundle" --60fps --kamerafahrt > "$out/aus.csv"
+python3 docs/front.py "$bundle" --60fps --kamerafahrt --vollbild-3d > "$out/aus.csv"
 python3 docs/front.py "$bundle" --60fps --kamerafahrt --scissor --kompakt-ao --join-outlines > "$out/an.csv"
 python3 docs/front.py "$bundle" --60fps --canvas=normal --canvas-profile > "$out/canvas.csv"
 "$app" --fullscreen --max-fps 60 --gpu-profile -- --benchmark --front --vergleich --ssao-profile --kompakt-ao

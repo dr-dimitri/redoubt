@@ -1,3 +1,217 @@
+# Spielfeld mit dem offiziellen Godot-Export · 17. Dezember 2026
+
+**Mit dem offiziellen Godot spart Redoubt seit Beginn der Messreihe
+4,5 bis 10,4 % GPU-Zeit. Die CPU-Zeit reicht von 4,4 % weniger bis
+0,8 % mehr. Keine Szene erreicht 30 % Einsparung.** Das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)
+gilt für CPU und GPU getrennt auf beiden Karten.
+
+## Welche Fläche die Engine zeichnet
+
+Das aktive Gefecht verwendet einen [SubViewport](../Game/FieldViewport.cs)
+mit derselben Welt und derselben Pixeldichte wie das Fenster. Die
+Fensterkamera bleibt für Eingabe und Markierungen verfügbar. Die Engine
+rendert die 3D-Welt pro Bild einmal. Das Fenster setzt die Textur und
+die Oberfläche zusammen. Die Bodenberechnung folgt der aktiven Kamera.
+Spielregeln, Simulation, Modelle, Animationen und Detailstufen bleiben
+unverändert.
+
+Im Vollbild mit 3456 × 2168 Pixeln und ausgeklappter Seitenleiste
+ergeben sich auf beiden Karten folgende 3D-Flächen.
+
+| Ansicht | Ab Pixel (x, y) | Größe | Eingesparte Pixel |
+|---|---:|---:|---:|
+| Übersicht | 280, 40 | 3176 × 1936 | 17,9 % |
+| Zoom 10 | 220, 0 | 3236 × 2028 | 12,4 % |
+| Zoom 5 | 120, 0 | 3336 × 2132 | 5,1 % |
+
+Bei Zoom 10 bleiben 128 Pixel Reserve für Umgebungsverdeckung und FXAA,
+zuzüglich der Rundung am Abtastraster. Dadurch wird der obere Streifen
+hier vollständig mitberechnet. Das vermeidet abgeschnittene Abtastungen
+an den Leisten. Mit eingeklappter Seitenleiste entfallen noch 6,5 % der
+Pixel. Unter Zoom 5, während der Größenänderung und für Ansichten wie
+Pause oder taktische Karte übernimmt die volle Fensterfläche. Die
+3D-Effekte einschließlich SSAO laufen mit den normalen Godot-Einstellungen.
+Die [Versuche mit dem Godot-Fork](Renderer.md) bleiben separat.
+
+## Zeiten im laufenden Spiel
+
+Die [52 Einzelmessungen](Spielfeld.csv) vergleichen den bisherigen
+macOS-Export von `c3adb9a` (#107) mit dem neuen Export auf demselben
+Apple M2 Pro. Beide verwenden das offizielle Godot 4.8 .NET
+(`6b1d9928d`), Metal 4, Forward+, 3D-Faktor 1, FXAA, SSAO und
+Sonnenschatten. Die [Frontmessung](Erweiterungen.md#bildzeiten-vergleichen)
+lief mit einer Grenze von 60 FPS ohne Aufnahmen oder Profiler.
+
+Je Szene liefen fünf Paare bei 3456 × 2168 mit wechselnder Reihenfolge.
+Die klassische KI, Startwert 1916, 46 Bodentrupps und Zoom 10 waren
+fest vorgegeben. Nach 55 Bildern Vorlauf folgten 480 Bilder mit
+32 Spielschritten. In Beaumont-Hamel waren an Graben B bis zu elf Trupps
+im Bild (Schritte 582–614), in Pozières an Graben C bis zu zwölf
+(569–601). Die Kamera blieb fest oder schwenkte zweimal um zwei Felder
+in beide Richtungen. In 37 der 40 Vollbildläufe musste
+die App den anfänglichen Wechsel aus 1280 × 800 wiederholen.
+Der Test prüfte die Bildgröße vor und nach jedem Messintervall.
+
+Die Tabelle zeigt die Mediane der Laufmittel in ms pro Bild.
+Die CPU-Zeit umfasst alle Threads des Prozesses. Die GPU-Zeit enthält
+die getrennt gemessenen Zeiten des Spielfelds und des Fensters. Beide
+Zeitwerte überlappen sich und erlauben keine Aussage über den Verbrauch
+in Watt. Die Spalte **ab #107** isoliert die Änderung gegenüber dem
+direkt davor oder danach gemessenen Vorgänger. **Ab #97** vergleicht den neuen Stand
+mit der [Ausgangsmessung](Gefecht-97.csv) von `1d3c453` am selben Tag
+bei gleicher Kamerabewegung (fünf Läufe fest, drei bei Fahrt).
+Negative Werte bedeuten kürzere Zeiten. Das Ziel liegt bei 70 % dieser
+Referenz. Der Rest gibt die noch einzusparende Zeit in ms an.
+
+| Szene | Zeit | #97 | #107 | Neu | Ab #107 | Ab #97 | Ziel | Rest |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel fest | CPU | 7,490 | 6,225 | 7,341 | +17,9 % | −2,0 % | 5,243 | 2,098 |
+| Beaumont-Hamel fest | GPU | 14,097 | 13,705 | 12,630 | −7,8 % | −10,4 % | 9,868 | 2,763 |
+| Pozières fest | CPU | 7,395 | 7,570 | 7,454 | −1,5 % | +0,8 % | 5,177 | 2,278 |
+| Pozières fest | GPU | 13,153 | 12,828 | 12,067 | −5,9 % | −8,3 % | 9,207 | 2,860 |
+| Beaumont-Hamel Fahrt | CPU | 7,529 | 7,178 | 7,270 | +1,3 % | −3,4 % | 5,271 | 2,000 |
+| Beaumont-Hamel Fahrt | GPU | 14,032 | 14,215 | 13,140 | −7,6 % | −6,4 % | 9,823 | 3,317 |
+| Pozières Fahrt | CPU | 7,603 | 7,296 | 7,269 | −0,4 % | −4,4 % | 5,322 | 1,946 |
+| Pozières Fahrt | GPU | 13,223 | 13,346 | 12,627 | −5,4 % | −4,5 % | 9,256 | 3,371 |
+
+Auch die im Issue zuerst festgelegten Grenzwerte bei fester Kamera
+von 5,307 / 9,842 ms CPU / GPU in Beaumont-Hamel und 5,249 / 9,227 ms
+in Pozières bleiben unerreicht.
+
+**Direkte Paare.** Bei allen 20 Paaren sinkt die GPU-Zeit, im Median
+um 0,941 ms bzw. 6,8 %. Der Fensterdurchgang einschließlich Oberfläche
+und Texturausgabe kostet dabei je nach Szene 0,440 bis 0,446 ms.
+Die CPU-Zeit ist in neun Paaren niedriger. Im Median steigt sie um
+0,099 ms bzw. 1,4 %. Die folgende Tabelle zählt die Verbesserungen
+von jeweils fünf Paaren und gibt die Mediane der paarweisen Änderungen
+an. Diese können von den Änderungen der Szenenmediane oben abweichen.
+
+| Szene | CPU kürzer | CPU in ms | CPU in % | GPU kürzer | GPU in ms | GPU in % |
+|---|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel fest | 1 | 0,524 | +10,6 % | 5 | −1,054 | −7,7 % |
+| Pozières fest | 4 | −0,246 | −3,2 % | 5 | −0,839 | −6,5 % |
+| Beaumont-Hamel Fahrt | 2 | 0,115 | +1,6 % | 5 | −1,100 | −7,8 % |
+| Pozières Fahrt | 2 | 0,082 | +1,1 % | 5 | −0,744 | −5,6 % |
+
+**Streuung.** Die Spannweiten zeigen Minimum und Maximum der
+fünf Laufmittel je Variante in ms pro Bild.
+
+| Szene | Zeit | #107 | Neu |
+|---|---|---:|---:|
+| Beaumont-Hamel fest | CPU | 4,584–8,292 | 5,070–7,817 |
+| Beaumont-Hamel fest | GPU | 13,674–13,965 | 12,620–12,859 |
+| Pozières fest | CPU | 7,132–7,700 | 6,081–7,914 |
+| Pozières fest | GPU | 12,777–13,089 | 11,897–12,357 |
+| Beaumont-Hamel Fahrt | CPU | 6,910–7,311 | 6,119–7,426 |
+| Beaumont-Hamel Fahrt | GPU | 14,142–14,539 | 13,057–13,452 |
+| Pozières Fahrt | CPU | 4,508–7,670 | 4,645–7,446 |
+| Pozières Fahrt | GPU | 13,312–13,641 | 12,436–12,746 |
+
+**Bildabstände und Speicher.** Je Spalte steht #107 links und
+der SubViewport rechts. P95 und P99 betreffen die realen Bildabstände,
+Schritt-P95 nur die Bilder mit Simulationsschritt. Die Bytes je Bild
+betreffen die verwalteten Allokationen des Hauptthreads, RSS den
+residenten Speicher des Prozesses.
+
+| Szene | FPS | P95 ms | P99 ms | Schritt-P95 ms | Bytes/Bild | RSS MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel fest | 60,00 → 60,00 | 17,56 → 18,32 | 21,23 → 20,32 | 20,26 → 21,64 | 13117 → 13118 | 877 → 877 |
+| Pozières fest | 60,01 → 60,00 | 17,20 → 17,38 | 19,24 → 17,54 | 20,99 → 18,01 | 14938 → 15938 | 863 → 863 |
+| Beaumont-Hamel Fahrt | 60,01 → 60,00 | 16,96 → 17,38 | 18,53 → 20,47 | 21,45 → 21,78 | 25979 → 25977 | 876 → 874 |
+| Pozières Fahrt | 60,01 → 60,01 | 17,17 → 16,84 | 17,54 → 17,56 | 17,77 → 19,15 | 25068 → 25057 | 868 → 868 |
+
+Die mittlere Bildrate liegt in allen Vollbildläufen zwischen 59,96
+und 60,06 FPS. Bei der Fahrt durch Beaumont-Hamel steigt P99 in
+vier von fünf Paaren. Der Median steigt um 1,94 ms, der höchste
+P99-Einzelwert liegt bei 24,97 ms. In Pozières ändert sich der
+P99-Median bei der Fahrt nur um 0,02 ms. Die kürzere GPU-Zeit
+garantiert also keine gleichmäßigeren Bildabstände. Bei fester Kamera
+in Pozières steigen die verwalteten Allokationen im Median um rund
+1000 Bytes pro Bild. Der mediane RSS ändert sich dort um weniger als
+1 MiB.
+
+**Gegenprobe in Beaumont-Hamel.** Bei fester Kamera liegt der
+CPU-Median der neuen App im ersten Vergleich 17,9 % über #107.
+Schon #107 streut hier zwischen 4,584 und 8,292 ms. In
+[fünf weiteren Paaren](Spielfeld-Schalter.csv) lief jeweils dieselbe
+neue App mit und ohne `--vollbild-3d`. Diese Gegenprobe bleibt
+getrennt vom Vergleich mit dem Vorgänger.
+
+| Ausgabe | CPU ms (Spanne) | GPU ms (Spanne) | FPS | P95 ms | P99 ms | Schritt-P95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Ganze Fensterfläche | 7,057 (6,835–7,933) | 13,699 (13,669–13,715) | 60,00 | 17,29 | 20,70 | 21,65 |
+| SubViewport | 7,078 (4,826–7,663) | 12,734 (12,619–12,788) | 60,03 | 17,73 | 20,24 | 21,44 |
+
+Mit dem SubViewport sinkt die GPU-Zeit in jedem Paar, im Median
+um 7,0 %. Die CPU-Mediane weichen hier um +0,3 % voneinander ab.
+Nur in zwei von fünf Paaren sinkt die CPU-Zeit. Die Größe des ersten
+CPU-Anstiegs ließ sich nicht bestätigen. Eine CPU-Einsparung ist
+ebenfalls nicht belegt.
+
+## Bildqualität und weitere Prüfungen
+
+Der [Feldtest](../Game/FieldViewportCheck.cs) hat die Kamera bei
+identischem Spielstand und angehaltener Shaderzeit umgeschaltet.
+Je Karte und Auflösung entstanden fünf Paare bei Zoom 10, nach einem
+Schwenk, mit eingeklappter Leiste, in der Übersicht und bei Zoom 5.
+Der Test prüft außerdem das erste Bild nach dem Wechsel, die Projektion
+und die Rückkehr zur Fensterkamera bei Zoom 2, taktischer Karte,
+ausgeblendeter Oberfläche und Pause sowie den Wechsel zurück nach dem
+Fortsetzen. Für diese Prüfungen liefen eigene Prozesse.
+
+Mittlere absolute Abweichung pro Farbkanal auf der Skala 0 bis 255,
+aus den vollständigen PNG-Paaren im sichtbaren Feld. Der Rand umfasst
+24 Pixel entlang der Leisten. Die Spalten zeigen die jeweils größte
+mittlere Abweichung der fünf Motive.
+
+| Karte | 3456 × 2168 FXAA | Rand | 1024 × 640 2× MSAA | Rand |
+|---|---:|---:|---:|---:|
+| Beaumont-Hamel | 0,93 | 1,01 | 0,77 | 0,37 |
+| Pozières | 0,58 | 0,72 | 0,41 | 0,23 |
+
+Die Bilder sind nicht pixelgleich. Im direkten Vergleich waren kleine Unterschiede
+an Schattenkanten und in der Schattierung des Bodens zu sehen. Bei
+der Sichtprüfung blieben Grabenränder, Figuren, Rauch, Einschläge,
+Sichtgrenzen und Markierungen scharf und an denselben Positionen.
+Es gab keine sichtbaren Lücken an den Leisten. Die vollständig deckenden
+Leisten stimmen im Inneren pixelgenau überein.
+
+**Kontrollmessung bei 2880 × 1800.** Drei Paare je Karte bei
+fester Kamera. Jede Spalte nennt die Mediane von CPU-Zeit, GPU-Zeit
+und P99 in ms. Die 3D-Fläche maß 2700 × 1688 Pixel.
+
+| Karte | #107 | Neu |
+|---|---:|---:|
+| Beaumont-Hamel | 6,616 / 11,292 / 18,074 | 6,650 / 11,295 / 18,096 |
+| Pozières | 6,573 / 10,408 / 20,625 | 6,718 / 10,914 / 18,163 |
+
+Der im nativen Vollbild beobachtete GPU-Vorteil ist hier nicht
+nachweisbar. Der GPU-Median bleibt in Beaumont-Hamel praktisch
+unverändert und liegt in Pozières um 4,9 % höher. Dort reichen die
+drei Laufmittel von 10,350 bis 11,356 ms bei #107 und von 10,864
+bis 11,250 ms mit SubViewport. Für einen Vergleich auf anderen
+Geräten oder bei anderen Fenstergrößen gibt es `--vollbild-3d`.
+
+**Funktionsprüfung.** `./pruefen.sh`, die elf Tests von
+`Checks/test_front.py`, der macOS-Export und die Prüfung der
+Ad-hoc-Signatur bestanden. Auf dem M2 Pro liefen `--anzeigetest`
+einschließlich F11, `--bedienung --klein`, `--sommetest --klein`,
+`--abnahme --macbook --kompakt` und der HUD-Test auf beiden Karten
+erfolgreich. Modelle mit und ohne Grabenmodus sowie die Effekte
+bestanden auf beiden Karten. Die gesonderte Zoomfahrt prüft bei
+ausgeblendeter Oberfläche die Modellwechsel über die Fensterkamera.
+Ein Start in Pozières lieferte innerhalb von 140 Sekunden kein Bild.
+Die Wiederholung bestand wie der Lauf in Beaumont-Hamel. Der
+abgebrochene Start enthält keine Zeitmessung und gehört zu keiner
+der Vergleichsserien.
+
+In beiden HQ-Partien blieb der Leerlauf bei 5,0 FPS mit
+20 Simulationsschritten in fünf Sekunden. In der Pause liefen 2,2 FPS
+ohne Simulationsschritt. Die bewegte Übersicht der freien Übung erreichte auf
+beiden Karten 60,1 FPS mit je 20 Spielschritten in rund fünf Sekunden.
+Mit angehaltenen Trupps waren es 4,0 FPS bei unverändertem Spieltakt.
+Diese Einzelstarts dienen zur Funktionsprüfung.
+
 # Figuren im Gefecht · 17. Dezember 2026
 
 **Das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)

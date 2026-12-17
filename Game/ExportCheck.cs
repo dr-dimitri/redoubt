@@ -138,6 +138,8 @@ public partial class Lobby
             await InitialFullscreen();
             if (OS.GetCmdlineUserArgs().Contains("--macbook"))
                 await TestWindow(macbook:true);
+            else if (OS.GetCmdlineUserArgs().Contains("--klein"))
+                await TestWindow();
             if (!practice && OS.GetCmdlineUserArgs().Contains("--leerlauf"))
                 await Main.MeasureIdlePhase(window, $"LEERLAUF Menü {window.Size}");
             Start();

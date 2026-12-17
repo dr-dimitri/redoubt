@@ -190,7 +190,7 @@ internal sealed partial class Landscape(Scenario map)
         return material;
     }
 
-    public void Build(Node3D root, Camera3D camera)
+    public void Build(Node3D root)
     {
         PrepareTrenches();
         PrepareCraters();
@@ -206,7 +206,7 @@ internal sealed partial class Landscape(Scenario map)
         soil.SetShaderParameter("extent", new Vector2(map.Board.Width, map.Board.Height));
         root.AddChild(Ground);
         var tiles = BuildGround(Ground,soil);
-        BuildRelief(camera,tiles);
+        BuildRelief(tiles);
 
         for (int y = 0; y < map.Board.Height; y++)
         for (int x = 0; x < map.Board.Width; x++)

@@ -223,11 +223,14 @@ public partial class Main
     }
 
     // Measure real elapsed time (including frame pacing) and all process threads.
-    // GPU time is for this viewport only, independent of other apps on the Mac.
-    internal static async Task MeasureIdlePhase(Window window, string phase, Session? playing = null)
+    // Include the field viewport as well as the window displaying its texture.
+    internal static async Task MeasureIdlePhase(Window window, string phase, Main? game = null)
     {
+        var playing = game?.session;
+        var field = game?.fieldViewport?.GetViewportRid() ?? default;
         var viewport = window.GetViewportRid();
         RenderingServer.ViewportSetMeasureRenderTime(viewport, true);
+        if (field.IsValid) RenderingServer.ViewportSetMeasureRenderTime(field,true);
         using var process = System.Diagnostics.Process.GetCurrentProcess();
         var tree = window.GetTree();
         await window.ToSignal(tree.CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
@@ -239,6 +242,8 @@ public partial class Main
         void Drawn()
         {
             gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(viewport);
+            if (game?.fieldRect.HasArea()==true)
+                gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(field);
             frames++;
         }
         var cpu = process.TotalProcessorTime;
@@ -255,6 +260,7 @@ public partial class Main
             window.FocusExited -= LostFocus;
             RenderingServer.FramePostDraw -= Drawn;
             RenderingServer.ViewportSetMeasureRenderTime(viewport, false);
+            if (field.IsValid) RenderingServer.ViewportSetMeasureRenderTime(field,false);
         }
         double seconds = (Time.GetTicksUsec() - start) / 1e6;
         var used = process.TotalProcessorTime - cpu;
@@ -291,7 +297,7 @@ public partial class Main
             if (phase == "Pause")
                 Pause();
             var pose = camera.Transform;
-            await MeasureIdlePhase(GetWindow(), $"{mode} {Location.Name} {GetWindow().Size} {phase} Zoom {camera.Size:F1}", session);
+            await MeasureIdlePhase(GetWindow(), $"{mode} {Location.Name} {GetWindow().Size} {phase} Zoom {camera.Size:F1}", this);
             if (camera.Transform != pose)
                 throw new Exception("Kamera während der Leerlaufmessung verschoben");
         }
