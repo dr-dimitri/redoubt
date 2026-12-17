@@ -1,5 +1,11 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--zugtaktik")
+{
+    ExerciseChecks.CompareTactics();
+    return;
+}
+
 if (args.FirstOrDefault()=="--grabenangriff")
 {
     TrafficChecks.Assaults(details:true);

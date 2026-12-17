@@ -136,6 +136,31 @@ public partial class Lobby
                     if (player==Side.Blue) await Capture(tag+"-Spiel");
                     switch (entry.Id)
                     {
+                        case LessonBook.Passage:
+                            Click(active.UnitRow(0).GetCenter());
+                            Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                            foreach (var option in new[]{MarchTactic.Objective,MarchTactic.Closed,MarchTactic.Flexible})
+                            {
+                                Click(active.ManagementEntry(Main.Management.Tactic).GetCenter());
+                                Check(session.View.Platoons.Single().Tactic==option,"Taktik wechseln");
+                            }
+                            Press(Key.Escape);
+                            Press(Key.M);
+                            Click(active.Screen(a));
+                            Check(session.View.Platoons.Single().Order?.Goal==a,"Position bestätigen");
+                            for (int i=0;i<32 && session.View.Platoons.Single().Contact==null;i++)
+                                active._Process(Session.StepSeconds);
+                            Check(session.View.Platoons.Single().Contact is { Bypass:false },"Sicherung");
+                            Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                            await Drawn();
+                            await Capture(tag+"-Sicherung");
+                            if (player==Side.Gold)
+                            {
+                                Click(active.ManagementEntry(Main.Management.Recall).GetCenter());
+                                Check(session.View.Platoons.Single().Returning!=null,"Sicherung zurückrufen");
+                            }
+                            else Press(Key.Escape);
+                            break;
                         case LessonBook.Drum:
                             Unit(2);
                             Click(active.OrderRect(OrderKind.Assault).GetCenter());

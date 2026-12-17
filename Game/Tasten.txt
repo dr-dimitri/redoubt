@@ -18,6 +18,7 @@ K / L|Knien / Liegen
 X|Bajonett an / aus (Infanterie)
 Q|Alle mobilen Einheiten
 Z + Ziffer|Zug auswählen (0 für Zug 10)
+Zugmenü|Taktik und Rückruf der Sicherung
 Klick / Rahmen|Einheiten auswählen
 Umschalt + Klick|Auswahl ändern
 Shift + Rechtsklick|Trupps dem Offizier unterstellen

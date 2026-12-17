@@ -2,7 +2,7 @@ namespace Redoubt;
 
 public sealed partial class Battle
 {
-    // In the nine authored deployments 0/1 are the two HQs, 2 is the
+    // In the authored deployments 0/1 are the two HQs, 2 is the
     // principal participant. Extra participants follow in deployment order.
     internal void PrepareExercise(Lesson lesson)
     {
@@ -16,6 +16,10 @@ public sealed partial class Battle
         bool variable=s.Mode==LessonMode.Challenge;
         switch (s.Id)
         {
+            case LessonBook.Passage:
+                Check(Enlist(side,Enumerable.Range(2,9)));
+                Order(side.Other(),[11,12],OrderKind.Hold);
+                break;
             case LessonBook.Drum:
                 if (s.Mode!=LessonMode.Guided) breaches.Add(plan.First);
                 if (variable)

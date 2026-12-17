@@ -92,6 +92,11 @@ mit zwölf Trupps und einem Offizier auszuwählen. Halte B für 30 Sekunden
 und erreiche anschließend C. Spiele dieselbe Aufgabe ein zweites Mal
 ohne Zugbindung. Wie viele Befehle sparst du mit der Zugführung?
 
+Bei **Feindkontakt auf dem Marsch** soll ein Zug mit acht Trupps an
+zwei Gegnern vorbei zu Punkt 1 gelangen. Im [Zugmenü](docs/Spielhandbuch.md#taktik-bei-feindkontakt)
+kannst du die Taktik wechseln und eine Sicherung zurückrufen. Probiere
+dieselbe Lage mit „Geschlossen“ und „Flexibel“ aus.
+
 | Die drei Züge im Überblick | Die Trupps aus der Nähe |
 | :---: | :---: |
 | [![In Serre ist der zweite Zug der Alliierten mit allen 13 Mitgliedern ausgewählt.](docs/Serre-Auswahl.png)](docs/Serre-Auswahl.png) | [![Die drei deutschen Züge in Serre bei Zoom 10 mit den einzelnen Trupps und ihren Markierungen.](docs/screenshots/spiel/serre.png)](docs/screenshots/spiel/serre.png) |
@@ -111,7 +116,7 @@ ohne Zugbindung. Wie viele Befehle sparst du mit der Zugführung?
 
 ## Reichen acht Punkte Vorsprung?
 
-**Wettlauf um 300** ist eine von [zehn Aufgaben im Übungsheft](docs/Spielhandbuch.md#übungsheft).
+**Wettlauf um 300** ist eine von [elf Aufgaben im Übungsheft](docs/Spielhandbuch.md#übungsheft).
 Du hältst in Serre einen Graben, der Gegner zwei. Beide Seiten punkten
 gleichzeitig. Wie endet die Partie, wenn kein Graben mehr die Seite wechselt?
 

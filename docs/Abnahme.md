@@ -1,3 +1,32 @@
+# Zugtaktik bei Feindkontakt · 17. Dezember 2026
+
+Der [Vergleich in Serre](../Checks/Exercises.cs) mit `--zugtaktik` führt
+zehn Aufstellungen je Seite mit allen vier Autonomiestufen und drei
+Zugtaktiken aus. Der einzige Marschauftrag gilt Punkt 1. Die Zeit endet,
+wenn der Offizier am Ziel steht, mindestens sechs der acht Infanterietrupps
+im Umkreis von sechs Feldern sind und keine Sicherung mehr aussteht.
+
+| Taktik | Ziel erreicht | Mittlere Spielzeit | Trupps am Ziel im Mittel | Umwege | Sicherungen | Wieder angeschlossen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Geschlossen | 80/80 | 18,65 s | 6,45 | 0 | 0 | – |
+| Flexibel | 80/80 | 19,88 s | 7,00 | 80 | 80 | 80/80 |
+| Auftragsorientiert | 80/80 | 19,88 s | 7,00 | 80 | 80 | 80/80 |
+
+Alle Durchläufe blieben ohne eigene Verluste. Ein zweiter Lauf erzeugte
+dieselbe CSV-Datei. In dieser Lage war der geschlossene Zug im Mittel
+1,23 Sekunden früher fertig. Bei den beiden anderen Taktiken erreichten
+mehr Trupps gemeinsam das Ziel. Der Umweg war hier kurz genug für beide
+Taktiken. Ihre unterschiedlichen Grenzen prüft ein eigener Lauf mit
+einem längeren Weg um ein MG-Nest. Die Messreihe gilt für die
+Übungsaufstellung mit zwei festen Gegnern.
+
+Die [Marschtests](../Checks/MarchTactics.cs) prüfen beide Seiten,
+die Grenzen bei fünf bis zwölf Kampftrupps, einen zweiten Kontakt,
+direkte Befehle, einen abziehenden Gegner, gesperrte Rückwege und den
+Verlust des Offiziers. Der [Bedientest](../Game/ExerciseBookCheck.cs)
+wechselt im Zugmenü durch alle drei Taktiken. Auf einer Seite erfolgt
+der Wiederanschluss automatisch, auf der anderen per Rückruf.
+
 # Artilleriemunition · 17. Dezember 2026
 
 Im [Test der Feueraufträge](../Checks/FireOrders.cs) verbrauchten

@@ -31,7 +31,7 @@ public sealed partial class Battle
             if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
             foreach (var member in members.Where(p=>p.Id!=id && Available(p)))
                 Withdraw(member,view);
-            groups[number] = group with { Order=new(task,Map.Base(side)) };
+            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null };
             return null;
         }
         if (task==Mission.Capture)
@@ -52,7 +52,7 @@ public sealed partial class Battle
         // Only the officer receives the explicit command. Orders given directly
         // to individual members, including indefinite ones, are never cleared.
         ApplyCommand(side,[id],null);
-        groups[number] = group with { Order=new(task,goal,end,zone ?? -1) };
+        groups[number] = groups[number] with { Order=new(task,goal,end,zone ?? -1) };
         return null;
     }
 
@@ -92,8 +92,13 @@ public sealed partial class Battle
                 if (order is { Task:Mission.Patrol, Return:Cell back } && officer.Cell==order.Goal)
                     order = order with { Goal=back, Return=order.Goal };
                 current = current with { Rally=officer.Cell, Order=order };
-                groups[current.Number] = current;
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
+                current=PlanContact(current,officer,members,view,conducting);
+                current=ArrangeDetail(current,officer,members,view,occupied,reserved);
+                groups[current.Number]=current;
+                if (current.Screen is { } detail)
+                    members=members.Where(p=>!detail.Includes(p)).ToArray();
+                var passing=current.Contact;
                 if (conducting && order?.Task==Mission.Defend)
                 {
                     ArrangeDefence(officer,members,order.Goal,view,occupied,reserved);
@@ -116,7 +121,8 @@ public sealed partial class Battle
                     .MinBy(p=>(!section.Contains(p.Cell),p.Cell.Distance(section.Cell),p.Id));
                 // An escort takes the exposed place nearest a contact. The officer
                 // has ordinary health and protection from the terrain, like his men.
-                var contact = view.Contacts.Where(p=>p.Kind.Captures() || p.Kind==Kind.Nest)
+                var contact = view.Contacts.Where(p=>p.Id!=passing?.Enemy && p.Id!=current.ReleasedEnemy &&
+                    (p.Kind.Captures() || p.Kind==Kind.Nest))
                     .Where(p=>p.Cell.Within(centre,Platoon.Radius))
                     .MinBy(p=>(p.Cell.Distance(centre),p.Id));
                 var escort = contact==null ? null : members.Where(p=>p.Id!=guard?.Id && !p.Kind.SupportRole() &&
@@ -131,7 +137,8 @@ public sealed partial class Battle
                 if (officer.DefenceHouse && destination==centre) destination = order?.Goal;
                 if (destination is Cell march && march!=centre && !march.Within(centre,1))
                 {
-                    var route = board.Route(centre,march,FixedSites(view),breaches,leaveHouse:officer.Garrisoned);
+                    var route = board.Route(centre,march,FixedSites(view),breaches,leaveHouse:officer.Garrisoned,
+                        allowed:passing==null ? null : passing.Clear);
                     if (route is { Length:>0 }) centre = route[Math.Min(1,route.Length-1)];
                 }
                 SetStation(officer,destination,false);
@@ -155,7 +162,7 @@ public sealed partial class Battle
                     }
                     bool scoring = member.Id==guard?.Id;
                     var places = scoring ? section!.Sites() : Nearby(centre,radius);
-                    bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) &&
+                    bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) && (passing==null || passing.Clear(c)) &&
                         (c==member.Cell || !occupied.Contains(c));
                     int Cost(Cell c)
                     {
@@ -231,9 +238,11 @@ public sealed partial class Battle
         var occupied = TravelObstacles(view,unit);
         if (occupied.Contains(goal)) return null;
         var threats = Threats(view);
-        var defence = !unit.Joining && unit.Treating==null && unit.PatientOrder==null && unit.PlatoonNumber is int n
-            ? view.Platoons.FirstOrDefault(g=>g.Number==n && g.Order?.Task==Mission.Defend)?.Order
-            : null;
+        var group=unit.PlatoonNumber is int n ? view.Platoons.FirstOrDefault(g=>g.Number==n) : null;
+        var defence = !unit.Joining && unit.Treating==null && unit.PatientOrder==null &&
+            group?.Order?.Task==Mission.Defend ? group.Order : null;
+        var contact=group?.Contact;
+        bool returning=group?.Returning?.Includes(unit)==true;
         // A moving search window can alternate the costs of two routes on
         // every step. Include the whole defensive circle and its neighbours.
         var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop() &&
@@ -244,6 +253,12 @@ public sealed partial class Battle
             int cost = 0;
             foreach (var ally in friends)
                 cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
+            if (returning)
+            {
+                // Avoid spending the entire march circling the rear ranks.
+                cost=Math.Min(cost,view.Level(unit)>=Autonomy.Support ? 2 : 1);
+                if (view.Level(unit)==Autonomy.Independent && !view.Cover(c)) cost++;
+            }
             return cost;
         }
         Func<Cell,bool>? limit = unit.Joining ? Allowed : null;
@@ -255,6 +270,8 @@ public sealed partial class Battle
         // release the post. Use the same boundary for movement and preview.
         else if (defence!=null)
             limit = c=>c.Within(defence.Goal,Platoon.Radius);
+        else if (!unit.Joining && contact!=null && unit.Treating==null && unit.PatientOrder==null)
+            limit=contact.Includes(unit) ? c=>c==goal && view.Board.Adjacent(unit.Cell,c) : contact.Clear;
         return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,
             enterHouse:view.StandingHouse(goal),firstStep:Blocked(unit,view));
     }

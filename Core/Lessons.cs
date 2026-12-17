@@ -36,7 +36,8 @@ public sealed record Lesson(LessonStart Start, string Title, Scenario Map, Battl
 {
     public ExercisePlan? Plan { get; init; }
     public string RuleName => Map.TrenchVictory ? "Grabenherrschaft" : "HQ-Gefecht";
-    public string Profile => Start.Opponent?.ToString() ?? "Ohne Gegner";
+    public string Profile => Start.Id==LessonBook.Passage ? "Feste Gegner" :
+        Start.Opponent?.ToString() ?? "Ohne Gegner";
     public string ModeName => Start.Mode switch
     {
         LessonMode.Guided => "Geführt", LessonMode.Independent => "Selbstständig", _ => "Herausforderung"
@@ -136,7 +137,8 @@ public static partial class LessonBook
         new(Sections,1,TwoSections),
         new(Drum,1,Fire,false), new(Line,1,Fire,false), new(Hide,1,Ambush),
         new(Mass,3,Platoons), new(Race,1,Score), new(Route,1,Detour,false),
-        new(Leader,1,Relief,false), new(Release,1,Orders,false), new(Aid,1,Medics,false)
+        new(Leader,1,Relief,false), new(Release,1,Orders,false), new(Aid,1,Medics,false),
+        new(Passage,1,MarchPast,false)
     ];
 
     public static Lesson Open(LessonStart start)

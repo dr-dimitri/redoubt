@@ -116,10 +116,11 @@ public partial class Lobby
                 var block = bindings[2*col+part];
                 Text(block[0],x,y,18,accent,true);
                 reference.DrawLine(o+new Vector2(x,y+10),o+new Vector2(x+367,y+10),rule);
+                float spacing=part==0 ? 24 : Mathf.Min(24,(670-y)/(block.Length-1));
                 for (int i=1;i<block.Length;i++)
                 {
                     var pair = block[i].Split('|');
-                    y+=24;
+                    y+=spacing;
                     Text(pair[0],x,y+3,14,light,true);
                     Text(pair[1],x+(col==2 ? 146 : 134),y+3,14,muted);
                 }
