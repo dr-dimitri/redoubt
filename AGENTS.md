@@ -7,6 +7,7 @@ Der [Leitfaden für Erweiterungen](docs/Erweiterungen.md) beschreibt den Spielke
 - Entwickle ein Echtzeit-Taktikspiel an historisch belegten Schauplätzen des Ersten Weltkriegs. Die Spieler steuern Einheiten aus einer schrägen, zoombaren 3D-Draufsicht.
 - Verwende Godot 4 in der .NET-Ausgabe, C# und den Forward+-Renderer. Starte mit einer orthografischen Kamera. Halte Befehle, Wegfindung und Einheitenzustände so weit wie möglich in C#-Code, der sich ohne den Szenenbaum testen lässt.
 - **macOS ist derzeit die einzige unterstützte Zielplattform.** Richte Exporte und Plattformtests auf macOS aus.
+- Lösche nach Abschluss der Prüfungen alle älteren lokalen Buildergebnisse einschließlich temporärer Vergleichskopien in Unterordnern. Behalte nur den jüngsten erfolgreich geprüften Build unter `build/Redoubt.app`. Erhalte dabei Werkzeuge, Quelldateien, Trainingsdaten und Messreihen in `build/`.
 - Rendere die Spielwelt in Echtzeit. Verwende hochauflösende Landschaftstexturen und detailreiche Modelle für Waffen, Uniformen und Ausrüstung. Nutze entfernungsabhängige Detailstufen und prüfe Bildqualität und Leistung bei typischem Zoom und repräsentativer Einheitenzahl.
 - Terrain3D kommt für den Höhenmodellimport und die Geländebearbeitung infrage. Prüfe bei Einsatz des Add-ons früh die Darstellung mit Metal und den Export auf macOS.
 
