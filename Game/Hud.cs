@@ -20,6 +20,11 @@ public partial class Main
     internal Rect2 MiniMap => new(8,DeckTop+6,Rail-16,Deck-12);
     internal Rect2 SideButton => Exercise==null ? new(Size.X*.5f+67,9,193,44) : new(Size.X-209,66,193,44);
     internal Rect2 KeyButton => new(Size.X-119,12,44,38);
+    internal Rect2 AmmunitionArea => new(Size.X-266,5,142,52);
+    private string AmmunitionHint => view.UnlimitedSupply ? "In der freien Übung ist die Artilleriemunition unbegrenzt." :
+        $"Alle {Battle.DeliveryTicks/Battle.TicksPerSecond} s kommen {Battle.BaseAmmunitionDelivery} plus 1 je eigener Zone. " +
+        $"Pro Schuss   ·   Leicht {Kind.Light.Info().AmmunitionCost}   ·   Feld {Kind.Field.Info().AmmunitionCost}" +
+        $"   ·   Schwer {Kind.Heavy.Info().AmmunitionCost}";
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
     private Rect2 DeckButton(float x,float width) => new(x,DeckTop+3,width,22);
     internal Rect2 Card(int index) => DeckCard(index,Roster.Construction.Count);
@@ -75,6 +80,7 @@ public partial class Main
         view.Training.Count + previous.Training.Count > 0 || view.Lines.Count + previous.Lines.Count > 0 ||
         view.Impacts.Length + previous.Impacts.Length > 0 ||
         view.Supply != previous.Supply || view.Income != previous.Income ||
+        view.Ammunition != previous.Ammunition || !view.UnlimitedSupply && view.DeliverySeconds != previous.DeliverySeconds ||
         Location.TrenchVictory && (view.Score != previous.Score || view.RivalScore != previous.RivalScore ||
             lastCapture.Any(t => t > 0 && view.Tick - t == CaptureNoticeTicks)) ||
         !view.Control.SequenceEqual(previous.Control) || view.Breaches.Count != previous.Breaches.Count ||
@@ -144,14 +150,22 @@ public partial class Main
             Health(view.Contacts.FirstOrDefault(p => p.Kind == Kind.HQ), middle + 71, Enemy, "Gegnerisches HQ");
         for (int i = 0; i < view.Control.Length; i++)
             HeaderObjective(i);
-        float stock = Size.X - 267;
+        float stock = Size.X - 394;
+        float ammo = AmmunitionArea.Position.X;
         Text("NACHSCHUB", stock, 21, 12, Brass);
+        Text("MUNITION", ammo, 21, 12, Brass);
         if (view.UnlimitedSupply)
+        {
             Text("Unbegrenzt",stock,47,18,Ivory);
+            Text("Unbegrenzt",ammo,47,18,Ivory);
+        }
         else
         {
-            Text(view.Supply.ToString(), stock, 48, 24, Ivory);
-            Text($"+{view.Income} / s", stock + 72, 47, 17, Brass);
+            Text(view.Supply.ToString(),stock,47,20,Ivory);
+            Text($"+{view.Income} / s",stock+59,46,15,Brass);
+            Text($"{view.Ammunition}/{Battle.MaxAmmunition}",ammo,47,20,
+                view.Ammunition<Kind.Heavy.Info().AmmunitionCost ? Enemy : Ivory);
+            Text($"+{view.AmmunitionDelivery} in {view.DeliverySeconds} s",ammo+65,46,13,Brass);
         }
         Fill(KeyButton,KeyButton.HasPoint(cursor) ? Hover : Slate);
         Frame(KeyButton,Hairline);
@@ -974,6 +988,13 @@ public partial class Main
         }
         float right = ShowBayonet ? BayonetButton.Position.X : officer!=null ? SwitchDeck.Position.X :
             SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
+        // Ground commands fill the usual artillery status space in a mixed selection.
+        if (Commands.Ground.Length>0 && SelectedGuns() is {Length:>0} guns)
+        {
+            string reserve = GunReserve(guns);
+            right -= interfaceFont.GetStringSize(reserve,fontSize:13).X+10;
+            Text(reserve,right,y+19,13,Brass);
+        }
         DeckText=info;
         Text(info,Rail+2,y+19,13,color,maxWidth:right-Rail-10);
         if (ShowStances)
@@ -1192,7 +1213,7 @@ public partial class Main
         else if (Location.TrenchVictory)
         {
             Text("Halte einen Graben 10 Sekunden allein. Beide HQs bleiben geschützt.",c.X,c.Y-27,17,Ivory,true);
-            Text("Bis zur Rückeroberung bringt er 1 Punkt pro Sekunde und Nachschub.",c.X,c.Y-3,17,Ivory,true);
+            Text("Bis zur Rückeroberung bringt er 1 Punkt pro Sekunde, Nachschub und Munition.",c.X,c.Y-3,16,Ivory,true);
             Text("Trupps wählen, dann Rechtsklick auf A, B oder C oben.",c.X,c.Y+21,16,Ivory,true);
             Text(view.DefaultAutonomy==Autonomy.Independent
                 ? "Neue Trupps wählen selbst Ziele. Bau und Ausbildung bleiben bei dir."
@@ -1204,7 +1225,8 @@ public partial class Main
         {
             Text(Practice ? "Wähle links einen der drei Züge. Ein Doppelklick zeigt ihn auf der Karte." :
                 "Wähle Trupps per Klick oder Rahmen. Links speichert + eine Gruppe.", c.X, c.Y - 19, 17, Ivory, true);
-            Text(Practice ? "F3 wechselt die Seite. Aufträge laufen weiter. Der Nachschub ist unbegrenzt." : "Halte A oder B mit Bodentruppen für Nachschub und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
+            Text(Practice ? "F3 wechselt die Seite. Aufträge bleiben. Nachschub und Munition ohne Limit." :
+                "Halte A oder B mit Bodentruppen für Nachschub, Munition und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
             Text(Practice ? "Rechtsklick gibt ein Ziel vor. X schaltet das Bajonett der Infanterie um." :
                 "Rechtsklick gibt ein Ziel vor. Unten findest du Befehle und Baukarten.", c.X, c.Y + 39, 17, Ivory, true);
             Text($"F1   Tasten      F2   Autonomie   ·   {view.DefaultAutonomy.Title()}      Leertaste   Pause      H   HQ",

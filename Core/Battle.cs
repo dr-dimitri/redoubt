@@ -150,6 +150,7 @@ public sealed partial class Battle
             RivalPoints = Map.TrenchVictory ? [.. points[(int)side.Other()]] : [],
             BunkerHits = new Dictionary<Cell,int>(bunkerHits),
             Board = board, UnlimitedSupply = Rules.UnlimitedSupply,
+            Ammunition = ammunition[(int)side],
             Incoming = [..incoming],
             Throws = throws.Where(t=>OriginVisible(t.From,Kind.Infantry)).ToArray(),
             Explosions = explosions.Where(e => Visible(e.At) ||
@@ -444,8 +445,12 @@ public sealed partial class Battle
         if (!Finished)
             UpdateAssignments();
         if (Tick % TicksPerSecond == 0 && !Finished && !Rules.UnlimitedSupply)
+        {
             foreach (var side in Enum.GetValues<Side>())
                 supply[(int)side] = Math.Min(9999, supply[(int)side] + Income(side));
+            if (Tick % DeliveryTicks == 0)
+                DeliverAmmunition();
+        }
         if (!Finished)
         {
             UpdateLines();
@@ -710,8 +715,8 @@ public sealed partial class Battle
             }
             if (actor.Kind.Artillery())
             {
-                if (actor.Assignment is FireOrder barrage)
-                    Barrage(actor,barrage);
+                if (actor.Assignment is FireOrder order)
+                    readyGuns.Add((actor,order));
                 continue;
             }
             bool house = !actor.Entering && actor.Target is Cell site && houses.GetValueOrDefault(site)>0 &&
@@ -763,6 +768,8 @@ public sealed partial class Battle
             }
             pieces[actor.Id] = actor with { FireAt = Tick + actor.Stats.Cooldown, LastAttack = Tick };
         }
+
+        FireReadyGuns();
 
         // Resolve at the landing cell, never at the target's new position.
         // Already launched shots survive the loss of their source.

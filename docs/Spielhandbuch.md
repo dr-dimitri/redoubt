@@ -36,9 +36,10 @@ erscheint das nächste Ziel für dich und den Computer.
 
 Nach **75 Sekunden** entscheidet die längere Besitzzeit. Bei Gleichstand
 wechselt das Ziel ohne Rundensieg. Die erste Seite mit **zwei Rundensiegen**
-gewinnt. Zum Rundenwechsel bleiben Trupps, Aufträge, Nachschub und eroberte
-Gräben erhalten. Für die Einnahme gelten die zehn Sekunden der
-Grabenherrschaft. Alle gehaltenen Gräben liefern weiter Nachschub.
+gewinnt. Zum Rundenwechsel bleiben Trupps, Aufträge, Nachschub, Munition und
+eroberte Gräben erhalten. Für die Einnahme gelten die zehn Sekunden der
+Grabenherrschaft. Alle gehaltenen Gräben liefern weiter Nachschub und
+erhöhen die [Munitionslieferung](#artilleriemunition).
 
 ### Kampagne „Die Somme“
 
@@ -130,7 +131,8 @@ zur Einnahme nicht.
    oder umkämpft, beginnen die zehn Sekunden beim nächsten Versuch von vorn.
 3. Ein eroberter Graben liefert auch nach dem Abzug und während einer
    gegnerischen Einnahme **1 Punkt und 3 Nachschub pro Sekunde**. Er öffnet
-   ein Baugebiet. Erst eine abgeschlossene Rückeroberung wechselt den Besitz.
+   ein Baugebiet und erhöht jede [Munitionslieferung](#artilleriemunition) um 1.
+   Erst eine abgeschlossene Rückeroberung wechselt den Besitz.
    Ein eingestürztes Feld bleibt Teil des Ziels und verliert seine Deckung.
 4. Die Anzeige oben zeigt Punkte und Punkte pro Sekunde. Nach jeder
    Spielsekunde zählen alle gerade gehaltenen Abschnitte. Erreicht
@@ -328,8 +330,8 @@ Auswahlgruppen und ihre eigenen F2-Einstellungen.
 
 Es gibt keine Gegner-KI, kein Zeitlimit und keine Siegbedingung. Die
 Trupps reagieren weiter entsprechend ihren Aufträgen und ihrer Autonomie.
-Der Nachschub ist beidseits unbegrenzt. Baugebiete, Bauzeiten und die
-Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
+Nachschub und Artilleriemunition sind beidseits unbegrenzt. Baugebiete,
+Bauzeiten und die Dauer der Ausbildung bleiben gleich. Besetze A oder B, um weiter vorn
 zu bauen. **R** stellt die sechs Züge wieder her und wechselt zurück zur
 Startseite. Über **Esc** und **Zur Auswahl** kommst du ins Hauptmenü.
 
@@ -381,7 +383,8 @@ auch im Spiel den Modus.
 3. Drücke Z für die nächste erreichbare freie oder gegnerische Kontrollzone
    oder wähle unter **Mehr** den Buchstaben neben dem Einnahmebefehl.
    Du startest mit 340 Nachschub und erhältst 5 pro Sekunde. Jedes eigene
-   Gebiet bringt weitere 3 pro Sekunde und öffnet einen Baubereich.
+   Gebiet bringt weitere 3 pro Sekunde, öffnet einen Baubereich und
+   erhöht die [Munitionslieferung](#artilleriemunition) um 1.
 4. Drücke **N** und klicke ins markierte Gebiet, um eine Kaserne zu bauen.
    Umschalt hält die Baukarte aktiv. Rechtsklick oder Esc bricht die
    Vorschau kostenlos ab. Klicke nach acht Sekunden die fertige Kaserne an.
@@ -713,11 +716,12 @@ und klickst auf den gewünschten Graben.
   schlagen noch ein. Die Stellungen verteidigen sich weiter selbstständig.
 
 Ein gemeinsamer Auftrag für **Trommelfeuer, Sperrfeuer oder Dauerfeuer**
-verteilt die Schüsse über die Zeit. Drei einsatzbereite schwere Geschütze
-geben zusammen alle **10 Spielsekunden** einen Schuss ab. Bei gemischten
+verteilt die Schüsse über die Zeit. Solange die [Munition](#artilleriemunition)
+reicht, geben drei einsatzbereite schwere Geschütze zusammen alle
+**10 Spielsekunden** einen Schuss ab. Bei gemischten
 Gruppen ordnet das Spiel langsamere Geschütze in die freien Zeiten ein.
 Jede Stellung behält ihre eigene Wartezeit. Die Einheitenliste zeigt den
-nächsten Termin für jede Stellung an.
+nächsten Schuss oder die Wartezeit bis zur Munitionslieferung an.
 
 ### Bewegung und Stellung
 
@@ -937,6 +941,43 @@ Geschütze feuern nur auf Befehl. **F** wählt einen sichtbaren Gegner,
 unter **Mehr**, **Dauerfeuer** und **Sperrfeuer** direkt in der Leiste.
 Ein Feuerauftrag beendet die Fahrt nach dem aktuellen Schritt. Erst im
 Stand kann das Geschütz feuern. Mit **S** hältst du es an.
+
+### Artilleriemunition
+
+Alle Geschütze deiner Seite teilen sich einen Vorrat. Du startest mit
+**24 von 32**. Alle **30 Spielsekunden** erhältst du automatisch **8 plus
+1 je gehaltener Zone**. Oben neben dem Nachschub siehst du den Vorrat,
+die Lieferung bei aktuellem Besitz und die Zeit bis dahin. Der Besitz
+im Moment der Lieferung entscheidet. Mehr als 32 kannst du nicht lagern.
+Weitere Waffenfabriken und Geschütze erhöhen die Lieferung nicht.
+
+| Geschütz | Verbrauch je Schuss | Schüsse aus 32 Einheiten Munition |
+|---|---:|---:|
+| Leichte Artillerie | 1 | 32 |
+| Feldartillerie | 2 | 16 |
+| Schwere Artillerie | 4 | 8 |
+
+Beim Auswählen siehst du, wie lange der Vorrat bei voller Feuergeschwindigkeit
+ungefähr reicht. Die Schätzung zählt die ausgewählten Geschütze und alle
+anderen eigenen Geschütze mit Feuerauftrag. Künftige Lieferungen kommen
+noch hinzu. Munition wird erst beim Abschuss verbraucht.
+
+Reicht der Rest für ein Geschütz nicht aus, wartet es. Andere Geschütze
+können den Rest nutzen. Mit der nächsten Lieferung geht das Feuer automatisch
+weiter. **Alle Geschütze · Feuer aus** beendet auch wartende Aufträge.
+Nutze den Stopp vor einem eigenen Vorstoß, damit du keine nachrückenden
+Trupps triffst und für den nächsten Angriff Munition ansparst.
+
+[![Die Feldartillerie in Pozières wartet 17 Sekunden auf Munition. Die Befehlsleiste zeigt den laufenden Auftrag und die Schusskosten.](screenshots/spiel/feuerpause.png)](screenshots/spiel/feuerpause.png)
+
+*Zeige oben auf **Munition**, um unten den Zonenbonus und die Kosten je Schuss zu sehen.*
+
+Deine drei Feldgeschütze stehen zum **Sperrfeuer** bereit, der Vorrat ist
+leer und du hältst keine Zone. Die nächste Lieferung reicht für vier
+Schüsse. Vom ersten bis zum vierten Schuss vergehen nur 2,5 Sekunden.
+Danach bleiben dem Gegner 27,5 Sekunden bis zum nächsten Beschuss.
+Für den Computer gelten dieselben Regeln. Nur in der freien Übung ist
+die Munition unbegrenzt.
 
 ### Reichweite und automatische Deckung
 

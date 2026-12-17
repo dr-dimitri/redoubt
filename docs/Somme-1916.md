@@ -680,3 +680,20 @@ erhalten je zwei zusätzliche Infanterietrupps pro Zug. Im Übungsheft
 treten in Serre mit und ohne Zugbindung dieselben 39 Einheiten an.
 Die Aufstellung dient dem Vergleich der Bedienung und bildet keine
 historische Sollstärke ab.
+
+## Artilleriemunition · 17. Dezember 2026
+
+Auf Wunsch des Auftraggebers teilen sich alle Geschütze einer Seite
+eine Reserve. 24 Einheiten zu Beginn und höchstens 32 im Lager sind
+Spielwerte. Je Schuss verbraucht die leichte Artillerie 1 Einheit,
+die Feldartillerie 2 und die schwere Artillerie 4.
+Alle 30 Spielsekunden treffen 8 Einheiten ein.
+Für jede gehaltene Zone kommt bei dieser Lieferung 1 hinzu. Das gilt
+auch für gehaltene Gräben außerhalb des aktuellen Rundenziels.
+
+Große Geschützgruppen können so einen kurzen Angriff vorbereiten.
+Längerer Beschuss lässt dem Gegner Zeit zum Vorrücken. Die automatische
+Lieferung und das Wiederaufnehmen wartender Feueraufträge ersparen dem
+Spieler einzelne Transportbefehle. Die Zahlen und die Bindung an
+Spielziele lassen keine Rückschlüsse auf historische Munitionsbestände
+oder Transportzeiten der beteiligten Verbände zu.

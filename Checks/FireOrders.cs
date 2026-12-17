@@ -5,7 +5,7 @@ internal static class FireOrderChecks
     private const Side SideA = Side.Blue, SideB = Side.Gold;
     private static readonly Cell Focus = new(24,9);
 
-    private static Battle Course(int seed=1916)
+    private static Battle Course(int seed=1916,bool practice=true)
     {
         string[] rows = Enumerable.Repeat(new string('.',35),20).ToArray();
         rows[0] = "HAAA...........................DDDQ";
@@ -15,7 +15,7 @@ internal static class FireOrderChecks
         rows[11] = ".....~..................~..........";
         rows[14] = ".....................#.............";
         var map = new Scenario("Test","1916","Linie","Blau","Gold",rows);
-        return new Battle(map,seed,true,map.Starts.Where(s=>s.Kind==Kind.HQ));
+        return new Battle(map,seed,practice,map.Starts.Where(s=>s.Kind==Kind.HQ));
     }
 
     private static int Place(Battle game, Cell at, Kind kind=Kind.Heavy, Side side=SideA)
@@ -74,6 +74,8 @@ internal static class FireOrderChecks
         Require(all.Count(p=>p.Id==light)==24 && all.Count(p=>p.Id==field)==12 &&
             all.Count(p=>p.Id==heavy)==1 && all.Select(p=>p.LastAttack).Distinct().Count()==37,
             "Gemischte Gruppe verliert Schüsse oder feuert gleichzeitig");
+        Require(mixed.Observe(SideA).ReserveSeconds(new HashSet<int>{light})==null &&
+            Shots(mixed,120).Count==37,"Freie Übung hat ein Munitionslimit");
 
         var dense=Course();
         int[] members = Enumerable.Range(8,3).SelectMany(y=>new[]{
@@ -83,10 +85,102 @@ internal static class FireOrderChecks
         Require(turns.Count==27 && turns.DistinctBy(p=>p.LastAttack).Count()==27,
             "Gleichzeitige Schüsse trotz freier Schritte");
 
+        Ammunition();
+        Deliveries();
         Changes();
         Lines();
         Flight();
-        Console.WriteLine("Feueraufträge · Staffelung, Wechsel, Linien und Sicht OK");
+        Console.WriteLine("Feueraufträge · Munition, Lieferungen, Staffelung, Wechsel, Linien und Sicht OK");
+    }
+
+    private static void Ammunition()
+    {
+        foreach (var mode in new[]{OrderKind.Barrage,OrderKind.Assault,OrderKind.FireLine})
+        {
+            var game=Course(practice:false);
+            int[] guns=Enumerable.Range(8,3).Select(y=>Place(game,new(17,y),Kind.Field)).ToArray();
+            BattleView View()=>game.Observe(SideA);
+            var start=View();
+            Require(start.Ammunition==24 && start.DeliverySeconds==30 && start.AmmunitionDelivery==8 &&
+                start.ReserveSeconds(guns.ToHashSet())==10,"Anfangsvorrat oder Reichdauer");
+            game.Order(SideA,guns,mode,point:Focus,end:new(24,11));
+            Require(View().Ammunition==24 && View().ReserveSeconds(guns[..1].ToHashSet())==10,
+                "Bestätigung verbraucht Munition oder Auswahl zählt doppelt");
+            var first=Shots(game,37);
+            var empty=View();
+            Require(first.Count==12 && first[^1].LastAttack==37 && empty.Ammunition==0 &&
+                empty.ReserveSeconds(guns.ToHashSet())==0 && empty.DeliverySeconds==21 &&
+                empty.Supply==start.Supply+9*Battle.BaseIncome && game.Observe(SideB).Ammunition==24,
+                $"Verbrauch {mode}");
+            Require(Shots(game,82).Count==0 && View().DeliverySeconds==1 &&
+                View().Own.SequenceEqual(empty.Own) && !View().Shots(0).Any(),
+                $"Feuerpause verändert Ziel oder Nachladezeit {mode}");
+            game.Paused=true;
+            game.Advance();
+            Require(View().Tick==119 && View().Ammunition==0,"Lieferung während Pause");
+            game.Paused=false;
+            game.Advance();
+            Require(View().Ammunition==8 && View().DeliverySeconds==30 && game.Observe(SideB).Ammunition==32,
+                "Erste Lieferung oder Obergrenze");
+            var second=Shots(game,119);
+            Require(second.Select(p=>p.LastAttack).SequenceEqual([121,124,127,131]) &&
+                second.All(p=>p.Assignment is FireOrder order && order.Mode==mode) &&
+                second.Take(3).DistinctBy(p=>p.Id).Count()==3 && View().Ammunition==0,
+                $"Automatischer Wiederbeginn ohne nachgeholte Salve {mode}");
+            game.StopBarrage(SideA);
+            Require(Shots(game,121).Count==0 && View().Ammunition==16 && game.Observe(SideB).Ammunition==32,
+                "Stopp während Pause oder Ansparen");
+        }
+
+        var battery=Course(practice:false);
+        Shots(battery,120);
+        var posts=Group(battery,6);
+        battery.Order(SideA,posts,OrderKind.FireLine,point:Focus,end:new(24,11));
+        Require(battery.Observe(SideA).ReserveSeconds(posts.ToHashSet())==40 &&
+            Shots(battery,120).Count==6 && Shots(battery,120).Count==4,
+            "Sechs schwere Geschütze mit vollem Lager und zwei Lieferungen");
+        var sustained=Shots(battery,360);
+        Require(sustained.Select(p=>p.LastAttack).SequenceEqual([361,381,481,501,601,621]) &&
+            sustained.DistinctBy(p=>p.Id).Count()==6,"Schweres Sperrfeuer bleibt auf zwei Schuss je Lieferung begrenzt");
+    }
+
+    private static void Deliveries()
+    {
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            var session=new Session(()=>Course(practice:false),side,Difficulty.Schwer);
+            var game=session.Match;
+            int light=Place(game,new(19,9),Kind.Light,side);
+            int field=Place(game,new(17,9),Kind.Field,side);
+            int[] heavy=Enumerable.Range(6,6).Select(y=>Place(game,new(2,y),Kind.Heavy,side)).ToArray();
+            foreach (int id in heavy.Prepend(light))
+                Require(game.Command(side,[id],Focus)==null,"Einzelauftrag");
+            game.Advance();
+            var left=session.View;
+            Require(left.Ammunition==3 && left.FiringGuns().Count()==6 &&
+                left.Own.Single(p=>p.Id==heavy[^1]) is {LastAim:null,FireAt:0,Assignment:FireOrder},
+                "Gemeinsamer Vorrat für leichte und schwere Geschütze");
+            game.StopBarrage(side,new HashSet<int>{light});
+            game.Order(side,[field],OrderKind.FireLine,point:Focus,end:new(24,11));
+            game.Advance();
+            Require(session.View.Ammunition==1 && session.View.FiringGuns().Single()==new Cell(17,9),
+                "Feldgeschütz nutzt den Restbestand");
+            for (int i=2;i<119;i++) game.Advance();
+            BattlePlanner.Play(game,side,Difficulty.Schwer);
+            Require(session.View.Own.Count(p=>p.Assignment is FireOrder)==7,"KI verwirft wartende Geschütze");
+            int guard=Place(game,game.Map.Zones[0].Cell,Kind.Infantry,side);
+            game.Order(side,[guard],OrderKind.Hold);
+            game.Advance();
+            Require(session.View.Ammunition==10 && session.View.AmmunitionDelivery==9 &&
+                game.Observe(side.Other()).AmmunitionDelivery==8 && left.Ammunition==3,
+                "Zonenbesitz im Lieferschritt, getrennte Vorräte und unveränderliche Sicht");
+            game.Advance();
+            Require(session.View.Ammunition==0 && session.View.FiringGuns().Count()==3 &&
+                session.View.Own.Single(p=>p.Id==heavy[^1]).LastAttack==121,
+                "Nur bezahlbare Schüsse nach Lieferung und Vorrang für die wartende Stellung");
+            session.Restart();
+            Require(session.View.Ammunition==24 && session.View.DeliverySeconds==30,"Neustart");
+        }
     }
 
     private static void Changes()

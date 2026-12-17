@@ -1,3 +1,43 @@
+# Artilleriemunition · 17. Dezember 2026
+
+Im [Test der Feueraufträge](../Checks/FireOrders.cs) verbrauchten
+drei Feldgeschütze die 24 Einheiten des Startvorrats mit zwölf Schüssen.
+Das galt für Dauerfeuer, Trommelfeuer und Sperrfeuer. Ohne gehaltene
+Zone reichte die nächste Lieferung für die Schüsse in den Schritten
+121, 124, 127 und 131. Der Stopp während der anschließenden Feuerpause
+verhinderte den automatischen Wiederbeginn.
+
+Sechs schwere Geschütze begannen mit 32 Einheiten auf einer Linie.
+In fünf aufeinanderfolgenden Zeiträumen von je 30 Spielsekunden fielen
+6, 4, 2, 2 und 2 Schüsse. Ab dem dritten Zeitraum lagen zwischen den
+beiden Schüssen 5 Sekunden, bis zum nächsten Paar blieben 25 Sekunden.
+Alle sechs Geschütze kamen dabei zum Zug.
+
+Die [Besitzprüfung](../Checks/Control.cs) erfasst drei gehaltene Gräben
+und den Bonus während der Rückeroberung. Im HQ-Gefecht übernahm eine
+Seite im Lieferschritt eine Zone und erhielt 9 statt 8 Einheiten.
+Im [macOS-Export](../Game/ExportCheck.cs) war bei beiden Seiten in
+Beaumont-Hamel und Pozières der Vorrat in Schritt 295 aufgebraucht.
+Die [Anzeige](screenshots/spiel/feuerpause.png) meldete 17 Sekunden
+Wartezeit. Die Lieferung kam in Schritt 360. Ohne weiteren Befehl
+folgte in Schritt 361 der nächste Schuss.
+
+In `--liga 10`, `--spiegel 40` und `--autonomie 20` endeten jeweils
+alle 240 Partien innerhalb des Testlimits von 15 Spielminuten.
+Gegenüber dem Ausgangsstand `62ad022` wechselte der Sieger in vier
+Ligapartien und zwei Partien mit identischen KI-Profilen. In Pozières
+gewann bei zwei schweren KI-Profilen in beiden Ständen jeweils Gold
+alle 40 Partien der Grabenherrschaft. Die Seiten sind in dieser
+Testreihe weiterhin ungleich stark.
+
+Die signierte macOS-App bestand `--abnahme` bei 1024 × 640 und
+2880 × 1800 Pixeln mit jeweils 24 Partien sowie die Prüfungen
+`--bedienung` und `--sommetest` im kleinen Fenster. Auf dem Apple M2 Pro
+liefen bei `--front --vergleich --zuege` auf jeder Karte 46 Trupps.
+Bei Zoom 10 und 2880 × 1800 Pixeln betrug die Bildzeit über 480 Bilder
+in Beaumont-Hamel 9,42 ms im Median und 9,95 ms im 95. Perzentil,
+in Pozières 9,33 ms und 9,86 ms. Beide Läufe nutzten Metal und Forward+.
+
 # Feindkontakt auf dem Marsch und Zugauswahl · 17. Dezember 2026
 
 [`--marsch`](../Checks/MarchCombat.cs) prüft beide Seiten. Die fünf

@@ -20,6 +20,7 @@ public sealed partial class Battle
 {
     private int fireGroup;
     private readonly Random lineRoll;
+    private readonly List<(Piece Gun, FireOrder Order)> readyGuns = [];
 
     // Interpolate absolute coordinates so drawing in reverse picks the same
     // cells, including half-way ties. The dominant axis advances one cell.
@@ -113,13 +114,29 @@ public sealed partial class Battle
         }
     }
 
-    private void RegroupFireOrders()
+    private void RegroupFireOrders(bool afterDelivery=false)
     {
         // Loss, partial stop or reassignment must not leave an empty slot.
+        // After a shortage space overdue turns again rather than releasing
+        // all missed shots at once. Schedule still respects each cooldown.
         foreach (var group in pieces.Values.Where(p=>p.Assignment is FireOrder {Count:>1})
             .GroupBy(p=>((FireOrder)p.Assignment!).Group))
-            if (group.Count()!=((FireOrder)group.First().Assignment!).Count)
-                Schedule(group.ToArray(),Tick);
+            if (group.Count()!=((FireOrder)group.First().Assignment!).Count ||
+                afterDelivery && group.Any(p=>p.NextShot<=Tick))
+                Schedule(group.ToArray(),afterDelivery ? Tick+1 : Tick);
+    }
+
+    private void FireReadyGuns()
+    {
+        // Independent orders compete for one reserve. Give overdue guns
+        // priority so the same older units cannot claim every delivery.
+        if (readyGuns.Count>1 && !Rules.UnlimitedSupply)
+            readyGuns.Sort(static (a,b)=>(a.Gun.NextShot,a.Gun.LastAttack,a.Gun.Id)
+                .CompareTo((b.Gun.NextShot,b.Gun.LastAttack,b.Gun.Id)));
+        foreach (var (gun,order) in readyGuns)
+            if (SpendAmmunition(gun))
+                Barrage(gun,order);
+        readyGuns.Clear();
     }
 
     private void Barrage(Piece post, FireOrder order)

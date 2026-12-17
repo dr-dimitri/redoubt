@@ -69,7 +69,8 @@ internal static class ControlChecks
                 Place(sweep,Side.Blue,zone.Cell);
             Step(sweep,Battle.CaptureTicks+4*Battle.TicksPerSecond);
             var lead = sweep.Observe(Side.Blue);
-            Check(lead.Score==15 && lead.RivalScore==0 && lead.Income==Battle.BaseIncome+3*Battle.ZoneIncome,
+            Check(lead.Score==15 && lead.RivalScore==0 && lead.Income==Battle.BaseIncome+3*Battle.ZoneIncome &&
+                lead.AmmunitionDelivery==11 && sweep.Observe(Side.Gold).AmmunitionDelivery==8,
                 "Wertung pro gehaltenem Abschnitt");
             Step(sweep,Battle.TicksPerSecond);
             Check(lead.Points.SequenceEqual([5,5,5]) && sweep.Observe(Side.Gold).RivalPoints.SequenceEqual([6,6,6]),
@@ -163,10 +164,10 @@ internal static class ControlChecks
             View().Score==first+5,"Verlassener Graben");
         game.Command(rival,[opponent],zone.Section[0]);
         Step(game,39);
-        Check(View().Control[0]==side && View().Captures[0].Claimant==rival &&
+        Check(View().Control[0]==side && View().AmmunitionDelivery==9 && View().Captures[0].Claimant==rival &&
             View().Captures[0].Ticks==39,"Rückeroberung");
         game.Advance();
-        Check(View().Control[0]==rival && !View().InTerritory(zone.Cell) &&
+        Check(View().Control[0]==rival && View().AmmunitionDelivery==8 && !View().InTerritory(zone.Cell) &&
             View().Income==Battle.BaseIncome,"Rückeroberung ohne Übergang");
         Step(game,1300);
         var end = View();

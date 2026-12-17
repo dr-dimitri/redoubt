@@ -75,6 +75,9 @@ public partial class Main
             {
                 OrderKind.FireLine => "Sperrfeuer", OrderKind.Assault => "Trommelfeuer", _ => "Dauerfeuer"
             };
+            if (!view.HasAmmunition(unit))
+                return compact ? $"Munition in {view.DeliverySeconds} s" :
+                    $"{name} · Warte auf Munition · {view.DeliverySeconds} s";
             int seconds = Mathf.CeilToInt((unit.NextShot-tick)/(float)Battle.TicksPerSecond);
             return seconds>0 ? $"{name} {seconds} s" : name;
         }
@@ -255,6 +258,7 @@ public partial class Main
                 string activity=Activity(unit,view.Tick,compact:true);
                 var status = unit.Assignment switch
                 {
+                    FireOrder when !view.HasAmmunition(unit) => Enemy,
                     AmbushOrder { Hidden:true } => ShelterTint,
                     AmbushOrder when unit.Target!=null => new Color("ffa365"),
                     AmbushOrder => new Color("f5d875"),

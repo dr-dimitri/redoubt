@@ -31,8 +31,10 @@ allein im Graben steht, braucht wieder volle zehn Sekunden.
 <summary><strong>Zu B</strong> · Ich will den zweiten Graben.</summary>
 
 Gehören dir B und C, bekommst du jede Sekunde zwei Punkte. Der Gegner
-bekommt für A nur einen. Du kannst einen eroberten Graben sogar verlassen
-und punktest weiter, bis die andere Seite ihn zurückerobert.
+bekommt für A nur einen. Die beiden Gräben erhöhen deine nächste
+[Munitionslieferung](docs/Spielhandbuch.md#artilleriemunition) von
+acht auf zehn Einheiten. Du kannst einen eroberten Graben sogar
+verlassen und punktest weiter, bis die andere Seite ihn zurückerobert.
 
 </details>
 

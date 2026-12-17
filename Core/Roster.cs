@@ -7,7 +7,7 @@ public enum Kind { Infantry, Sniper, Flame, Sandbags, Nest, Light, Field, Heavy,
 
 // All values are game balance parameters. Times use the fixed simulation clock.
 public record Stats(string Name, string Description, int Cost, int Seconds, int Health,
-    int Range, int Power, int Cooldown, int Sight = 5, int MinimumRange = 0)
+    int Range, int Power, int Cooldown, int Sight = 5, int MinimumRange = 0, int AmmunitionCost = 0)
 {
     public string Hint => MinimumRange == 0 ? Description : $"{MinimumRange}–{Range} Felder   ·   {Description}";
     public int BuildTicks => Seconds * Battle.TicksPerSecond;
@@ -40,9 +40,9 @@ public static class Roster
         [Kind.Wire] = new("Stacheldraht", "Verbindet sich mit Draht und sperrt das Feld", 20, 2, 95, 0, 0, 0, 2),
         [Kind.Sandbags] = new("Sandsäcke", "Bilden eine durchgehende Linie und geben Deckung", 35, 3, 200, 0, 0, 0),
         [Kind.Nest] = new("MG-Nest", "Verteidigt die Stellung auch gegen Flugzeuge", 110, 7, 240, 4, 9, 2),
-        [Kind.Light] = new("Leichte Art.", "Wirkung auf 2 × 2 Feldern", 120, 7, 150, 6, 18, 5, MinimumRange:4),
-        [Kind.Field] = new("Feldartillerie", "Wirkung auf 3 × 3 Feldern", 155, 9, 170, 8, 29, 10, MinimumRange:4),
-        [Kind.Heavy] = new("Schwere Art.", "Alle 30 s, Streuung 5 × 5, Wirkung 4 × 4", 630, 12, 180, 84, 55, 30*Battle.TicksPerSecond, MinimumRange:10),
+        [Kind.Light] = new("Leichte Art.", "Wirkung auf 2 × 2 Feldern", 120, 7, 150, 6, 18, 5, MinimumRange:4, AmmunitionCost:1),
+        [Kind.Field] = new("Feldartillerie", "Wirkung auf 3 × 3 Feldern", 155, 9, 170, 8, 29, 10, MinimumRange:4, AmmunitionCost:2),
+        [Kind.Heavy] = new("Schwere Art.", "Alle 30 s, Streuung 5 × 5, Wirkung 4 × 4", 630, 12, 180, 84, 55, 30*Battle.TicksPerSecond, MinimumRange:10, AmmunitionCost:4),
         [Kind.Factory] = new("Waffenfabrik", "2 × 2 Felder · Produziert drei Geschützklassen", 180, 12, 440, 0, 0, 0),
         [Kind.Airfield] = new("Flugplatz", "Hangar für einen Doppeldecker", 150, 9, 300, 0, 0, 0),
         [Kind.Biplane] = new("Doppeldecker", "Kehrt nach dem Auftrag zum Flugplatz zurück", 95, 6, 100, 3, 11, 4, 8),
