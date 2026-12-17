@@ -64,7 +64,8 @@ public partial class Main
         {
             TargetAction.Repair=>"Reparieren", TargetAction.Treat=>"Versorgen", TargetAction.Recall=>"Rückflug",
             TargetAction.Position=>"Position", TargetAction.Occupy=>"Besetzen", TargetAction.Attack=>"Angreifen",
-            TargetAction.Relocate=>"Verlegen", TargetAction.Move=>"Bewegen", _=>"Kein Ziel"
+            TargetAction.Relocate=>"Verlegen", TargetAction.Move=>"Bewegen", TargetAction.Wait=>"Daneben warten",
+            _=>"Kein Ziel"
         };
         if (relocate && plan.Participants.Length>0) label+=" + Verlegen";
         return (label,plan.Action,null);

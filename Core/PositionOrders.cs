@@ -10,11 +10,12 @@ public sealed partial class Battle
     {
         if (unit.Flight != null || ApplyCommand(unit.Side,[unit.Id],null) != null)
             return false;
-        if (!completed || unit.PlatoonNumber==null && Level(unit)!=Autonomy.Independent)
-            pieces[unit.Id] = pieces[unit.Id] with
-            {
-                Assignment = completed ? new SecuredPosition() : new Assignment(OrderKind.Hold)
-            };
+        bool secure=unit.PlatoonNumber==null && Level(unit)!=Autonomy.Independent;
+        pieces[unit.Id] = pieces[unit.Id] with
+        {
+            Assignment = !completed ? new Assignment(OrderKind.Hold) : secure ? new SecuredPosition() : null,
+            HoldingCover = completed && Shelter(unit.Cell)
+        };
         return true;
     }
 
@@ -26,10 +27,29 @@ public sealed partial class Battle
     // Reservations affect destination choice only. Troops can pass through.
     private HashSet<Cell> Reserved(Piece unit) => Reservations(pieces.Values,unit);
 
-    private static HashSet<Cell> Reservations(IEnumerable<Piece> units, Piece unit) => units
-        .Where(p => p.Side == unit.Side && p.Id != unit.Id && p.Kind.GroundTroop() && p.Target != null &&
-            (p.Entering || p.Assignment?.Kind is OrderKind.Retreat or OrderKind.Capture or OrderKind.Cover or OrderKind.Ambush))
-        .Select(p => p.Target!.Value).ToHashSet();
+    private static HashSet<Cell> Reservations(IEnumerable<Piece> units, Piece unit)
+    {
+        var reserved=new HashSet<Cell>();
+        foreach (var other in units)
+            if (other.Side==unit.Side && other.Id!=unit.Id)
+                ReservePlaces(other,reserved);
+        return reserved;
+    }
+
+    internal static void ReservePlaces(Piece unit,HashSet<Cell> reserved,bool station=true)
+    {
+        if (!unit.Kind.GroundTroop() && unit.Assignment is not GunMove) return;
+        if (unit.Target is Cell end && !unit.WindowOrder && unit.RepairOrder==null &&
+            unit.Assignment?.Kind!=OrderKind.Attack)
+            reserved.Add(end);
+        if (unit.Assignment is MarchOrder { Second:Cell turn } patrol)
+        {
+            reserved.Add(patrol.First);
+            reserved.Add(turn);
+        }
+        if (station && unit.Station is Cell post) reserved.Add(post);
+        if (unit.Response?.Destination is Cell shelter) reserved.Add(shelter);
+    }
 
     private bool Shelter(Cell cell) => houses.GetValueOrDefault(cell)>0 || Map.Crater(cell) ||
         board.Trenches.Contains(cell) && !breaches.Contains(cell);
@@ -41,9 +61,11 @@ public sealed partial class Battle
         if (Shelter(unit.Cell))
             return Hold(unit,completed:true);
         var blocked = Blocked(unit,view);
+        var reserved = Reserved(unit);
+        AllowPassage(unit,view,blocked,reserved);
         var goals = board.Cells().Where(Shelter).ToHashSet();
         goals.ExceptWith(blocked);
-        goals.ExceptWith(Reserved(unit));
+        goals.ExceptWith(reserved);
         var path = board.NearestRoute(unit.Cell,goals,blocked,breaches,unit.Garrisoned,includeHouses:true);
         if (path is not { Length: >0 })
             return false;
@@ -160,9 +182,8 @@ public sealed partial class Battle
                 pieces[unit.Id] = unit with { Target = null };
             return;
         }
-        if (unit.Target is Cell goal && unit.Cell != goal && unit.MoveAt>Tick &&
-            (order.Kind != OrderKind.Cover || Shelter(goal)) &&
-            !view.Own.Concat(view.Contacts).Any(p => p.Occupies(goal) && p.Kind != Kind.Biplane))
+        if (unit.Target is Cell goal && unit.Cell != goal && OnTheWay(unit,goal,view) &&
+            (order.Kind != OrderKind.Cover || Shelter(goal)))
             return;
         if (order.Kind == OrderKind.Capture && (unit.Target == null || unit.Target == unit.Cell) &&
             view.Control[order.ReferenceId] == unit.Side)

@@ -16,7 +16,7 @@ internal static class AutonomyText
 
     internal static string Description(this Autonomy level, bool trenches, bool practice) => level switch
     {
-        Autonomy.Manual => "Trupps verteidigen sich am Platz. Du bestimmst jeden Ortswechsel.",
+        Autonomy.Manual => "Trupps halten ihre Position. Freie Trupps weichen einen Schritt aus.",
         Autonomy.Protection => "Freie Trupps suchen bei Gefahr Deckung oder einen Unterstand.",
         Autonomy.Support => "Zusätzlich Abstand halten, Stellungen beziehen und vor Ort reparieren.",
         Autonomy.Independent when trenches => "Freie Trupps wählen Gräben und verstärken umkämpfte Abschnitte.",

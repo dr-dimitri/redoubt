@@ -77,6 +77,7 @@ internal sealed partial class Strategy(BattleView view, Difficulty difficulty, b
                 available.Add(unit);
                 continue;
             }
+            Battle.ReservePlaces(unit,reserved);
             if (!unit.Kind.Captures() || !unit.Ready(view.Tick))
                 continue;
             var at = unit.Target ?? unit.Station ?? unit.Cell;

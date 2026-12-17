@@ -231,8 +231,7 @@ public sealed partial class Battle
                         FinishRetreat(unit);
                         continue;
                     }
-                    if (pieces.ContainsKey(job.ReferenceId) && unit.MoveAt > Tick &&
-                        !view.Own.Concat(view.Contacts).Any(p => p.Occupies(goal) && p.Kind != Kind.Biplane))
+                    if (pieces.ContainsKey(job.ReferenceId) && OnTheWay(unit,goal,view))
                         continue;
                     if (Withdraw(unit,view))
                         continue;

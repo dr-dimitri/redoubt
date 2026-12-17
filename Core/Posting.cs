@@ -62,36 +62,16 @@ internal sealed class TrenchLine
 
 public sealed partial class Battle
 {
-    private static bool CanPass(Board board, Piece mover, Piece guard) =>
-        mover.Id!=guard.Id && mover.Side==guard.Side && guard.Automatic is {Trench:true} &&
-        guard.Target==null && guard.Response==null && board.Trenches.Contains(mover.Cell) &&
-        board.Trenches.Contains(guard.Cell);
-
     private static void AllowPassage(Piece unit,BattleView view,HashSet<Cell> blocked,HashSet<Cell> reserved)
     {
-        if (!view.Board.Trenches.Contains(unit.Cell))
-            return;
+        // Validate the new order, even when it replaces an automatic posting.
+        if (unit.Automatic!=null) unit=unit with { Automatic=null };
         // A path may cross the occupied cell, but should not end on it.
-        foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p)))
+        foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p,view.Tick)))
         {
             blocked.Remove(guard.Cell);
             reserved.Add(guard.Cell);
         }
-    }
-
-    // In a full trench a stationary automatic guard can give its place to
-    // a commanded squad. Each takes exactly one step on the same trench link.
-    private bool PassGuard(Piece unit,Cell next,HashSet<Cell> occupied)
-    {
-        if (unit.Automatic!=null || !board.Trenches.Contains(next))
-            return false;
-        var guard = pieces.Values.FirstOrDefault(p=>p.Cell==next && p.MoveAt<=Tick && CanPass(board,unit,p));
-        if (guard==null)
-            return false;
-        StepTroop(unit,next,occupied,false);
-        StepTroop(guard,unit.Cell,occupied,false);
-        occupied.Add(next);
-        return true;
     }
 
     private bool FinishRetreat(Piece unit)
@@ -139,10 +119,7 @@ public sealed partial class Battle
         var stationed = new List<(Cell Cell,Kind Kind)>();
         foreach (var other in friends)
         {
-            if (other.Kind.GroundTroop() && other.Target is Cell dest)
-                claimed.Add(dest);
-            if (other.Response?.Destination is Cell shelter)
-                claimed.Add(shelter);
+            ReservePlaces(other,claimed);
             var spot = other.Automatic!=null ? other.Target ?? other.Cell : other.Cell;
             stationed.Add((spot,other.Kind));
         }

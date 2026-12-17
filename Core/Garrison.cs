@@ -9,11 +9,11 @@ public sealed partial class Battle
         if (houses.GetValueOrDefault(site) <= 0)
             return "Stehendes Dorfgebäude wählen";
         var view = Observe(side);
-        if (view.Occupant(site) != null)
+        if (view.Occupant(site) is Piece inside && (inside.Side!=side || group.Contains(inside.Id)))
             return "Gebäude bereits besetzt";
-        if (view.Own.Any(p => p.Entering && p.Target == site && !group.Contains(p.Id)))
-            return "Ein Trupp ist bereits unterwegs";
+        bool wait=view.Own.Any(p=>!group.Contains(p.Id) && HoldsPlace(p,site));
         Piece? candidate = null;
+        Cell? outside = null;
         var fixedSites = FixedSites(view);
         int distance = int.MaxValue;
         bool infantry = false;
@@ -24,30 +24,29 @@ public sealed partial class Battle
             if (!unit.Kind.GroundTroop())
                 continue;
             infantry = true;
-            var route = board.Route(unit.Cell, site, fixedSites, breaches,
+            var route = wait ? WaitingRoute(view,unit,site) : board.Route(unit.Cell, site, fixedSites, breaches,
                 leaveHouse: unit.Garrisoned, enterHouse: true);
             if (route == null || route.Length >= distance)
                 continue;
             candidate = unit;
+            if (wait) outside=route.Length==0 ? unit.Cell : route[^1];
             distance = route.Length;
         }
         if (candidate == null)
             return infantry ? "Gebäude unerreichbar" : "Einen Bodentrupp wählen";
-        foreach (var other in view.Own)
-            if (other.Id != candidate.Id && other.Target == site && other.Entering)
-                pieces[other.Id] = other with { Target = null, Entering = false,
-                    Assignment = other.Assignment is AmbushOrder ? null : other.Assignment };
-        pieces[candidate.Id] = candidate with
-        {
-            Station = null, Joining = false, Waiting = false, Treating = null, PatientOrder = null, AidBase = null,
-            Response = null, Duty = null, Halted = false,
-            Target = site, Assignment = null, Automatic = null, Entering = true, WindowOrder = false, Repairing = null, RepairOrder = null
-        };
+        if (view.Own.Any(p=>p.Id!=candidate.Id && group.Contains(p.Id) && p.Entering && p.Target==site))
+            return "Ein Trupp ist bereits unterwegs";
+        ApplyCommand(side,[candidate.Id],null);
+        var ready=pieces[candidate.Id];
+        pieces[candidate.Id]=outside is Cell place ? WaitAt(ready,site,place) :
+            ready with { Target=site, Entering=true };
         return null;
     }
 
     private void Collapse(Cell site, Dictionary<int,int> damage)
     {
+        foreach (var waiter in pieces.Values.Where(p=>p.WaitFor==site))
+            pieces[waiter.Id]=waiter with { Target=null, WaitFor=null, Waiting=false };
         foreach (var p in pieces.Values.Where(p => p.Target == site || p.Garrisoned && p.Cell == site).ToArray())
         {
             if (p.Garrisoned && p.Cell == site)

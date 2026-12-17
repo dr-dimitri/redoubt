@@ -1,5 +1,17 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--grabenangriff")
+{
+    TrafficChecks.Assaults(details:true);
+    return;
+}
+
+if (args.FirstOrDefault()=="--marsch")
+{
+    TrafficChecks.Run();
+    return;
+}
+
 if (args.FirstOrDefault()=="--sommetest")
 {
     SommeChecks.Run();
@@ -121,6 +133,8 @@ BuildingRules.Check();
 Garrison.Check();
 Orders.Check();
 PositionOrders.Check();
+TrafficChecks.Run();
+TrafficChecks.Assaults();
 var first = Run(seed, difficulty, ai);
 Require(first == Run(seed, difficulty, ai), "Wiederholung weicht ab");
 Console.Write(first);

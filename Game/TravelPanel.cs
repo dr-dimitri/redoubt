@@ -20,7 +20,15 @@ public partial class Main
         var selected=view.Own.Where(p=>session.Selection.Contains(p.Id) && p.Commandable(view.Tick) &&
             (zone!=null ? p.Kind.Captures() : p.Kind.GroundTroop())).ToArray();
         if (selected.Length==0) return;
-        if (zone==null && OnMap(cursor) && (AtCursor(view.Contacts)!=null || AtCursor(view.Own)!=null)) return;
+        if (zone==null && OnMap(cursor))
+        {
+            if (AtCursor(view.Contacts)!=null) return;
+            if (AtCursor(view.Own)!=null)
+            {
+                target=RightPoint();
+                if (view.PlanCommand(session.Selection,target,altDown).Action!=TargetAction.Wait) return;
+            }
+        }
         // Bound pathfinding to one representative even for the 33-unit scenario.
         var leader=Battle.SelectedPlatoon(view,session.Selection)?.Leader;
         var unit=selected.FirstOrDefault(p=>p.Id==leader) ?? selected.MinBy(p=>p.Cell.Distance(target))!;

@@ -78,9 +78,8 @@ public sealed class Board
             yield return new Cell(x, y);
     }
 
-    // Two friendly squads approaching each other's waypoints can make
-    // room with a single reversible step. Never jump out of a trench.
-    internal Cell? PassingPlace(Cell from, IReadOnlySet<Cell> occupied, IReadOnlySet<Cell> breaches)
+    // A sidestep must be reversible. Never push a squad over a trench bank.
+    internal IEnumerable<Cell> PassingPlaces(Cell from, IReadOnlySet<Cell> occupied, IReadOnlySet<Cell> breaches)
     {
         bool trench = Trenches.Contains(from);
         foreach (var link in neighbors[Index(from)])
@@ -89,16 +88,15 @@ public sealed class Board
             if (!occupied.Contains(next) && CornerClear(from,next,occupied) &&
                 (trench == Trenches.Contains(next) ||
                 Exit(trench ? from : next,breaches)))
-                return next;
+                yield return next;
         }
-        return null;
     }
 
     // The route excludes the starting cell.
     public Cell[]? Route(Cell start, Cell target, IReadOnlySet<Cell>? occupied = null,
         IReadOnlySet<Cell>? breaches = null, int reach = 0, bool leaveHouse = false, bool enterHouse = false,
-        Func<Cell,bool>? allowed = null)
-        => Search(start,target,occupied,breaches,reach,leaveHouse,enterHouse,null,allowed:allowed);
+        Func<Cell,bool>? allowed = null, IReadOnlySet<Cell>? firstStep = null)
+        => Search(start,target,occupied,breaches,reach,leaveHouse,enterHouse,null,allowed:allowed,firstStep:firstStep);
 
     internal Cell? Closest(Cell start, IReadOnlySet<Cell> goals, IReadOnlySet<Cell> occupied,
         IReadOnlySet<Cell> breaches, bool leaveHouse, Func<Cell,bool>? allowed = null)
@@ -118,8 +116,9 @@ public sealed class Board
         !occupied.Contains(new(from.X,to.Y)) && !occupied.Contains(new(to.X,from.Y));
 
     internal Cell[]? WeightedRoute(Cell start, Cell goal, IReadOnlySet<Cell> occupied,
-        IReadOnlySet<Cell> breaches, Func<Cell,int> penalty, Func<Cell,bool>? allowed = null, bool enterHouse = false) =>
-        Search(start,goal,occupied,breaches,0,!Open(start),enterHouse,null,penalty,allowed);
+        IReadOnlySet<Cell> breaches, Func<Cell,int> penalty, Func<Cell,bool>? allowed = null, bool enterHouse = false,
+        IReadOnlySet<Cell>? firstStep = null) =>
+        Search(start,goal,occupied,breaches,0,!Open(start),enterHouse,null,penalty,allowed,firstStep:firstStep);
 
     // Collect all candidates in one search. The computer can limit the
     // distance without giving up the movement rules of the order preview.
@@ -159,7 +158,8 @@ public sealed class Board
     // endpoints when paths have equal cost, then use a stable insertion order.
     private Cell[]? Search(Cell start, Cell target, IReadOnlySet<Cell>? occupied, IReadOnlySet<Cell>? breaches,
         int reach, bool leaveHouse, bool enterHouse, IReadOnlySet<Cell>? goals, Func<Cell,int>? penalty = null,
-        Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null, int budget = int.MaxValue)
+        Func<Cell,bool>? allowed = null, Dictionary<Cell,int>? distances = null, int budget = int.MaxValue,
+        IReadOnlySet<Cell>? firstStep = null)
     {
         using var timing = SimulationProfile.Current?.Paths.Measure();
         if (!Contains(start) || !Contains(target) || !leaveHouse && !Open(start) ||
@@ -219,6 +219,9 @@ public sealed class Board
                 if (costs[n] <= cost + StepCost || confined && !trench[n] ||
                     occupied != null && (n != last && taken[n] ||
                         link.CornerA >= 0 && (taken[link.CornerA] || taken[link.CornerB])) ||
+                    // A friendly squad may clear the lane ahead, but cannot
+                    // be a free diagonal corner on this very step.
+                    index==first && link.CornerA>=0 && firstStep!=null && !CornerClear(start,next,firstStep) ||
                     allowed != null && !allowed(next))
                     continue;
                 int total = cost + link.Cost;

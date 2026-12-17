@@ -42,9 +42,6 @@ public sealed partial class Battle
         var blocked = pieces.Values.Where(p=>p.Kind!=Kind.Biplane && p.Id!=unit.Id &&
             (p.Side==unit.Side || Spots(unit,p))).OccupiedCells();
         var reserved = Reserved(unit);
-        foreach (var friend in allies)
-            if (friend.Response?.Destination is Cell spot)
-                reserved.Add(spot);
         int best = Score(unit.Cell), steps = 0;
         Cell? choice = null;
         int range = sniper ? 2 : 1;

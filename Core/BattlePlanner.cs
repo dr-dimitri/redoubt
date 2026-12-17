@@ -158,7 +158,7 @@ public static class BattlePlanner
         foreach (var (site,health) in view.Houses)
         {
             if (health <= Buildings.HouseHealth/3 || troop.Cell.Distance(site) != 1 ||
-                view.Occupant(site) != null || !Engaged(site))
+                view.Occupant(site) != null || view.Own.Any(p=>Battle.HoldsPlace(p,site)) || !Engaged(site))
                 continue;
             if (game.Command(view.Side,[troop.Id],site,occupy:true) == null)
                 return true;

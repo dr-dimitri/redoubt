@@ -4,13 +4,14 @@ Dieser Leitfaden richtet sich an Entwickler und LLMs. Lies zuerst
 [AGENTS.md](../AGENTS.md), die [Spielregeln](Spielhandbuch.md) und die zum
 Auftrag gehörenden Issues. Das [Schlachtdossier](Somme-1916.md) enthält
 die historischen Belege und die Entscheidungen des Auftraggebers.
-Für die Bedienung und Autonomie gilt der jüngste Eintrag vom 14. Dezember 2026.
+Für die Bewegung gilt ergänzend der [gemeinsame Marsch vom 17. Dezember 2026](Somme-1916.md#gemeinsamer-marsch--17-dezember-2026).
 
 ## Wo Änderungen hingehören
 
 | Aufgabe | Einstieg | Gegenprobe |
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
+| Marsch, Warteplätze und Grabenangriff | [Traffic.cs](../Core/Traffic.cs), [WaitingPlaces.cs](../Core/WaitingPlaces.cs), [Assault.cs](../Core/Assault.cs) | [Traffic.cs](../Checks/Traffic.cs), [Assaults.cs](../Checks/Assaults.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Übungsheft und Auswertung | [Lessons.cs](../Core/Lessons.cs), [Attempt.cs](../Core/Attempt.cs), [LessonMenu.cs](../Game/LessonMenu.cs), [LessonPanel.cs](../Game/LessonPanel.cs) | [Kernprüfung](../Checks/Lessons.cs), [Exportprüfung](../Game/LessonCheck.cs) |
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
@@ -229,6 +230,22 @@ die Startseite gebunden.
    Aktualisiere [Tasten.txt](../Game/Tasten.txt) für die F1-Hilfe und
    erzeuge die Druckfassung mit `python3 docs/tasten.py` und ReportLab.
    Prüfe Mindestgröße, F1, F2, Neustart und einen ungültigen Gegenbefehl.
+
+## Gemeinsame Wege
+
+`ReservePlaces` erfasst Ziele eigener Trupps, auch die beiden Enden
+einer Patrouille. `HoldsPlace` kennzeichnet die Plätze, vor denen ein
+ausdrücklicher Marsch auf einem Nachbarfeld warten soll. `Piece.WaitFor`
+behält dabei das ursprüngliche Ziel. `Target` zeigt während des Anmarschs
+auf den Warteplatz. Ein neuer Auftrag löst die Bindung in `ApplyCommand`.
+
+`Battle.Move` sammelt die nächsten Schritte vor der ersten Bodenbewegung.
+`MoveColumn` entscheidet bei Konkurrenz nach Befehlsvorrang, Wartebeginn
+und ID. Die Wegsuche darf einen vorübergehend belegten Durchgang einplanen.
+Vor jedem Schritt gelten die tatsächliche Belegung, die Eckregel und die
+reguläre Schrittzeit. Tauschen und Platzmachen sind nur zwischen eigenen
+Trupps möglich. Verborgen gebliebene Gegner und deren Pläne bleiben aus
+der Vorschau und der Auftragsvergabe ausgeschlossen.
 
 ## Hinterhalt
 
@@ -572,6 +589,8 @@ die ausführbare Datei der .NET-Ausgabe.
 ```sh
 ./pruefen.sh
 checks=Checks/bin/Release/net10.0/Checks.dll
+dotnet "$checks" --marsch
+dotnet "$checks" --grabenangriff
 dotnet "$checks" --sommetest
 dotnet "$checks" --zielwahl
 dotnet "$checks" --spielserie 10008
@@ -604,6 +623,10 @@ python3 -B -m unittest Checks/test_front.py
 python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
+
+Der Standardlauf enthält auch `--marsch` und `--grabenangriff`. Der
+Einzelaufruf für den Grabenangriff nennt je Aufstellung die Ankunft,
+die Verluste und die Zahl der Trupps im Graben.
 
 Der Standardlauf prüft beide Gefechtskarten. Das frühere zeitbegrenzte
 Punktespiel dient noch als Vergleichstest. Mit

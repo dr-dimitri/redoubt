@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace Redoubt;
 
-public sealed record TrenchOrder(ImmutableArray<Cell> Section) : Assignment(OrderKind.Assault);
+public sealed record TrenchOrder(ImmutableArray<Cell> Section,Cell? Previous=null) : Assignment(OrderKind.Assault);
 
 public sealed partial class Battle
 {
@@ -36,7 +36,7 @@ public sealed partial class Battle
         if (section.IsEmpty)
             return "Einen gegnerischen Graben wählen";
         int posts = AssignFire(group,OrderKind.Assault,section);
-        int troops = 0;
+        var troops = new List<Piece>();
         var fixedSites = FixedSites(view);
         foreach (var unit in group.Where(p=>p.Kind is Kind.Infantry or Kind.Flame))
         {
@@ -47,21 +47,33 @@ public sealed partial class Battle
             {
                 Target = goal, Assignment = new TrenchOrder(section)
             };
-            troops++;
+            troops.Add(pieces[unit.Id]);
         }
-        if (posts+troops==0)
+        // Keep the spaced positions and the mix of weapons. Assign them
+        // along the front so squads no longer cross the whole formation
+        // just because their IDs run in a different order than the trench.
+        var line=Map.Lines[(int)view.Side];
+        foreach (var column in troops.GroupBy(p=>p.Kind))
+        {
+            var ordered=column.OrderBy(p=>line.Lane(p.Cell)).ThenBy(p=>p.Id).ToArray();
+            var goals=ordered.Select(p=>p.Target!.Value).OrderBy(line.Lane).ToArray();
+            if (ordered.Where((p,i)=>p.Target!=goals[i] &&
+                board.Route(p.Cell,goals[i],fixedSites,breaches,leaveHouse:p.Garrisoned)==null).Any())
+                continue;
+            for (int i=0;i<ordered.Length;i++)
+                pieces[ordered[i].Id]=ordered[i] with { Target=goals[i] };
+        }
+        if (posts+troops.Count==0)
             return group.Any(p=>CanAssault(p.Kind)) ? "Kein Grabenabschnitt erreichbar" :
                 "Infanterie, Flammenwerfer oder Artillerie wählen";
-        return $"Grabenangriff   ·   {troops} Trupps   ·   {posts} im Trommelfeuer";
+        return $"Grabenangriff   ·   {troops.Count} Trupps   ·   {posts} im Trommelfeuer";
     }
 
     private Cell? AssaultPlace(Piece unit, ImmutableArray<Cell> section, HashSet<Cell> fixedSites)
     {
         var allies = pieces.Values.Where(p=>p.Id!=unit.Id && p.Side==unit.Side && p.Kind.GroundTroop()).ToArray();
         var taken = allies.Select(p=>p.Cell).ToHashSet();
-        foreach (var friend in allies)
-            if (friend.Target is Cell target)
-                taken.Add(target);
+        foreach (var friend in allies) ReservePlaces(friend,taken);
         int Crowd(Cell c) => allies.Sum(p=>Math.Max(Crowding(unit.Kind,c,p.Kind,p.Cell),
             p.Target is Cell end ? Crowding(unit.Kind,c,p.Kind,end) : 0));
         // Stable ordering breaks ties by distance along the trench from the click.
@@ -79,7 +91,9 @@ public sealed partial class Battle
         var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop()).ToArray();
         int Penalty(Cell c)
         {
-            int cost = 0;
+            // Discourage backtracking through a file (up to eight adjacent
+            // infantry squads at three points each). Keep MG avoidance intact.
+            int cost = nests.Length==0 && unit.Assignment is TrenchOrder {Previous:Cell from} && c==from ? 24 : 0;
             foreach (var post in nests)
                 if (post.Stats.Reaches(post.Cell,c))
                     cost += 12;
@@ -87,7 +101,7 @@ public sealed partial class Battle
                 cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
             return cost;
         }
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Penalty);
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Penalty,firstStep:Blocked(unit,view));
     }
 
     private static int Crowding(Kind kind, Cell c, Kind other, Cell at)

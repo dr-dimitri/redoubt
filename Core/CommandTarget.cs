@@ -1,6 +1,6 @@
 namespace Redoubt;
 
-public enum TargetAction { Move, Position, Occupy, Occupied, Attack, Treat, Repair, Recall, Relocate, Invalid }
+public enum TargetAction { Move, Position, Occupy, Occupied, Attack, Treat, Repair, Recall, Relocate, Invalid, Wait }
 
 public sealed record CommandTarget(TargetAction Action, int[] Participants, int[] Guns, Platoon? Group=null);
 
@@ -33,8 +33,13 @@ public partial record BattleView
         if (members is [{Kind:Kind.Medic} medic] &&
             Own.FirstOrDefault(p=>p.Cell==at && p.PatientOf(medic,Tick)) is Piece patient)
             return new(CanTreat(medic,patient) ? TargetAction.Treat : TargetAction.Invalid,ids,guns);
+        bool wait=members.Any(p=>p.Kind.GroundTroop()) &&
+            Own.Any(p=>!selection.Contains(p.Id) && Battle.HoldsPlace(p,at));
         if (occupy)
+        {
+            if (wait) return new(TargetAction.Wait,ids,guns);
             return new(Occupant(at)==null ? TargetAction.Occupy : TargetAction.Occupied,ids,guns);
+        }
         if (FriendlyHouse(at) || Map.TrenchVictory && Map.Headquarters(Side.Other()).Contains(at) ||
             enemy?.Kind==Kind.Balloon && !members.Any(p=>p.Kind.CanEngageAir()))
             return new(TargetAction.Invalid,ids,guns);
@@ -45,6 +50,7 @@ public partial record BattleView
         if ((house || enemy!=null && (enemy.Kind!=Kind.HQ || SeesAnyTile(enemy))) &&
             members.Any(p=>p.Stats.Power>0 && (p.Kind.Mobile() || p.Stats.Reaches(p.Cell,at))))
             return new(TargetAction.Attack,ids,guns);
+        if (wait) return new(TargetAction.Wait,ids,guns);
         return new(members.Any(p=>p.Kind.Mobile()) ? TargetAction.Move : TargetAction.Invalid,ids,guns);
     }
 

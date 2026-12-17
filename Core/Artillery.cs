@@ -140,9 +140,6 @@ public sealed partial class Battle
         var blocked = pieces.Values.Where(p=>p.Id!=unit.Id && p.Kind!=Kind.Biplane)
             .OccupiedCells();
         var reserved = Reserved(unit);
-        foreach (var ally in pieces.Values)
-            if (ally.Side==unit.Side && ally.Id!=unit.Id && ally.Response?.Destination is Cell destination)
-                reserved.Add(destination);
         var safe = new HashSet<Cell>();
         var exposed = new HashSet<Cell>();
         for (int x=-reach;x<=reach;x++)
@@ -172,7 +169,7 @@ public sealed partial class Battle
         return null;
     }
 
-    private void MoveToCover(Piece unit, CoverResponse response, HashSet<Cell> occupied)
+    private void PlanCover(Piece unit,CoverResponse response,HashSet<Cell> occupied,List<MovePlan> plans)
     {
         if (response.Destination is not Cell goal || goal==unit.Cell || !response.Maneuver && !Shelter(goal) ||
             occupied.Contains(goal))
@@ -181,6 +178,6 @@ public sealed partial class Battle
         var path = board.Route(unit.Cell,goal,occupied,breaches,enterHouse:house);
         if (path is not { Length: >0 and <=2 })
             return;
-        StepTroop(unit,path[0],occupied,house && path[0]==goal);
+        plans.Add(new(unit,path,house && path[0]==goal));
     }
 }

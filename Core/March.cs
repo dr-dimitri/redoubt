@@ -51,19 +51,36 @@ public sealed partial class Battle
             return "Zwei verschiedene Patrouillenpunkte wählen";
 
         var units = group.Where(p => p.Kind.GroundTroop()).ToArray();
-        // Ignore temporary congestion. The usual movement step takes detours
-        // around other squads and retries a blocked passage without stacking.
+        // Validate the itinerary independently of momentary congestion.
         var fixedSites = FixedSites(view);
         bool Reachable(Cell from, Cell to, bool leave = false) =>
             board.Route(from,to,fixedSites,breaches,leaveHouse:leave) != null;
         if (second is Cell other && PatrolPath(view,first,other)==null)
             return "Kein begehbarer Hin- und Rückweg";
 
-        var taken = view.Own.Where(p => p.Kind != Kind.Biplane && !units.Contains(p)).OccupiedCells();
+        var taken = view.Own.Where(p => p.Kind != Kind.Biplane && !units.Contains(p) && !Leaving(p)).OccupiedCells();
         taken.UnionWith(fixedSites);
+        foreach (var ally in view.Own.Where(p=>!units.Contains(p)))
+            ReservePlaces(ally,taken);
+        bool Protected(Cell point) => view.Own.Any(p=>!units.Contains(p) && HoldsPlace(p,point));
+        bool wait=Protected(first);
         int given = 0;
         foreach (var unit in units)
         {
+            if (second==null ? wait : units.Length==1 && (wait || Protected(second.Value)))
+            {
+                var next=unit.Cell==first && second is Cell back ? back : first;
+                bool blocked=Protected(next);
+                var path=blocked ? WaitingRoute(view,unit,next,taken) : null;
+                if (blocked ? path==null : !Reachable(unit.Cell,next,unit.Garrisoned)) continue;
+                if (ApplyCommand(unit.Side,[unit.Id],null)!=null) continue;
+                var march=pieces[unit.Id] with { Assignment=new MarchOrder(first,second), Target=next };
+                var place=path is { Length:>0 } ? path[^1] : unit.Cell;
+                pieces[unit.Id]=blocked ? WaitAt(march,next,place) : march;
+                taken.Add(blocked ? place : next);
+                given++;
+                continue;
+            }
             foreach (var start in Places(first,second ?? unit.Cell,units.Length))
             {
                 if (!board.Open(start) || taken.Contains(start) || !Reachable(unit.Cell,start,unit.Garrisoned))
