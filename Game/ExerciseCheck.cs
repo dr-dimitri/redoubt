@@ -214,6 +214,15 @@ public partial class Lobby
         GD.Print("BUNKER OK");
     }
 
+    private void PickByNumber(Key digit,bool shift=false)
+    {
+        using var z=new InputEventKey { Keycode=Key.Z, Pressed=true, ShiftPressed=shift };
+        GetViewport().PushInput(z,true);
+        Press(digit,shift:shift);
+        z.Pressed=false;
+        GetViewport().PushInput(z,true);
+    }
+
     private async Task CheckSideSwitch(Main active)
     {
         var match = active.Current;
@@ -232,13 +241,24 @@ public partial class Lobby
             await Capture("Übersicht-"+active.Location.Name+"-"+side);
             Require(active.Markers.Count==3 && active.Markers.All(m=>m.Selected==0),
                 $"Eigene Züge nach F3 {side} · {active.Markers.Count} · {active.CameraState}");
+            var before=match.View;
+            PickByNumber(Key.Key1);
+            Require(match.Selection.SetEquals(before.Members(1).Select(p=>p.Id)),"Z + 1");
+            PickByNumber(Key.Key2,shift:true);
+            Require(match.Selection.SetEquals(before.Members(1).Concat(before.Members(2)).Select(p=>p.Id)),
+                "Umschalt + Z + 2");
+            PickByNumber(Key.Key1,shift:true);
+            PickByNumber(Key.Key0);
+            Require(match.Selection.SetEquals(before.Members(2).Select(p=>p.Id)) &&
+                before.Platoons.SequenceEqual(match.View.Platoons) && before.Own.SequenceEqual(match.View.Own) &&
+                match.View.Training.Count==0,"Umschalt + Z + 1 und freie Zugnummer ohne Folgebefehl");
             Click(active.UnitRow(i).GetCenter(),twice:true);
             active._Process(.25);
-            if (match.Selection.Count!=11)
+            if (match.Selection.Count!=13)
                 throw new Exception($"Zugauswahl {side}");
             Click(active.BayonetButton.GetCenter());
             var selected = match.View.Members(i+1).Where(p=>p.ManualBayonet).ToArray();
-            if (selected.Length!=4 || selected.Any(p=>p.Kind!=Kind.Infantry))
+            if (selected.Length!=6 || selected.Any(p=>p.Kind!=Kind.Infantry))
                 throw new Exception($"Bajonett per Klick {side}");
             await Frame();
             await Capture($"Übung-{active.Location.Name}-{side}");
@@ -491,7 +511,7 @@ public partial class Lobby
         RestartGame();
         await CheckAssault(active);
         RestartGame();
-        if (!match.View.UnlimitedSupply || match.View.Own.Length!=34)
+        if (!match.View.UnlimitedSupply || match.View.Own.Length!=40)
             throw new Exception("Übungsneustart");
         await LeaveExercise();
 

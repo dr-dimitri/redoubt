@@ -30,7 +30,8 @@ public partial class Main
     }
 
     private static int BatchSize(int button, int places) =>
-        button>0 && Quantities[button-1]>=places ? 0 : Math.Min(places,Quantities[button]);
+        button>0 && Quantities[button-1]>=places ? 0 :
+        button==Quantities.Length-1 ? places : Math.Min(places,Quantities[button]);
 
     private void TrainFor(Piece officer, Kind kind, int count)
     {
@@ -330,14 +331,15 @@ public partial class Main
             Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+16,13,Brass,true);
             Text($"{present} im Zug  ·  {queued} bestellt",x,y+34,12,Ivory,true);
             bool ready = view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick));
-            Text(ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" : "N   Kaserne bauen",
-                x,y+52,12,ready ? Mine : Enemy,true);
+            bool full = group==null && view.Platoons.Length==Platoon.PerSide;
+            Text(full ? "Zehn Züge erreicht" : ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" :
+                "N   Kaserne bauen",x,y+52,12,ready && !full ? Mine : Enemy,true);
         }
         for (int i=0; i<types.Length; i++)
         {
             var card = RecruitCard(i);
             var kind = types[i];
-            int places = direct ? view.PlacesFor(group,kind) : Platoon.Limit;
+            int places = direct ? view.PlacesFor(group,kind) : Quantities[^1];
             var stats = Location.Info(kind);
             var pos = card.Position;
             Fill(card,Slate);

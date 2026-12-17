@@ -29,7 +29,7 @@ public partial class Main
                 if (view.PlanCommand(session.Selection,target,altDown).Action!=TargetAction.Wait) return;
             }
         }
-        // Bound pathfinding to one representative even for the 33-unit scenario.
+        // Bound pathfinding to one representative even for a mass attack.
         var leader=Battle.SelectedPlatoon(view,session.Selection)?.Leader;
         var unit=selected.FirstOrDefault(p=>p.Id==leader) ?? selected.MinBy(p=>p.Cell.Distance(target))!;
         if (walkKey is not { } last || !ReferenceEquals(last.View,view) || last.Id!=unit.Id ||

@@ -875,8 +875,11 @@ public partial class Lobby
         ScrollMap(active,home,MouseButton.WheelDown,36);
         if (!match.View.Own.Any(p => p.Kind == Kind.Biplane && p.Cell != site))
             throw new Exception("Flugplatzstart fehlt");
-        // The long exchange on Beaumont-Hamel can last just over nine minutes.
-        for (int second = 0; second < 600 && !match.Match.Finished; second++)
+        // Stopping for combat can prolong a sustained attack. Allow a second
+        // ten-minute interval only while the HQ battle is making progress.
+        const int interval = 600;
+        int lastDamage = 0, health = 2*Kind.HQ.Info().Health;
+        for (int second = 0; second < 2*interval && !match.Match.Finished; second++)
         {
             // Exercise a sustained attack as well as a passive defence.
             if (level != Difficulty.Schwer && second % 6 == 0)
@@ -901,7 +904,21 @@ public partial class Lobby
                     Click(active.Screen(goal), MouseButton.Right);
                 }
             }
+            int tick = match.Match.Tick;
             active._Process(1);
+            if (!match.Match.Finished)
+            {
+                var state = match.View;
+                int remaining = state.Own.Single(p=>p.Kind==Kind.HQ).Health +
+                    state.Contacts.Single(p=>p.Kind==Kind.HQ).Health;
+                if (remaining<health)
+                {
+                    health = remaining;
+                    lastDamage = second+1;
+                }
+                if (state.Tick<=tick || second+1-lastDamage>=interval)
+                    throw new Exception($"Kein Fortschritt · {map.Name} {player} {level} Schritt {state.Tick}");
+            }
             if (capture && second == 10)
                 await Capture($"{map.Name}-Gefecht");
             if (second % 10 == 0)
@@ -910,7 +927,7 @@ public partial class Lobby
         await Frame();
         var end = match.View;
         if (!end.Finished || end.Outcome == "")
-            throw new Exception($"Partie blieb stehen · {map.Name} {player} {level} Schritt {end.Tick}");
+            throw new Exception($"Kein Ergebnis nach {2*interval} s · {map.Name} {player} {level} Schritt {end.Tick}");
         var destroyed = map.Base(end.Outcome == "Sieg" ? player.Other() : player);
         if (!end.Wrecks.TryGetValue(destroyed, out var remains) || remains.Kind != Kind.HQ ||
             !map.Headquarters(remains.Side).Cells().All(end.Ruin))

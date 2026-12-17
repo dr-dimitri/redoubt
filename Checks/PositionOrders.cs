@@ -56,7 +56,7 @@ internal static class PositionOrders
         game.Advance();
         Require(Soldier(game,side.Other()).Health<rival.Health && Soldier(game,side).Firing(game.Tick),
             "Keine selbstständige Verteidigung");
-        game.Command(side.Other(),[rival.Id],new(24,4));
+        game.Order(side.Other(),[rival.Id],OrderKind.Retreat);
         Advance(game,18);
         var guard = Soldier(game,side);
         Require(guard.Assignment?.Kind==OrderKind.Hold && guard.Target==null && guard.Cell==troop.Cell &&
@@ -75,16 +75,16 @@ internal static class PositionOrders
 
     private static void PioneerGuard(Side side)
     {
-        var game = Field(side,g=>{g[4][26]='.'; g[1][16]='D';});
+        var game = Field(side);
         var site = new Cell(6,2);
         var post = new Cell(6,1);
         Piece Crew() => game.Observe(side).Own.Single(p=>p.Kind==Kind.Pioneer);
         Require(game.Build(side,Kind.Balloon,site)==null && game.Stage(side,Kind.Pioneer,post)==null,
             "Testaufbau Pionier");
         Advance(game,Kind.Balloon.Info().BuildTicks);
-        int enemy = Soldier(game,side.Other()).Id;
-        game.Command(side.Other(),[enemy],new(7,1));
-        Advance(game,27);
+        // Start within reach of both the balloon and the defending pioneer.
+        game.Add(side.Other(),Kind.Infantry,new(7,1),0);
+        int enemy = game.Observe(side.Other()).Own.Single(p=>p.Cell==new Cell(7,1)).Id;
         game.Command(side.Other(),[enemy],site);
         Advance(game,6);
         Require(Crew().Repairing!=null,"Reparatur vor Stellungsbefehl fehlt");

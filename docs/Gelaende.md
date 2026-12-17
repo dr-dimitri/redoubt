@@ -174,14 +174,14 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsleiste mit gemischter Auswahl](screenshots/spiel/befehlsleiste.png) | 17. Dezember 2026 | `--abnahme` | `Sperrfeuer-Aktiv.png` |
 | [Mauszeiger beim Versorgen](screenshots/spiel/versorgen.png) | 17. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Versorgen.png` |
-| [Zugauswahl in Serre](Serre-Auswahl.png) | 16. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
+| [Zugauswahl in Serre](Serre-Auswahl.png) | 17. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
 | [Spielauswahl](screenshots/spiel/spielauswahl.png) | 16. Dezember 2026 | `--sommetest` | `Start.png` |
 | [Tonregler](screenshots/spiel/ton.png) | 16. Dezember 2026 | `--sommetest` | `Ton.png` |
-| [Taktische Karte](screenshots/spiel/taktische-karte.png) | 16. Dezember 2026 | `--sommetest` | `Karte.png` |
+| [Taktische Karte](screenshots/spiel/taktische-karte.png) | 17. Dezember 2026 | `--sommetest` | `Karte.png` |
 | [Zwei Abschnitte](screenshots/spiel/zwei-abschnitte.png) | 15. Dezember 2026 | `--bedienung` | `Unterwegs-Blue.png` |
 | [La Boisselle](screenshots/spiel/la-boisselle.png) | 15. Dezember 2026 | `--la-boisselle` | `LaBoisselle-Blue-10.png` |
 | [Longueval](screenshots/spiel/longueval.png) | 15. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Spiel.png` |
-| [Serre](screenshots/spiel/serre.png) | 15. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Großgefecht.png` |
+| [Serre](screenshots/spiel/serre.png) | 17. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Gold-Großgefecht.png` |
 | [Wettlauf um 300](screenshots/spiel/wettlauf.png) | 15. Dezember 2026 | `--spiele` | `wettlauf-Blue-Ende.png` |
 
 Die drei JPEGs in [der Spielgalerie](screenshots/spiel) entstanden am

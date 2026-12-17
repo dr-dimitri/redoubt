@@ -24,9 +24,15 @@ public sealed partial class Battle
             guard.Automatic.Trench && board.Trenches.Contains(mover.Cell) && board.Trenches.Contains(guard.Cell));
     }
 
-    private static bool CanPass(Board board,Piece mover,Piece other,int tick) =>
-        other.Id!=mover.Id && other.Side==mover.Side &&
-        (Leaving(other) || CanYield(board,mover,other,tick));
+    private static bool CanPass(Board board,Piece mover,Piece other,int tick)
+    {
+        if (other.Id==mover.Id || other.Side!=mover.Side) return false;
+        // Route around a squad that has stopped to fire. Assault columns
+        // queue for their assigned trench entrance.
+        if (Leaving(other))
+            return mover.Assignment is TrenchOrder || !other.FightingOnMarch;
+        return CanYield(board,mover,other,tick);
+    }
 
     public static HashSet<Cell> TravelObstacles(BattleView view,Piece unit) =>
         TravelObstacles(view.Board,unit,view.Tick,view.Own.Concat(view.Contacts));
@@ -40,7 +46,7 @@ public sealed partial class Battle
     }
 
     private bool OnTheWay(Piece unit,Cell goal,BattleView view) =>
-        (unit.MoveAt>Tick || queue.ContainsKey(unit.Id)) &&
+        (unit.MoveAt>Tick || queue.ContainsKey(unit.Id) || unit.FightingOnMarch) &&
         !view.Own.Concat(view.Contacts).Any(p=>p.Kind!=Kind.Biplane && p.Occupies(goal) &&
             (p.Side!=unit.Side || !Leaving(p)));
 

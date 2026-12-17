@@ -61,7 +61,7 @@ internal static class SommeChecks
             Check(!match.Rules.SwitchSides && match.Rules.Computer==m.Opponent && run.Stars==0,"Start "+m.Id);
             if (m.Id==Chapter.Serre)
             {
-                Check(session.View.Platoons.Length==3 && session.View.Own.Count(p=>p.Kind.GroundTroop())==33,"Serre");
+                Check(session.View.Platoons.Length==3 && session.View.Own.Count(p=>p.Kind.GroundTroop())==39,"Serre");
                 session.Step();
                 Check(match.Observe(side.Other()).Platoons.All(p=>p.Order!=null),"Gegenzüge");
             }

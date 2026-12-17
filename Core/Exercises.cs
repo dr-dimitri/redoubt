@@ -93,6 +93,8 @@ public static partial class LessonBook
             ]);
     }
 
+    internal static int MassStrength(LessonStart s) => s.Version<3 ? 10 : Platoon.Limit;
+
     private static Lesson Platoons(LessonStart s)
     {
         int layout=Layout(s), back=s.Side==Side.Blue ? -1 : 1;
@@ -103,7 +105,7 @@ public static partial class LessonBook
             int x=41+back*(7+layout/4);
             int y=(s.Version==2 ? 11 : 16)+i*3+layout%4;
             units.Add(new(s.Side,new(x,y),Kind.Officer));
-            for (int j=0;j<10;j++)
+            for (int j=0;j<MassStrength(s);j++)
                 units.Add(new(s.Side,new(x+back*(1+j%4),y+j/4-1),Kind.Infantry));
         }
         if (s.Opponent!=null)
@@ -113,7 +115,7 @@ public static partial class LessonBook
                 map.Zones[1].Cell,map.Zones[2].Cell),units,
             [
                 ("B einnehmen",s.Unbound ? "Wähle Trupps oder eine Auswahlgruppe und klicke mit rechts oben auf B."
-                    : "Zugzeile oder Offizier wählen, Rechtsklick oben auf B. Die Zugzeile zeigt den Auftrag."),
+                    : "Zug mit Z + Ziffer oder per Klick auf den Offizier wählen. Dann Rechtsklick oben auf B."),
                 ("30 s halten","B muss durchgehend dir gehören. Ein persönlicher Auftrag hat Vorrang vor dem Zugauftrag."),
                 ("C erreichen","Schicke nach Ablauf der Haltezeit einen Trupp aus der Startaufstellung nach C.")
             ],seconds:300);

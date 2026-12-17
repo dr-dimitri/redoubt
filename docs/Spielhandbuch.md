@@ -254,7 +254,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Trommelfeuer | La Boisselle | Prüfe den Feuerauftrag in der Liste und beende ihn auf das Signal. |
 | Sperrfeuer | La Boisselle | Verbinde die beiden Marken. Im selbstständigen Lauf bestätigst du auf der Minikarte und verwirfst eine zweite Vorschau mit **Esc** oder Rechtsklick. |
 | Hinterhalt | Longueval | Vergleiche deine Einschätzung mit der Gegensicht. Erst nach der Eingabe ist **F3** verfügbar. Mit Computergegner folgt der Vergleich im Ergebnis. |
-| Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 33 ungebundenen Einheiten. |
+| Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 39 ungebundenen Einheiten. |
 | Wettlauf um 300 | Serre | Schätze den Ausgang bei unverändertem Besitz. Die spätere Partie kann anders ausgehen. |
 | Der längere Weg | Longueval | Vergleiche die Wegvorschauen vor dem Start. Die Auswertung nennt beide Wegzeiten in Spielschritten. |
 | Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
@@ -310,7 +310,7 @@ Bestzeit aus. Menschliche Versuche fließen nicht ins KI-Training ein.
 
 Wähle **Üben → Freie Übung**, eine Karte, deine Startseite und **Übung
 starten**. Auf allen fünf Karten führst du beide Seiten. Jede hat ein HQ und
-**drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, vier
+**drei vollständige Züge**. Zu jedem Zug gehören ein Offizier, sechs
 Infanterietrupps, zwei Flammenwerfer, zwei Scharfschützen, ein Pionier
 und ein Sanitäter.
 
@@ -372,7 +372,8 @@ auch im Spiel den Modus.
    Am Boden erkennst du eigene Trupps am türkisen Ring. Bei der Auswahl
    wird der Ring heller und ein Lichtreflex wandert um den Trupp.
 2. Rechtsklick oder Ctrl-Klick gibt ein Ziel vor. Mit S hältst du an.
-   Einheiten kämpfen selbstständig. Ein Klick mit der rechten Maustaste
+   Bewaffnete Fußtrupps kämpfen auch unterwegs und ziehen danach weiter.
+   Ein Klick mit der rechten Maustaste
    auf einen Gegner gibt dessen Feld Vorrang. Mit V hältst du die Stellung,
    mit D schickst du die Trupps in die nächste freie Deckung. Zum Vorrücken
    drückst du M und klickst ein Ziel an. Für eine Patrouille drückst du U
@@ -422,14 +423,20 @@ Die Ziffern bedienen Baukarten und die Produktion im gewählten Gebäude. **Q** 
 mobilen Einheiten. Verluste und abgebaute Stellungen verschwinden aus
 allen Gruppen. Beim Neustart sind die Plätze wieder frei.
 
+**Zug auswählen.** Halte **Z** gedrückt und tippe die Zugnummer.
+**Z + 1** bis **Z + 9** wählen die ersten neun Züge, **Z + 0** den
+zehnten. Mit **Umschalt** kannst du wie beim Klick einen Zug hinzufügen
+oder abwählen. Eine freie Nummer lässt deine Auswahl unverändert.
+Tippst du **Z** allein an, erteilst du beim Loslassen den Einnahmebefehl.
+
 In der Übersicht tragen dicht beieinander stehende eigene Trupps die
 Nummer ihres Zugs. Schild und Seitenleiste zeigen seine Stärke einschließlich
-Offizier. Bei einer Teilauswahl steht dort zum Beispiel **3/11** für drei
-ausgewählte Mitglieder von elf. Ein hell hinterlegtes Schild kennzeichnet den ganzen
+Offizier. Bei einer Teilauswahl steht dort zum Beispiel **3/13** für drei
+ausgewählte Mitglieder von dreizehn. Ein hell hinterlegtes Schild kennzeichnet den ganzen
 ausgewählten Zug. Helle Rahmen markieren die Auswahl auf der Minikarte.
 Beim Heranzoomen siehst du wieder die Einzeltrupps.
 
-![Serre mit drei Zügen. Alle elf Mitglieder des zweiten Zugs sind ausgewählt.](Serre-Auswahl.png)
+![Serre mit drei Zügen. Der zweite Zug ist vollständig ausgewählt.](Serre-Auswahl.png)
 
 Mit ausgewählten Bodentrupps erscheinen **Vorrücken M**, **Deckung D**,
 **Stellung V** und **Freigeben J** direkt über den Baukarten.
@@ -478,7 +485,8 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | D | Deckung | Jeder Bodentrupp sucht den kürzesten freien Weg zu einem Graben, Granattrichter oder Dorfgebäude. |
 | Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
 | Z | Einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
-| T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
+| Z + Ziffer | Zug auswählen | Z halten und die Nummer drücken. Die 0 steht für Zug 10. |
+| T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück, feuern unterwegs weiter und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Freigeben | Gibt angehaltene Trupps der Auswahl für die eingestellte Autonomie frei. Laufende Märsche bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
@@ -489,8 +497,13 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 
 ### Einen Zug führen lassen
 
+Jede Seite kann **zehn Züge** gleichzeitig führen. Ein voller Zug
+besteht aus **zwölf Trupps und einem Offizier**. Nach der Auflösung
+eines Zugs wird seine Nummer wieder frei. Die übrigen Züge behalten
+ihre Nummern.
+
 1. Bilde in der Kaserne einen **Offizier** aus und wähle ihn aus.
-   Bestelle unten mit **+1**, **+5** oder **+10** neue Trupps. Die letzte
+   Bestelle unten mit **+1**, **+5** oder **+12** neue Trupps. Die letzte
    Schaltfläche passt sich der Zahl freier Plätze an. **1**, **2**, **3**,
    **P** und **Y** bestellen je einen Trupp. Die Kaserne mit der kürzesten
    Warteschlange übernimmt die Ausbildung. Bei Gleichstand zählt die Nähe
@@ -501,7 +514,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 2. Für **vorhandene Trupps** genügt eine Auswahl und **Umschalt + Rechtsklick**
    auf den Offizier oder seine Zugzeile links. Alternativ markierst du
    Offizier und Trupps gemeinsam und wählst **Zug → Zug bilden / unterstellen**.
-   Pro Offizier kannst du **bis zu zehn Trupps** aus Infanterie,
+   Pro Offizier kannst du **bis zu zwölf Trupps** aus Infanterie,
    Scharfschützen, Flammenwerfern, Pionieren und Sanitätern kombinieren.
    Die sechs Auswahlgruppen bleiben unabhängig davon verwendbar.
 3. Klicke links auf die Zugzeile oder wähle den Offizier allein. Mit **Z**
@@ -713,6 +726,18 @@ diagonale Schritt dauert wegen des längeren Wegs etwas länger. Die
 beiden Felder neben der durchquerten Ecke müssen frei sein. Hauseingänge,
 Grabenränder und Leitern behalten ihre bisherigen Zugänge.
 
+**Feindkontakt auf dem Marsch.** Infanterie, Scharfschützen, Flammenwerfer,
+Pioniere und Offiziere halten an und kämpfen, sobald sie einen Gegner
+sehen und mit ihrer Waffe erreichen. Das gilt auch beim Rechtsklick
+auf ein Feld, auf Patrouille und im Zug. Ein Infanterietrupp sieht zum
+Beispiel fünf Felder weit, schießt aber erst auf drei Felder. Bis dahin
+folgt er seiner Route. Sobald er kein Ziel mehr bekämpfen kann, setzt
+er seinen Auftrag fort.
+
+Artilleriebeschuss löst keinen solchen Halt aus. Beim **Rückzug mit T**
+feuern die Trupps nach Möglichkeit weiter, ohne dafür stehen zu bleiben.
+Sanitäter sind unbewaffnet.
+
 **Gemeinsam marschieren.** Ein Rechtsklick für mehrere Trupps verteilt
 sie um das gemeinsame Ziel. An einer Leiter warten die Nachfolgenden,
 bis der vordere Trupp den Ausstieg freigibt. Bei gleichem Vorrang kommt
@@ -801,7 +826,7 @@ direkt für seinen Zug bestellen.
 | W | Stacheldraht | Sperrt eine Strecke für Bodentruppen beider Seiten |
 | P | Pionier | Ermöglicht den Bau vor Ort und repariert eigene Stellungen und Ballone |
 | B | Beobachtungsballon | Erweitert die Sicht auf 12 Felder um den Standort, kostet 100 Nachschub und dauert 8 Sekunden |
-| O | Offizier | Führt bis zu zehn weitere Einheiten, kostet 100 Nachschub und dauert 8 Sekunden |
+| O | Offizier | Führt bis zu zwölf Trupps, kostet 100 Nachschub und dauert 8 Sekunden |
 | Y | Sanitäter | Versorgt je einen verwundeten Fußtrupp, kostet 70 Nachschub und dauert 5 Sekunden |
 | N | Kaserne | Bildet alle sechs Bodentruppentypen aus, kostet 120 Nachschub und dauert 8 Sekunden |
 | Umschalt + N | Waffenfabrik | Baut alle drei Geschützklassen, kostet 180 Nachschub und dauert 12 Sekunden |

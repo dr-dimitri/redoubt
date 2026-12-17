@@ -106,6 +106,10 @@ public partial class Lobby
         Click(active.Screen(site));
         active._Process(8);
         Click(active.Screen(site));
+        PickByNumber(Key.Key2);
+        Require(match.Selection.SetEquals(match.View.Members(2).Select(p=>p.Id)) && match.View.Training.Count==0,
+            "Z + 2 in der Kaserne");
+        Click(active.Screen(site));
         Press(Key.O);
         Press(Key.Y);
         Press(Key.Key1);
@@ -137,6 +141,11 @@ public partial class Lobby
         Rect2 Row(int index) => active.RosterSlot(3+index);
         await Frame();
         Click(Row(0).GetCenter());
+        int barracks=match.View.Own.Single(p=>p.Kind==Kind.Barracks).Id;
+        Click(active.RecruitButton(0,2).GetCenter());
+        Require(match.View.Pending(4,Kind.Infantry)==12 && match.Match.CancelTraining(match.Player,barracks,0,true),
+            "Zwölf Trupps beim Offizier bestellen und stornieren");
+        active._Process(Session.StepSeconds);
         Press(Key.Key1);
         Click(active.RecruitButton(3,1).GetCenter());
         var group = match.View.Platoons.Last();
@@ -168,7 +177,7 @@ public partial class Lobby
         await Frame();
         await Capture("Verteidigung");
 
-        // Two remaining slots, then the original full platoon case in area A.
+        // Four remaining slots, then the original full platoon case in area A.
         Click(active.RecruitButton(0,1).GetCenter());
         var zone = active.Location.Zones[0].Cell;
         match.Command(zone);
@@ -178,7 +187,7 @@ public partial class Lobby
         active._Process(30);
         var defenders = match.View.Members(group.Number).ToArray();
         int craters = defenders.Count(p=>active.Location.Crater(p.Cell));
-        if (defenders.Length!=11 || defenders.Select(p=>p.Cell).Distinct().Count()!=11 ||
+        if (defenders.Length!=13 || defenders.Select(p=>p.Cell).Distinct().Count()!=13 ||
             match.View.Platoons.Last().Order is not { Task:Mission.Defend } defence || defence.Goal!=zone ||
             match.View.Control[0]!=match.Player || craters<7)
             throw new Exception($"Gebiet A · {craters} Trichter · "+string.Join(" ",defenders.Select(p=>$"{p.Kind}{p.Cell}>{p.Station}")));
@@ -194,7 +203,7 @@ public partial class Lobby
         active._Process(30);
         var posts = match.View.Members(group.Number).ToDictionary(p=>p.Id,p=>p.Cell);
         if (match.View.Platoons.Last().Order is not { Task:Mission.Defend } order || order.Goal!=edge ||
-            posts.Count!=11 || posts.Values.Count(active.Location.Crater)!=4)
+            posts.Count!=13 || posts.Values.Count(active.Location.Crater)!=4)
             throw new Exception("Stellungen am südlichen Kartenrand");
         for (int tick=0;tick<20*Battle.TicksPerSecond;tick++)
         {
@@ -207,6 +216,18 @@ public partial class Lobby
         await Frame();
         await Capture("Verteidigung-Kartenrand");
         GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter · Kartenrand 20 s stabil");
+
+        Require(match.Match.Train(match.Player,barracks,Kind.Officer,6)==null,"Weitere Offiziere");
+        active._Process(55);
+        foreach (var free in match.View.Own.Where(p=>p.Kind==Kind.Officer && p.PlatoonNumber==null))
+            Require(match.Match.TrainForOfficer(match.Player,free.Id,Kind.Infantry)==null,"Züge 5 bis 10");
+        active._Process(28);
+        var before=match.View;
+        PickByNumber(Key.Key0);
+        Require(match.Selection.Count==2 && match.Selection.SetEquals(before.Members(10).Select(p=>p.Id)) &&
+            before.Platoons.SequenceEqual(match.View.Platoons) && match.View.Training.Count==0,
+            "Z + 0 wählt den zehnten Zug ohne Einnahmebefehl");
+        GD.Print("ZUGAUSWAHL OK · Z + 0");
     }
 
     private async Task CheckForwardBarracks(Main active)

@@ -4,7 +4,7 @@ public sealed partial class Battle
 {
     private static readonly Kind[] practicePlatoon =
     [
-        Kind.Officer, Kind.Infantry, Kind.Infantry, Kind.Infantry, Kind.Infantry,
+        Kind.Officer, Kind.Infantry, Kind.Infantry, Kind.Infantry, Kind.Infantry, Kind.Infantry, Kind.Infantry,
         Kind.Flame, Kind.Flame, Kind.Sniper, Kind.Sniper, Kind.Pioneer, Kind.Medic
     ];
 

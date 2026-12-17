@@ -84,14 +84,15 @@ jetzt im Dunkeln?
 
 ### [Serre · 1. Juli](docs/Somme-1916.md#serre-und-railway-hollow--1-juli-1916-morgens)
 
-**Drei Züge, 33 Einheiten.** Im Übungsheft wartet der **Infanteriemassenangriff**.
-Halte B für 30 Sekunden und erreiche anschließend C. Spiele dieselbe
-Aufgabe ein zweites Mal mit 33 einzeln geführten Einheiten. Wie viele
-Befehle sparst du, wenn du mit einem Klick den ganzen Zug auswählst?
+**Drei Züge, 39 Einheiten.** Im Übungsheft wartet der **Infanteriemassenangriff**.
+Halte <kbd>Z</kbd> gedrückt und tippe <kbd>1</kbd>, um den ersten Zug
+mit zwölf Trupps und einem Offizier auszuwählen. Halte B für 30 Sekunden
+und erreiche anschließend C. Spiele dieselbe Aufgabe ein zweites Mal
+ohne Zugbindung. Wie viele Befehle sparst du mit der Zugführung?
 
 | Die drei Züge im Überblick | Die Trupps aus der Nähe |
 | :---: | :---: |
-| [![In Serre ist der zweite Zug mit allen elf Mitgliedern ausgewählt.](docs/Serre-Auswahl.png)](docs/Serre-Auswahl.png) | [![Die drei Züge in Serre bei Zoom 10 mit den einzelnen Trupps und ihren Markierungen.](docs/screenshots/spiel/serre.png)](docs/screenshots/spiel/serre.png) |
+| [![In Serre ist der zweite Zug der Alliierten mit allen 13 Mitgliedern ausgewählt.](docs/Serre-Auswahl.png)](docs/Serre-Auswahl.png) | [![Die drei deutschen Züge in Serre bei Zoom 10 mit den einzelnen Trupps und ihren Markierungen.](docs/screenshots/spiel/serre.png)](docs/screenshots/spiel/serre.png) |
 
 <details open>
 <summary><strong>Noch näher heran</strong> · Sechs Detailaufnahmen aus dem Spiel</summary>

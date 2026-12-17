@@ -85,7 +85,7 @@ public partial class Main
         bool wood = Location==Somme.Longueval;
         var center = Location.Landmark?.Center ?? (wood ? new Cell(44,17) : new Cell(19,19));
         var unit = view.Own.Where(p=>p.Kind==Kind.Infantry).MinBy(p=>p.Cell.Distance(center))!;
-        if (view.Own.Length!=34 || view.Platoons.Length!=3) throw new Exception("Unvollständige Belegung");
+        if (view.Own.Length!=40 || view.Platoons.Length!=3) throw new Exception("Unvollständige Belegung");
 
         void Look(Cell at, float span)
         {

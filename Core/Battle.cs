@@ -129,7 +129,7 @@ public sealed partial class Battle
                 WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
                 ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
                 PlatoonNumber = null, Station = null, Joining = false, Waiting = false, WaitFor = null,
-                HoldingCover = false, DefenceHouse = false,
+                HoldingCover = false, DefenceHouse = false, FightingOnMarch = false,
                 PatientOrder = null, Treating = null, AidBase = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
@@ -401,7 +401,7 @@ public sealed partial class Battle
                 p.Side == side && p.Kind == Kind.Airfield && p.Cell == target && p.Ready(Tick));
             pieces[id] = unit with
             {
-                Station = null, Joining = false, Waiting = false, WaitFor = null, HoldingCover = false,
+                Station = null, Joining = false, Waiting = false, WaitFor = null, HoldingCover = false, FightingOnMarch = false,
                 Treating = null, PatientOrder = null, AidBase = null,
                 Response = null, Duty = null, Halted = halt && unit.Kind.GroundTroop(),
                 Target = recall ? null : target, Automatic = null, Entering = false,
@@ -461,10 +461,19 @@ public sealed partial class Battle
         var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
         var hidden = pieces.Values.Where(p=>p.Concealed).ToArray();
         var plans = new List<MovePlan>();
+        // Decide who is staying on the same snapshot for the entire column.
+        // A shot during a step is not sufficient to predict a stop.
+        foreach (var unit in pieces.Values)
+        {
+            bool fighting = unit.Kind.GroundTroop() && unit.MoveAt<=Tick && unit.Response==null &&
+                !unit.WindowOrder && (unit.Target ?? unit.Station) is Cell next && next!=unit.Cell && FightOnMarch(unit);
+            if (unit.FightingOnMarch!=fighting)
+                pieces[unit.Id]=unit with { FightingOnMarch=fighting };
+        }
         foreach (int id in pieces.Keys.ToArray())
         {
             var piece = pieces[id];
-            if (!piece.Kind.Mobile() || !piece.Ready(Tick) || piece.MoveAt > Tick)
+            if (!piece.Kind.Mobile() || !piece.Ready(Tick) || piece.MoveAt > Tick || piece.FightingOnMarch)
                 continue;
             if (piece.Kind.Artillery())
             {
@@ -493,11 +502,6 @@ public sealed partial class Battle
                 }
                 continue;
             }
-            // Keep the destination through contact and cooldowns. Ordinary
-            // combat picks targets again every tick, including after a loss.
-            if (piece.Assignment?.Kind == OrderKind.Advance && pieces.Values.Any(other =>
-                CanEngage(piece,other) && piece.Sees(other.Nearest(piece.Cell),Tick)))
-                continue;
             // An in-range attack from cover must never become a move order
             // when the opponent leaves the cell or is removed.
             if (piece.WindowOrder)
@@ -536,10 +540,15 @@ public sealed partial class Battle
                 }
                 if (occupant!=null && occupant.Side==piece.Side && occupant.Kind.GroundTroop() && !Leaving(occupant))
                 {
-                    var nextGoal = assault.Section.Contains(piece.Cell) ? null :
-                        AssaultPlace(piece,assault.Section,FixedSites(View(piece.Side)));
-                    pieces[id] = piece with { Target = nextGoal, Assignment = nextGoal==null ? null : assault };
-                    continue;
+                    bool inside = assault.Section.Contains(piece.Cell);
+                    var nextGoal = inside ? null : AssaultPlace(piece,assault.Section,FixedSites(View(piece.Side)));
+                    // A passing squad can displace a guard onto the last
+                    // reserved slot. Let the column make room before giving up.
+                    if (inside || nextGoal!=null || !CanYield(board,piece,occupant,Tick))
+                    {
+                        pieces[id] = piece with { Target = nextGoal, Assignment = nextGoal==null ? null : assault };
+                        continue;
+                    }
                 }
             }
             var opponent = occupant?.Side==piece.Side ? null : occupant;
@@ -653,6 +662,26 @@ public sealed partial class Battle
         !other.Underground(Tick) && actor.Stats.Reaches(actor.Cell,other.AimFrom(actor)) && ClearSight(actor,other) &&
         other.Flight?.OnGround != true && (!other.Kind.Airborne() || actor.Kind.CanEngageAir() &&
             (other.Kind == Kind.Balloon || other.Ready(Tick)));
+
+    // Skip only the movement step, including while reloading. ResolveCombat
+    // still fires during a retreat. Neither a shell warning nor damage alone
+    // identifies a target, and a distant contact never changes the route.
+    private bool FightOnMarch(Piece unit)
+    {
+        if (unit.Stats.Power==0 || unit.Assignment?.Kind==OrderKind.Retreat) return false;
+        foreach (var other in pieces.Values)
+        {
+            if (other.Side==unit.Side) continue;
+            // Only M deliberately stops for every target, including obstacles.
+            if (unit.Assignment?.Kind!=OrderKind.Advance && !other.Kind.GroundTroop() &&
+                (other.Stats.Power==0 || other.Kind.Artillery())) continue;
+            if (!CanEngage(unit,other) || !unit.Sees(other.Nearest(unit.Cell),Tick)) continue;
+            // A directed bayonet attack must still close to the adjacent tile.
+            if (unit.Target is Cell goal && other.Occupies(goal) && ApproachForMelee(unit,other)) continue;
+            return true;
+        }
+        return false;
+    }
 
     private void ResolveCombat()
     {

@@ -90,7 +90,7 @@ public partial class Main : Node3D
         GetWindow().MouseExited += StopEdge;
         GetWindow().MouseEntered += RecheckPointer;
         GetWindow().FocusEntered += RecheckPointer;
-        GetWindow().FocusExited += CancelTactical;
+        GetWindow().FocusExited += PrepareHelp;
         AddChild(camera);
         SetupSounds();
         AddChild(new DirectionalLight3D
@@ -277,6 +277,7 @@ public partial class Main : Node3D
 
     private void ResetSideView()
     {
+        zKey = ZKey.Up;
         expanded = null;
         ResetSounds();
         CancelPlot();
@@ -616,6 +617,7 @@ public partial class Main : Node3D
 
     internal void PrepareHelp()
     {
+        zKey = ZKey.Up;
         CancelTactical();
         drag = null;
         lineDrag = null;
@@ -641,6 +643,7 @@ public partial class Main : Node3D
                 markers.QueueRedraw();
             }
         }
+        if (PlatoonShortcut(input)) return;
         if (!session.Match.Paused && !session.Ended && AutonomyInput(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
@@ -924,7 +927,7 @@ public partial class Main : Node3D
         if (!OnMap(cursor))
             return;
         if (!right && HoveredPlatoon is int number)
-            PickPlatoon(number,button);
+            PickPlatoon(number,button.ShiftPressed,button.DoubleClick);
         else if (Targeting)
             PlotPoint(PlotHover);
         else if (blueprint is Kind type)

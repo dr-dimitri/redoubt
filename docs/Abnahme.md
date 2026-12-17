@@ -1,3 +1,46 @@
+# Feindkontakt auf dem Marsch und Zugauswahl · 17. Dezember 2026
+
+[`--marsch`](../Checks/MarchCombat.cs) prüft beide Seiten. Die fünf
+bewaffneten Fußtruppentypen halten unter MG-Feuer an und setzen ihren
+Weg nach dem Gefecht fort. Die Infanterie marschiert auf einen sichtbaren
+Pionier zu und eröffnet bei drei Feldern Abstand das Feuer. Beim Rückzug
+mit T schießt sie im Gehen. Ein entfernter Scharfschütze und ein Treffer
+der Feldartillerie lenken sie nicht vom Ziel ab.
+
+Bei den 32 erneuten Grabenangriffen erreichten alle 1.121 Überlebenden
+von 1.152 Trupps ihren Abschnitt. In `--liga 10`, `--spiegel 40` und
+`--autonomie 20` endeten jeweils alle 240 Partien innerhalb von
+15 Spielminuten. In `--wechsel 12` bestanden 96 Durchläufe mit
+17.359 Eingaben und 86.712 Schritten.
+
+[`--zuege`](../Checks/Platoons.cs) prüft zwölf Trupps plus Offizier,
+die Grenze von zehn Zügen auf beiden Seiten und die erneute Vergabe
+einer Nummer bei laufenden Bestellungen. Die App prüft Z allein,
+Z + 1, Z + 2 und Z + 0, das Hinzufügen und Abwählen mit Umschalt und
+eine unbelegte Zugnummer. Z + 2 bei ausgewählter Kaserne ließ die
+Warteschlange leer. In der [Übersicht von Serre](Serre-Auswahl.png)
+sind alle 13 Mitglieder des zweiten Zugs ausgewählt.
+
+In der exportierten App endete die längste der zwölf HQ-Partien in
+Schritt 2.842, nach 11 Minuten und 50,5 Sekunden Spielzeit
+(Beaumont-Hamel, Gold, Normal). Die frühere Abnahme brach den
+anhaltenden Angriff in Schritt 2.516 ab. `--abnahme` prüft jetzt
+zusätzlich, dass die Spieluhr weiterläuft. Der Test bricht nach zehn
+Minuten ohne weiteren HQ-Schaden oder nach insgesamt zwanzig Minuten
+Angriff ab. Für Spieler gilt weiterhin kein Zeitlimit im HQ-Gefecht.
+
+In der macOS-App blieben mit `--spiele --fensterstart --klein` auf
+beiden Seiten bei Zoom 29 und 10 alle 39 Trupps im Bild. Bei 1024 × 640
+Pixeln lagen die Mediane der vier Messungen zwischen 8,30 und 8,32 ms,
+die 95. Perzentile zwischen 9,04 und 9,83 ms. Gemessen wurden je
+120 Bilder nach 20 Bildern Vorlauf mit Godot 4.8 .NET, Metal und
+Forward+ auf einem Apple M2 Pro.
+
+Mit `--front --vergleich --zuege` begannen auf beiden Karten je
+46 Trupps, davon je ein voller Zug pro Seite. Bei 2880 × 1800 Pixeln
+und Zoom 10 lag die Bildzeit in Beaumont-Hamel bei 8,91 ms im Median
+und 10,02 ms im 95. Perzentil, in Pozières bei 8,90 und 9,78 ms.
+
 # Gemeinsamer Marsch und Grabenangriff · 17. Dezember 2026
 
 Bei 32 Angriffen erreichten alle 1.101 überlebenden Infanterietrupps
@@ -2105,7 +2148,7 @@ Zur Wahrnehmung durch Menschen gibt es keine Messung.
 
 ## Drei Züge in Serre
 
-Die [Übersicht](Serre-Auswahl.png) zeigt je elf Mitglieder einschließlich
+Die damalige Übersicht zeigte je elf Mitglieder einschließlich
 Offizier. Eine Teilauswahl zeigt einen Bruch auf dunklem Hintergrund,
 ein vollständiger Zug ein helles Schild. Rahmenwahl, gespeicherte Gruppe,
 Truppzeile und Zugzeile wurden auf beiden Seiten geprüft. Beim Wechsel

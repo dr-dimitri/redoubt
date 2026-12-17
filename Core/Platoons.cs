@@ -20,7 +20,8 @@ public sealed record PlatoonOrder(Mission Task, Cell Goal, Cell? Return = null, 
 public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray<Kind> Strength,
     PlatoonOrder? Order = null, int? Replacement = null)
 {
-    public const int Limit = 10;
+    public const int Limit = 12;
+    public const int PerSide = 10;
     public const int Radius = 6;
     public string Status(BattleView view)
     {
@@ -48,7 +49,7 @@ public partial record BattleView
     public IEnumerable<Piece> Members(int number) => Own.Where(p=>p.PlatoonNumber==number);
     internal int Vacancies(Platoon group, Kind kind) => group.Strength.Count(k=>k==kind) -
         Members(group.Number).Count(p=>p.Kind==kind) - Pending(group.Number,kind);
-    public int PlacesFor(Platoon? group, Kind kind) => group==null ? Platoon.Limit :
+    public int PlacesFor(Platoon? group, Kind kind) => group==null ? (Platoons.Length<Platoon.PerSide ? Platoon.Limit : 0) :
         Platoon.Limit-group.Strength.Length+Vacancies(group,kind);
 
     public IEnumerable<Batch> Missing(Platoon group)
@@ -64,7 +65,16 @@ public partial record BattleView
 public sealed partial class Battle
 {
     private readonly Dictionary<int,Platoon>[] platoons = [[],[]];
-    private readonly int[] lastPlatoon = [0,0];
+    private const string AllPlatoonsTaken = "Höchstens zehn Züge pro Seite";
+
+    private Platoon? GroupFor(Piece officer)
+    {
+        var groups = platoons[(int)officer.Side];
+        if (officer.PlatoonNumber is int number) return groups[number];
+        for (int i=1;i<=Platoon.PerSide;i++)
+            if (!groups.ContainsKey(i)) return new(i,officer.Id,officer.Cell,[]);
+        return null;
+    }
 
     private static Piece Attach(Piece unit, int? number)
     {
@@ -89,9 +99,8 @@ public sealed partial class Battle
         if (chosen.Count(p=>p.Kind==Kind.Officer)!=1)
             return "Genau einen Offizier wählen";
         var officer = chosen.Single(p=>p.Kind==Kind.Officer);
-        var groups = platoons[(int)side];
-        int number = officer.PlatoonNumber ?? lastPlatoon[(int)side]+1;
-        var group = groups.GetValueOrDefault(number) ?? new Platoon(number,officer.Id,officer.Cell,[]);
+        if (GroupFor(officer) is not Platoon group) return AllPlatoonsTaken;
+        int number = group.Number;
         if (group.Leader!=officer.Id || chosen.Any(p=>p.PlatoonNumber!=null && p.PlatoonNumber!=number))
             return "Zuerst aus dem bisherigen Zug herauslösen";
         var recruits = chosen.Where(p=>p.Id!=officer.Id && p.PlatoonNumber==null).ToArray();
@@ -106,7 +115,7 @@ public sealed partial class Battle
                 slots = slots.Add(unit.Kind);
         }
         if (slots.Length>Platoon.Limit)
-            return "Höchstens zehn Plätze plus Offizier · Ersatzplätze zählen mit";
+            return "Höchstens zwölf Plätze plus Offizier · Ersatzplätze zählen mit";
         AssignOfficer(officer,group with { Strength=slots });
         foreach (var unit in recruits) pieces[unit.Id] = Attach(unit,number);
         return null;
@@ -115,10 +124,7 @@ public sealed partial class Battle
     private void AssignOfficer(Piece officer, Platoon group)
     {
         if (officer.PlatoonNumber==null)
-        {
-            lastPlatoon[(int)officer.Side] = group.Number;
             pieces[officer.Id] = Attach(officer,group.Number);
-        }
         platoons[(int)officer.Side][group.Number] = group;
     }
 
@@ -130,8 +136,7 @@ public sealed partial class Battle
             return "Einsatzbereiten eigenen Offizier wählen";
         if (!kind.Trained() || kind==Kind.Officer || count<1)
             return "Fußtrupp und Anzahl wählen";
-        int number = officer.PlatoonNumber ?? lastPlatoon[(int)side]+1;
-        var group = platoons[(int)side].GetValueOrDefault(number) ?? new Platoon(number,officer.Id,officer.Cell,[]);
+        if (GroupFor(officer) is not Platoon group) return AllPlatoonsTaken;
         if (group.Leader!=officerId) return "Ersatzoffizier ist noch unterwegs";
         var view = Observe(side);
         int places = view.PlacesFor(group,kind);
@@ -139,7 +144,7 @@ public sealed partial class Battle
         var post = School(view,officer.Cell,count);
         if (post==null) return "Zuerst eine Kaserne bereitstellen";
         int added = Math.Max(0,count-view.Vacancies(group,kind));
-        var error = Enqueue(side,post.Id,new(kind,count,number,added));
+        var error = Enqueue(side,post.Id,new(kind,count,group.Number,added));
         if (error!=null) return error;
         AssignOfficer(officer,group with { Strength=group.Strength.AddRange(Enumerable.Repeat(kind,added)) });
         return null;
@@ -168,11 +173,22 @@ public sealed partial class Battle
     public string? Disband(Side side, int number)
     {
         if (Paused || Finished) return "Partie angehalten";
-        if (!platoons[(int)side].Remove(number)) return "Zug nicht verfügbar";
+        if (!RemovePlatoon(side,number)) return "Zug nicht verfügbar";
         foreach (var unit in pieces.Values.Where(p=>p.Side==side && p.PlatoonNumber==number))
             pieces[unit.Id] = Attach(unit,null);
-        // Keep paid training intact. A dissolved number is never reused in this match.
         return null;
+    }
+
+    // Keep the paid jobs and their deadlines. The next platoon using this
+    // number must neither receive the old recruits nor lose slots on cancellation.
+    private bool RemovePlatoon(Side side,int number)
+    {
+        if (!platoons[(int)side].Remove(number)) return false;
+        foreach (var (id,line) in training)
+            if (pieces[id].Side==side && line.Batches.Any(b=>b.PlatoonNumber==number))
+                training[id] = line with { Batches=[..line.Batches.Select(b=>b.PlatoonNumber==number
+                    ? new Batch(b.Kind,b.Count) : b)] };
+        return true;
     }
 
     public string? ReplaceOfficer(Side side, int number, int officerId)
@@ -218,7 +234,7 @@ public sealed partial class Battle
         var group = groups[number];
         if (!pieces.Values.Any(p=>p.Side==lost.Side && p.PlatoonNumber==number))
         {
-            groups.Remove(number);
+            RemovePlatoon(lost.Side,number);
             return;
         }
         if (group.Replacement==lost.Id)
