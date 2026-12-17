@@ -49,6 +49,7 @@ internal static partial class TrafficChecks
             Priority(side);
             Clearing(side);
             Enemy(side);
+            MarchCombat(side);
             House(side);
             Doorway(side);
             Crossroads(side);

@@ -294,11 +294,14 @@ internal static class Garrison
 
     private static void Race()
     {
-        var game = Course(11,13).Create();
+        // Armed squads would stop to fight each other before entering.
+        var map = Course(11,13);
+        var game = new Battle(map,1916,false,map.Starts.Select(p=>p.Kind==Kind.Infantry ? p with { Kind=Kind.Medic } : p));
+        Piece Runner(Side side) => game.Observe(side).Own.Single(p=>p.Kind==Kind.Medic);
         foreach (var side in Enum.GetValues<Side>())
-            Require(game.Command(side,[Soldier(game,side).Id],House,occupy:true)==null, "Wettlauf");
+            Require(game.Command(side,[Runner(side).Id],House,occupy:true)==null, "Wettlauf");
         game.Advance();
-        var all = Enum.GetValues<Side>().Select(s=>Soldier(game,s)).ToArray();
+        var all = Enum.GetValues<Side>().Select(Runner).ToArray();
         Require(all.Count(p=>p.Garrisoned) == 1 && all.All(p=>!p.Entering) && all[0].Cell != all[1].Cell,
             "Doppelte Besetzung");
         var outside = all.Single(p=>!p.Garrisoned);

@@ -4,14 +4,15 @@ Dieser Leitfaden richtet sich an Entwickler und LLMs. Lies zuerst
 [AGENTS.md](../AGENTS.md), die [Spielregeln](Spielhandbuch.md) und die zum
 Auftrag gehörenden Issues. Das [Schlachtdossier](Somme-1916.md) enthält
 die historischen Belege und die Entscheidungen des Auftraggebers.
-Für die Bewegung gilt ergänzend der [gemeinsame Marsch vom 17. Dezember 2026](Somme-1916.md#gemeinsamer-marsch--17-dezember-2026).
+Für die Bewegung gelten die Regeln zum [gemeinsamen Marsch](Somme-1916.md#gemeinsamer-marsch--17-dezember-2026)
+und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke--17-dezember-2026).
 
 ## Wo Änderungen hingehören
 
 | Aufgabe | Einstieg | Gegenprobe |
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
-| Marsch, Warteplätze und Grabenangriff | [Traffic.cs](../Core/Traffic.cs), [WaitingPlaces.cs](../Core/WaitingPlaces.cs), [Assault.cs](../Core/Assault.cs) | [Traffic.cs](../Checks/Traffic.cs), [Assaults.cs](../Checks/Assaults.cs) |
+| Marsch, Warteplätze und Grabenangriff | [Traffic.cs](../Core/Traffic.cs), [WaitingPlaces.cs](../Core/WaitingPlaces.cs), [Assault.cs](../Core/Assault.cs) | [Traffic.cs](../Checks/Traffic.cs), [MarchCombat.cs](../Checks/MarchCombat.cs), [Assaults.cs](../Checks/Assaults.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Übungsheft und Auswertung | [Lessons.cs](../Core/Lessons.cs), [Attempt.cs](../Core/Attempt.cs), [LessonMenu.cs](../Game/LessonMenu.cs), [LessonPanel.cs](../Game/LessonPanel.cs) | [Kernprüfung](../Checks/Lessons.cs), [Exportprüfung](../Game/LessonCheck.cs) |
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
@@ -247,6 +248,14 @@ reguläre Schrittzeit. Tauschen und Platzmachen sind nur zwischen eigenen
 Trupps möglich. Verborgen gebliebene Gegner und deren Pläne bleiben aus
 der Vorschau und der Auftragsvergabe ausgeschlossen.
 
+`FightOnMarch` prüft Sicht und Waffenreichweite vor dem Schritt zu
+`Target` oder `Station`. Vor der Wegsuche steht für alle Trupps in
+`FightingOnMarch` fest, wer zum Kampf anhält. Nachfolgende Trupps können
+um sie herumgehen. Beim Grabenangriff warten sie am zugeteilten Zugang.
+Das Gefecht läuft über `ResolveCombat`. Auftrag und Schusstakt bleiben
+erhalten. Prüfe Rückzug, Artillerie und den Übergang zum Nahkampf mit
+`--marsch` und dem Standardlauf.
+
 ## Hinterhalt
 
 `Battle.AmbushSites` ermittelt aus der eigenen `BattleView` für Vorschau
@@ -332,10 +341,12 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
 ## Züge und Sanitätsdienst
 
 - `Battle.Enlist` prüft die komplette Auswahl. Ein Zug besteht aus einem
-  Offizier und bis zu zehn weiteren Einheiten. Die Nummer ist je Seite
-  eindeutig und wird innerhalb einer Partie nicht erneut vergeben. Das
-  unveränderliche Soll und die Zugnummer der Bestellungen verhindern,
-  dass eine laufende Lieferung zweimal angefordert wird.
+  Offizier und bis zu zwölf weiteren Einheiten. `GroupFor` vergibt für
+  beide Wege der Zugbildung die kleinste freie Nummer von 1 bis 10 je Seite.
+  Auch führungslose Züge behalten ihre Nummer. Vor der Wiedervergabe
+  löst `RemovePlatoon` die Bestellungen aus dem alten Zug. Dauer und
+  Kosten bleiben erhalten. Die Ziffer 0 wählt mit Z den zehnten Zug.
+  Erst das Loslassen eines einzeln gedrückten Z löst die Einnahme aus.
 - `TrainForOfficer` verwendet dieselbe Warteschlange wie `Reinforce`.
   `Batch.NewSlots` zählt den Teil am Ende der Bestellung, der das Soll
   erhöht. Zuerst wird Ersatz ausgeliefert. Ein Storno beginnt am Ende.
@@ -365,6 +376,9 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für
   Einzelbefehle frei. Bei Führungsverlust entfallen die Zugziele der
   Mitglieder. Der Zug selbst behält seinen letzten Auftrag für die Übergabe.
+- Beim Infanteriemassenangriff in Serre zählen ab Version 3 je zwölf
+  Trupps und ein Offizier zum Zug. Die früheren Aufstellungen für
+  Version 1 und die Trainingsvarianten der Version 2 behalten ihre Größe.
 - Wiederanschluss und Vorschau verwenden `FormationRoute`. Die Suche
   beschränkt jeden Schritt anhand der eigenen `BattleView`. Bei einem
   gesperrten Weg darf kein zweiter Versuch diese Beschränkung aufheben.

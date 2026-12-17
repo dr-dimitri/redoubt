@@ -11,7 +11,8 @@ internal static partial class ExerciseChecks
     private static Lesson OpenCase(string id,Side side,LessonMode mode=LessonMode.Guided,int n=0,
         bool free=false,Autonomy level=Autonomy.Support,Difficulty? computer=null,
         RunSource source=RunSource.Check) =>
-        Open(new(id,1,side,mode==LessonMode.Challenge ? FirstVariant+n : ReferenceSeed,
+        Open(new(id,source==RunSource.Simulation ? 1 : Entries.Single(e=>e.Id==id).Version,
+            side,mode==LessonMode.Challenge ? FirstVariant+n : ReferenceSeed,
             mode,computer,level,Source:source,Unbound:free));
 
     internal static void Run(TargetEvaluator? model,TextWriter log)
@@ -92,7 +93,7 @@ internal static partial class ExerciseChecks
         foreach (var group in grouped.Platoons)
         {
             var members=grouped.Members(group.Number).ToArray();
-            Check(members.Length==11 && members.Count(p=>p.Kind==Kind.Infantry)==10 &&
+            Check(members.Length==13 && members.Count(p=>p.Kind==Kind.Infantry)==12 &&
                 members.All(p=>grouped.Map.Zones.All(z=>grouped.Board.Route(p.Cell,z.Cell,fixedSites)!=null)),"Zug und Wege");
         }
         Check(Play(new(free),false).Counts.Single==2,"Freie Einzelbefehle");
@@ -235,7 +236,7 @@ internal static partial class ExerciseChecks
                 game.Order(start.Unbound ? [3] : [2],OrderKind.Capture,1);
                 for (int t=0;t<320 && run.Completed<2;t++) game.Step();
                 Require(run.Completed==2,"Halten");
-                game.Order(start.Unbound ? [14] : [13],OrderKind.Capture,2);
+                game.Order(start.Unbound ? [16] : [15],OrderKind.Capture,2);
                 break;
             case Race:
                 game.Step();

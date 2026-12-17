@@ -65,7 +65,7 @@ internal static partial class Orders
         game.Order(side,[id],OrderKind.Advance,point:away);
         game.Advance();
         Check(Troop().Cell==start && Troop().Firing(game.Tick),"Erster Schritt trotz Kontakt");
-        game.Command(side.Other(),[other],new(23,3));
+        game.Order(side.Other(),[other],OrderKind.Retreat);
         Advance(game,20);
         Check(Troop().Cell==away,"Gegner abseits des Marschziels verfolgt");
     }

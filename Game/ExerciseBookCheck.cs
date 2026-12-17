@@ -16,12 +16,12 @@ public partial class Main
         if (close)
         {
             yaw=0;
-            Center(view.Own.Single(p=>p.Id==19).Cell);
+            Center(view.Own.Single(p=>p.Id==21).Cell);
         }
         int VisibleCount() => view.Own.Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p)));
-        if (VisibleCount()!=33 || view.Platoons.Length!=3 || Rows().Take(3).Any(r=>r.Group==null))
+        if (VisibleCount()!=39 || view.Platoons.Length!=3 || Rows().Take(3).Any(r=>r.Group==null))
             throw new Exception($"Drei vollständige Züge bei Zoom {camera.Size}");
-        int minimum=33, maximum=0;
+        int minimum=39, maximum=0;
         var times=new double[120];
         ulong last=Time.GetTicksUsec();
         for (int i=-20;i<times.Length;i++)
@@ -39,7 +39,7 @@ public partial class Main
             last=now;
         }
         Array.Sort(times);
-        GD.Print($"GROSSGEFECHT {Player} {GetWindow().Size}, Zoom {camera.Size:F1}, sichtbar {minimum}–{maximum}/33 Trupps, "+
+        GD.Print($"GROSSGEFECHT {Player} {GetWindow().Size}, Zoom {camera.Size:F1}, sichtbar {minimum}–{maximum}/39 Trupps, "+
             $"{view.Own.Length+1} aktiv, Modellentscheidungen 0 · Median {times[60]:F2} ms · P95 {times[113]:F2} ms");
         if (view.Platoons.Any(g=>!view.Members(g.Number).Any(p=>OnMap(Marker(p)))))
             throw new Exception("Zug außerhalb des Bildes");
@@ -53,7 +53,7 @@ public partial class Lobby
         var session=active.Current;
         var original=session.View.Own;
         Require(active.Markers.Select(m=>m.Number).SequenceEqual([1,2,3]) &&
-            active.Markers.All(m=>m.Count==11 && m.Selected==0),"Zugnummern "+tag);
+            active.Markers.All(m=>m.Count==13 && m.Selected==0),"Zugnummern "+tag);
         Vector2 center=active.Marker(original.Single(p=>p.Id==4));
         var from=center-Vector2.One*8;
         var to=center+Vector2.One*8;
@@ -64,12 +64,12 @@ public partial class Lobby
             GetViewport().PushInput(input,true);
         }
         await Drawn();
-        Require(active.Markers[0].Selected is >0 and <11,"Teilauswahl per Rahmen");
+        Require(active.Markers[0].Selected is >0 and <13,"Teilauswahl per Rahmen");
         var selected=session.Selection.ToArray();
         Press(Key.Key1,meta:true);
         Click(active.UnitRow(1).GetCenter());
         await Drawn();
-        Require(active.Markers[1].Selected==11,"Ganzer Zug");
+        Require(active.Markers[1].Selected==13,"Ganzer Zug");
         await Capture(tag+"-Zug",true);
         Click(active.DirectButton(Key.M).GetCenter());
         Require(active.Advancing,"Zug vorrücken");
@@ -187,7 +187,7 @@ public partial class Lobby
                             await active.MeasureMass(true);
                             Check(active.Markers.Count==0,"Einzeldarstellung");
                             Click(active.UnitRow(0).GetCenter());
-                            Check(session.Selection.Count==11,"Zugzeile");
+                            Check(session.Selection.Count==13,"Zugzeile");
                             await Capture(tag+"-Großgefecht");
                             Click(active.ZoneBadge(1),MouseButton.Right);
                             active._Process(62);
@@ -255,7 +255,7 @@ public partial class Lobby
                         Click(active.DialogButton("Ohne Züge"));
                         await Frame();
                         session=active.Current;
-                        Check(session.View.Platoons.Length==0 && session.View.Own.Count(p=>p.Kind.GroundTroop())==33,"Vergleich");
+                        Check(session.View.Platoons.Length==0 && session.View.Own.Count(p=>p.Kind.GroundTroop())==39,"Vergleich");
                         Press(Key.Enter);
                         await Drawn();
                         Check(active.Markers.Count==0,"Keine erfundenen Zugnummern");
@@ -263,7 +263,7 @@ public partial class Lobby
                         Unit(3);
                         Click(active.ZoneBadge(1),MouseButton.Right);
                         active._Process(55);
-                        Unit(14);
+                        Unit(16);
                         Click(active.ZoneBadge(2),MouseButton.Right);
                         active._Process(30);
                         await Frame();

@@ -71,6 +71,8 @@ public sealed partial class Battle
             supply[(int)side] = Math.Min(9999,supply[(int)side]+batch.Kind.Info().Cost/2);
         int release = remove ? batch.NewSlots : Math.Min(1,batch.NewSlots);
         ReleaseSlots(side,batch,release);
+        // Cancelling the last slot can disband the platoon and free other jobs.
+        line = training[building];
         var remaining = remove ? line.Batches.RemoveAt(index) :
             line.Batches.SetItem(index,batch with { Count=batch.Count-1, NewSlots=batch.NewSlots-release });
         if (remaining.IsEmpty)

@@ -135,7 +135,7 @@ public static partial class LessonBook
     public static ImmutableArray<LessonEntry> Entries { get; } = [
         new(Sections,1,TwoSections),
         new(Drum,1,Fire,false), new(Line,1,Fire,false), new(Hide,1,Ambush),
-        new(Mass,1,Platoons), new(Race,1,Score), new(Route,1,Detour,false),
+        new(Mass,3,Platoons), new(Race,1,Score), new(Route,1,Detour,false),
         new(Leader,1,Relief,false), new(Release,1,Orders,false), new(Aid,1,Medics,false)
     ];
 
@@ -148,7 +148,9 @@ public static partial class LessonBook
             (start.Id==Mass && start.Unbound || !start.Unbound &&
                 (start.Id==Race || start.Id==Route && start.Opponent==null)))
             return start.Id switch { Mass=>Platoons(start), Race=>Score(start), _=>Detour(start) };
-        var entry = Entries.SingleOrDefault(e=>e.Id==start.Id && e.Version==start.Version)
+        // Retain the original Serre deployment for recorded runs and training.
+        var entry = start is { Id:Mass, Version:1 } ? new LessonEntry(Mass,1,Platoons) :
+            Entries.SingleOrDefault(e=>e.Id==start.Id && e.Version==start.Version)
             ?? throw new ArgumentException($"Unbekannte Übung {start.Id} in Version {start.Version}.");
         bool variable = start.Mode==LessonMode.Challenge;
         if (variable ? start.Seed<FirstVariant : start.Seed!=ReferenceSeed)

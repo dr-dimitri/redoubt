@@ -35,7 +35,7 @@ public static class Roster
         [Kind.Sniper] = new("Scharfschütze", "Großes Sichtfeld und hohe Reichweite", 80, 6, 80, 5, 24, 9, 7),
         [Kind.Flame] = new("Flammenwerfer", "Beim Verlust zu 80 % Explosion auf 2 × 2 Feldern", 90, 6, 120, 2, 19, 5),
         [Kind.Pioneer] = new("Pionier", "Baut und repariert Stellungen und Ballone im Umkreis", 75, 5, 110, 2, 7, 5),
-        [Kind.Officer] = new("Offizier", "Führt bis zu zehn weitere Trupps vor Ort", 100, 8, 85, 1, 4, 6),
+        [Kind.Officer] = new("Offizier", "Führt bis zu zwölf weitere Trupps vor Ort", 100, 8, 85, 1, 4, 6),
         [Kind.Medic] = new("Sanitäter", "Unbewaffnet · Versorgt jeweils einen Verwundeten", 70, 5, 80, 0, 0, 0),
         [Kind.Wire] = new("Stacheldraht", "Verbindet sich mit Draht und sperrt das Feld", 20, 2, 95, 0, 0, 0, 2),
         [Kind.Sandbags] = new("Sandsäcke", "Bilden eine durchgehende Linie und geben Deckung", 35, 3, 200, 0, 0, 0),
@@ -103,6 +103,7 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public Cell? Station { get; init; }
     public bool Joining { get; init; }
     public bool Waiting { get; init; }
+    internal bool FightingOnMarch { get; init; }
     // While approaching a waiting place Target is the free tile, not the
     // protected destination. Keep the order even after reaching that tile.
     public Cell? WaitFor { get; init; }

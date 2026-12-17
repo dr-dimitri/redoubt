@@ -16,12 +16,12 @@ internal static partial class PlatoonChecks
             int free = Add(game,Kind.Infantry,new(14,9),side);
             var before = View();
             Require(Train(Kind.Officer)!=null && Train(Kind.Nest)!=null && Train(Kind.Infantry,0)!=null &&
-                game.TrainForOfficer(side.Other(),id,Kind.Infantry)!=null && Train(Kind.Medic,11)!=null &&
+                game.TrainForOfficer(side.Other(),id,Kind.Infantry)!=null && Train(Kind.Medic,13)!=null &&
                 View().Platoons.Length==0 && View().Supply==before.Supply,"Ungültige Bestellung verändert den Zug");
-            Require(Train(Kind.Infantry,5)==null && Train(Kind.Medic,5)==null &&
+            Require(Train(Kind.Infantry,5)==null && Train(Kind.Medic,7)==null &&
                 View().Training[a].Current==Kind.Infantry && View().Training[b].Current==Kind.Medic &&
                 View().Supply==before.Supply-Kind.Infantry.Info().Cost-Kind.Medic.Info().Cost &&
-                View().Platoons.Single().Strength.Length==10 && !View().Missing(View().Platoons.Single()).Any() &&
+                View().Platoons.Single().Strength.Length==12 && !View().Missing(View().Platoons.Single()).Any() &&
                 Train(Kind.Medic)!=null && game.Enlist(side,[id,free])!=null,"Zug überbucht oder falsche Kaserne");
             Require(game.CancelTraining(side,a,0,false) && game.Enlist(side,[id,free])==null &&
                 game.Dismantle(side,b)==null && View().Platoons.Single().Strength.Length==5 &&
@@ -176,7 +176,7 @@ internal static partial class PlatoonChecks
         var game = map.Drill(Blue);
         int leader = Add(game,Kind.Officer,zone);
         var open = map.Board.Cells().Where(c=>c.Within(zone,4) && c!=zone && map.Terrain(c)=='.')
-            .OrderBy(c=>c.Distance(zone)).Take(10);
+            .OrderBy(c=>c.Distance(zone)).Take(12);
         var ids = open.Select(c=>Add(game,Kind.Infantry,c)).ToArray();
         Require(game.Enlist(Blue,[leader,..ids])==null && game.DirectPlatoon(Blue,1,Mission.Defend,zone)==null,
             "Beaumont-Hamel, Gebiet A");
@@ -184,13 +184,13 @@ internal static partial class PlatoonChecks
         var positions = game.Observe(Blue).Members(1).Select(p=>p.Cell).ToArray();
         int craters = positions.Count(map.Crater);
         Require(game.Observe(Blue).Control[0]==Blue,"Verteidigung gibt Gebiet A auf");
-        Require(positions.Length==11 && positions.All(c=>c.Within(zone,Platoon.Radius) &&
+        Require(positions.Length==13 && positions.All(c=>c.Within(zone,Platoon.Radius) &&
             positions.Count(p=>Math.Abs(c.X-p.X)<=1 && Math.Abs(c.Y-p.Y)<=1)==1) &&
             craters>=7 && positions.Any(c=>map.Crater(c) && !c.Within(zone,4)),
             $"Deckung und Abstand, Gebiet A · {craters} Trichter · {string.Join(" ",positions)}");
         Step(game,40);
         Require(game.Observe(Blue).Members(1).Select(p=>p.Cell).SequenceEqual(positions),"Zug wandert aus Gebiet A");
-        Console.WriteLine($"Gebiet A · {craters} Trichter · 11 getrennte Positionen");
+        Console.WriteLine($"Gebiet A · {craters} Trichter · 13 getrennte Positionen");
     }
 
     private static void CoveredHits()

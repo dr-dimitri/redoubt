@@ -196,7 +196,7 @@ public sealed partial class Attempt
             }
         }
         if (stage==2)
-            foreach (var p in v.Own.Where(p=>p.Id is >=2 and <35 && p.Kind.Captures()))
+            foreach (var p in v.Own.Where(p=>p.Id<Lesson.Units.Length && p.Kind.Captures()))
             {
                 if (!v.Map.Zones[2].Contains(p.Cell)) waiting!.Add(p.Id);
                 else if (waiting!.Contains(p.Id)) stage=3;

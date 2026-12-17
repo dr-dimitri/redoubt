@@ -153,6 +153,8 @@ internal static class Fieldcraft
         Require(battle.SetPosture(side, [id], Posture.Prone) == null &&
             View().Stance(Unit()) == Posture.Prone, "Manuelle Haltung im Trichter");
         Require(battle.SetPosture(side, [id], Posture.Auto) == null, "Automatik");
+        var enemy = battle.Observe(side.Other()).Own.Single(p=>p.Kind==Kind.Infantry);
+        battle.Order(side.Other(),[enemy.Id],OrderKind.Retreat);
         Require(battle.Command(side, [id], new(3, 1)) == null, "Ausstieg abgelehnt");
         Step(battle, 3);
         Require(Unit().Cell == new Cell(4, 1) && Unit().MoveAt == battle.Tick + 5, "Ausstiegszeit fehlt");

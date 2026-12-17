@@ -136,6 +136,9 @@ public sealed partial class Battle
                 }
                 SetStation(officer,destination,false);
                 reserved.Add(destination ?? officer.Cell);
+                // Keep the existing spacing for up to ten squads plus the
+                // officer. Larger formations need one more ring of cells.
+                int radius = members.Length>11 ? Platoon.Radius-1 : 4;
                 var assigned = new List<(Cell Cell,Kind Kind)> { (centre,Kind.Officer) };
                 foreach (var member in members.Where(p=>p.Id!=officer.Id).OrderBy(p=>p.Id!=guard?.Id))
                 {
@@ -151,7 +154,7 @@ public sealed partial class Battle
                         continue;
                     }
                     bool scoring = member.Id==guard?.Id;
-                    var places = scoring ? section!.Sites() : Nearby(centre,4);
+                    var places = scoring ? section!.Sites() : Nearby(centre,radius);
                     bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) &&
                         (c==member.Cell || !occupied.Contains(c));
                     int Cost(Cell c)

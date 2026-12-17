@@ -102,7 +102,7 @@ internal static partial class Orders
         game.Order(side,[id],OrderKind.Attack);
         Check(Troop().Assignment?.ReferenceId==Rival().Id && Troop().Target==Rival().Cell,"Feindwahl");
         Check(game.Observe(side.Other()).Contacts.Single(p=>p.Id==id).Assignment==null,"Auftrag verraten");
-        game.Command(side.Other(),[Rival().Id],new(29,3));
+        game.Order(side.Other(),[Rival().Id],OrderKind.Retreat);
         game.Advance();
         Check(Troop().Target==Rival().Cell && Rival().Cell.X==15,"Ziel hat sich bewegt");
         Advance(game,44);

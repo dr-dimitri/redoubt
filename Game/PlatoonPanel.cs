@@ -49,23 +49,62 @@ public partial class Main
             if (!collapsedPlatoons.Add(group.Number)) collapsedPlatoons.Remove(group.Number);
             return;
         }
-        PickPlatoon(group.Number,click);
+        PickPlatoon(group.Number,click.ShiftPressed,click.DoubleClick);
     }
 
-    private void PickPlatoon(int number,InputEventMouseButton click)
+    private void PickPlatoon(int number,bool extend,bool center)
     {
         var ids=view.Members(number).Select(p=>p.Id);
         // Add missing members of a partial selection. A second Shift-click
         // removes a complete platoon, just like the individual roster rows.
-        if (click.ShiftPressed && !ids.All(session.Selection.Contains)) ids=ids.Except(session.Selection);
-        session.Select(ids,click.ShiftPressed);
-        if (click.DoubleClick) CenterSelection();
+        if (extend && !ids.All(session.Selection.Contains)) ids=ids.Except(session.Selection);
+        session.Select(ids,extend);
+        if (center) CenterSelection();
+    }
+
+    // Defer a lone Z until release. A digit consumes the chord even if
+    // the number is vacant, so selection never issues a capture or build.
+    private enum ZKey { Up, Held, Used }
+    private ZKey zKey;
+    private bool PlatoonShortcut(InputEvent input)
+    {
+        if (Stopped || input is InputEventMouseButton { Pressed:true })
+        {
+            zKey=ZKey.Up;
+            return false;
+        }
+        if (input is not InputEventKey { Echo:false } key) return false;
+        if (key.Keycode==Key.Z)
+        {
+            bool capture=!key.Pressed && zKey==ZKey.Held;
+            zKey=key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed ? ZKey.Held : ZKey.Up;
+            if (capture) CommandKey(key);
+            return true;
+        }
+        if (zKey==ZKey.Up || !key.Pressed || key.Keycode==Key.Shift) return false;
+        if (key.Keycode is <Key.Key0 or >Key.Key9 || key.CtrlPressed || key.AltPressed || key.MetaPressed)
+        {
+            zKey=ZKey.Up;
+            return false;
+        }
+        zKey=ZKey.Used;
+        int number=key.Keycode==Key.Key0 ? 10 : (int)key.Keycode-(int)Key.Key0;
+        int row=Array.FindIndex(Rows(),r=>r.Group?.Number==number);
+        if (row<0)
+            Notify($"Zug {number} ist nicht aufgestellt");
+        else
+        {
+            Choose(null);
+            PickPlatoon(number,key.ShiftPressed,false);
+            if (row<firstRow || row>=firstRow+RowCount) firstRow=row;
+        }
+        return true;
     }
 
     internal enum Management { Enlist, Detach, Defend, Commission, Request, Reinforce, Disband }
     private static readonly OrderButton[] administration =
     [
-        new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zehn Fußtrupps wählen.",Action:Management.Enlist),
+        new(null,"Zug bilden / unterstellen",Key.None,"Einen Offizier und bis zu zwölf Fußtrupps wählen.",Action:Management.Enlist),
         new(null,"Herauslösen",Key.None,"Markierte Mitglieder aus ihrem Zug nehmen. Der Offizier bleibt.",Action:Management.Detach),
         new(null,"Gebiet verteidigen",Key.None,"Im Umkreis von sechs Feldern in Deckung gehen. Freie Häuser werden beim nächsten Auftrag verlassen.",Action:Management.Defend),
         new(null,"Offizier zuweisen",Key.None,"Mit einem führungslosen Zug einen freien Offizier markieren.",Action:Management.Commission),

@@ -26,8 +26,9 @@ public sealed partial class Battle
                 Order(side.Other(),[3],OrderKind.Hold);
                 break;
             case LessonBook.Mass when !s.Unbound:
+                int size=1+LessonBook.MassStrength(s);
                 for (int i=0;i<3;i++)
-                    Check(Enlist(side,Enumerable.Range(2+i*11,11)));
+                    Check(Enlist(side,Enumerable.Range(2+i*size,size)));
                 break;
             case LessonBook.Race when variable:
                 captures[2]=new(side,(4+s.Seed%4)*TicksPerSecond,false);

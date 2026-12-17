@@ -508,7 +508,7 @@ beschreibt den Vormarsch und nennt im Abschnitt zum Appell am 2. Juli
 14 gefallene oder an ihren Verwundungen gestorbene und zwölf verwundete
 Offiziere. Der mögliche Verlust der Führung gehört deshalb zum Spiel.
 Ein Zug behält seine Mitglieder und der Spieler kann einen Nachfolger
-bestimmen. Diese vereinfachte Übergabe und die Grenze von zehn
+bestimmen. Diese vereinfachte Übergabe und die Grenze von zwölf
 unterstellten Spieleinheiten sind Entscheidungen für die Bedienbarkeit.
 
 **Pozières, 23. Juli.** Der [Bericht von Roger Morgan, 2nd Battalion](https://www.awm.gov.au/visit/exhibitions/anzac-voices/medical-evacuation)
@@ -574,8 +574,8 @@ Schauplätze. Die [Bedienung](Spielhandbuch.md#einen-zug-führen-lassen) und
 ## Beidseitige Übung und Bajonett · 14. Dezember 2026
 
 Auf Wunsch des Auftraggebers führt der Spieler in der Übung auch die
-Gegenseite. Die drei Züge je Seite sind für beide Schauplätze gleich
-zusammengestellt. Jeder Offizier führt vier Infanterietrupps, zwei
+Gegenseite. Die drei Züge je Seite waren für beide Schauplätze gleich
+zusammengestellt. Anfangs führte jeder Offizier vier Infanterietrupps, zwei
 Flammenwerfer, zwei Scharfschützen, einen Pionier und einen Sanitäter.
 Diese symmetrische Aufstellung hinter den Linien dient dem Üben der
 Zugführung. Sie ist keine historische Gefechtsaufstellung.
@@ -664,3 +664,19 @@ Hausbesatzung noch einen Trupp aus seiner befohlenen Deckung. Nach
 abgeschlossenem Deckungsbefehl bleiben die bisherige eigene Zielwahl
 auf Stufe 4 und die Zugführung erhalten. Abstände und Gefechtsregeln
 gelten weiter.
+
+## Feindkontakt und Zugstärke · 17. Dezember 2026
+
+Auf Wunsch des Auftraggebers halten bewaffnete Fußtrupps auch unterwegs
+zum Kampf an. Bei Sichtkontakt außerhalb der eigenen Waffenreichweite
+bleiben sie auf der befohlenen Route. Sie setzen den Marsch fort, sobald
+das Gefecht endet. Artilleriebeschuss löst keinen solchen Halt aus.
+Bei einem ausdrücklichen Rückzug mit T feuern sie aus der Bewegung.
+
+Jede Seite führt bis zu zehn Züge mit je einem Offizier und höchstens
+zwölf Trupps. Die Nummern entsprechen den Zifferntasten bei gehaltenem
+Z, die 0 steht für Zug 10. Die freie Übung und die Kampagne in Serre
+erhalten je zwei zusätzliche Infanterietrupps pro Zug. Im Übungsheft
+treten in Serre mit und ohne Zugbindung dieselben 39 Einheiten an.
+Die Aufstellung dient dem Vergleich der Bedienung und bildet keine
+historische Sollstärke ab.
