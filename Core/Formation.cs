@@ -56,6 +56,10 @@ public sealed partial class Battle
         return null;
     }
 
+    // Compare the formation immediately around the manoeuvre. Orders between
+    // ticks and casualties in ResolveCombat must not count as reunions.
+    internal Action<int,Side,Platoon,Platoon>? RecordMarch { get; set; }
+
     private void ArrangeFormations()
     {
         if (platoons[0].Count+platoons[1].Count==0) return;
@@ -95,6 +99,7 @@ public sealed partial class Battle
                 bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
                 current=PlanContact(current,officer,members,view,conducting);
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
+                RecordMarch?.Invoke(Tick,side,group,current);
                 groups[current.Number]=current;
                 if (current.Screen is { } detail)
                     members=members.Where(p=>!detail.Includes(p)).ToArray();

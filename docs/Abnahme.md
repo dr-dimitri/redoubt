@@ -1,3 +1,64 @@
+# Zugvergleich in Serre · 17. Dezember 2026
+
+Die [Marschübung](Spielhandbuch.md#zugvergleich-in-serre) verwendet
+in Version 2 vier Gruppen mit je zehn Aufstellungen. Die [Vergleichsserie](../Checks/Exercises.cs)
+prüfte jede Aufstellung mit beiden Seiten, allen vier F2-Stufen und
+drei Taktiken. Die beiden Durchläufe von `--zugtaktik` lieferten
+bytegleiche CSV-Dateien mit jeweils 960 Ergebnissen. Auch die beiden
+Entscheidungsprotokolle mit je 3.520 Einträgen stimmten überein.
+
+**244 von 320 Aufträgen gelangen beiden Zugführungen.** In diesen
+direkt vergleichbaren Fällen war der geschlossene Zug im Mittel
+1,12 Sekunden schneller. Der flexibel geführte Zug verlor halb so
+viele Trupps und behielt im Mittel 2,07 Prozentpunkte mehr Kampfkraft.
+Geschlossen war 195-mal schneller, flexibel 38-mal. Elf Läufe endeten
+zeitgleich.
+
+| Beide erfolgreich | Mittlere Dauer | Verluste gesamt | Mittlere Kampfkraft | Trupps am Ziel im Mittel |
+| --- | ---: | ---: | ---: | ---: |
+| Geschlossen | 18,80 s | 24 | 89,79 % | 6,31 |
+| Flexibel | 19,92 s | 12 | 91,86 % | 6,54 |
+
+Die folgende Auswertung schließt alle Fehlschläge ein. Die Verluste
+umfassen auch den Offizier. Die letzte Spalte zählt die bis zum
+Versuchsende wieder angeschlossenen Trupps unter allen abgestellten
+Trupps. Bei geschlossener Führung gab es keine Sicherung.
+
+| Lage | Geschlossen erfüllt | Flexibel erfüllt | Verluste geschlossen | Verluste flexibel | Zurück / abgestellt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Flankenposten | 80/80 | 80/80 | 0 | 0 | 80/80 |
+| Pionier am Weg | 80/80 | 80/80 | 0 | 0 | 40/40 |
+| MG-Stellung | 80/80 | 80/80 | 24 | 12 | 80/80 |
+| Verteidigtes Ziel | 44/80 | 40/80 | 48 | 40 | 48/80 |
+| **Gesamt** | **284/320** | **280/320** | **72** | **52** | **248/280** |
+
+Am verteidigten Ziel gelangen 40 Aufträge nur geschlossen, 36 nur
+flexibel und vier mit beiden Taktiken. Auf britischer Seite mit
+F2-Stufe 3 gelingt Startwert 10003 geschlossen in 26,75 Sekunden,
+Startwert 10027 flexibel in 27 Sekunden. Bei den erfolgreichen
+flexiblen Märschen insgesamt schlossen alle 240 abgestellten Trupps
+wieder auf. Die 32 offenen Rückwege bei Fehlschlägen sind keine
+zusätzlichen Verluste.
+
+Im ersten Entwurf verteidigten zwei Infanterietrupps und ein
+Scharfschütze das Ziel. Alle 80 geschlossenen Märsche scheiterten.
+Nach dem Wegfall des Scharfschützen und der Anpassung der Stellungen
+lässt sich jede Lage mit wenigstens einer der beiden Taktiken lösen.
+Die Gewichte des Offiziers blieben unverändert. Auftragsorientiert
+und flexibel ergaben hier dieselben Werte. Die Unterschiede bei längeren
+Umwegen prüft der [Marschtest](../Checks/MarchTactics.cs) gesondert.
+
+Die [Kernprüfung](../Checks/MarchExercise.cs) prüft unter anderem die
+Zeitmessung bei erneutem Befehl, den Taktikwechsel und den direkten
+Halt eines abgestellten Trupps. Die 96 Befehlswechseltests und 32
+Grabenangriffe bestanden. Der signierte macOS-Export bestand Pakettest,
+Übungsheft mit beiden Seiten, Bedienung, Gefechtsabnahme und Kampagne.
+Bei 1024 × 640 zeigte das [Ergebnisfenster](screenshots/spiel/zugvergleich.png)
+alle drei Zeilen auch nach einem Zeitablauf ohne Befehl. Unter Metal
+bei 2880 × 1800, Zoom 10 und 46 aktiven Einheiten mit Zugführung lag
+das 95. Perzentil der Bildzeiten in Beaumont-Hamel bei 11,13 ms und
+in Pozières bei 11,76 ms. Die Messung umfasst 32 Schritte je Karte.
+
 # Entscheidung des Offiziers · 17. Dezember 2026
 
 Die [Vergleichstests](../Checks/MarchDecision.cs) spielen dieselbe
@@ -38,9 +99,9 @@ Simulationsschritte je Karte.
 
 # Zugtaktik bei Feindkontakt · 17. Dezember 2026
 
-Der [Vergleich in Serre](../Checks/Exercises.cs) mit `--zugtaktik` führt
-zehn Aufstellungen je Seite mit allen vier Autonomiestufen und drei
-Zugtaktiken aus. Der einzige Marschauftrag gilt Punkt 1. Die Zeit endet,
+In Version 1 führte der [Vergleich in Serre](../Checks/Exercises.cs) mit
+`--zugtaktik` zehn Aufstellungen je Seite mit allen vier Autonomiestufen
+und drei Zugtaktiken aus. Der einzige Marschauftrag gilt Punkt 1. Die Zeit endet,
 wenn der Offizier am Ziel steht, mindestens sechs der acht Infanterietrupps
 im Umkreis von sechs Feldern sind und keine Sicherung mehr aussteht.
 

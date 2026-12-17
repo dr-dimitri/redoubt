@@ -262,7 +262,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
 | Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
 | Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
-| Feindkontakt auf dem Marsch | Serre | Führe Zug 1 mit dem Offizier und mindestens sechs der acht Trupps zu Punkt 1. Vergleiche Zeit, Verluste, Umwege und Sicherungen bei unterschiedlicher Zugtaktik. |
+| Feindkontakt auf dem Marsch | Serre | Führe Zug 1 mit dem Offizier und mindestens sechs der acht Trupps zu Punkt 1. Der [Zugvergleich](#zugvergleich-in-serre) zeigt Dauer, Verluste, Kampfkraft und Wiederanschluss. |
 
 Die Herausforderungen „Zwei Abschnitte“, „Hinterhalt“, „Infanteriemassenangriff“
 und „Wettlauf um 300“ bieten zusätzlich einen klassischen Computergegner.
@@ -646,6 +646,36 @@ Die Rückkehr zum aktuellen Standort des Offiziers gilt auch auf F2-Stufe 1.
 Ab Stufe 2 darf die Sicherung in Deckung wechseln, ab Stufe 3 achtet sie
 bei der Platzwahl stärker auf Abstand. Stufe 4 bevorzugt zusätzlich
 gedeckte Rückwege. Ein persönlicher Befehl hat immer Vorrang.
+
+#### Zugvergleich in Serre
+
+Wähle **Üben → Übungsheft → Feindkontakt auf dem Marsch**. Halte **Z**
+und tippe **1**. Wähle bei Bedarf **Zug → Taktik**, drücke **M** und
+klicke auf **Punkt 1**. Der Offizier muss innerhalb von 90 Spielsekunden
+auf dem Punkt stehen. Mindestens sechs der acht ursprünglichen Trupps
+müssen zum Zug gehören und höchstens sechs Felder vom Ziel entfernt
+sein. Eine aktive oder noch zurückkehrende Sicherung hält die Aufgabe offen.
+
+**Geführt** triffst du zuerst auf Infanterie an der Flanke, dann auf
+einen Pionier. **Selbstständig** steht der Pionier zuerst am Weg. In
+der **Herausforderung** kommen eine MG-Stellung und ein verteidigtes
+Ziel hinzu. **Neue Lage** wechselt durch 40 Aufstellungen. Mit **R**
+kannst du dieselbe Lage mit einer anderen Taktik wiederholen.
+
+![Der eigene Marsch und die beiden Vergleichszüge nach dem Auftrag in Serre.](screenshots/spiel/zugvergleich.png)
+
+Auch bei einem Fehlschlag siehst du zwei automatische Durchläufe mit
+derselben Startseite, Lage und F2-Startstufe. **Geschlossen** und
+**Flexibel** erhalten sofort einen einzigen Marschbefehl zu Punkt 1.
+Deine Eingriffe wirken nur auf deinen eigenen Zug.
+
+| Anzeige | So liest du das Ergebnis |
+| --- | --- |
+| Dauer | Zeit vom ersten Marschbefehl zu Punkt 1 bis zum Ende des Versuchs. Ein erneuter Befehl setzt die Uhr nicht zurück. Für die Bestzeit zählt die gesamte Spielzeit. |
+| Verluste | Ausgefallene eigene Fußtrupps einschließlich des Offiziers. |
+| Kampfkraft | Anteil der verbliebenen Lebenspunkte aller acht ursprünglichen Infanterietrupps an ihren 1.120 Startpunkten. Ein ausgefallener Trupp trägt null bei. |
+| Am Ziel | Wie viele der acht Trupps bei Versuchsende zum Zug gehören und im Zielradius stehen. |
+| Zurück / abgestellt | Wie viele der abgestellten Trupps wieder aufgeschlossen haben. Auch nach einem Rückruf zählt erst die Ankunft. Ein Strich bedeutet, dass es keine Sicherung gab. |
 
 ### Sanitätsdienst
 

@@ -691,8 +691,8 @@ gelten für beide Seiten. Dienstgrad und Uniform spielen für die
 Entscheidung keine Rolle.
 
 Das Übungsheft verwendet dafür das bereits rekonstruierte Gelände von
-Serre. Die acht Infanterietrupps, der Offizier, die beiden gegnerischen
-Posten und Punkt 1 bilden eine frei gewählte Vergleichslage. Damit der
+Serre. Die acht Infanterietrupps, der Offizier, die gegnerischen
+Posten und Punkt 1 bilden frei gewählte Vergleichslagen. Damit der
 Zug zusammenbleibt, darf nur eine Sicherung mit ein oder zwei Trupps
 für höchstens zwölf Spielsekunden zurückbleiben. Diese Werte beschreiben keine
 historische Dienstvorschrift oder konkrete Begegnung am 1. Juli.
@@ -701,6 +701,13 @@ Im zweiten Schritt der Zugführung wägt der Offizier die zulässigen
 Möglichkeiten nach Zeitaufwand und Risiko ab. Die [Kostenpunkte](Erweiterungen.md#entscheidung-bei-feindkontakt)
 sind Spielwerte. Sie machen die Folgen von Verlusten, Deckung, Umwegen
 und dem Zeitdruck einer Einnahme für beide Seiten nachvollziehbar.
+
+Der [Zugvergleich](Spielhandbuch.md#zugvergleich-in-serre) verwendet
+vier Varianten auf derselben Karte. Die Reihenfolge von Infanterie
+und Pionier wechselt, ein MG deckt den Weg oder zwei Infanterietrupps
+verteidigen das Ziel. Die Stellungen sind für den Vergleich von Tempo,
+Verlusten und Zusammenhalt gewählt. Die historischen Geländedaten
+bleiben unverändert.
 
 ## Artilleriemunition · 17. Dezember 2026
 

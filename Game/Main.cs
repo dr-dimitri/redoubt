@@ -242,6 +242,7 @@ public partial class Main : Node3D
         Policy.Bind(session.Match);
         slow = false;
         recordMessage = "";
+        MarchTrials=null;
         Array.Clear(lastCapture);
         ResetSideView();
         BeginPlaytest();
@@ -444,7 +445,12 @@ public partial class Main : Node3D
                 if (session.Ended)
                 {
                     if (session.Attempt is { } attempt)
+                    {
                         recordMessage = LessonRecords.Finish(attempt,view.Tick);
+                        if (attempt.March!=null)
+                            MarchTrials=(session.Result!,MarchReport.Reference(attempt.Lesson,MarchTactic.Closed),
+                                MarchReport.Reference(attempt.Lesson,MarchTactic.Flexible));
+                    }
                     if (session.Match.Campaign is { Stars:>0 } completed)
                         recordMessage=FinishMission?.Invoke(completed) ?? "";
                     EndPlaytest("Ende");

@@ -20,6 +20,7 @@ public sealed partial class Attempt
 
     private void PrepareStep(Battle battle)
     {
+        if (Start.Id==LessonBook.Passage && battle.Tick==0) battle.RecordMarch=ObserveMarch;
         if (Start.Id==LessonBook.Hide && stage==1 && battle.Tick==seenAt+8)
             battle.Order(Start.Side.Other(),[3],OrderKind.Advance,point:Plan.Second);
         if (Start.Id==LessonBook.Aid && Challenge && battle.Tick==5*Battle.TicksPerSecond)
@@ -43,25 +44,6 @@ public sealed partial class Attempt
             case LessonBook.Aid: Patients(view); break;
             case LessonBook.Passage: MarchPast(view); break;
         }
-    }
-
-    private readonly HashSet<int> screens=[], detours=[];
-    private void MarchPast(BattleView view)
-    {
-        var platoon=view.Platoons.FirstOrDefault(g=>g.Leader==2);
-        if (platoon==null || view.Members(platoon.Number).Count()<7)
-        {
-            Fail("Offizier und sechs Trupps müssen zusammen ankommen.");
-            return;
-        }
-        bool ordered=platoon.Order is { Task:Mission.Position } job && job.Goal==Plan.First;
-        if (platoon.Contact is { } contact)
-            (contact.Bypass ? detours : screens).Add(contact.Started);
-        int near=view.Members(platoon.Number).Count(p=>p.Id!=2 && p.Cell.Within(Plan.First,Platoon.Radius));
-        bool arrived=near>=6 && platoon.Screen==null && view.Own.Single(p=>p.Id==2).Cell==Plan.First;
-        stage=!ordered ? 0 : arrived ? 2 : 1;
-        Status=$"{platoon.Status(view)} · {near}/8 am Ziel";
-        Report=$"{platoon.TacticLabel} · {near}/8 am Ziel\nUmgangen {detours.Count} · Sicherungen {screens.Count}";
     }
 
     internal void Issued(BattleView before,BattleView after,IReadOnlySet<int> ids,OrderKind? kind,

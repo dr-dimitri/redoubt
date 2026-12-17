@@ -17,8 +17,9 @@ public sealed partial class Battle
         switch (s.Id)
         {
             case LessonBook.Passage:
-                Check(Enlist(side,Enumerable.Range(2,9)));
-                Order(side.Other(),[11,12],OrderKind.Hold);
+                Check(Enlist(side,Enumerable.Range(2,1+MarchReport.Squads)));
+                Order(side.Other(),pieces.Values.Where(p=>p.Side!=side && p.Kind.GroundTroop())
+                    .Select(p=>p.Id),OrderKind.Hold);
                 break;
             case LessonBook.Drum:
                 if (s.Mode!=LessonMode.Guided) breaches.Add(plan.First);

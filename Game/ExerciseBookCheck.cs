@@ -283,6 +283,14 @@ public partial class Lobby
                     await Frame();
                     await Capture(tag+"-Ende");
                     Check(run.State==AttemptState.Solved,"Auswertung");
+                    if (entry.Id==LessonBook.Passage)
+                    {
+                        Check(run.March is { Sent:1,Returned:1,AtGoal:>=6,OrderTicks:>0 } &&
+                            active.MarchTrials is { } pair && pair.Player==session.Result &&
+                            pair.Closed is { State:AttemptState.Solved, March: { Tactic:"Geschlossen",Sent:0 } } &&
+                            pair.Flexible is { State:AttemptState.Solved, March: { Tactic:"Flexibel",Returned:1 } } &&
+                            pair.Closed.Start==lesson.Start && pair.Flexible.Start==lesson.Start,"Zugvergleich");
+                    }
                     if (entry.Id==LessonBook.Mass)
                     {
                         Click(active.DialogButton("Ohne Züge"));
@@ -306,6 +314,16 @@ public partial class Lobby
                     Click(active.DialogButton("Neu starten"));
                     await Frame();
                     Check(session.View.Tick==0 && session.Match.Paused && session.Attempt!=run,"Neustart");
+                    if (entry.Id==LessonBook.Passage)
+                    {
+                        Check(active.MarchTrials==null && session.Attempt!.March==null,"Vergleich zurückgesetzt");
+                        Press(Key.Enter);
+                        active._Process(lesson.Limit*Session.StepSeconds);
+                        await Frame();
+                        Check(session.Result is { State:AttemptState.Failed,March.OrderTicks:null } &&
+                            active.MarchTrials!=null,"Vergleich bei Zeitablauf ohne Befehl");
+                        if (player==Side.Blue) await Capture(tag+"-Zeit");
+                    }
                     Click(active.DialogButton("Zur Auswahl"));
                     await Frame();
                     Check(game==null && book,"Übungsheft");

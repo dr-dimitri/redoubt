@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Redoubt;
 using static Redoubt.LessonBook;
 
@@ -22,6 +21,7 @@ internal static partial class ExerciseChecks
         foreach (var side in Enum.GetValues<Side>())
         {
             Variants(side,log);
+            MarchExercise(side);
             DecisionChecks(side,model,log);
             foreach (var item in Entries.Skip(1))
                 for (int n=0;n<40;n++)
@@ -184,61 +184,59 @@ internal static partial class ExerciseChecks
         for (int i=0;i<ticks && !game.Ended;i++) game.Step();
     }
 
-    // Same ten deployments, seeds, sides and F2 levels for each policy.
+    // Each policy sees all forty deployments from the same starting state.
     internal static void CompareTactics(bool trace)
     {
-        var json=new JsonSerializerOptions { Converters={new JsonStringEnumConverter()} };
         if (!trace)
-            Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück");
+            Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück,"+
+                "Startwert,Auftragssekunden,Lebenspunkte,KampfkraftProzent,Szenario");
         foreach (var side in Enum.GetValues<Side>())
         foreach (var level in Enum.GetValues<Autonomy>())
-        for (int layout=0;layout<10;layout++)
-        foreach (var tactic in Enum.GetValues<MarchTactic>())
+        for (int layout=0;layout<40;layout++)
         {
             var lesson=OpenCase(Passage,side,LessonMode.Challenge,layout,level:level);
-            var game=new Session(lesson);
-            Check(game.Match.SetTactic(side,1,tactic)==null,"Taktik einstellen");
-            game.Order([2],OrderKind.Advance,point:lesson.Plan!.First);
-            var screens=new HashSet<int>();
-            var detours=new HashSet<int>();
-            var pending=new HashSet<int>();
-            int sent=0, back=0;
-            MarchDecision? previous=null;
-            while (!game.Ended)
+            bool solved=false;
+            foreach (var tactic in Enum.GetValues<MarchTactic>())
             {
-                game.Step();
-                var view=game.View;
-                var group=view.Platoons.SingleOrDefault();
-                if (trace && group?.Decision is { } decision && decision!=previous)
-                    Console.WriteLine(JsonSerializer.Serialize(new {
-                        Side=side, F2=(int)level+1, Layout=layout, view.Tick, group.Number,
-                        decision.Situation, decision.Choice, decision.Alternative, decision.Reason
-                    },json));
-                previous=group?.Decision;
-                foreach (var id in pending.ToArray())
+                MarchDecision? previous=null;
+                MarchContact? pending=null;
+                void Record(BattleView view)
                 {
-                    if (group?.Screen?.Detail.Contains(id)==true) continue;
-                    pending.Remove(id);
-                    if (group?.Leader!=null && view.Members(1).FirstOrDefault(p=>p.Id==id) is Piece p)
+                    var group=view.Platoons.SingleOrDefault();
+                    if (pending!=null && group?.Leader is int leader)
                     {
-                        var officer=view.Own.Single(o=>o.Id==group.Leader);
-                        Check(p.Cell.Within(officer.Cell,Platoon.Radius),"Sicherung zu früh zur Formation gezählt");
-                        back++;
+                        var officer=view.Own.Single(p=>p.Id==leader);
+                        foreach (var p in view.Members(group.Number).Where(pending.Includes))
+                            Check(group.Screen?.Includes(p)==true || p.Cell.Within(officer.Cell,Platoon.Radius),
+                                "Sicherung zu früh zur Formation gezählt");
+                        Check(group.Screen==null || group.Screen.Started==pending.Started,"Zweite Sicherung vor der Rückkehr");
                     }
+                    pending=group?.Screen;
+                    if (trace && group?.Decision is { } decision && decision!=previous)
+                        Console.WriteLine(JsonSerializer.Serialize(new {
+                            Side=side, F2=(int)level+1, Layout=layout, lesson.Start.Seed, view.Tick, group.Number,
+                            decision.Situation, decision.Choice, decision.Alternative, decision.Reason
+                        },json));
+                    previous=group?.Decision;
                 }
-                if (group?.Contact is not { } contact) continue;
-                if (contact.Bypass) detours.Add(contact.Started);
-                else if (screens.Add(contact.Started))
+                var result=MarchReport.Reference(lesson,tactic,Record);
+                var m=result.March!;
+                Check(m.OrderTicks==result.Ticks && m.Returned<=m.Sent && m.Health<=MarchReport.FullHealth &&
+                    (tactic!=MarchTactic.Closed || m.Detours+m.Screens+m.Sent==0),"Ungültige Marschwertung");
+                if (result.State==AttemptState.Solved)
                 {
-                    Check(pending.Count==0,"Zweite Sicherung vor der Rückkehr");
-                    pending.UnionWith(contact.Detail);
-                    sent+=pending.Count;
+                    Check(m.AtGoal>=6 && m.Sent-m.Returned<=result.Losses,"Fehlende Trupps am Ziel oder auf dem Rückweg");
+                    if (tactic!=MarchTactic.Objective) solved=true;
+                }
+                if (!trace)
+                {
+                    string times=FormattableString.Invariant(
+                        $"{lesson.Start.Seed},{m.OrderTicks*Session.StepSeconds:0.##},{m.Health},{m.Strength*100:0.00}");
+                    Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},"+
+                        $"{m.AtGoal},{m.Detours},{m.Screens},{m.Sent},{m.Returned},{times},{MarchName(lesson.Start)}");
                 }
             }
-            var result=game.Result!;
-            int near=game.View.Members(1).Count(p=>p.Id!=2 && p.Cell.Within(lesson.Plan.First,Platoon.Radius));
-            if (!trace)
-                Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},{near},{detours.Count},{screens.Count},{sent},{back}");
+            Check(solved,$"Weder geschlossen noch flexibel gelöst · {side} · {level} · {lesson.Start.Seed}");
         }
     }
 
