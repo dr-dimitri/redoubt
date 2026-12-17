@@ -588,9 +588,11 @@ ihre eigenen Regeln.
 | Geschlossen | Es gelten die normalen Kampfhalte. Eine bereits eingesetzte Sicherung kehrt zurück. |
 | Flexibel | Der Offizier kann eine Gefahr gemeinsam umgehen oder eine kleine Sicherung einsetzen. Das ist die Startvorgabe. |
 | Auftragsorientiert | Der Offizier nimmt auch längere Umwege in Kauf. Die Obergrenze für die Sicherung bleibt gleich. |
+| Überschlagend | Zwei Gruppen rücken abwechselnd vor. Eine bleibt stehen und sichert, bis die andere ihre Plätze erreicht hat. |
 
-**Warum hat der Offizier so entschieden?** Bei Feindkontakt steht der
-Grund unten im Zugmenü. Zeige auf **Taktik**, um zwei zulässige
+**Warum hat der Offizier so entschieden?** Bei **Flexibel** und
+**Auftragsorientiert** steht der Grund bei Feindkontakt unten im
+Zugmenü. Zeige auf **Taktik**, um zwei zulässige
 Möglichkeiten zu vergleichen. Die kleinere Zahl bedeutet weniger Aufwand
 für den Auftrag. Die Punkte fassen Zeit und Risiko zusammen und kosten
 keinen Nachschub. Gibt es nur eine zulässige Möglichkeit, entfällt der
@@ -619,8 +621,8 @@ ziehen an diesem Kontakt vorbei. Andere Gegner können den Vormarsch
 weiterhin aufhalten. Am Ziel, im Kreuzfeuer oder bei versperrtem Weg
 teilt der Offizier den Zug nicht auf.
 
-Entscheidend sind die verfügbaren Kampftrupps im Führungsradius. Unter
-sechs bleibt der Zug zusammen. Bei sechs oder sieben darf ein Trupp
+Für das **Binden** zählen die verfügbaren Kampftrupps im Führungsradius.
+Unter sechs bleibt der Zug zusammen. Bei sechs oder sieben darf ein Trupp
 sichern, ab acht höchstens zwei. Offizier, Sanitäter, Flammenwerfer,
 schwer Verwundete und Trupps mit Einzelbefehl übernehmen keine Sicherung.
 Im Zugmenü siehst du die Stärke von Hauptteil und Sicherung.
@@ -646,6 +648,38 @@ Die Rückkehr zum aktuellen Standort des Offiziers gilt auch auf F2-Stufe 1.
 Ab Stufe 2 darf die Sicherung in Deckung wechseln, ab Stufe 3 achtet sie
 bei der Platzwahl stärker auf Abstand. Stufe 4 bevorzugt zusätzlich
 gedeckte Rückwege. Ein persönlicher Befehl hat immer Vorrang.
+
+#### Überschlagendes Vorgehen
+
+Wähle den Offizier oder den ganzen Zug. Klicke ausgehend von **Flexibel**
+zweimal auf **Zug → Taktik**. Gib wie gewohnt eine Position, eine
+Patrouille oder eine Einnahme vor. Du kannst auch während eines Marschs
+umschalten. Eine schon abgestellte Sicherung kehrt zuerst zum Zug zurück.
+
+![Erster Sprung in Serre. Im Zugmenü stehen vier vorrückende Trupps der Gruppe A und vier sichernde der Gruppe B. Links ist die Aufgabe jedes Trupps zu sehen.](screenshots/spiel/ueberschlagend.png)
+
+**A rückt vor, B sichert.** A bezieht die nächsten Plätze. B bleibt
+stehen und schießt auf erreichbare Gegner. Sobald A bereit ist, rückt
+B an A vorbei und der Offizier folgt bis zur vorherigen Linie. Erst
+wenn auch der Offizier seinen Platz erreicht hat, beginnt der nächste
+Wechsel. Zeige auf **Taktik**, um die Nummer des aktuellen Sprungs zu
+sehen. Die Einheitenliste zeigt für jeden Trupp **Rückt vor**, **Bereit**
+oder **Sichert**. Die Gruppen lösen sich selbst ab. Um den Zug wieder
+gemeinsam marschieren zu lassen, klicke einmal auf **Taktik** für
+**Geschlossen**. Der Auftrag bleibt erhalten.
+
+Für den ersten Sprung braucht der Offizier mindestens vier freie
+Kampftrupps im Umkreis von sechs Feldern. Sanitäter, nachrückender
+Ersatz und Trupps mit Einzelbefehl zählen dabei nicht mit. Der Offizier
+und die beteiligten Trupps brauchen jeweils mehr als die Hälfte ihrer
+Lebenspunkte. Ab F2-Stufe 2 bevorzugen die Trupps gedeckte Plätze.
+
+Bei zu wenigen Trupps, in Engstellen und kurz vor dem Ziel übernimmt
+die normale Formation. Bleibt ein Sprung acht Spielsekunden lang
+unvollständig, setzt der Zug seinen Auftrag gemeinsam fort. Der Offizier
+prüft unterwegs erneut, ob er wieder in zwei Gruppen vorrücken kann.
+Das Warten auf die Ablösung kostet Zeit. An der MG-Stellung in Serre
+verlor der Zug [mit **Flexibel** weniger Trupps](Abnahme.md#überschlagendes-vorgehen--17-dezember-2026).
 
 #### Zugvergleich in Serre
 
@@ -676,6 +710,7 @@ Deine Eingriffe wirken nur auf deinen eigenen Zug.
 | Kampfkraft | Anteil der verbliebenen Lebenspunkte aller acht ursprünglichen Infanterietrupps an ihren 1.120 Startpunkten. Ein ausgefallener Trupp trägt null bei. |
 | Am Ziel | Wie viele der acht Trupps bei Versuchsende zum Zug gehören und im Zielradius stehen. |
 | Zurück / abgestellt | Wie viele der abgestellten Trupps wieder aufgeschlossen haben. Auch nach einem Rückruf zählt erst die Ankunft. Ein Strich bedeutet, dass es keine Sicherung gab. |
+| Sprünge / Wechsel | Bei überschlagendem Vorgehen zählt jeder begonnene Sprung. Ein Wechsel zählt erst, wenn die bisher sichernde Gruppe nach der Ankunft der anderen vorrückt. |
 
 ### Sanitätsdienst
 

@@ -7,8 +7,10 @@ public sealed partial class Battle
     private CoverResponse? Initiative(Piece unit)
     {
         if (unit.MoveAt>Tick+1 || unit.Garrisoned || unit.RepairOrder!=null || unit.Repairing!=null ||
-            unit.Assignment?.Kind==OrderKind.Hold || FormationOf(unit)?.Screen?.Includes(unit)==true)
+            unit.Assignment?.Kind==OrderKind.Hold)
             return null;
+        var formation=FormationOf(unit);
+        if (formation?.Screen?.Includes(unit)==true || formation?.Bound?.Covering.Contains(unit.Id)==true) return null;
 
         var attacker = smallArms.GetValueOrDefault(unit.Id);
         if (attacker!=null && unit.Stats.Reaches(unit.Cell,attacker.Cell) &&

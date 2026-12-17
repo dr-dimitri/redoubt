@@ -22,6 +22,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Befehle und Priorität | [Orders.cs](../Core/Orders.cs), [PositionOrders.cs](../Core/PositionOrders.cs), [March.cs](../Core/March.cs) | [Autonomy.cs](../Checks/Autonomy.cs), [PositionOrders.cs](../Checks/PositionOrders.cs), [CommandChanges.cs](../Checks/CommandChanges.cs) |
 | Zugführung, Ersatz und Versorgung | [Platoons.cs](../Core/Platoons.cs), [Formation.cs](../Core/Formation.cs), [Defence.cs](../Core/Defence.cs), [Medics.cs](../Core/Medics.cs), [PlatoonPanel.cs](../Game/PlatoonPanel.cs) | [Platoons.cs](../Checks/Platoons.cs), [Defence.cs](../Checks/Defence.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
 | Umgehen, Binden und Wiederanschluss | [MarchDecision.cs](../Core/MarchDecision.cs), [MarchTactics.cs](../Core/MarchTactics.cs), [Formation.cs](../Core/Formation.cs) | [Abwägung](../Checks/MarchDecision.cs), [Marschtests](../Checks/MarchTactics.cs), [Vergleich](../Checks/Exercises.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
+| Überschlagendes Vorgehen | [Bounding.cs](../Core/Bounding.cs), [Formation.cs](../Core/Formation.cs), [Initiative.cs](../Core/Initiative.cs) | [Gruppenwechsel](../Checks/Bounding.cs), [Übungsheft](../Game/ExerciseBookCheck.cs) |
 | Verhalten freier Trupps | [Autonomy.cs](../Core/Autonomy.cs), [Initiative.cs](../Core/Initiative.cs), [Posting.cs](../Core/Posting.cs) | [Reaction.cs](../Checks/Reaction.cs), [Posting.cs](../Checks/Posting.cs) |
 | Waffenfabrik, Flugplatz und Baulinien | [Training.cs](../Core/Training.cs), [GunMovement.cs](../Core/GunMovement.cs), [Flight.cs](../Core/Flight.cs), [Construction.cs](../Core/Construction.cs) | [Produktion](../Checks/Production.cs), [Flugplätze](../Checks/Airfields.cs), [Ausfahrten](../Game/AirCheck.cs) |
 | Ausrücken aus der Kaserne | [Training.cs](../Core/Training.cs), [TrainingPanel.cs](../Game/TrainingPanel.cs) | [Posting.cs](../Checks/Posting.cs), [TrainingCheck.cs](../Game/TrainingCheck.cs) |
@@ -120,9 +121,14 @@ ersten Positionsauftrag für Punkt 1 und bleibt ohne Auftrag leer.
 ist zum Erfüllen des Auftrags erforderlich und zählt bei den Verlusten.
 
 Die [Vergleichsserie](../Checks/Exercises.cs) mit `--zugtaktik` nutzt
-dieselben Referenzen und zusätzlich die auftragsorientierte Führung.
+dieselben Referenzen sowie auftragsorientiertes und überschlagendes
+Vorgehen. Die 40 Aufstellungen ergeben mit zwei Seiten, vier F2-Stufen
+und vier Taktiken 1.280 Läufe.
 Jede Zeile enthält auch Startwert, Auftragssekunden, Lebenspunkte,
-Kampfkraft in Prozent und Szenario. Bei Fehlschlägen endet die Messung
+Kampfkraft in Prozent, Szenario, Sprünge und Wechsel. `RecordMarch`
+zählt einen Sprung einmal beim Start. Ein Wechsel setzt voraus, dass
+eine Gruppe die andere ablöst. Der erste Sprung nach einer Unterbrechung
+zählt deshalb nur als Sprung. Bei Fehlschlägen endet die Messung
 mit dem Versuch. Für einen [Zeitvergleich](Abnahme.md#zugvergleich-in-serre--17-dezember-2026)
 je Startwert, Seite und F2-Stufe nur beidseitig erfüllte Aufträge paaren.
 
@@ -440,6 +446,25 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   Mitglieder nach einem gültigen Einzelbefehl, Verlust oder Herauslösen
   mit `LeaveDetail`. Persönliche Befehle und Zugzugehörigkeit bleiben
   voneinander unabhängig.
+- Für `MarchTactic.Bounding` plant [ArrangeBound](../Core/Bounding.cs)
+  nach der Rückkehr einer etwaigen Sicherung zwei Gruppen aus mindestens
+  vier freien Kampftrupps. `Platoon.Bound` hält die beiden ID-Listen,
+  den Beginn, die Nummer und die beiden Bezugspunkte des Sprungs fest.
+  Der vordere Bezugspunkt liegt zwei Schritte auf der Route zum Ziel.
+  Die erste Aufteilung folgt der seitlichen Lage der Trupps. Die Seite
+  mit mehr schussbereiten Trupps sichert zuerst.
+- Die vorgehende Gruppe erhält erst dann neue `Station`-Felder, wenn
+  für alle verschiedene erreichbare Plätze gefunden sind. Die Mitte
+  bleibt für den Offizier frei. `BoundStep` begrenzt Wegsuche und
+  Vorschau auf sechs Felder um den hinteren Bezugspunkt und schließt
+  Gräben und angekündigte Einschläge aus. Die stehende Gruppe behält
+  ihre Plätze und die normale Zielwahl. `PassContact` gilt hier nicht.
+- Erst nach Ankunft der vorgehenden Gruppe und des Offiziers tauscht
+  `ArrangeBound` die Rollen. Bleibt ein Sprung acht Sekunden lang
+  unvollständig, fällt der Zug auf die normale Formation zurück und
+  prüft frühestens drei Sekunden später einen neuen Sprung. Einzelbefehle,
+  Führungsverlust und Herauslösen beenden einen betroffenen Sprung sofort.
+  Bei Annäherung an eine Kontrollzone übernimmt wieder die Zielwache.
 - `PrepareAid` reserviert Patienten vor der Bewegung. `Heal` kontrolliert
   die tatsächliche Entfernung danach. Die Entscheidung je Sichtkontakt
   und der kosmetische Rang verbrauchen keine Zufallswerte der bestehenden

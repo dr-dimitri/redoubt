@@ -139,7 +139,7 @@ public partial class Lobby
                         case LessonBook.Passage:
                             Click(active.UnitRow(0).GetCenter());
                             Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
-                            foreach (var option in new[]{MarchTactic.Objective,MarchTactic.Closed,MarchTactic.Flexible})
+                            foreach (var option in new[]{MarchTactic.Objective,MarchTactic.Bounding,MarchTactic.Closed,MarchTactic.Flexible})
                             {
                                 Click(active.ManagementEntry(Main.Management.Tactic).GetCenter());
                                 Check(session.View.Platoons.Single().Tactic==option,"Taktik wechseln");
@@ -323,6 +323,31 @@ public partial class Lobby
                         Check(session.Result is { State:AttemptState.Failed,March.OrderTicks:null } &&
                             active.MarchTrials!=null,"Vergleich bei Zeitablauf ohne Befehl");
                         if (player==Side.Blue) await Capture(tag+"-Zeit");
+                        Click(active.DialogButton("Neu starten"));
+                        await Frame();
+                        Press(Key.Enter);
+                        Click(active.UnitRow(0).GetCenter());
+                        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                        for (int i=0;i<2;i++) Click(active.ManagementEntry(Main.Management.Tactic).GetCenter());
+                        Press(Key.Escape);
+                        Press(Key.M);
+                        Click(active.Screen(a));
+                        active._Process(Session.StepSeconds);
+                        var first=session.View.Platoons.Single().Bound;
+                        Check(first is { Number:1,Moving.Length:4,Covering.Length:4 },"Erster Sprung");
+                        Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                        var button=active.ManagementEntry(Main.Management.Tactic).GetCenter();
+                        using (var hover=new InputEventMouseMotion { Position=button,GlobalPosition=button })
+                            GetViewport().PushInput(hover,true);
+                        await Drawn();
+                        Check(active.DeckText.Contains("A rückt vor, B sichert"),"Sprung im Zugmenü · "+active.DeckText);
+                        await Capture(tag+"-Sprung");
+                        Press(Key.Escape);
+                        active._Process(lesson.Limit*Session.StepSeconds);
+                        await Frame();
+                        Check(session.Result is { State:AttemptState.Solved,March: { Tactic:"Überschlagend",
+                            Bounds:>1,Handoffs:>0,Sent:0 } },"Überschlagender Marsch im Vergleich");
+                        if (player==Side.Blue) await Capture(tag+"-Sprünge");
                     }
                     Click(active.DialogButton("Zur Auswahl"));
                     await Frame();

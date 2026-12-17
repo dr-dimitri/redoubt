@@ -497,9 +497,20 @@ public partial class Main
         if (order!=null)
         {
             if (Disabled(order) is string reason) return reason;
-            if (order.Action==Management.Tactic &&
-                FocusedPlatoon()?.Decision is { Choice:var chosen, Alternative:MarchOption other })
-                return $"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}   ·   Klick wechselt Taktik";
+            if (order.Action==Management.Tactic && FocusedPlatoon() is { } platoon)
+            {
+                if (platoon.Decision is { Choice:var chosen, Alternative:MarchOption other })
+                    return $"Aufwand   ·   {chosen.Label} {chosen.Cost}   ·   {other.Label} {other.Cost}   ·   Klick wechselt Taktik";
+                if (platoon.Bound is { } bound)
+                    return $"Sprung {bound.Number}   ·   {bound.MovingName} rückt vor, {bound.CoverName} sichert bis zur Ankunft. Klick wechselt Taktik.";
+                return platoon.Tactic switch
+                {
+                    MarchTactic.Closed => "Der Zug bleibt zusammen. Klick wechselt zu Flexibel.",
+                    MarchTactic.Flexible => "Der Zug kann umgehen oder eine Sicherung abstellen. Klick wechselt zu Auftragsorientiert.",
+                    MarchTactic.Objective => "Der Zug nimmt auch längere Umwege in Kauf. Klick wechselt zu Überschlagend.",
+                    _ => "Ab vier freien Kampftrupps sichern zwei Gruppen abwechselnd. Klick wechselt zu Geschlossen."
+                };
+            }
             string scope=order switch
             {
                 { Helper:Kind.Medic }=>"Sanitäter", { Helper:Kind.Pioneer }=>"Pioniere",

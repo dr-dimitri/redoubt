@@ -27,6 +27,7 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
     public MarchDecision? Decision { get; init; }
     public MarchContact? Contact { get; init; }
     public MarchContact? Returning { get; init; }
+    public MarchBound? Bound { get; init; }
     public MarchContact? Screen => Returning ?? (Contact is { Bypass:false } ? Contact : null);
     internal int? ReleasedEnemy { get; init; }
     internal int ResumeAt { get; init; }
@@ -34,6 +35,7 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
     {
         MarchTactic.Closed => "Geschlossen",
         MarchTactic.Objective => "Auftragsorientiert",
+        MarchTactic.Bounding => "Überschlagend",
         _ => "Flexibel"
     };
     public string Status(BattleView view)
@@ -53,6 +55,7 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
         if (Returning is { } returning)
             return view.Members(Number).Any(p=>returning.Includes(p) && p.Waiting)
                 ? "Rückweg blockiert" : "Schließt auf";
+        if (Bound is { } bound) return $"{bound.MovingName} vor · {bound.CoverName} sichert";
         if (view.Own.Any(p=>p.PlatoonNumber==Number && p.Waiting))
             return "Weg blockiert";
         if (Order is not { } job) return "Sammeln";
@@ -261,9 +264,10 @@ public sealed partial class Battle
         }
         if (group.Replacement==lost.Id)
             groups[number] = group with { Replacement=null };
-        if (group.Screen!=null) groups[number]=LeaveDetail(group,lost.Id);
+        if (group.Screen!=null || group.Bound!=null) groups[number]=LeaveDetail(group,lost.Id);
         if (group.Leader!=lost.Id) return;
-        groups[number] = group with { Leader=null, Rally=lost.Cell, Contact=null, Returning=null, ReleasedEnemy=null, Decision=null };
+        groups[number] = group with { Leader=null, Rally=lost.Cell, Contact=null, Returning=null,
+            ReleasedEnemy=null, Decision=null, Bound=null };
         foreach (var member in pieces.Values.Where(p=>p.Side==lost.Side && p.PlatoonNumber==number))
             pieces[member.Id] = member with { Station=null, Joining=false, Waiting=false, AidBase=member.Cell };
     }

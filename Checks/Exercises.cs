@@ -189,7 +189,7 @@ internal static partial class ExerciseChecks
     {
         if (!trace)
             Console.WriteLine("Taktik,Seite,F2,Lage,Erfolg,Schritte,Verluste,AmZiel,Umwege,Sicherungen,Abgestellt,Zurück,"+
-                "Startwert,Auftragssekunden,Lebenspunkte,KampfkraftProzent,Szenario");
+                "Startwert,Auftragssekunden,Lebenspunkte,KampfkraftProzent,Szenario,Sprünge,Wechsel");
         foreach (var side in Enum.GetValues<Side>())
         foreach (var level in Enum.GetValues<Autonomy>())
         for (int layout=0;layout<40;layout++)
@@ -222,18 +222,20 @@ internal static partial class ExerciseChecks
                 var result=MarchReport.Reference(lesson,tactic,Record);
                 var m=result.March!;
                 Check(m.OrderTicks==result.Ticks && m.Returned<=m.Sent && m.Health<=MarchReport.FullHealth &&
-                    (tactic!=MarchTactic.Closed || m.Detours+m.Screens+m.Sent==0),"Ungültige Marschwertung");
+                    (tactic is not (MarchTactic.Closed or MarchTactic.Bounding) || m.Detours+m.Screens+m.Sent==0) &&
+                    (tactic==MarchTactic.Bounding ? m.Bounds>m.Handoffs && m.Handoffs>0 : m.Bounds==0 && m.Handoffs==0),
+                    "Ungültige Marschwertung · "+tactic);
                 if (result.State==AttemptState.Solved)
                 {
                     Check(m.AtGoal>=6 && m.Sent-m.Returned<=result.Losses,"Fehlende Trupps am Ziel oder auf dem Rückweg");
-                    if (tactic!=MarchTactic.Objective) solved=true;
+                    if (tactic is MarchTactic.Closed or MarchTactic.Flexible) solved=true;
                 }
                 if (!trace)
                 {
                     string times=FormattableString.Invariant(
                         $"{lesson.Start.Seed},{m.OrderTicks*Session.StepSeconds:0.##},{m.Health},{m.Strength*100:0.00}");
                     Console.WriteLine($"{tactic},{side},{(int)level+1},{layout},{result.State},{result.Ticks},{result.Losses},"+
-                        $"{m.AtGoal},{m.Detours},{m.Screens},{m.Sent},{m.Returned},{times},{MarchName(lesson.Start)}");
+                        $"{m.AtGoal},{m.Detours},{m.Screens},{m.Sent},{m.Returned},{times},{MarchName(lesson.Start)},{m.Bounds},{m.Handoffs}");
                 }
             }
             Check(solved,$"Weder geschlossen noch flexibel gelöst · {side} · {level} · {lesson.Start.Seed}");

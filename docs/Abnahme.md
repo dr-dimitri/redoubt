@@ -1,3 +1,54 @@
+# Überschlagendes Vorgehen · 17. Dezember 2026
+
+Die [Serie in Serre](../Checks/Exercises.cs) prüft 40 Aufstellungen,
+zwei Spielseiten und vier F2-Stufen. Jeder Zug erhielt nur den ersten
+Positionsauftrag. **Überschlagend erreichte der Zug in allen 320 Fällen
+das Ziel.** Am verteidigten Ziel kamen damit 80 von 80 Zügen an, bei
+geschlossener Führung 44 und bei flexibler 40. An der MG-Stellung
+verlor der überschlagend geführte Zug über 80 Läufe dagegen 32 Trupps,
+der geschlossene 24 und der flexible 12.
+
+| Lage bei überschlagendem Vorgehen | Erfüllt | Mittlere Dauer | Verluste gesamt | Wechsel im Mittel |
+| --- | ---: | ---: | ---: | ---: |
+| Flankenposten | 80/80 | 44,98 s | 0 | 7,74 |
+| Pionier am Weg | 80/80 | 50,70 s | 0 | 7,33 |
+| MG-Stellung | 80/80 | 41,08 s | 32 | 5,10 |
+| Verteidigtes Ziel | 80/80 | 51,20 s | 13 | 6,85 |
+| **Gesamt** | **320/320** | **46,99 s** | **45** | **6,75** |
+
+Für den direkten Zeitvergleich zählen nur die 244 Fälle, in denen
+alle vier Taktiken den Auftrag erfüllten. Überschlagend standen im
+Mittel über sieben der acht Trupps am Ziel. Der Marsch dauerte mehr
+als doppelt so lange wie bei den anderen Taktiken.
+
+| Zugführung | Mittlere Dauer | Verluste gesamt | Mittlere Kampfkraft | Trupps am Ziel im Mittel |
+| --- | ---: | ---: | ---: | ---: |
+| Geschlossen | 18,80 s | 24 | 89,79 % | 6,31 |
+| Flexibel | 19,92 s | 12 | 91,86 % | 6,54 |
+| Auftragsorientiert | 19,92 s | 12 | 91,86 % | 6,54 |
+| Überschlagend | 45,60 s | 32 | 89,65 % | 7,60 |
+
+Zwei Läufe mit `--zugtaktik` ergaben bytegleiche CSV-Dateien mit je
+1.280 Ergebnissen. Alle bisherigen Messwerte der 960 früheren Fälle
+blieben gleich. Die beiden neuen Spalten zählen 2.853 begonnene
+Sprünge und 2.161 tatsächliche Rollenwechsel. Beide Protokolle mit
+`--zugtaktik --entscheidungen` entsprechen den bisherigen 3.520 Einträgen.
+Beim überschlagenden Vorgehen gibt es keine Abwägung zwischen Umweg
+und Binden.
+
+Die [Marschtests](../Checks/Bounding.cs) prüfen beide Seiten mit drei
+bis zwölf Trupps, das Feuer der stehenden Gruppe, den Wechsel nach
+Ankunft, Einzelhalt, Herauslösen, Engstellen und Führungsverlust.
+Die [Übung im Export](../Game/ExerciseBookCheck.cs) prüft auf beiden
+Seiten die [Gruppenanzeige](screenshots/spiel/ueberschlagend.png) und
+die Ergebniswerte nach einem Neustart.
+
+Der signierte macOS-Build bestand Pakettest, Übungsheft, Bedienung,
+Gefechtsabnahme und Kampagne. Alle 96 Befehlswechseltests und 32
+Grabenangriffe bestanden. Unter Metal bei 2880 × 1800, Zoom 10 und
+46 Trupps zu Beginn mit Zugführung lag das 95. Perzentil der
+Bildzeiten in Beaumont-Hamel bei 11,99 ms und in Pozières bei 11,76 ms.
+
 # Zugvergleich in Serre · 17. Dezember 2026
 
 Die [Marschübung](Spielhandbuch.md#zugvergleich-in-serre) verwendet
