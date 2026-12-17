@@ -1,0 +1,61 @@
+series,run,map,pan,build,frames,cpu_ns,median_ns,p95_ns,alloc
+Vollständig,1,Beaumont-Hamel,False,#106,480,240562,231042,339542,1729
+Vollständig,1,Beaumont-Hamel,False,Cache,480,219672,200334,311000,1731
+Vollständig,1,Beaumont-Hamel,False,Ohne Atmung,480,207722,196166,315500,1731
+Vollständig,2,Beaumont-Hamel,True,#106,480,188879,183750,241125,1729
+Vollständig,2,Beaumont-Hamel,True,Cache,480,169957,153958,218000,1731
+Vollständig,2,Beaumont-Hamel,True,Ohne Atmung,480,159665,149333,215792,1731
+Vollständig,3,Beaumont-Hamel,False,#106,480,176364,162542,269208,1729
+Vollständig,3,Beaumont-Hamel,False,Cache,480,155123,141291,237459,1731
+Vollständig,3,Beaumont-Hamel,False,Ohne Atmung,480,153045,138834,237709,1731
+Vollständig,4,Beaumont-Hamel,True,#106,480,201257,187958,265417,1728
+Vollständig,4,Beaumont-Hamel,True,Cache,480,170603,158917,230667,1730
+Vollständig,4,Beaumont-Hamel,True,Ohne Atmung,480,168674,155500,235959,1730
+Vollständig,5,Beaumont-Hamel,False,#106,480,193150,190625,304500,1729
+Vollständig,5,Beaumont-Hamel,False,Cache,480,177398,163958,277416,1731
+Vollständig,5,Beaumont-Hamel,False,Ohne Atmung,480,167376,159458,276791,1731
+Vollständig,1,Pozières,False,#106,480,240091,231416,388042,2429
+Vollständig,1,Pozières,False,Cache,480,202559,184875,365084,2433
+Vollständig,1,Pozières,False,Ohne Atmung,480,199070,180209,345959,2433
+Vollständig,2,Pozières,True,#106,480,171805,161250,265666,2429
+Vollständig,2,Pozières,True,Cache,480,143225,130334,223542,2433
+Vollständig,2,Pozières,True,Ohne Atmung,480,138887,128125,231042,2433
+Vollständig,3,Pozières,False,#106,480,244129,223916,459250,2429
+Vollständig,3,Pozières,False,Cache,480,201496,178542,398625,2433
+Vollständig,3,Pozières,False,Ohne Atmung,480,197709,172042,388584,2433
+Vollständig,4,Pozières,True,#106,480,199351,193375,291583,2429
+Vollständig,4,Pozières,True,Cache,480,164552,156792,271125,2433
+Vollständig,4,Pozières,True,Ohne Atmung,480,159249,152958,247500,2433
+Vollständig,5,Pozières,False,#106,480,153405,104583,332833,2429
+Vollständig,5,Pozières,False,Cache,480,130071,85041,276417,2433
+Vollständig,5,Pozières,False,Ohne Atmung,480,131832,83958,271000,2433
+Zielen,1,Beaumont-Hamel,False,#106,480,246508,245250,364875,1729
+Zielen,1,Beaumont-Hamel,False,#102,480,207429,201875,308667,1731
+Zielen,1,Beaumont-Hamel,False,Cache,480,214019,208041,332875,1731
+Zielen,2,Beaumont-Hamel,True,#106,480,186161,180667,237083,1729
+Zielen,2,Beaumont-Hamel,True,#102,480,159921,150125,209625,1731
+Zielen,2,Beaumont-Hamel,True,Cache,480,162820,153542,211375,1731
+Zielen,3,Beaumont-Hamel,False,#106,480,200910,202333,336791,1729
+Zielen,3,Beaumont-Hamel,False,#102,480,176076,165500,284500,1731
+Zielen,3,Beaumont-Hamel,False,Cache,480,173684,167709,295833,1731
+Zielen,4,Beaumont-Hamel,True,#106,480,194636,185291,245250,1729
+Zielen,4,Beaumont-Hamel,True,#102,480,167841,155666,219000,1731
+Zielen,4,Beaumont-Hamel,True,Cache,480,171549,159125,226667,1731
+Zielen,5,Beaumont-Hamel,False,#106,480,254578,239084,447917,1729
+Zielen,5,Beaumont-Hamel,False,#102,480,213695,194000,382583,1731
+Zielen,5,Beaumont-Hamel,False,Cache,480,219526,196750,407750,1731
+Zielen,1,Pozières,False,#106,480,254126,241917,398500,2429
+Zielen,1,Pozières,False,#102,480,211297,191416,361792,2433
+Zielen,1,Pozières,False,Cache,480,208594,195417,357083,2433
+Zielen,2,Pozières,True,#106,480,105110,96667,164084,2429
+Zielen,2,Pozières,True,#102,480,88330,76209,147583,2433
+Zielen,2,Pozières,True,Cache,480,88648,77750,158583,2433
+Zielen,3,Pozières,False,#106,480,280681,265333,525333,2429
+Zielen,3,Pozières,False,#102,480,227986,204292,441541,2433
+Zielen,3,Pozières,False,Cache,480,236914,206125,503375,2433
+Zielen,4,Pozières,True,#106,480,186395,184000,267042,2429
+Zielen,4,Pozières,True,#102,480,153660,145000,247583,2433
+Zielen,4,Pozières,True,Cache,480,154099,146750,255875,2433
+Zielen,5,Pozières,False,#106,480,255946,238416,497166,2429
+Zielen,5,Pozières,False,#102,480,210556,187250,425125,2433
+Zielen,5,Pozières,False,Cache,480,217694,191834,453667,2433

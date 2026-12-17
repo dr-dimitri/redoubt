@@ -759,6 +759,16 @@ der Infanterie und die beiden der Explosionen. Mit
 `--aufnahme="$PWD/build/effekte"` speichert die App Vergleichsbilder.
 Mit `--effektfilm` kommen 330 Bilder bei 24 Bildern pro Sekunde hinzu.
 
+Für die Figuren auf beiden Karten prüft `--benchmark --effekte` auch
+Haltung, Blick, Atmung, Rückstoß und die Rückkehr aus Haus und Unterstand.
+Wiederhole den Test mit `--pozieres`. `Troops.SoldierPose` merkt sich die
+zuletzt an Körper und Gelenke übertragenen Werte. Feld und Fenster
+verwenden dieselben Knoten. Führe Änderungen an ihnen über diesen
+gemeinsamen Pfad aus. Nach einem Meshwechsel oder beim Wiedererscheinen
+schreibt er die Pose vollständig neu. Bei angelegter Waffe hält die
+Figur den Atem an. Beim Absetzen setzt die Atmung weich wieder ein.
+Nur der Test liest zum Vergleich die Shaderwerte aus Godot zurück.
+
 In `Models.glb` hat jede Variante genau ein Mesh mit identischer
 Transformation. Der ganzzahlige Teil der ersten UV-Koordinate wählt
 das Material. Kleidungsstücke sind in Zentimetern modelliert, die

@@ -32,11 +32,10 @@ internal sealed partial class Troops
 
     private static void Formation(Model model, Piece p, int i, int count)
     {
-        var body = model.Bodies[i];
-        body.Position = count == 1 ? Vector3.Zero : count == 3 && i == 0 ? new(0, 0, -.206f) :
+        var position = count == 1 ? Vector3.Zero : count == 3 && i == 0 ? new(0, 0, -.206f) :
             new(i % 2 == 0 ? -.182f : .182f, 0, count == 2 ? .114f * i : .153f);
         float stature = 1 + .022f * (((p.Id + i) % 3) - 1);
-        body.Scale = Vector3.One * ((count == 3 ? .73f : .86f) * stature);
+        model.Soldiers[i].Form(position, (count == 3 ? .73f : .86f) * stature);
     }
 
     private readonly QuadMesh light = new()
@@ -49,7 +48,7 @@ internal sealed partial class Troops
     {
         var root = model.Root;
         root.Position = Point(view,p.Cell);
-        root.Scale = Vector3.One;
+        model.ScaleTroop(Vector3.One);
         root.Rotation = new(0,HouseAngle(p.Cell),0);
         model.Travel = model.Duration;
         model.Walk = model.Prone = 0;
@@ -81,12 +80,13 @@ internal sealed partial class Troops
         var facing = model.WindowTarget is Cell target ? Look(p.Cell,target) : Vector3.Back;
         for (int i = 0; i < model.Bodies.Count; i++)
         {
-            var body = model.Bodies[i];
+            ref var soldier = ref model.Soldiers[i];
+            if (!model.Inside) soldier.Invalidate();
             var slot = Window(p.Cell,facing,i);
             float raise = i == 0 ? model.Raise : 0;
-            float phase = clock*1.7f + 2.5f*i;
+            float sway = raise < 1 ? Mathf.Sin(clock*1.7f + 2.5f*i) : 0;
             float bend = .78f-.54f*raise;
-            float lean = .21f + .022f*Mathf.Sin(phase);
+            float lean = .21f + .022f*sway*(1-raise);
             float scale = Buildings.Style(p.Cell) == 2 ? .443f : .493f;
             float floor = .053f-42f*FigureMesh.Scale*scale*bend;
             var normal = slot.Normal;
@@ -94,14 +94,9 @@ internal sealed partial class Troops
             float yaw = Mathf.Atan2(-normal.X,-normal.Z);
             if (i == 0)
                 yaw += Mathf.Clamp(normal.SignedAngleTo(facing,Vector3.Up),-.31f,.31f)*raise;
-            body.Position = place;
-            body.Scale = Vector3.One*scale;
-            body.Rotation = new(0,yaw,0);
-            float left = PoseLeg(model.Legs[i*2],-1,0,0,bend,0,0);
-            float right = PoseLeg(model.Legs[i*2+1],1,0,0,bend,0,0);
-            float gaze = .18f*Mathf.Sin(phase)*(1-raise);
-            body.SetInstanceShaderParameter(Pose,new Vector4(left,right,gaze,lean));
-            body.SetInstanceShaderParameter(Motion,new Vector4(bend,0,raise,raise*model.Pulse));
+            soldier.PoseLegs(0,0,bend,0,0);
+            float gaze = .18f*sway*(1-raise);
+            soldier.Apply(place,new(0,yaw,0),scale,gaze,lean,new(bend,0,raise,raise*model.Pulse));
         }
         model.Inside = true;
     }

@@ -1,3 +1,271 @@
+# Figuren im Gefecht · 17. Dezember 2026
+
+**Das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)
+bleibt in allen vier Szenen offen.** Mit allen Änderungen seit Beginn
+der Messreihe spart der Standardexport bei fester Kamera in
+Beaumont-Hamel 5,4 % CPU- und 2,9 % GPU-Zeit. In Pozières steigt
+die CPU-Zeit um 5,1 % und die GPU-Zeit sinkt um 2,3 %.
+Bei der Fahrt sinkt die CPU-Zeit auf
+beiden Karten um rund 5 %, während die GPU-Zeit leicht steigt.
+Der optionale Fork spart über alle Szenen 9,7 bis 13,4 % GPU-Zeit
+gegenüber der ursprünglichen Referenz. Auch mit ihm wird die
+Schwelle von 30 % auf keiner Karte erreicht.
+
+Für [#102](https://github.com/dr-dimitri/redoubt/issues/102) speichert
+jede Figur die zuletzt übertragenen Werte für Körper, Hüften und Knie.
+Der Vergleich erfolgt in C# ohne Toleranz. Bei einer neuen Detailstufe,
+geänderter Ausrüstung, beim Eintritt ins Haus und beim Wiedererscheinen
+wird die Pose vollständig gesetzt. Beim Seitenwechsel entstehen neue
+Modelle. Die normale Aktualisierung liest für den Vergleich keine
+zusätzlichen Werte aus Godot. Die Lesezugriffe auf die lokale Position
+und Größe pro Körper entfallen.
+
+## Was die Figuren einsparen
+
+Die Tabelle zählt die Schreibzugriffe für alle dargestellten Bodentrupps
+einschließlich derjenigen außerhalb des Kameraausschnitts. Je Karte
+liefen die bisherigen und die neuen Figuren mit denselben Spielzuständen
+über 480 Bilder. Die Zahlen waren bei fester Kamera und bei der Fahrt
+gleich. Jede Spalte zeigt **#106 → #102**.
+
+| Schreibzugriff | Beaumont-Hamel | Pozières |
+|---|---:|---:|
+| `motion` für Knien, Liegen, Anlegen und Rückstoß | 36.835 → 7.915 | 40.970 → 5.525 |
+| `posture` für Schritt, Blick und Neigung | 36.835 → 28.433 | 40.970 → 33.399 |
+| Hüftrotation | 73.670 → 50.104 | 81.940 → 56.184 |
+| Knierotation | 73.670 → 50.103 | 81.940 → 56.183 |
+| Position | 36.858 → 25.200 | 41.031 → 28.156 |
+| Drehung | 36.858 → 24.327 | 41.031 → 27.039 |
+| Größe | 23 → 65 | 61 → 85 |
+| **Summe** | **294.749 → 186.147 (−36,8 %)** | **327.943 → 206.571 (−37,0 %)** |
+
+Die Größe wird bei der erneuten Initialisierung mitgesetzt. Die Summe
+enthält die Aufstellung der Trupps und die Werte der einzelnen Figuren.
+Transformationen des gesamten Trupps, Meshwechsel und sonstige
+Engine-Aufrufe sind darin nicht enthalten. Die Zahl der Aufrufe sagt
+nichts über die Größe der von Metal übertragenen Puffer aus.
+
+**Atmung beim Zielen.** Mit unveränderter Atmung blieben 35.485 bzw.
+37.792 Übertragungen von `posture`. Ohne Atmung waren es 28.433 bzw.
+33.399. Genau diese Anzahl erreicht auch die gewählte Variante.
+Die Figuren halten beim Zielen den Atem an. Beim Absetzen kehrt
+die Atembewegung zurück. Im Stand bewegt sich der Blick ohnehin,
+sodass der Shader dort bereits einen neuen Wert erhält.
+
+Die Messkopie hat in einem eigenen Durchgang nach jeder Aktualisierung
+die Knoten und Shaderwerte ausgelesen. Ohne Änderung an der Atmung
+stimmten alle 77.805 Körperposen mit #106 überein. Mit der Änderung
+stimmten bei fester Kamera und Fahrt weiterhin Sichtbarkeit, Schritt,
+Transformationen von Trupp, Körper und beiden Beinen, Blick und `motion`
+exakt überein. Ausschließlich die Oberkörperneigung beim Anlegen und
+Absetzen sowie bei angelegter Waffe durfte sich ändern. Die geprüfte
+Grenze entspricht der bisherigen Amplitude von 0,012 rad im Feld bzw.
+0,022 rad am Fenster, gewichtet mit dem Fortschritt beim Anlegen.
+
+## CPU-Zeit für die Figuren
+
+Zur Messung von `Troops.Update` liefen pro Bild drei getrennte
+Gruppen von Figuren im selben Szenenbaum mit demselben Spielzustand.
+Die Reihenfolge wechselte über alle sechs Permutationen. Die Messung
+verwendete die CPU-Zeit des aufrufenden Threads unter macOS
+(`CLOCK_THREAD_CPUTIME_ID`). Sie enthielt die Vergleiche und synchronen
+Godot-Aufrufe. Die nachgelagerte Rendererarbeit erfasst erst der
+gesonderte Vergleich der regulären Exporte. Die Messkopie für Zeiten
+enthielt keine Schreibzähler oder zusätzlichen Knotenabfragen.
+
+Die [Einzelwerte](Figuren-102.csv) enthalten pro Karte und Serie drei
+Läufe mit fester Kamera und zwei mit Fahrt. `cpu_ns` ist die mittlere
+Zeit je Aktualisierung in Nanosekunden, `median_ns` und `p95_ns` sind
+die entsprechenden Perzentile. `alloc` zählt die verwalteten Bytes pro
+Aufruf. Die Serie „Vollständig“ verglich #106, die Zwischenspeicherung
+allein (`Cache`) und den vollständigen Verzicht auf die Atmung zusätzlich
+zum Cache. „Zielen“ verglich #106, die endgültige Fassung #102 und
+`Cache`. Die Tabelle zeigt für diese zweite Serie die Mediane der fünf
+paarweisen Differenzen bzw. der fünf relativen Einsparungen.
+
+| Karte | Ersparnis #102 gegenüber #106 pro Bild | Relativ in `Troops.Update` | Davon gegenüber `Cache` | Bytes #106 → #102 |
+|---|---:|---:|---:|---:|
+| Beaumont-Hamel | 26,8 µs | 14,1 % | 3,7 µs | 1.729 → 1.731 |
+| Pozières | 42,8 µs | 17,6 % | 0,4 µs | 2.429 → 2.433 |
+
+In allen zehn Vergleichen mit #106 war die Aktualisierung schneller.
+Der zusätzliche Vorteil der ruhigeren Haltung beim Zielen zeigte sich
+in acht von zehn Läufen. Er ist klein und schwankt. Die wenigen
+zusätzlichen Bytes fallen über das gesamte Intervall mit neu erscheinenden
+Figuren an. Ein Vergleich typgleicher Vektoren im Godot-Fork wurde nicht
+ergänzt. Für einen verbleibenden Engpass durch gleiche Uniformwerte gibt
+es nach der Filterung in C# keinen Nachweis.
+
+## Messverfahren für das gesamte Gefecht
+
+- **#106** ist der vor der Änderung gesicherte Export von `203aabf`.
+- **#102** enthält die geänderte Animation und verwendet wie #106 das
+  offizielle Godot 4.8 .NET. Dieser Export bleibt der Standard.
+- **#102 Fork** enthält denselben neuen Spielcode mit dem bisherigen
+  [ARM64-Versuch](Renderer.md) aus #106. Aktiv waren `--scissor`,
+  `--kompakt-ao` und `--join-outlines`.
+
+Die [Einzelmessungen](Animation-102.csv) stammen von einem Apple M2 Pro
+unter macOS mit Metal 4 und Forward+. Alle drei Exporte liefen bei
+3456 × 2168 Pixeln, 3D-Faktor 1, FXAA, SSAO, Sonnenschatten und mit
+einer Obergrenze von 60 FPS. Die Messung des eigentlichen Spiels
+enthielt keine Profiler, zusätzlichen Zähler oder Bildaufnahmen.
+
+Der [Fronttest](Erweiterungen.md#bildzeiten-vergleichen) verwendete den
+klassischen Gegner, Startwert 1916, 46 Bodentrupps zu Beginn und Zoom 10.
+Nach 55 Bildern Vorlauf folgten bei jedem Start 480 Bilder mit 32
+Simulationsschritten. Der Kampf lief in Beaumont-Hamel an Graben B
+von Schritt 582 bis 614 mit bis zu elf sichtbaren Trupps. In Pozières
+waren es an Graben C die Schritte 569 bis 601 mit bis zu zwölf Trupps.
+Die Kamerafahrt schwenkte zweimal um zwei Felder nach links und rechts.
+Die Reihenfolge der Exporte wechselte von Lauf zu Lauf.
+
+Für die folgenden Werte zählt jeweils der Median aus fünf Starts pro
+Szene und Export. Die Prozesszeit aller CPU-Threads und die GPU-Zeit
+des Spielfensters sind in Millisekunden pro Bild angegeben. Sie
+überlappen sich und erlauben keine Aussage über den Verbrauch in Watt.
+Für das Gesamtziel zählt wie in #106 die [Referenz vor den Optimierungen](Gefecht-97.csv)
+mit `1d3c453` vom selben Tag auf demselben Gerät, jeweils bei gleicher
+Kamerabewegung. Die Prozentangaben beziehen sich auf diese Referenz
+in der Spalte #97. Positive Änderungen bedeuten höhere Last. Das Ziel
+liegt bei 70 % der Referenzzeit. Die letzte Spalte nennt die noch
+einzusparende Zeit für **#102 / #102 Fork**.
+
+| Szene | Zeit | #97 | #106 | #102 | #102 Fork | Ziel | Rest |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Beaumont-Hamel fest | CPU | 7,490 | 6,991 | 7,082 (−5,4 %) | 7,542 (+0,7 %) | 5,243 | 1,839 / 2,300 |
+| Beaumont-Hamel fest | GPU | 14,097 | 13,708 | 13,692 (−2,9 %) | 12,213 (−13,4 %) | 9,868 | 3,825 / 2,345 |
+| Pozières fest | CPU | 7,395 | 8,030 | 7,769 (+5,1 %) | 7,424 (+0,4 %) | 5,177 | 2,592 / 2,248 |
+| Pozières fest | GPU | 13,153 | 12,843 | 12,848 (−2,3 %) | 11,728 (−10,8 %) | 9,207 | 3,641 / 2,521 |
+| Beaumont-Hamel Fahrt | CPU | 7,529 | 7,301 | 7,118 (−5,5 %) | 6,018 (−20,1 %) | 5,271 | 1,848 / 0,747 |
+| Beaumont-Hamel Fahrt | GPU | 14,032 | 14,187 | 14,223 (+1,4 %) | 12,678 (−9,7 %) | 9,823 | 4,400 / 2,855 |
+| Pozières Fahrt | CPU | 7,603 | 7,227 | 7,230 (−4,9 %) | 7,354 (−3,3 %) | 5,322 | 1,908 / 2,032 |
+| Pozières Fahrt | GPU | 13,223 | 13,351 | 13,330 (+0,8 %) | 11,941 (−9,7 %) | 9,256 | 4,074 / 2,685 |
+
+Auch die ursprünglich in #97 genannten festen Grenzen von
+5,307 / 9,842 ms in Beaumont-Hamel und 5,249 / 9,227 ms in Pozières
+für CPU / GPU bleiben außer Reichweite.
+
+**Direkter Vergleich mit #106.** Die CPU-Mediane ändern sich bei
+fester Kamera um +1,3 % in Beaumont-Hamel und −3,3 % in Pozières.
+Bei der Fahrt sind es −2,5 % und gerundet 0,0 %. In acht der 20 Paare
+ist die Prozesszeit mit #102 niedriger. Der Median aller paarweisen
+Änderungen liegt bei +0,7 % für die CPU und +0,02 % für die GPU.
+Die zusätzliche Speicherung bleibt wegen des in allen zehn Einzelvergleichen
+gemessenen Nettovorteils in `Troops.Update` erhalten. Eine verlässliche
+Entlastung des Gesamtprozesses durch #102 ist nicht nachgewiesen.
+
+Der Fork verkürzt gegenüber #102 mit offiziellem Godot die GPU-Zeit
+in allen 20 Paaren, im Median um 10,3 %. Die CPU-Zeit sinkt in elf
+Paaren. Der große Unterschied der CPU-Mediane bei der Fahrt durch
+Beaumont-Hamel ist mit Vorsicht zu lesen. Die Messwerte des Forks
+streuen von 4,86 bis 7,46 ms. Im Median der fünf direkten Paare
+liegt der Fork hier nur 0,043 ms unter dem offiziellen Export.
+
+### Schwankungen und Bildabstände
+
+Spannweite der fünf Mittelwerte pro Szene und Export in ms je Bild.
+
+| Szene | Zeit | #106 | #102 | #102 Fork |
+|---|---|---:|---:|---:|
+| Beaumont-Hamel fest | CPU | 3,791–7,941 | 4,717–8,020 | 4,950–7,962 |
+| Beaumont-Hamel fest | GPU | 13,637–13,862 | 13,669–13,741 | 12,176–12,337 |
+| Pozières fest | CPU | 7,156–8,440 | 5,027–8,122 | 6,490–8,388 |
+| Pozières fest | GPU | 12,781–13,035 | 12,785–12,921 | 11,420–11,929 |
+| Beaumont-Hamel Fahrt | CPU | 7,051–7,505 | 5,054–7,407 | 4,860–7,456 |
+| Beaumont-Hamel Fahrt | GPU | 14,169–14,242 | 14,185–14,324 | 12,623–13,439 |
+| Pozières Fahrt | CPU | 7,128–7,775 | 7,178–7,739 | 7,187–7,799 |
+| Pozières Fahrt | GPU | 13,312–13,470 | 13,321–13,557 | 11,901–12,284 |
+
+Die Werte stehen jeweils für **#106 → #102 → #102 Fork**.
+P95 und P99 betreffen den Abstand zwischen fertigen Bildern in
+Millisekunden. „Mit Schritt“ wertet nur die 32 Bilder mit
+Simulationsschritt aus. Die Bytes zählen den auf dem Hauptthread
+angeforderten verwalteten Speicher je Bild. RSS steht für den
+residenten Speicher des Prozesses in MiB.
+
+| Szene | FPS | P95 | P99 | P95 mit Schritt | Bytes je Bild | RSS |
+|---|---|---|---|---|---|---|
+| Beaumont-Hamel fest | 60,01 → 60,00 → 60,00 | 17,17 → 17,35 → 17,35 | 18,67 → 18,48 → 19,24 | 19,97 → 19,86 → 19,82 | 13113 → 13115 → 13661 | 876 → 878 → 864 |
+| Pozières fest | 60,01 → 60,01 → 60,01 | 17,29 → 17,22 → 17,36 | 17,50 → 18,32 → 19,21 | 17,48 → 19,13 → 20,58 | 14935 → 14941 → 15484 | 862 → 869 → 851 |
+| Beaumont-Hamel Fahrt | 59,99 → 59,99 → 60,00 | 18,94 → 18,27 → 17,47 | 21,00 → 20,85 → 18,48 | 23,85 → 23,38 → 20,04 | 25986 → 25982 → 26521 | 874 → 875 → 860 |
+| Pozières Fahrt | 60,02 → 60,01 → 60,01 | 17,31 → 16,93 → 17,09 | 17,56 → 17,54 → 17,52 | 19,29 → 17,61 → 19,64 | 25053 → 25062 → 25600 | 860 → 864 → 849 |
+
+Alle 60 Vollbildläufe erreichten durchschnittlich 59,97 bis 60,06 FPS.
+In 30 Fällen war vor dem Vorlauf ein erneuter Wechsel ins Vollbild
+nötig (`retry`). Während der Messung blieben Modus und Auflösung stabil.
+Einzelne Bildabstände überschritten das Budget von 16,67 ms.
+In Pozières stieg P99 bei fester Kamera von 17,50 auf
+18,32 ms. Der höchste P99-Wert eines Laufs mit #102 lag bei
+22,83 ms gegenüber 23,71 ms mit #106. Auf beiden Fahrten sank der
+Median von P99 leicht. Die Allokationen pro Bild änderten sich
+gegenüber #106 im Median der Paare um zwei Bytes.
+
+Bei 2880 × 1800 im Fenster lief pro Karte und Export ein Kontrolllauf
+mit fester Kamera. Jede Zelle enthält **CPU / GPU / P99** in ms.
+
+| Karte | #106 | #102 | #102 Fork |
+|---|---|---|---|
+| Beaumont-Hamel | 6,362 / 11,045 / 20,052 | 6,256 / 11,033 / 19,445 | 6,479 / 10,882 / 18,645 |
+| Pozières | 6,746 / 11,078 / 18,036 | 6,775 / 11,292 / 17,828 | 6,570 / 10,205 / 19,901 |
+
+## Kontrollen
+
+`./pruefen.sh`, die zehn Tests von `Checks/test_front.py`, der macOS-Export
+und die Signaturprüfung bestanden. Gleiches gilt für `--anzeigetest`,
+`--bedienung --klein`, `--sommetest --klein`, `--abnahme --macbook --kompakt`
+und den HUD-Test auf beiden Karten. Die Frontmessungen wurden mit
+`docs/front.py` aus den Protokollen nachgeprüft.
+
+In der freien Übung mit 33 Trupps je Seite erreichte die bewegte
+Übersicht in Beaumont-Hamel 60,0 und in Pozières 60,1 FPS.
+Im Leerlauf waren es 5,0 und 5,2 FPS. Beide Modi lieferten
+20 Schritte in rund fünf Sekunden. In der Pause zeichneten beide
+Karten 2,0 Bilder pro Sekunde, die Simulation hielt an.
+Die Übung dient als Funktionskontrolle. Ein Einzelstart je Variante
+und Karte reicht nicht aus, um die CPU-Änderung zu beziffern.
+
+Die Modelltests liefen auf beiden Karten mit und ohne `--graeben`.
+`--benchmark --effekte` prüfte beide Seiten, den Bajonettwechsel,
+Blick, Atmung, Anlegen und Absetzen der Waffe und den Rückstoß.
+Nach simuliertem Verlust von Shaderwerten bei einem Detailwechsel
+und nach dem Auftauchen aus einem Unterstand waren die erwarteten
+Werte wieder gesetzt. Nach dem Verlassen eines Hauses stimmten
+Formation, Größe und Gelenkstellungen wieder mit dem Feldmodell überein.
+
+## Bildvergleich
+
+Die regulären Aufnahmen mit laufenden Effekten wurden auf beiden
+Karten durch einen Vergleich mit angehaltener Shaderzeit ergänzt
+(`--fixed-fps 60 --disable-vsync --time-scale 0`). So veränderten
+Wolken, Wasser und Wind die Vergleichsbilder nicht fortlaufend.
+Die Animationsfolge und der Fronttest treiben die Figuren unabhängig
+davon mit ihren vorgegebenen Zeitschritten an.
+
+Bei Zoom 2, 5, 10 und Übersicht unterschieden sich in den acht
+Kartenansichten höchstens 503 von 7.492.608 Pixeln pro Bild.
+Die größte mittlere absolute Abweichung pro RGB-Kanal betrug
+0,000058 auf der Skala von 0 bis 255. Bei den Zoomfahrten stimmten
+die gemeldeten RMS-Werte an den Übergängen 3,8, 10 und 25 auf beiden
+Karten auf vier Nachkommastellen überein. Texturdetails, Schatten,
+Sichtgrenzen und Markierungen blieben in der Sichtprüfung erhalten.
+
+Beim Gefecht mit zielenden Soldaten waren die Unterschiede größer.
+Die mittlere absolute Abweichung pro RGB-Kanal lag bei Zoom 10 unter
+0,008 und in der Nahaufnahme bei Zoom 5 unter 0,048. Für die Bewegung
+lieferten beide Exporte mit `--bewegung` je 360 Bilder in Beaumont-Hamel.
+Die Stichproben zeigen dieselbe Schrittlänge und denselben Bodenkontakt.
+Beim Anlegen ist die geänderte Neigung des Oberkörpers mit zugehörigem
+Schatten in der Nahansicht erkennbar. Beim Laufen und im Liegen waren
+in den geprüften Aufnahmen keine sichtbaren Abweichungen zu erkennen.
+
+Der zusätzliche Bildtest im optionalen Fork verglich Gefecht, Auswahl,
+eingeklappte Leisten, Pause und die Umgebungsverdeckung jeweils im selben
+Prozess mit und ohne Rendereroptionen für Ausschnitt und SSAO.
+Die mittlere absolute Abweichung im normalen Bild lag auf beiden Karten
+unter 0,0025 je RGB-Kanal. In der SSAO-Ansicht unterschied sich ein Kanal
+um höchstens eine Stufe. Die Prüfung aller vier Puffergrößen bestand.
+
 # Oberfläche und Metal-Renderer · 17. Dezember 2026
 
 Für [#98](https://github.com/dr-dimitri/redoubt/issues/98),

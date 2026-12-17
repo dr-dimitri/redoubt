@@ -6,6 +6,71 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    // Read the nodes only in this test. Simulate lost instance parameters on
+    // a mesh change or after hiding, while the requested pose stays the same.
+    private void CheckPoses(BattleView start, Piece soldier)
+    {
+        void Show(Piece unit, float zoom, bool running = false) =>
+            troops.Update(start with { Own=[unit], Contacts=[] },running,1f/60,zoom);
+
+        var kneeling = soldier with { Preference=Posture.Kneel };
+        for (int i=0; i<36; i++) Show(kneeling,2,true);
+        var body = troops.InspectionModel(soldier.Id);
+        var root = body.GetParent<Node3D>();
+        var hip = body.GetChild<Node3D>(0);
+        var knee = hip.GetChild<Node3D>(0);
+        Vector4 Pose() => body.GetInstanceShaderParameter("posture").AsVector4();
+        Vector4 Motion() => body.GetInstanceShaderParameter("motion").AsVector4();
+        var before = Pose();
+        Show(kneeling,2,true);
+        if (before.Z==Pose().Z || before.W==Pose().W || Motion().X!=1)
+            throw new Exception($"Blick, Atmung oder Knien {soldier.Side}");
+        var pose = Pose();
+        var scale = body.Scale;
+        var formation = new Vector2(body.Position.X,body.Position.Z);
+        var leg = (hip.Rotation,knee.Rotation);
+        void Check(string state)
+        {
+            if (!root.Visible || body.Scale!=scale || new Vector2(body.Position.X,body.Position.Z)!=formation ||
+                Pose()!=pose || Motion()!=new Vector4(1,0,0,0) || leg!=(hip.Rotation,knee.Rotation))
+                throw new Exception($"Figurenhaltung {soldier.Side} bei {state}");
+        }
+
+        float previousZoom = 2;
+        foreach (float zoom in new[]{5f,10f,overview,2f})
+        {
+            if (FigureMesh.Detail(zoom)!=FigureMesh.Detail(previousZoom))
+                body.SetInstanceShaderParameter("motion",Vector4.Zero);
+            Show(kneeling,zoom);
+            Check($"Zoom {zoom}");
+            previousZoom = zoom;
+        }
+        Show(kneeling with { Garrisoned=true },2);
+        if (body.Scale==scale || Motion().X!=.78f)
+            throw new Exception($"Fensterstellung {soldier.Side}");
+        Show(kneeling,2);
+        Check("Rückkehr aus Haus");
+        var visit = new ShelterVisit(soldier.Cell,[soldier.Cell],start.Tick);
+        Show(kneeling with { Response=new(null,start.Tick+2,true,Visit:visit) },2);
+        if (root.Visible) throw new Exception($"Unterstand {soldier.Side}");
+        body.SetInstanceShaderParameter("posture",Vector4.Zero);
+        knee.Rotation = Vector3.Zero;
+        Show(kneeling,2);
+        Check("Rückkehr aus Unterstand");
+
+        var aiming = kneeling with { LastAttack=start.Tick };
+        for (int i=0; i<11; i++) Show(aiming,2,true);
+        var steady = Pose();
+        float kick = Motion().W;
+        Show(aiming,2,true);
+        if (Motion().Z!=1 || Motion().W>=kick || Pose()!=steady)
+            throw new Exception($"Zielen und Rückstoß {soldier.Side}");
+        for (int i=0; i<24; i++) Show(kneeling,2,true);
+        if (Motion().Z!=0 || Pose().W==steady.W)
+            throw new Exception($"Absetzen {soldier.Side}");
+        troops.Reset();
+    }
+
     // Test a change of equipment without advancing the simulation or rebuilding
     // the scene. The same geometry must appear automatically in a trench.
     private async Task CheckEffects(string? output)
@@ -20,6 +85,7 @@ public partial class Main
             troops.Reset();
             var start = session.Match.Observe(side);
             var soldier = start.Own.First(p=>p.Kind==Kind.Infantry) with { Cell=new(22,12) };
+            CheckPoses(start,soldier);
             foreach (float zoom in new[]{12f,6f,.92f})
             {
                 camera.Size = zoom;
@@ -92,6 +158,7 @@ public partial class Main
         troops.Update(empty,false,0,camera.Size);
         if (troops.BurstModels.Any(b=>b.Visible))
             throw new Exception("Explosion nach Ende sichtbar");
+        GD.Print("FIGURENHALTUNGEN OK");
         GD.Print("BAJONETT UND EXPLOSIONSVARIANTEN OK");
     }
 
