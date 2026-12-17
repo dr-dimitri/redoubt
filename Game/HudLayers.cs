@@ -54,8 +54,8 @@ public partial class Main
             else
             {
                 DrawOrders();
-                Fill(new(0,DeckTop,Size.X,Deck),Ink);
-                Fill(new(0,DeckTop,Size.X,1),new("ad8d57"));
+                Fill(new(0,CardDeckTop,Size.X,Deck-OrderHeading),Ink);
+                Fill(new(Rail,CardDeckTop,Size.X-Rail,1),Trim);
             }
         });
         Layer(miniBase,DrawMiniBase);
@@ -112,7 +112,7 @@ public partial class Main
         if (normal)
         {
             // With no selection the only changing command is artillery stop.
-            var state = (Size,Player,BarrageCount,OrderBar.HasPoint(cursor) ? cursor : Vector2.Zero);
+            var state = (Size,Player,BarrageCount,OnOrderBar(cursor) ? cursor : Vector2.Zero);
             bool empty = session.Selection.Count==0 && expanded==null;
             if (!empty || emptyOrders!=state) orders.QueueRedraw();
             emptyOrders = empty ? state : null;

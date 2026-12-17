@@ -26,12 +26,17 @@ public partial class Main
         $"Pro Schuss   ·   Leicht {Kind.Light.Info().AmmunitionCost}   ·   Feld {Kind.Field.Info().AmmunitionCost}" +
         $"   ·   Schwer {Kind.Heavy.Info().AmmunitionCost}";
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
-    private Rect2 DeckButton(float x,float width) => new(x,DeckTop+3,width,22);
+    // Keep the map, the training queue and the playing field at their
+    // familiar positions. Only the cards below the order bar give up height.
+    private const float OrderHeading = 16;
+    private float CardDeckTop => DeckTop+OrderHeading;
+    private Rect2 DeckButton(float x,float width) => new(x,CardDeckTop+3,width,22);
     internal Rect2 Card(int index) => DeckCard(index,Roster.Construction.Count);
-    private Rect2 DeckCard(int index,int columns)
+    private Rect2 DeckCard(int index,int columns,bool school=false)
     {
         float step = (Size.X-Rail-4)/columns;
-        return new Rect2(Rail+index*step,DeckTop+28,step-5,Deck-33);
+        float y=(school ? DeckTop : CardDeckTop)+28;
+        return new Rect2(Rail+index*step,y,step-5,Size.Y-5-y);
     }
 
     private Kind? CardAt(Vector2 point)
@@ -752,10 +757,6 @@ public partial class Main
     private Piece? SelectedOccupant => session.Selection.Count == 1 && blueprint == null ?
         view.Own.FirstOrDefault(p=>p.Garrisoned && session.Selection.Contains(p.Id)) : null;
 
-    internal Rect2 BayonetButton => DeckButton((TrainingOfficer()==null ? StanceButton(0) : SwitchDeck).Position.X-149,143);
-    private bool ShowBayonet => blueprint==null && !Commands.Featured.Contains(blade) && view.Own.Any(p=>p.Kind==Kind.Infantry &&
-        session.Selection.Contains(p.Id) && p.Ready(view.Tick));
-
     private void ToggleBayonet()
     {
         bool enabled = SelectedTroops().Any(p=>p.Kind==Kind.Infantry && !p.ManualBayonet);
@@ -768,17 +769,6 @@ public partial class Main
 
     private void DrawStances()
     {
-        if (ShowBayonet)
-        {
-            var infantry = SelectedTroops().Where(p=>p.Kind==Kind.Infantry).ToArray();
-            int active = infantry.Count(view.BayonetActive);
-            string state = active==0 ? "Aus" : infantry.All(p=>p.ManualBayonet) ? "An" :
-                active==infantry.Length && infantry.All(p=>!p.ManualBayonet) ? "Auto" : $"{active}/{infantry.Length}";
-            var button = BayonetButton;
-            Fill(button,button.HasPoint(cursor) ? Hover : active>0 ? Active : Slate);
-            Frame(button,active>0 ? Mine : Hairline);
-            Text($"X   Bajonett · {state}",button.GetCenter().X,button.GetCenter().Y+4,12,active>0 ? Mine : Ivory,true);
-        }
         if (SelectedOccupant != null)
         {
             var button = ExitHouseButton;
@@ -803,7 +793,7 @@ public partial class Main
 
     private void DrawDeck()
     {
-        float y = DeckTop;
+        float y = CardDeckTop;
         ExerciseMarkers(true);
         var officer = TrainingOfficer();
         if (officer?.Id!=constructionOfficer) constructionOfficer = null;
@@ -817,7 +807,7 @@ public partial class Main
             color = messageTime > 0 ? Enemy : plotting == OrderKind.Patrol ? PatrolTint :
                 plotting == OrderKind.Ambush ? ShelterTint : AdvanceTint;
         }
-        else if (messageTime>0 && (OrderBar.HasPoint(cursor) || InSidebar(cursor) || ZoneAt(cursor)!=null))
+        else if (messageTime>0 && (OnOrderBar(cursor) || InSidebar(cursor) || ZoneAt(cursor)!=null))
             info = message;
         else if (PanelHint() is string hintText)
             info = hintText;
@@ -986,10 +976,10 @@ public partial class Main
                 if (messageTime>0) info = message;
             }
         }
-        float right = ShowBayonet ? BayonetButton.Position.X : officer!=null ? SwitchDeck.Position.X :
+        float right = officer!=null ? SwitchDeck.Position.X :
             SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
         // Ground commands fill the usual artillery status space in a mixed selection.
-        if (Commands.Ground.Length>0 && SelectedGuns() is {Length:>0} guns)
+        if (Commands.HasGround && SelectedGuns() is {Length:>0} guns)
         {
             string reserve = GunReserve(guns);
             right -= interfaceFont.GetStringSize(reserve,fontSize:13).X+10;
@@ -1026,10 +1016,10 @@ public partial class Main
             var kind = Roster.Construction[i];
             var rect = rects[i];
             bool muted = !view.UnlimitedSupply && view.Supply<kind.Info().Cost && !kind.Barrier();
-            Picture(kind,new(rect.Position.X+31,rect.GetCenter().Y),52,muted);
+            Picture(kind,new(rect.Position.X+27,rect.GetCenter().Y),42,muted);
         }
         foreach (var rect in rects)
-            Line(new(rect.Position.X+62,rect.GetCenter().Y),new(rect.End.X-9,rect.GetCenter().Y),Hairline);
+            Line(new(rect.Position.X+54,rect.GetCenter().Y),new(rect.End.X-9,rect.GetCenter().Y),Hairline);
         for (int i=0; i<count; i++)
         {
             var kind = Roster.Construction[i];
@@ -1046,11 +1036,11 @@ public partial class Main
                 Kind.Wire => "W", Kind.Factory => "⇧N", Kind.Balloon => "B", Kind.Barracks => "N",
                 _ => Array.IndexOf(NumberKeys,kind).ToString()
             };
-            float label=rect.Position.X+62;
+            float label=rect.Position.X+54;
             string caption = kind == Kind.Balloon ? "Ballon" : data.Name;
-            Text(caption,label,center.Y-8,12,txt);
-            Text(hotkey,rect.End.X-16,center.Y-8,11,active ? Ink : Muted,true);
-            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s",label,center.Y+17,12,
+            Text(caption,label,center.Y-6,12,txt);
+            Text(hotkey,rect.End.X-16,center.Y-6,11,active ? Ink : Muted,true);
+            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s",label,center.Y+15,12,
                 !affordable && !active ? Enemy : tone);
         }
     }

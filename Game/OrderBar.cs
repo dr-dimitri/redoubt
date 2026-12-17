@@ -23,7 +23,8 @@ public partial class Main
         new(OrderKind.Stop,"Halt",Key.S,"Aufträge, Versorgung und Reparatur stoppen. Bodentrupps bleiben bis J oder zum Folgebefehl hier."),
         new(null,"Zentrieren",Key.C,"Kamera auf die ausgewählten Einheiten richten.")
     ];
-    private Rect2 OrderBar => new(0,BottomEdge,Size.X,Bar);
+    private Rect2 OrderBar => new(0,BottomEdge,Size.X,Bar+OrderHeading);
+    private bool OnOrderBar(Vector2 point) => OrderBar.HasPoint(point) && !MiniMap.HasPoint(point);
     private void OrderIcon(OrderKind? kind, Vector2 center, Color color)
     {
         void Stroke(float a,float b,float c,float d,float w=2) =>
@@ -40,7 +41,21 @@ public partial class Main
                 }
                 break;
             case OrderKind.Barrage:
+                canvas.DrawArc(center,8,0,Mathf.Tau,24,color,2,true);
+                Stroke(-11,0,-4,0);
+                Stroke(4,0,11,0);
+                Stroke(0,-11,0,-4);
+                Stroke(0,4,0,11);
+                break;
             case OrderKind.Assault:
+                Stroke(-10,6,10,6,3);
+                foreach (int i in new[]{-7,0,7})
+                {
+                    Stroke(i,-10,i,1);
+                    Stroke(i-3,-3,i,1);
+                    Stroke(i+3,-3,i,1);
+                }
+                break;
             case OrderKind.Attack:
                 canvas.DrawArc(center,9,.03f,Mathf.Pi*1.49f,24,color,2,true);
                 Stroke(-3,3,11,-11,2.4f);
@@ -102,8 +117,13 @@ public partial class Main
                 Fill(new(center-Vector2.One*7,new(14,14)),color);
                 break;
             default:
-                Frame(new(center-Vector2.One*9,new(18,18)),color,2);
-                canvas.DrawCircle(center,3.8f,color);
+                foreach (int x in new[]{-9,9})
+                foreach (int y in new[]{-9,9})
+                {
+                    Stroke(x,y,x*.4f,y);
+                    Stroke(x,y,x,y*.4f);
+                }
+                canvas.DrawCircle(center,3,color);
                 break;
         }
     }
@@ -112,7 +132,7 @@ public partial class Main
     internal Rect2 BarrageStop => BarButton(8,104);
     private int BarrageCount => view.Own.Count(p=>p.Assignment is FireOrder);
     private enum UnitScope { Ground, Artillery, Other }
-    internal enum OrderMenu { More, Platoon }
+    internal enum OrderMenu { General, Skills, Platoon }
     private OrderMenu? expanded;
     private static UnitScope Category(Piece p) => p.Kind.GroundTroop() ? UnitScope.Ground :
         p.Kind.Artillery() ? UnitScope.Artillery : UnitScope.Other;
@@ -131,30 +151,17 @@ public partial class Main
     private static readonly OrderButton repair = new(null,"Reparieren",Key.None,
         "Beschädigtes eigenes MG-Nest, Geschütz oder Ballon wählen. Auch direkt per Rechtsklick.",Helper:Kind.Pioneer);
     private static readonly OrderButton blade = new(null,"Bajonett",Key.X,
-        "Bajonett manuell umschalten. Automatisch im Graben, beim Sturm und im Hinterhalt.");
+        "Automatisch im Graben, beim Sturm und im Hinterhalt. Mit Bajonett verfehlen 10 % der Gewehrschüsse.");
     private static readonly OrderButton release = new(null,"Freigeben",Key.J,
         "Halt, Stellung oder Verteilung nach Rückzug lösen. Märsche und Patrouillen laufen weiter.",Scope:UnitScope.Ground);
     private static OrderButton ButtonFor(OrderKind? kind) => Orders.Single(o=>o.Kind==kind);
-    private OrderButton[] OpenList => expanded switch
-    {
-        OrderMenu.More=>Commands.More, OrderMenu.Platoon=>Commands.Management, _=>[]
-    };
-    private static readonly OrderMenu[] menus=[OrderMenu.More,OrderMenu.Platoon];
-    private bool ShowList(OrderMenu list) => (list==OrderMenu.More ? Commands.More : Commands.Management).Length>0;
-
-    // Reserve all four specialist slots and both menus even when some are empty.
-    // The muscle-memory keys M D V J S C never shift with the selection.
-    private float StepWidth => (Size.X-124-134-222)/8;
-    private Rect2 SpecialButton(int i) => BarButton(124+i*StepWidth,StepWidth-5+(i==3 ? 14 : 0));
-    internal Rect2 ListButton(OrderMenu list) => list==OrderMenu.More
-        ? BarButton(138+4*StepWidth,59) : BarButton(202+4*StepWidth,51);
+    private OrderButton[] OpenList => expanded is OrderMenu menu ? Commands.Section(menu).Entries : [];
+    private bool ShowList(OrderMenu list) => Commands.Section(list).Entries.Length>0;
     private static readonly Key[] directKeys = [Key.M,Key.D,Key.V,Key.J];
-    internal Rect2 DirectButton(Key key) => BarButton(258+(4+Array.IndexOf(directKeys,key))*StepWidth,StepWidth-5);
-    private Rect2 StopButton => BarButton(Size.X-222,90);
-    private Rect2 CenterButton => BarButton(Size.X-127,119);
     private int MenuHeight => OpenList.Length*37+8+(expanded==OrderMenu.Platoon ? StrengthHeight : 0);
-    private Rect2 MenuArea => expanded is OrderMenu list
-        ? new(ListButton(list).Position.X,BottomEdge-MenuHeight,316,MenuHeight) : default;
+    private Rect2 MenuArea => expanded is OrderMenu list && ShowList(list)
+        ? new(Mathf.Clamp(ListButton(list).End.X-316, Rail, Size.X-322),BottomEdge-MenuHeight,316,MenuHeight)
+        : default;
     private Rect2 Entry(int index) => new(MenuArea.Position+new Vector2(4,4+index*37),new Vector2(MenuArea.Size.X-8,36));
     internal Rect2 ZoneButton(int i)
     {
@@ -165,17 +172,6 @@ public partial class Main
     private int[] Participants(UnitScope? list) => Commands.Units.Where(p=>list==null || Category(p)==list)
         .Select(p=>p.Id).ToArray();
 
-    private System.Collections.Generic.IEnumerable<(Rect2 Rect,OrderButton Order)> BarOrders()
-    {
-        var current=Commands;
-        for (int i=0;i<current.Featured.Length;i++)
-            yield return (SpecialButton(i),current.Featured[i]);
-        foreach (var order in current.Ground)
-            yield return (DirectButton(order.Key),order);
-        foreach (var order in current.Common)
-            yield return (order.Kind==null ? CenterButton : StopButton,order);
-    }
-
     private static string Shortcut(OrderButton order) => order.Kind switch
     {
         OrderKind.Barrage=>"⇧F", OrderKind.Ambush=>"⇧H", _=>order.Key==Key.None ? "" : order.Key.ToString()
@@ -184,29 +180,47 @@ public partial class Main
     private static string Caption(OrderButton order) =>
         order.Action==Management.Defend ? "Verteidigen" : order.Caption;
 
+    private static float KeySpace(OrderButton order) => Shortcut(order).Length switch { 0=>5, 1=>22, _=>28 };
+
+    private float BadgeWidth(OrderButton order,int count)
+    {
+        if (order==blade || CommandedPlatoon(order)!=null) return 0;
+        if (order==cease || count>0 && (order==release || count!=Commands.Units.Length || order.Key==Key.S && count>1))
+            return count>99 ? 31 : count>9 ? 23 : 16;
+        return 0;
+    }
+
+    private string BayonetLabel()
+    {
+        var infantry=Commands.Units.Where(p=>p.Kind==Kind.Infantry).ToArray();
+        int active=infantry.Count(view.BayonetActive);
+        string state=active==0 ? "Aus" : infantry.All(p=>p.ManualBayonet) ? "An" :
+            active==infantry.Length && infantry.All(p=>!p.ManualBayonet) ? "Auto" : $"{active}/{infantry.Length}";
+        return $"Bajonett {state}";
+    }
+
     private readonly record struct ButtonText(string Label, int Font, float Width, float KeySpace,
         float Badge, bool Icon);
 
     private ButtonText MeasureCommand(OrderButton order, float width, int count, bool menu=false)
     {
-        string label=menu ? order.Kind==OrderKind.Capture ? (Location.TrenchVictory ? "Graben einnehmen" : "Zone einnehmen") :
-            order.Caption : Caption(order);
-        bool showCount=!menu && (order==cease || order==release && count>0 ||
-            count>0 && count!=Commands.Units.Length || order.Key==Key.S && count>1);
-        if (order==blade)
+        string label=order==blade ? BayonetLabel() :
+            menu && order.Kind==OrderKind.Capture ? (Location.TrenchVictory ? "Graben einnehmen" : "Zone einnehmen") :
+            menu ? order.Caption : Caption(order);
+        int font=menu ? 14 : 13;
+        float reserve=KeySpace(order);
+        float badge=menu ? 0 : BadgeWidth(order,count);
+        float available=width-reserve-(menu ? 42 : badge+8);
+        if (badge>0 && interfaceFont.GetStringSize(label,fontSize:11).X>available)
         {
-            var infantry=Commands.Units.Where(p=>p.Kind==Kind.Infantry).ToArray();
-            label+=" "+(infantry.All(p=>p.ManualBayonet) ? "An" : infantry.Any(view.BayonetActive) ? "Auto" : "Aus");
-            showCount=false;
+            available+=badge;
+            badge=0;
         }
-        int font=menu ? 14 : 12;
-        float reserve=Shortcut(order).Length switch { 0=>4, 1=>19, _=>24 };
-        float badge=showCount ? count>9 ? 23 : 16 : 0;
-        float available=width-reserve-(menu ? 42 : showCount ? badge+8 : 7);
         float measured=interfaceFont.GetStringSize(label,fontSize:font).X;
-        bool icon=menu || !showCount && (order.Kind!=null || order.Helper!=null) && measured+28<=available;
+        bool icon=menu || badge==0 && measured+28<=available;
         if (icon && !menu) available-=27;
-        if (!menu && measured>available) font=11;
+        if (!menu && measured>available)
+            font=interfaceFont.GetStringSize(label,fontSize:12).X<=available ? 12 : 11;
         return new(label,font,available,reserve,badge,icon);
     }
 
@@ -235,12 +249,29 @@ public partial class Main
         if (text.Icon)
         {
             var at=new Vector2(r.Position.X+18,mid.Y);
-            if (order.Action!=null) Arrow(at,1,tint);
+            if (order==blade)
+            {
+                Line(at+new Vector2(-9,9),at+new Vector2(-3,3),tint,4);
+                Line(at+new Vector2(-7,-1),at+new Vector2(1,7),tint,2);
+                canvas.DrawColoredPolygon([at+new Vector2(-4,1),at+new Vector2(10,-10),at+new Vector2(-1,4)],tint);
+            }
+            else if (order==release)
+            {
+                canvas.DrawArc(at+new Vector2(1,-4),6,Mathf.Pi,Mathf.Tau,12,tint,2,true);
+                Line(at+new Vector2(-5,-4),at-Vector2.Right*5,tint,2);
+                Frame(new Rect2(at+new Vector2(-8,0),new Vector2(14,10)),tint,2);
+            }
+            else if (order.Action==Management.Defend) OrderIcon(OrderKind.Hold,at,tint);
+            else if (order.Action!=null) Arrow(at,1,tint);
             else if (order.Helper is Kind role) SupportIcon(role,at,tint);
             else OrderIcon(order.Kind,at,tint);
         }
         Text(text.Label,r.End.X-text.KeySpace-text.Width,mid.Y+4,text.Font,enabled ? Ivory : Patina,maxWidth:text.Width);
-        if (order.Key!=Key.None) Text(Shortcut(order),r.End.X-text.KeySpace*.55f,mid.Y+4,12,tint,true);
+        if (order.Key!=Key.None)
+        {
+            if (!menu) Fill(new(r.End.X-text.KeySpace,mid.Y-9,text.KeySpace-4,18),Ink);
+            Text(Shortcut(order),r.End.X-text.KeySpace*.5f-2,mid.Y+4,12,tint,true);
+        }
         if (!menu || order.Kind!=OrderKind.Capture) return;
         for (int zone=0;zone<Location.Zones.Count;zone++)
         {
@@ -270,45 +301,10 @@ public partial class Main
         ArtilleryStatus=null;
         Fill(OrderBar,Ink);
         Fill(new(0,BottomEdge,Size.X,1),Hairline);
-        if (BarrageCount>0) DrawBarrageStop();
-        else
-        {
-            Text("BEFEHLE",10,BottomEdge+14,11,Brass);
-            Text($"{session.Selection.Count} gewählt",10,BottomEdge+28,12,Mine);
-        }
-        foreach (var (rect,order) in BarOrders()) DrawCommand(rect,order,false);
-        foreach (var list in menus)
-        {
-            if (!ShowList(list)) continue;
-            var r=ListButton(list);
-            bool open=expanded==list;
-            Fill(r,open ? Active : r.HasPoint(cursor) ? Hover : Slate);
-            Frame(r,open ? Brass : Trim);
-            Text(list==OrderMenu.More ? "Mehr" : "Zug",r.Position.X+7,r.GetCenter().Y+4,12,Ivory);
-            var arrow=new Vector2(r.End.X-13,r.GetCenter().Y);
-            var peak=arrow+Vector2.Up*(open ? -3 : 3);
-            Line(arrow-Vector2.Right*5,peak,Brass,1.4f);
-            Line(peak,arrow+Vector2.Right*5,Brass,1.4f);
-        }
-        if (Commands.Units.Length==0)
-            Text("Einheit auf der Karte oder in der Liste auswählen",130,BottomEdge+22,13,Muted);
-        else if (Commands.Ground.Length==0 && SelectedGuns() is {Length:>0} guns)
-        {
-            string status = GunReserve(guns);
-            bool firing = guns.Any(p=>p.Assignment is FireOrder);
-            int? next = guns.Where(p=>(!firing || p.Assignment is FireOrder) && view.HasAmmunition(p))
-                .Min(p=>(int?)p.NextShot);
-            if (next is int at)
-            {
-                int secs=Mathf.CeilToInt((at-view.Tick)/(float)Battle.TicksPerSecond);
-                status = (secs>0 ? $"Nächster Schuss in {secs} s" : "Artillerie bereit")+"   ·   "+status;
-            }
-            ArtilleryStatus=status;
-            Text(status,DirectButton(Key.M).Position.X+8,BottomEdge+22,12,next==null ? Enemy : Brass);
-        }
-        if (expanded==null) return;
+        DrawOrderSections();
+        if (expanded==null || !MenuArea.HasArea()) return;
         Fill(MenuArea,Ink);
-        Frame(MenuArea,Brass);
+        Frame(MenuArea,SectionColor(expanded.Value));
         if (expanded==OrderMenu.Platoon) DrawStrength();
         for (int i=0;i<OpenList.Length;i++) DrawCommand(Entry(i),OpenList[i],true);
     }
@@ -407,7 +403,7 @@ public partial class Main
         }
         if (directKeys.Contains(key.Keycode))
         {
-            if (Commands.Ground.FirstOrDefault(o=>o.Key==key.Keycode) is OrderButton ground)
+            if (Commands.All.FirstOrDefault(o=>o.Key==key.Keycode) is OrderButton ground)
                 Issue(ground);
             else Notify("Einen Bodentrupp wählen");
             return true;
@@ -425,7 +421,7 @@ public partial class Main
         foreach (var order in Orders)
             if (order.Key == key.Keycode && (order.Kind!=OrderKind.Ambush || key.ShiftPressed))
             {
-                var button=Commands.Featured.Concat(Commands.More).FirstOrDefault(o=>o.Kind==order.Kind && o.Key==order.Key);
+                var button=Commands.All.FirstOrDefault(o=>o.Kind==order.Kind && o.Key==order.Key);
                 Issue(button ?? order);
                 return true;
             }
@@ -445,7 +441,7 @@ public partial class Main
                     return (OpenList[i],null);
                 }
         }
-        if (OrderBar.HasPoint(cursor))
+        if (OnOrderBar(cursor))
             foreach (var (rect,order) in BarOrders())
                 if (rect.HasPoint(cursor)) return (order,null);
         return (null,null);
@@ -460,7 +456,7 @@ public partial class Main
         }
         if (!right && TrainingPost==null)
         {
-            foreach (var list in menus)
+            foreach (var list in OrderMenus)
                 if (ListButton(list).HasPoint(cursor) && ShowList(list))
                 {
                     bool open=expanded!=list;
@@ -477,15 +473,13 @@ public partial class Main
         }
         bool close=expanded!=null;
         expanded=null;
-        return OrderBar.HasPoint(cursor) || close && OnMap(cursor);
+        return OnOrderBar(cursor) || close && OnMap(cursor);
     }
 
     private string? PanelHint()
     {
         if (CanSwitch && SideButton.HasPoint(cursor))
             return "F3   Seite wechseln   ·   H zum eigenen HQ";
-        if (ShowBayonet && BayonetButton.HasPoint(cursor))
-            return "Automatisch im Graben, beim Sturm und im Hinterhalt   ·   10 % Fehlschüsse";
         if (AutonomyButton.HasPoint(cursor))
             return "F2   Autonomie für die Auswahl oder als Vorgabe ändern   ·   J   Halt oder Stellung freigeben";
         if (AmmunitionArea.HasPoint(cursor))
@@ -536,9 +530,14 @@ public partial class Main
             return order.Action!=null || order.Key==Key.C ? order.Hint :
                 $"{scope} ({Recipients(order)})   ·   {order.Hint}";
         }
-        foreach (var list in menus)
+        foreach (var list in OrderMenus)
             if (ListButton(list).HasPoint(cursor) && ShowList(list))
-                return list==OrderMenu.More ? "Weitere Befehle für die Auswahl" : "Zug bilden, führen oder ergänzen";
+                return list switch
+                {
+                    OrderMenu.General => "Weitere allgemeine Befehle für die Auswahl",
+                    OrderMenu.Skills => "Weitere Spezialfähigkeiten der ausgewählten Trupps",
+                    _ => "Zug führen, Taktik wechseln und Mitglieder verwalten"
+                };
         if (FoldButton.HasPoint(cursor))
             return folded ? "Gruppen einblenden" : "Gruppen ausblenden";
         if (!InSidebar(cursor))

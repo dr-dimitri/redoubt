@@ -28,7 +28,7 @@ public partial class Main
         if (friendly==null && Commands.Units.Any(p=>p.Flight!=null))
             friendly=AtCursor(view.Own.Where(p=>p.Kind==Kind.Airfield && p.Ready(view.Tick)));
         return friendly?.Cell ?? AtCursor(view.Contacts)?.Nearest(hover) ??
-            (CanAttackHouses || Commands.Ground.Length>0 ? HouseAtCursor() : null) ?? hover;
+            (CanAttackHouses || Commands.HasGround ? HouseAtCursor() : null) ?? hover;
     }
 
     private (string Text,TargetAction? Action,OrderKind? Icon) CursorCommand()

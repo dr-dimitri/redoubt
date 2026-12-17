@@ -191,7 +191,7 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 
 [Erstes Gefecht gegen den Computer](docs/Spielhandbuch.md#schnellstart-im-gefecht) ·
 [Taktik der Trupps und Offiziere](docs/Taktik.md) ·
-[Alle Befehle](docs/Spielhandbuch.md#gruppen-und-befehle) ·
+[Befehlsleiste und Tasten](docs/Spielhandbuch.md#befehlsleiste) ·
 [Tastenbelegung als PDF](output/pdf/Redoubt-Tastenbelegung.pdf)
 
 ## Herunterladen und spielen

@@ -44,7 +44,7 @@ public partial class Main
 
     private bool OfficerClick(bool right)
     {
-        if (right || cursor.Y<DeckTop || TrainingOfficer() is not Piece officer) return false;
+        if (right || cursor.Y<CardDeckTop || TrainingOfficer() is not Piece officer) return false;
         if (SwitchDeck.HasPoint(cursor))
         {
             constructionOfficer = constructionOfficer==officer.Id ? null : officer.Id;
@@ -72,20 +72,21 @@ public partial class Main
     private static string RallyLabel(RallyMode mode) => mode==RallyMode.Trench ?
         "Gehe in den Graben" : "Verteile dich und verteidige die Stellung";
     internal Rect2 RallyButton(RallyMode mode) => mode==RallyMode.Trench ?
-        DeckButton(Rail+106,159) : DeckButton(Rail+270,274);
+        new(Rail+106,DeckTop+3,159,22) : new(Rail+270,DeckTop+3,274,22);
     private int BatchSlots => Math.Max(1,(int)((Size.X-634)/100));
     private Rect2 QueueArrow(bool forward) => BarButton(forward ? 494+BatchSlots*100 : 460,29);
     internal Rect2 BatchRect(int i) => BarButton(494+i*100,95);
     private Rect2 RecruitCard(int i)
     {
         int columns = TrainingPost?.Kind is Kind.Factory or Kind.Airfield ? 3 : Recruits.Length;
-        return DeckCard(i,columns);
+        return DeckCard(i,columns,school:TrainingPost!=null);
     }
     internal Rect2 RecruitButton(int i,int q)
     {
         var card = RecruitCard(i);
         float w = (card.Size.X-64)/3;
-        return new Rect2(card.Position.X+62+q*w,card.End.Y-26,w-4,22);
+        bool direct=TrainingPost==null;
+        return new Rect2(card.Position.X+62+q*w,card.End.Y-(direct ? 21 : 26),w-4,direct ? 18 : 22);
     }
 
     private void CloseTraining()
@@ -330,12 +331,12 @@ public partial class Main
             float x = box.GetCenter().X, y = box.Position.Y;
             int present = group==null ? 0 : view.Members(group.Number).Count(p=>p.Kind!=Kind.Officer);
             int queued = group==null ? 0 : types.Sum(k=>view.Pending(group.Number,k));
-            Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+16,13,Brass,true);
-            Text($"{present} im Zug  ·  {queued} bestellt",x,y+34,12,Ivory,true);
+            Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+13,12,Brass,true);
+            Text($"{present} im Zug  ·  {queued} bestellt",x,y+27,12,Ivory,true);
             bool ready = view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick));
             bool full = group==null && view.Platoons.Length==Platoon.PerSide;
             Text(full ? "Zehn Züge erreicht" : ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" :
-                "N   Kaserne bauen",x,y+52,12,ready && !full ? Mine : Enemy,true);
+                "N   Kaserne bauen",x,y+41,12,ready && !full ? Mine : Enemy,true);
         }
         for (int i=0; i<types.Length; i++)
         {
@@ -346,11 +347,11 @@ public partial class Main
             var pos = card.Position;
             Fill(card,Slate);
             Frame(card,Trim);
-            Picture(kind,new(pos.X+31,card.GetCenter().Y),54);
-            Text(stats.Name,pos.X+62,pos.Y+15,13,Ivory);
+            Picture(kind,new(pos.X+31,card.GetCenter().Y),direct ? 42 : 54);
+            Text(stats.Name,pos.X+62,pos.Y+(direct ? 12 : 15),13,Ivory);
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
             string ammunition = kind.Artillery() && !view.UnlimitedSupply ? $"  ·  {stats.AmmunitionCost} Munition pro Schuss" : "";
-            Text($"{cost}  ·  {stats.Seconds} s{ammunition}",pos.X+62,pos.Y+29,11,Muted);
+            Text($"{cost}  ·  {stats.Seconds} s{ammunition}",pos.X+62,pos.Y+(direct ? 23 : 29),11,Muted);
             if (kind==Kind.Biplane && view.Aircraft(post.Cell) is Piece aircraft)
             {
                 var pick = RecruitButton(i,0);

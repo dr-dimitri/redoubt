@@ -868,11 +868,6 @@ public partial class Main : Node3D
             SwitchSide();
             return;
         }
-        if (!right && ShowBayonet && BayonetButton.HasPoint(cursor))
-        {
-            ToggleBayonet();
-            return;
-        }
         if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right) || OfficerClick(right))
             return;
         if (!right && AutonomyButton.HasPoint(cursor))

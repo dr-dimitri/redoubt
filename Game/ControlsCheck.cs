@@ -9,7 +9,10 @@ public partial class Main
 {
     internal (Vector3,float) CameraState => (focus,camera.Size);
     internal bool Advancing => plotting==OrderKind.Advance;
+    internal bool PlottingAmbush => plotting==OrderKind.Ambush;
     internal bool CommandsOpen => expanded!=null;
+    internal Rect2 MenuFor(OrderKind? kind) =>
+        ListButton(Commands.Sections.First(s=>s.Entries.Any(o=>o.Kind==kind)).Id);
     internal Rect2 OrderRect(OrderKind? kind)
     {
         if (expanded!=null)
@@ -21,14 +24,14 @@ public partial class Main
     }
     internal Rect2 Special(string caption) => BarOrders().Single(b=>b.Order.Caption==caption).Rect;
     internal bool ActiveOrder(Key key) => Highlighted(BarOrders().Single(b=>b.Order.Key==key).Order);
-    internal int AttackOptions => Commands.Featured.Concat(Commands.More).Count(o=>o.Kind==OrderKind.Attack);
+    internal int AttackOptions => Commands.All.Count(o=>o.Kind==OrderKind.Attack);
     internal void CheckMissionButtons(int expected)
     {
         var commands=Commands;
         var missions=BarOrders().Select(b=>b.Order).Where(o=>CommandedPlatoon(o)!=null).ToArray();
         if (missions.Length!=5 || missions.Any(o=>Recipients(o)!=expected) ||
-            commands.Management.Any(o=>o.Action==Management.Defend) ||
-            commands.More.Count(o=>o.Kind==OrderKind.Capture)!=1)
+            commands.Section(OrderMenu.Platoon).Entries.Any(o=>o.Action==Management.Defend) ||
+            commands.Section(OrderMenu.Platoon).Entries.Count(o=>o.Kind==OrderKind.Capture)!=1)
             throw new Exception($"Zugbefehle oder Empfänger für {expected} Mitglieder");
     }
     internal Rect2 ManagementEntry(Management action)
@@ -38,26 +41,51 @@ public partial class Main
         return Entry(index);
     }
     internal string CursorLabel => CursorCommand().Text;
-    internal void CheckFeatured(params string[] labels)
+    internal void CheckSection(OrderMenu section,params string[] labels)
     {
-        var actual=Commands.Featured.Select(Caption).ToArray();
+        var actual=Commands.Section(section).Buttons.Select(Caption).ToArray();
         if (!actual.SequenceEqual(labels))
             throw new Exception($"Direktbefehle {string.Join(", ",actual)} statt {string.Join(", ",labels)}");
+        CheckOrderLayout();
+    }
+
+    internal void CheckOrderLayout()
+    {
+        foreach (var group in Commands.Sections)
+        {
+            var header=OrderLayout[(int)group.Id].Header;
+            if (group.Buttons.Length+group.Entries.Length>0 &&
+                (!OrderBar.Encloses(header) || header.Size.X<interfaceFont.GetStringSize(SectionTitle(group.Id),fontSize:12).X+10))
+                throw new Exception($"Überschrift {group.Id} abgeschnitten bei {Size}");
+            foreach (var order in group.Buttons.Concat(group.Entries))
+            {
+                bool skill=order.Helper!=null || order==blade || order==cease ||
+                    order.Kind is OrderKind.Ambush or OrderKind.Assault or OrderKind.Barrage or OrderKind.FireLine;
+                var expected=order.Action!=null || CommandedPlatoon(order)!=null ? OrderMenu.Platoon :
+                    skill ? OrderMenu.Skills : OrderMenu.General;
+                if (group.Id!=expected)
+                    throw new Exception($"{order.Caption} in {group.Id} statt {expected}");
+            }
+        }
         foreach (var (rect,order) in BarOrders())
         {
+            if (order.Key==Key.C) continue;
             var text=MeasureCommand(order,rect.Size.X,Recipients(order));
             float width=interfaceFont.GetStringSize(text.Label,fontSize:text.Font).X;
             if (width>text.Width)
-                throw new Exception($"Befehl {text.Label} abgeschnitten · {width} von {text.Width} bei {Size}");
+                throw new Exception($"Befehl {text.Label} abgeschnitten · {width} von {text.Width} bei {Size} · "+
+                    string.Join(", ",Commands.Units.Select(p=>p.Kind).Distinct()));
         }
-        var buttons=BarOrders().Select(b=>b.Rect).Concat(menus.Where(ShowList).Select(ListButton)).Append(BarrageStop)
+        var buttons=BarOrders().Select(b=>b.Rect).Concat(OrderMenus.Where(ShowList).Select(ListButton)).Append(BarrageStop)
             .OrderBy(r=>r.Position.X).ToArray();
-        if (buttons.Any(r=>!OrderBar.Encloses(r)) || buttons.Zip(buttons.Skip(1)).Any(pair=>pair.First.Intersects(pair.Second)))
+        if (buttons.Any(r=>!OrderBar.Encloses(r) || MiniMap.Intersects(r)) ||
+            buttons.Zip(buttons.Skip(1)).Any(pair=>pair.First.Intersects(pair.Second)))
             throw new Exception($"Befehle überlappen bei {Size}");
     }
-    internal bool MenuFits => expanded==OrderMenu.More && FieldArea.Encloses(MenuArea) &&
+    internal bool MenuFits(OrderMenu menu) => expanded==menu && ShowList(menu) && FieldArea.Encloses(MenuArea) &&
         OpenList.Select((_,i)=>Entry(i)).All(r=>MenuArea.Encloses(r)) &&
-        Enumerable.Range(0,Location.Zones.Count).All(i=>OrderRect(OrderKind.Capture).Encloses(ZoneButton(i)));
+        (!OpenList.Any(o=>o.Kind==OrderKind.Capture) ||
+            Enumerable.Range(0,Location.Zones.Count).All(i=>OrderRect(OrderKind.Capture).Encloses(ZoneButton(i))));
 
     internal void CheckPanelLayout()
     {
@@ -328,10 +356,10 @@ public partial class Lobby
             }
             if (!active.Location.TrenchVictory) Require(active.Countdown(0)=="","Countdown im HQ-Gefecht");
         }
-        void Open() => Click(active.ListButton(Main.OrderMenu.More).GetCenter());
+        void Open() => Click(active.ListButton(Main.OrderMenu.General).GetCenter());
         void Check()
         {
-            Require(active.MenuFits && match.Selection.SetEquals([id]),"Befehlsliste neben Einheiten");
+            Require(active.MenuFits(Main.OrderMenu.General) && match.Selection.SetEquals([id]),"Befehlsliste neben Einheiten");
         }
         Open();
         Check();

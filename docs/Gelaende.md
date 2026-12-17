@@ -173,6 +173,7 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsleiste mit gemischter Auswahl](screenshots/spiel/befehlsleiste.png) | 17. Dezember 2026 | `--abnahme` | `Sperrfeuer-Aktiv.png` |
+| [Spezialfähigkeiten eines ganzen Zugs](screenshots/spiel/spezialfaehigkeiten.png) | 17. Dezember 2026 | `--abnahme` | `Spezialfähigkeiten-Beaumont-Hamel.png` |
 | [Feldartillerie wartet auf Munition](screenshots/spiel/feuerpause.png) | 17. Dezember 2026 | `--abnahme` | `Pozières-Feuerpause.png` |
 | [Mauszeiger beim Versorgen](screenshots/spiel/versorgen.png) | 17. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Versorgen.png` |
 | [Zugauswahl in Serre](Serre-Auswahl.png) | 17. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
