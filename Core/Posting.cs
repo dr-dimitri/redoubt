@@ -5,6 +5,8 @@ public sealed record Posting(int? BarracksId, bool Trench, bool AfterRetreat = f
 {
     internal const int Radius = 6;
     internal Cell? MedicPost { get; init; }
+    public ShelterVisit? Bunker { get; init; }
+    public bool Prone { get; init; }
 
     // A nearby destination is insufficient if the shortest detour uses
     // a distant ladder. A squad already in a trench can still leave it.
@@ -32,6 +34,7 @@ internal sealed class TrenchLine
     private readonly int[] frontAt = [];
     public readonly HashSet<Cell> Front;
     public readonly HashSet<Cell> Rear;
+    internal readonly Cell[][] ReserveCover;
     public int Lane(Cell cell) => horizontal ? cell.Y : cell.X;
     public Cell Behind(Cell cell, int depth) => horizontal
         ? cell with { X=cell.X-depth*direction } : cell with { Y=cell.Y-depth*direction };
@@ -53,6 +56,11 @@ internal sealed class TrenchLine
         var own = map.Board.Trenches.Where(c=>!map.ObjectiveTrench(c) && 2*Depth(c)<Depth(other)).ToArray();
         Front = own.GroupBy(Lane).Select(row=>row.MaxBy(Depth)).ToHashSet();
         Rear = own.Except(Front).ToHashSet();
+        // Cover is ranked by distance to the line, not to the returning
+        // squad. Only the terrain is fixed. Damage and occupancy change.
+        ReserveCover = own.Length==0 ? [] : map.Board.Cells()
+            .Where(c=>2*Depth(c)<Depth(other) && map.Terrain(c) is 'O' or '#')
+            .GroupBy(c=>own.Min(t=>t.Distance(c))).OrderBy(g=>g.Key).Select(g=>g.ToArray()).ToArray();
         if (Front.Count>0)
         {
             First = Front.Min(Lane);
@@ -114,10 +122,13 @@ public sealed partial class Battle
         var order = unit.Automatic!;
         if (unit.SupportingRetreat && unit.Treating!=null) return;
         var (at,post)=ChoosePost(unit,view,order) ??
-            (unit.SupportingRetreat ? SupportPlace(unit,view,returning:false) ?? unit.Cell : unit.Cell,
+            (unit.SupportingRetreat ? SupportPlace(unit,view) ?? unit.Cell : unit.Cell,
                 order with { BarracksId=null,Trench=false });
         if (post.MedicPost!=null) post=post with { MedicPost=null };
-        if (at!=(unit.Target ?? unit.Cell) || post!=order)
+        if (at==(unit.Target ?? unit.Cell) && post==order) return;
+        if (post.AfterRetreat && !post.Trench && Map.Lines[(int)unit.Side].Front.Count>0)
+            SetRetreatPost(unit,at,post);
+        else
             pieces[unit.Id]=unit with { Target=at==unit.Cell ? null : at, Automatic=post };
     }
 
@@ -188,12 +199,14 @@ public sealed partial class Battle
                 {
                     if (!Reachable(seat))
                         continue;
-                    return (seat,order with { Trench=true });
+                    return (seat,order with { Trench=true, Bunker=null, Prone=false });
                 }
             }
         }
 
-        if (order.AfterRetreat && unit.Kind.SupportRole() && unit.PlatoonNumber!=null) return null;
+        if (order.AfterRetreat && line.Front.Count>0)
+            return ReservePosition(unit,view,line,blocked,claimed,limit);
+        if (unit.SupportingRetreat) return null;
 
         // Guards spread around their original site. Only reserves and
         // pioneers may choose another building when their own disappears.

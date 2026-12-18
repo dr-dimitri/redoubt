@@ -92,6 +92,11 @@ zugübergreifend, beginnend im vorderen Graben. Dieser direkte Befehl ersetzt pe
 Aufträge. Die Auswahl bleibt erhalten. Geschütze und Flugzeuge behalten
 ihre Aufträge.
 
+Sind auch die hinteren Gräben voll, sucht die [Reserve](Spielhandbuch.md#geordneter-rückzug)
+freie Bunker, Trichter und Häuser in Grabennähe. Erst wenn keine Deckung
+erreichbar ist, legen sich die Trupps hin. Fällt ein Trupp auf dem Rückweg,
+kann ein anderer schon unterwegs seinen Platz übernehmen.
+
 ### Vier Marschtaktiken für M, U, Z und T
 
 Mit **Zug → Taktik** änderst du die Vorgabe für den laufenden und die

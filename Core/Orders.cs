@@ -235,6 +235,14 @@ public sealed partial class Battle
                 }
                 else if (job.Kind == OrderKind.Retreat)
                 {
+                    if (job is RetreatToPost planned &&
+                        (unit.Target==null && !unit.Garrisoned ||
+                         planned.Post.Bunker is { } bunker && (bunker.Trail.Any(breaches.Contains) ||
+                            FrontThreatened(side,bunker.Door))))
+                    {
+                        WithdrawToPost(unit,view);
+                        continue;
+                    }
                     if (job is not RetreatToPost && job.ReferenceId<0)
                     {
                         if (unit.Id%TicksPerSecond==Tick%TicksPerSecond) Withdraw(unit,view);
@@ -243,7 +251,7 @@ public sealed partial class Battle
                     if (unit.Target is not Cell goal || unit.Cell == goal)
                     {
                         if (job is RetreatToPost arrival)
-                            pieces[unit.Id]=unit with { Target=null, Assignment=null, Automatic=arrival.Post };
+                            SetRetreatPost(unit,unit.Cell,arrival.Post);
                         else FinishRetreat(unit);
                         continue;
                     }
@@ -253,7 +261,16 @@ public sealed partial class Battle
                     var anchor=pieces.GetValueOrDefault(job.ReferenceId);
                     bool valid=job is RetreatToPost ? !breaches.Contains(goal) : anchor!=null;
                     if (valid && !stuck && OnTheWay(unit,goal,view))
+                    {
+                        // A casualty can release a reservation long before
+                        // the next squad reaches its temporary destination.
+                        if (job is RetreatToPost march && unit.Id%TicksPerSecond==Tick%TicksPerSecond &&
+                            !Map.Lines[(int)side].Front.Contains(goal) &&
+                            ChoosePost(unit,view,march.Post) is { } plan &&
+                            (plan.At!=goal || plan.Post!=march.Post))
+                            SetRetreatPost(unit,plan.At,plan.Post);
                         continue;
+                    }
                     if (!Withdraw(unit,view,FormationOf(unit)?.Order?.Task==Mission.Retreat ? anchor : null))
                         AwaitRetreat(unit);
                     continue;

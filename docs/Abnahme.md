@@ -35,13 +35,18 @@ prüft der Test 360 Spielschritte lang die Ziele aller 39 Fußtrupps.
 Infanterie, Scharfschützen und Flammenwerfer erhalten sofort 30 verschiedene
 Frontplätze. Nach spätestens 90 Spielsekunden verteidigen sie diese Plätze.
 Offiziere, Sanitäter und Pioniere nutzen die übrigen Grabenplätze.
-Jeder der 39 Trupps hat ein eigenes Ziel. Nach der Ankunft stehen alle
-auf getrennten Feldern.
+Jeder der 39 Trupps hat ein eigenes Ziel. Auch für die Reserve im Bunker
+bleibt je ein eigenes Feld für den Ausstieg frei. Die
+[Prüfungen zur Reserve](../Checks/RetreatCover.cs) laufen für beide Seiten.
 
 | Prüfablauf | Ergebnis |
 | --- | --- |
 | Dieselben Trupps in derselben Reihenfolge mit und ohne Zugführung zurückschicken. | Jeder Trupp besetzt dasselbe Grabenfeld. Ein erneuter Gesamtrückzug lässt die besetzte Linie und die Unterstützung vor Ort. |
 | Sechs Trupps an eine Front mit vier Plätzen zurückrufen. Danach einen Frontplatz räumen. | Die ersten vier Ziele liegen vorne, zwei im zweiten Graben. Ein Trupp rückt in die Lücke nach. |
+| Sieben weitere Trupps bei voller Linie zurückrufen. Ein Bunker, ein Haus und ein Trichter sind frei. | Drei Trupps belegen den Bunker länger als zehn Sekunden. Das Haus liegt näher am Graben und wird vor dem Trichter vergeben. Die letzten beiden Trupps halten die Stellung im Liegen. |
+| Der Trupp mit dem letzten Grabenplatz fällt auf dem Rückweg unter MG-Feuer. | Der Pionier ändert innerhalb einer Spielsekunde sein Marschziel vom Haus zum freien Grabenplatz und besetzt ihn. |
+| Den Rückzugsbunker zum Einsturz bringen. In einem weiteren Versuch das Zielhaus während des Anmarschs zerstören. | Der Sanitäter verlässt den Bunker. Der Pionier gibt das Haus als Ziel auf. Beide erreichen jeweils den freien Trichter. |
+| Einen Offizier durch eine besetzte Leiter direkt in ein Haus schicken. Danach einen Pionier zurückrufen. | Die Wache bleibt stehen, der Offizier bezieht das Haus und der Pionier nutzt den nächsten Trichter. |
 | In der Übung sechs Kampftrupps mehr zurückrufen, als an der Front Platz haben, sofern im zweiten Graben mindestens sechs Felder frei sind. | Die Front ist vollständig besetzt. Sechs Kampftrupps und je nach Platz bis zu neun weitere Fußtrupps stehen im zweiten Graben. |
 | Bei voller Front einen Nachzügler durch die einzige besetzte Leiter schicken. | Er erreicht den zweiten Graben. Alle Verteidiger bleiben durchgehend auf ihren ursprünglichen Plätzen. |
 | Beide Leitern eines vollen Grabens besetzen und außerhalb einen Verwundeten platzieren. Nach der Versorgung den Sanitäter per Einzelbefehl abziehen. | Der Sanitäter passiert den Posten und kehrt nach der Behandlung auf seinen Platz zurück. Erst nach dem Einzelbefehl rückt ein Pionier nach. |
@@ -54,7 +59,8 @@ Der [Eingabetest im macOS-Export](../Game/ExerciseCheck.cs) prüft
 Fällen erhalten alle drei Züge den Befehl und die Auswahl bleibt erhalten.
 Er prüft die Belegung beim Befehl und nach 90 Spielsekunden. In
 Beaumont-Hamel stehen auf der blauen Seite 32 Trupps vorne und sieben
-im hinteren Graben. In Pozières sind alle 32 eigenen Plätze besetzt.
+im hinteren Graben. In Pozières stehen 32 Trupps im Graben, sieben weitere
+sind in Bunkern geschützt.
 
 Die [Marschprüfung](../Checks/Traffic.cs) mit `--marsch` lässt einen
 Offizier und einen Pionier gleichzeitig den Posten eines Verteidigers
@@ -73,6 +79,14 @@ starteten jeweils 46 Trupps. Bei Zoom 10 und 2880 × 1800 Pixeln ergaben
 | --- | ---: | ---: | ---: |
 | Beaumont-Hamel | 108,0 | 9,02 ms | 10,12 ms |
 | Pozières | 106,0 | 9,13 ms | 10,16 ms |
+
+Mit der erweiterten Platzwahl erreichte derselbe Fronttest in
+Beaumont-Hamel 106,2 Bilder/s (Median 9,14 ms, 95. Perzentil 10,56 ms)
+und in Pozières 103,3 Bilder/s (Median 9,38 ms, 95. Perzentil 10,87 ms).
+Die macOS-Abnahme bestand bei 3456 × 2168 und 1024 × 640 Pixeln.
+Beim ersten Test im kleinen Fenster fehlte der Hinweis zur Munition.
+Bei der vollständigen Wiederholung erschien er wie erwartet. Auch die
+separate Bedienprüfung bestand.
 
 # Zugvorlagen und Führungswechsel · 18. Dezember 2026
 

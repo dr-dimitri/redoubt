@@ -632,11 +632,21 @@ erreichbaren Plätze besetzt oder vergeben, nutzen sie die hinteren Gräben.
 Wer schon im Graben steht, kann die Rückkehr der anderen decken. Auch
 eine besetzte Leiter bleibt für den Durchgang nutzbar.
 
-Erst wenn in keinem eigenen Graben ein intakter Platz erreichbar ist,
-warten die übrigen Trupps in Reserve. Sie prüfen jede Spielsekunde,
-ob ein Platz frei geworden ist. Bei einem Gesamtrückzug mit 39 Fußtrupps
-können auf der blauen Seite in Beaumont-Hamel alle in Deckung gehen.
-In Pozières hat jede Seite 32 eigene Grabenplätze.
+Sind alle erreichbaren Grabenplätze besetzt oder reserviert, sucht die
+Reserve auf der eigenen Kartenhälfte Deckung. Die **Bunker** liegen direkt
+am Graben und bieten je drei zusätzliche Plätze. Sind sie voll, eingestürzt
+oder durch nahe Gegner gesperrt, kommen **Trichter und stehende Häuser**
+infrage. Zuerst zählt der Abstand zum nächsten eigenen Graben, bei
+Gleichstand der Weg des Trupps. Erst ohne erreichbare Deckung hält der
+Trupp seine **Stellung im Liegen**. Wer noch vor dem Graben steht, zieht
+sich dafür nach Möglichkeit hinter die Linie zurück.
+
+Fällt ein Trupp, wird sein Platz sofort frei, auch wenn er noch unterwegs
+war. Die Reserve prüft einmal pro Spielsekunde, ob sie nachrücken kann.
+Das gilt schon auf dem Weg zur Ersatzdeckung. Ein begonnener Durchgang
+durch einen anderen Trupp wird zuerst abgeschlossen. In der freien Übung
+in Pozières verteilen sich die 39 Fußtrupps jeder Seite bei freier Linie
+auf 32 Grabenplätze und sieben Bunkerplätze.
 
 **Umschalt + T** erreicht alle eigenen Fußtrupps gleichzeitig. Jeder Zug
 nutzt seine eingestellte Taktik. Freie Trupps und Trupps ohne Offizier
@@ -1218,11 +1228,11 @@ Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
 freien Platz.
 
 Auch einzelne Fußtrupps steuern beim Rückzug direkt ihren Platz im
-eigenen Graben an. Für die Platzwahl gilt die
-[automatische Verteilung](#automatische-verteilung). Das HQ dient dabei
-zur Orientierung für die erste Position. Nur wenn weder ein Grabenplatz
-noch ein Reserveplatz erreichbar ist, kommen fertige Sandsäcke, MG-Nester,
-Artilleriestellungen und zuletzt das HQ als Ausweichziele infrage.
+eigenen Graben an. Für die Platzwahl gilt der
+[geordnete Rückzug](#geordneter-rückzug). Das HQ dient dabei
+zur Orientierung für die erste Position. Auf Karten ohne eigene Grabenlinie
+kommen fertige Sandsäcke, MG-Nester, Artilleriestellungen und zuletzt das HQ
+als Ausweichziele infrage.
 Die Karte zeigt Rückzugswege in
 Türkis und Angriffsziele in Orange. Ein neuer Rechtsklick auf die Karte
 ersetzt den jeweiligen Auftrag.
@@ -1717,8 +1727,10 @@ Jeder Bunker bietet **drei Trupps** Platz. Die Zahl zeigt die eigene Belegung,
 die fünf Striche zeigen den verbleibenden Schutz. Unter der Erde sind die
 Trupps geschützt, können aber weder beobachten noch kämpfen.
 
-Nach **zehn Sekunden** kehren die Trupps an ihre Plätze zurück. Ein
-direkter Befehl holt sie sofort heraus. Nähert sich ein gegnerischer Bodentrupp der verbundenen
+Nach einer Artilleriewarnung kehren die Trupps nach **zehn Sekunden**
+an ihre Plätze zurück. Die [Rückzugsreserve](#geordneter-rückzug) bleibt
+im Bunker, bis sie in den Graben nachrücken kann. **J** gibt die Reserve
+frei. Ein direkter Befehl holt die Trupps sofort heraus. Nähert sich ein gegnerischer Bodentrupp der verbundenen
 Grabenlinie auf **zehn Felder** oder weniger, kommen sie sofort heraus.
 Solange der Gegner so nah ist, bleiben sie oben.
 

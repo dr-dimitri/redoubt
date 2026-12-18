@@ -121,18 +121,24 @@ public sealed partial class Battle
         // Use the same passage rules for planning and execution, including
         // a ladder already manned by an automatic defender.
         var mover=unit with { Target=null, Automatic=null, Assignment=new RetreatToPost(order) };
-        var plan=ChoosePost(mover,view,order,departing);
-        if (plan==null)
-        {
-            if (SupportPlace(mover,view,returning:true,departing) is not Cell spot) return false;
-            plan=(spot,order with {Trench=false});
-        }
-        var (goal,post)=plan.Value;
+        if (ChoosePost(mover,view,order,departing) is not { } plan) return false;
         if (departing==null) ApplyCommand(unit.Side,[unit.Id],null);
-        var ready=pieces[unit.Id];
-        pieces[unit.Id]=goal==unit.Cell ? ready with { Automatic=post } :
-            ready with { Target=goal, Assignment=new RetreatToPost(post) };
+        SetRetreatPost(pieces[unit.Id],plan.At,plan.Post);
         return true;
+    }
+
+    private void SetRetreatPost(Piece unit,Cell goal,Posting post)
+    {
+        if (goal!=unit.Cell)
+        {
+            pieces[unit.Id]=unit with { Target=goal, Automatic=null, Assignment=new RetreatToPost(post),
+                Entering=houses.GetValueOrDefault(goal)>0 };
+            return;
+        }
+        if (post.Bunker is { } visit)
+            post=post with { Bunker=visit with { InsideAt=Tick+visit.Trail.Length } };
+        pieces[unit.Id]=unit with { Target=null, Assignment=null, Automatic=post, Entering=false,
+            DefenceHouse=unit.Garrisoned, Repairing=null };
     }
 
     // A full rally point delays the retreat, it must not reinstate an attack.
@@ -147,7 +153,8 @@ public sealed partial class Battle
     public static Cell[]? RetreatPath(BattleView view,Piece unit,Cell goal,IReadOnlySet<Cell> occupied)
     {
         int Cost(Cell c) => c!=goal && view.Board.Trenches.Contains(c) && !view.Board.Exit(c,view.Breaches) ? 8 : 0;
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,firstStep:Blocked(unit,view));
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,
+            enterHouse:unit.Entering,firstStep:Blocked(unit,view));
     }
 
     internal static Func<Cell,bool> SafeSupportRoute(BattleView view,bool avoidShells=true)
@@ -180,16 +187,13 @@ public sealed partial class Battle
         return troops.Select(p=>p.Withdrawing ? p.Target ?? p.Cell : p.Cell).ToArray();
     }
 
-    // Only wait outside the line when no intact trench seat is reachable.
-    private Cell? SupportPlace(Piece unit,BattleView view,bool returning,IReadOnlySet<int>? departing=null)
+    // On maps without a trench line follow the platoon to its rally point.
+    private Cell? SupportPlace(Piece unit,BattleView view)
     {
         var line=Map.Lines[(int)unit.Side];
-        var positions=PlatoonPositions(unit,view,returning);
-        if (positions.Length==0 && returning)
-            positions=[line.Front.MinBy(c=>c.Distance(unit.Cell))];
+        var positions=PlatoonPositions(unit,view,returning:false);
         var blocked=Blocked(unit,view);
         var claimed=Reserved(unit);
-        if (returning) AllowPassage(unit,view,blocked,claimed,departing);
         var safe=SafeSupportRoute(view);
         bool Free(Cell c) => board.Open(c) && !board.Trenches.Contains(c) && safe(c) &&
             !blocked.Contains(c) && !claimed.Contains(c) &&
@@ -203,7 +207,7 @@ public sealed partial class Battle
         foreach (var c in choices)
         {
             if (c==unit.Cell || board.Route(unit.Cell,c,blocked,breaches,leaveHouse:unit.Garrisoned,
-                allowed:returning ? null : safe)!=null) return c;
+                allowed:safe)!=null) return c;
         }
         return null;
     }

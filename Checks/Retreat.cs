@@ -197,6 +197,7 @@ internal static partial class PlatoonChecks
 
     private static void ReturnToLine(Side side)
     {
+        ReserveCover(side);
         int X(int x)=>side==Blue ? x : 31-x;
         // Same initial cells, same entry order. The platoon must choose the
         // very same seats as the ordinary automatic distribution.
@@ -388,6 +389,8 @@ internal static partial class PlatoonChecks
             Require(seats.Distinct().Count()==39 && seats.Count(line.Front.Contains)==front &&
                 seats.Count(line.Rear.Contains)==rear && troops.Where(Fighter).All(p=>line.Front.Contains(p.Target ?? p.Cell)) &&
                 TrafficChecks.SeparateStops(troops,game.Tick) &&
+                troops.Where(p=>p.ReservedBunker!=null).GroupBy(p=>p.ReservedBunker)
+                    .All(g=>g.Count()<=Battle.BunkerCapacity) &&
                 troops.All(p=>p.Assignment is RetreatToPost || p.Automatic?.AfterRetreat==true),
                 $"Grabenplätze · {map.Name} {side} · Schritt {game.Tick} · "+string.Join(" ",seats));
             game.Advance();
@@ -401,6 +404,9 @@ internal static partial class PlatoonChecks
         Require(missing.Length==0,$"Rückkehr zur Linie · {map.Name} {side} "+
             string.Join(" ",missing.Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
         var support=view.Own.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer).ToArray();
+        Require(support.Count(p=>p.Underground(game.Tick))==39-front-rear,
+            $"Bunkerplätze bei voller Linie · {map.Name} {side} · "+
+            string.Join(" ",support.Select(p=>$"{p.Kind} {p.Cell} B{p.ReservedBunker}")));
         Require(support.Count(p=>p.Automatic?.Trench==true)==front+rear-30 && support.All(p=>
             p.Automatic?.AfterRetreat==true && p.Target==null && !line.BeyondFront(p.Cell) &&
             p.Automatic.Trench==view.Board.Trenches.Contains(p.Cell)),
