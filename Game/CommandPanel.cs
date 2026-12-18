@@ -96,6 +96,8 @@ public partial class Main
         if (unit.Response is {Shell:true}) return "Artillerie!";
         if (unit.PlatoonNumber is int number && view.Platoons.FirstOrDefault(g=>g.Number==number) is { } platoon)
         {
+            if (platoon.Guard is { } guard && guard.Includes(unit.Id))
+                return guard.Covering.Contains(unit.Id) ? "Sichert Rückzug" : "Setzt sich ab";
             if (platoon.Screen is { } screen && screen.Includes(unit))
                 return platoon.Returning==null ? "Gegner binden" : unit.Waiting ? "Rückweg blockiert" : "Schließt auf";
             if (unit.Id==platoon.Leader && platoon.Decision?.Choice.Action==MarchAction.Regroup)
@@ -148,7 +150,7 @@ public partial class Main
                 unit.Target!=null ? "Kehrt zurück" : "Gesichert";
         if (unit.Assignment?.Kind == OrderKind.Cover) return "Sucht Schutz";
         if (unit.Assignment is {Kind: OrderKind.Capture} job) return $"Zone {(char)('A'+job.ReferenceId)}";
-        if (unit.Assignment?.Kind == OrderKind.Retreat) return "Rückzug";
+        if (unit.Assignment?.Kind == OrderKind.Retreat) return unit.Waiting ? "Rückweg blockiert" : "Rückzug";
         if (unit.Assignment?.Kind == OrderKind.Attack) return "Angriff";
         if (unit.Flight != null) return unit.Flight.Label;
         if (unit.Waiting) return "Weg blockiert";
@@ -173,6 +175,7 @@ public partial class Main
         {
             if (post.DefendAt!=null) return unit.Target!=null ? "Verteilt sich" : "Verteidigt";
             if (post.Trench) return unit.Target!=null ? "Zum Graben" : "Im Graben";
+            if (unit.SupportingRetreat) return unit.Target!=null ? "Zum Zug" : "Beim Zug";
             if (unit.Target!=null) return "Zur Kaserne";
             return unit.Kind==Kind.Pioneer || unit.Kind.SupportRole() ? "Bereitschaft" : "Reserve";
         }

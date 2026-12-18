@@ -1,3 +1,22 @@
+# Geordneter Rückzug · 18. Dezember 2026
+
+[Die Zugprüfungen](../Checks/Retreat.cs) laufen mit `--zuege` für beide
+Spielseiten. In Beaumont-Hamel und Pozières beginnt der Gesamtrückzug
+in beiden Kartenvarianten mit drei vollständigen Zügen. Alle 39 Fußtrupps
+erhalten den Befehl. Nach spätestens 90 Spielsekunden haben die 30 Trupps
+aus Infanterie, Scharfschützen und Flammenwerfern ihre Grabenplätze besetzt.
+
+| Prüfablauf | Ergebnis |
+| --- | --- |
+| Dieselben Trupps in derselben Reihenfolge mit und ohne Zugführung zurückschicken. | Jeder Trupp besetzt dasselbe Grabenfeld. Ein erneuter Gesamtrückzug lässt die besetzte Linie und die Unterstützung vor Ort. |
+| Alle vier Taktiken unter MG-Feuer einsetzen. | Die Sicherung feuert beim Absetzen. Bei wechselseitiger Sicherung übernimmt die zweite Gruppe erst nach Ankunft in Schussweite. Kontaktverlust, Einschlagwarnung und Einzelbefehl lösen die Nachhut. |
+| Einen Sanitäter mit einem leicht verwundeten Kameraden und einem schwerer verwundeten Trupp außerhalb des Zuges einsetzen. | Der Kamerad kommt zuerst. Ein entfernter Verwundeter bleibt unversorgt, bis ihn ein Zugmitglied sieht. Ballonsicht allein genügt nicht. Der Sanitäter kehrt zum Zug zurück. |
+| Mit **Umschalt + T** einen Offizier aus dem Haus und einen Pionier von der Reparatur zurückrufen. Einen zweiten Versuch mit gesperrtem Rückweg durchführen. | Beide brechen ihren Einzelauftrag ab. Bei gesperrtem Weg bleibt der Befehl bestehen und der Zug marschiert nach Öffnen des Durchgangs weiter. |
+
+Der [Eingabetest im macOS-Export](../Game/ExerciseCheck.cs) prüft
+**Umschalt + T** mit ausgewähltem Offizier und ohne Auswahl. In beiden
+Fällen erhalten alle drei Züge den Befehl und die Auswahl bleibt erhalten.
+
 # Zugvorlagen und Führungswechsel · 18. Dezember 2026
 
 ## Nachprüfung nach Verlusten und bei laufender Ausbildung

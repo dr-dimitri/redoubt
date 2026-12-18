@@ -51,7 +51,7 @@ public partial class Main
         var retreat=ButtonFor(OrderKind.Retreat);
         if (troops==0) retreat=retreat with { Caption="Rückflug", Hint="Zum Heimatflugplatz zurückkehren." };
         else if (formation!=null)
-            retreat=retreat with { Hint="Freie Zugmitglieder zurückrufen. Persönliche Aufträge der Untergebenen bleiben bestehen." };
+            retreat=retreat with { Hint="Freie Mitglieder ziehen sich gedeckt zurück. Umschalt + T löst auch Einzelaufträge aller Fußtrupps ab." };
 
         if (guns) skills.AddRange([bombard,drum,fireLine,cease]);
         if (Has(Kind.Medic)) skills.Add(aid);

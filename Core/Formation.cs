@@ -34,13 +34,7 @@ public sealed partial class Battle
         if (officer.HasHouseOrder) return "Zuerst das Gebäude verlassen";
         if (!Enum.IsDefined(task)) return "Unbekannter Zugauftrag";
         if (task==Mission.Retreat)
-        {
-            if (!Withdraw(officer,view)) return "Kein Rückzugsweg frei";
-            foreach (var member in members.Where(p=>p.Id!=id && p.CanFollowPlatoon))
-                Withdraw(member,view);
-            groups[number] = group with { Order=new(task,Map.Base(side)), Contact=null, Returning=null, Decision=null, Bound=null };
-            return null;
-        }
+            return WithdrawPlatoon(view,group,officer,members,false) ? null : "Kein Rückzugsweg frei";
         if (task==Mission.Capture)
         {
             zone ??= NearestZone(members.Where(p=>p.Id==id || p.CanFollowPlatoon).ToArray(),view);
@@ -107,7 +101,12 @@ public sealed partial class Battle
                 if (order is { Task:Mission.Patrol, Return:Cell back } && officer.Cell==order.Goal)
                     order = order with { Goal=back, Return=order.Goal };
                 current = current with { Rally=officer.Cell, Order=order };
-                bool conducting = Available(officer) && order?.Task!=Mission.Retreat;
+                if (order?.Task==Mission.Retreat)
+                {
+                    groups[current.Number]=ArrangeRetreat(current,officer,members,view);
+                    continue;
+                }
+                bool conducting = Available(officer);
                 current=PlanContact(current,officer,members,view,conducting);
                 bool gathering=current.Decision?.Choice.Action==MarchAction.Regroup;
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
@@ -334,7 +333,9 @@ public sealed partial class Battle
             return cost;
         }
         Func<Cell,bool>? limit = unit.Joining ? Allowed : null;
-        if (!unit.Joining && unit.Kind==Kind.Medic && unit.PatientOrder==null &&
+        if (unit.SupportingRetreat)
+            limit=SafeSupportRoute(view);
+        else if (!unit.Joining && unit.Kind==Kind.Medic && unit.PatientOrder==null &&
             unit.AidBase is Cell home && (unit.Treating!=null || unit.PlatoonNumber==null ||
                 view.Platoons.Any(g=>g.Number==unit.PlatoonNumber && g.Leader==null)))
             limit = c=>c.Within(home,AidRadius) && Allowed(c);

@@ -672,6 +672,16 @@ zum Kampf an. Bei Sichtkontakt außerhalb der eigenen Waffenreichweite
 bleiben sie auf der befohlenen Route. Sie setzen den Marsch fort, sobald
 das Gefecht endet. Artilleriebeschuss löst keinen solchen Halt aus.
 Bei einem ausdrücklichen Rückzug mit T feuern sie aus der Bewegung.
+Im Zug kann ein Teil der Trupps die Rückkehr der anderen sichern.
+
+**Spielentscheidung zum Rückzug.** Beide Seiten nutzen die gleichen
+[Regeln zum Absetzen](Spielhandbuch.md#geordneter-rückzug). Die Nachhut,
+der Wechsel der Gruppen und die kurzen Fristen für das Sammeln sollen
+Gegenfeuer ermöglichen und verhindern, dass Trupps dauerhaft zurückbleiben.
+Die Grabenverteilung bleibt bestehen. Offizier und Sanitäter orientieren
+sich an ihren Trupps. Die bevorzugte Versorgung des eigenen Zuges und die
+Sichtgrenze für weitere Verwundete begrenzen den Einsatz der Sanitäter
+im Spiel. Diese Vorgaben sind spielerische Abstraktionen.
 
 Jede Seite führt bis zu zehn Züge mit je einem Offizier und höchstens
 zwölf Trupps. Die Nummern entsprechen den Zifferntasten bei gehaltenem

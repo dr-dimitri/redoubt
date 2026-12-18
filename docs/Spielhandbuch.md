@@ -510,6 +510,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Z | Einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
 | Z + Ziffer | Zug auswählen | Z halten und die Nummer drücken. Die 0 steht für Zug 10. |
 | T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück, feuern unterwegs weiter und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
+| Umschalt + T | Gesamtrückzug | Alle eigenen einsatzbereiten Fußtrupps ziehen sich zurück, auch ohne Auswahl. Ersetzt auch persönliche Aufträge. Geschütze und Flugzeuge behalten ihre Aufträge. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Freigeben | Löst Halt, Stellung oder Verteilung nach dem Rückzug. Die Trupps folgen wieder dem Offizier oder ihrer Autonomie. Laufende Märsche und Patrouillen bleiben erhalten. |
 | F2 | Autonomie | Stufen 1 bis 4 für Vorgabe oder Auswahl. 0 entfernt Ausnahmen. |
@@ -620,7 +621,50 @@ Freigabe erhalten. Manuelle Hausbesatzungen und gezielte Reparaturaufträge
 bleiben gebunden. Auch automatisch reparierende oder kurz ausweichende
 Trupps folgen dem Zugrückzug.
 
-**Gebiet verteidigen** legt den Kreis beim Erteilen des Auftrags fest.
+#### Geordneter Rückzug
+
+Wähle den Offizier oder seinen vollständigen Zug und drücke **T**. Der
+Offizier führt die freien Mitglieder zur eigenen Befestigung oder zum HQ.
+Jeder Trupp sucht einen eigenen Platz am gemeinsamen Ziel. Wer schon im
+eigenen Graben steht, kann die Rückkehr der anderen von dort aus decken.
+Verteidigen bereits alle Kampftrupps den Graben, bleiben Offizier und
+Sanitäter bei ihnen.
+
+**Umschalt + T** erreicht alle eigenen Fußtrupps gleichzeitig. Jeder Zug
+nutzt seine eingestellte Taktik. Freie Trupps und Trupps ohne Offizier
+ziehen sich selbstständig zurück. Auch Halt, Patrouillen, Hausbesetzungen
+und gezielte Reparaturen weichen diesem Befehl. Die Auswahl bleibt erhalten.
+Ist der Rückweg blockiert, suchen die betroffenen Trupps jede Spielsekunde
+erneut nach einem freien Weg.
+
+Ohne Gefahr geht der Zug gemeinsam zurück. Sobald sichtbare Gegner die
+Kolonne beschießen können, zeigt das Zugmenü, wer sichert. Je nach
+[Taktik](Taktik.md) bleiben ein bis zwei Trupps als **Nachhut** zurück
+oder zwei Gruppen wechseln sich ab. Für den Wechsel braucht der Offizier
+mindestens vier geeignete Trupps im Umkreis von sechs Feldern. Offizier,
+Sanitäter, Flammenwerfer und Trupps mit höchstens halber Gesundheit
+übernehmen keine Sicherung.
+
+Bei **B sichert** hält B die Stellung und bekämpft bevorzugt Gegner,
+die den Rückzug gefährden. A setzt sich ab. Erst wenn A die nächste
+Position erreicht hat und Gegenfeuer geben kann, übernimmt A die
+Sicherung. Die Nachhut verfolgt niemanden. Bei Kontaktverlust schließt
+sie wieder auf. Bei einer Einschlagwarnung oder schweren Verlusten
+brechen die Trupps die Sicherung ab. Kann die Ablösung den Gegner
+nicht erreichen, zieht der Hauptteil weiter. Eine Sicherung wartet
+höchstens acht Spielsekunden, bei **Auftragsorientiert** höchstens zwei.
+Beim **Sammeln** warten vorausgelaufene Trupps kurz außerhalb des Feuers.
+
+**Graben besetzen** nutzt die [bisherige Verteilung](#automatische-verteilung)
+mit vorderer Linie, rückwärtigen Abschnitten und Reserve. Die Anzeige
+wechselt zu **Graben verteidigen**, sobald die zugewiesenen Plätze
+besetzt sind. Der Offizier sucht einen geschützten Platz nahe möglichst
+vielen seiner Trupps und folgt größeren Verschiebungen der Linie.
+Sanitäter bleiben ebenfalls beim Zug. Mit **J** löst du die Verteilung.
+
+#### Gebiet verteidigen
+
+Der Befehl legt den Kreis beim Erteilen des Auftrags fest.
 Der Zug sucht im Umkreis von sechs Feldern erreichbare Stellungen mit
 Abstand. Er nutzt Trichter, intakte Gräben, Ruinen, eigene Sandsäcke,
 Bäume und freie Dorfhäuser. Pro Haus zieht ein Trupp ein. Beim nächsten
@@ -693,8 +737,8 @@ Bestellungen erhalten und die neuen Trupps sind anschließend frei.
 Wähle den Offizier oder seinen Zug und öffne **Zug**. Jeder Klick auf
 **Taktik** schaltet eine Stufe weiter. Die Wahl gilt für diesen Zug auf
 dem Weg zu einer Position, zur Einnahme und auf Patrouille. Sie bleibt
-beim nächsten Auftrag erhalten. Rückzug und Gebietsverteidigung haben
-ihre eigenen Regeln.
+beim nächsten Auftrag erhalten. Sie bestimmt auch die Sicherung beim
+[Rückzug](#geordneter-rückzug). Die Gebietsverteidigung hat eigene Regeln.
 
 | Taktik | Entscheidung des Offiziers |
 | --- | --- |
@@ -940,6 +984,15 @@ verbliebene Anteil an Lebenspunkten. Er beendet eine laufende Behandlung
 und kehrt nach dem Einsatz zurück. **V** erlaubt Versorgung am Platz,
 **S** hält auch die Behandlung an.
 
+Beim **Zugrückzug** kann ein Sanitäter an einem geschützten Zwischenhalt
+direkt neben einem Verwundeten helfen. Nach der Ankunft sucht er auf
+allen vier Stufen zuerst erreichbare Verwundete seines Zuges. Danach
+versorgt er andere eigene Verwundete, die ein Soldat seines Zuges sieht.
+Die Sicht eines Ballons allein reicht dafür nicht. In beiden Gruppen
+hat der niedrigste verbleibende Anteil an Lebenspunkten Vorrang, bei
+Gleichstand der kürzere Weg. Sanitäter meiden bekannte Feuerbereiche
+und angekündigte Einschläge und kehren nach der Versorgung zum Zug zurück.
+
 Im eigenen Hinterland und im Niemandsland einschließlich der Zielgräben
 ignoriert die Gegenseite den Sanitäter mit **50 Prozent Wahrscheinlichkeit**
 bei der direkten Zielwahl. Die Entscheidung gilt bis zum Sichtverlust.
@@ -1090,7 +1143,8 @@ folgt er seiner Route. Sobald er kein Ziel mehr bekämpfen kann, setzt
 er seinen Auftrag fort.
 
 Artilleriebeschuss löst keinen solchen Halt aus. Beim **Rückzug mit T**
-feuern die Trupps nach Möglichkeit weiter, ohne dafür stehen zu bleiben.
+feuern bewegte Trupps nach Möglichkeit weiter. Im Zug können einzelne
+Trupps den [Rückzug sichern](#geordneter-rückzug).
 Sanitäter sind unbewaffnet.
 
 **Gemeinsam marschieren.** Ein Rechtsklick für mehrere Trupps verteilt
@@ -1149,7 +1203,7 @@ bis sie einen neuen Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
 Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
 freien Platz.
 
-Für den Rückzug zählt der kürzeste begehbare Weg zu fertigen Sandsäcken,
+Für den Einzelrückzug zählt der kürzeste begehbare Weg zu fertigen Sandsäcken,
 MG-Nestern oder Artilleriestellungen. Ist kein Platz erreichbar, suchen
 die Trupps getrennte Felder beim eigenen Hauptquartier. Fällt eine Stellung
 unterwegs aus, suchen sie ein neues Ziel. Erst bei der Ankunft beginnt

@@ -111,6 +111,16 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         return feedback;
     }
 
+    public string RetreatAll()
+    {
+        if (Attempt==null || Match.Paused) return Match.RetreatAll(Player);
+        var before=View;
+        var ids=before.Own.Where(p=>p.Kind.GroundTroop() && p.Ready(before.Tick)).Select(p=>p.Id).ToHashSet();
+        var result=Match.RetreatAll(Player);
+        Attempt.Issued(before,View,ids,OrderKind.Retreat,null,null,false);
+        return result;
+    }
+
     public string StopBarrage(bool selectedOnly=false)
     {
         var scope=selectedOnly ? Selection : null;

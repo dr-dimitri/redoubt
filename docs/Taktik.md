@@ -86,17 +86,22 @@ Mitmarkierte Geschütze behalten ihren Feuerauftrag. **T** ruft zusätzlich
 ausgewählte Flugzeuge zurück. Wählst du den Offizier und nur einen Teil
 seiner Leute, erhalten die ausgewählten Trupps Einzelbefehle.
 
-### Vier Marschtaktiken für M, U und Z
+**Umschalt + T** ruft alle einsatzbereiten Fußtrupps der eigenen Seite
+zurück, auch bei leerer Auswahl. Dieser direkte Befehl ersetzt persönliche
+Aufträge. Die Auswahl bleibt erhalten. Geschütze und Flugzeuge behalten
+ihre Aufträge.
+
+### Vier Marschtaktiken für M, U, Z und T
 
 Mit **Zug → Taktik** änderst du die Vorgabe für den laufenden und die
-folgenden Märsche. Gebietsverteidigung und Rückzug folgen eigenen Regeln.
+folgenden Märsche. Die Gebietsverteidigung folgt eigenen Regeln.
 
-| Vorgabe | Wann sie sich anbietet |
-| --- | --- |
-| **Geschlossen** | Wenn der Zug zusammenbleiben und bei Kontakt gemeinsam kämpfen soll. |
-| **Flexibel** (Startvorgabe) | Wenn der Offizier je nach Sicht, Gefahr, Deckung und Kampfkraft den Weg und das Vorgehen wählen soll. |
-| **Auftragsorientiert** | Wenn das Ziel eilt. Der Offizier akzeptiert längere Umwege und gewichtet die Wartezeit bei Sprüngen stärker. |
-| **Überschlagend** | Wenn sich zwei Gruppen auch auf freier Strecke beim Sichern und Vorrücken abwechseln sollen. Das kostet Zeit. |
+| Vorgabe | Auf dem Marsch | Beim [Zugrückzug](Spielhandbuch.md#geordneter-rückzug) unter Beschuss |
+| --- | --- | --- |
+| **Geschlossen** | Gemeinsam marschieren und kämpfen. | Eine kleine Nachhut sichert den Zug. |
+| **Flexibel** (Startvorgabe) | Der Offizier wählt je nach Sicht, Gefahr, Deckung und Kampfkraft Weg und Vorgehen. | Bei starkem Druck können sich zwei Gruppen ablösen. Sonst sichert eine Nachhut. |
+| **Auftragsorientiert** | Der Offizier akzeptiert längere Umwege und gewichtet die Wartezeit bei Sprüngen stärker. | Ein Trupp sichert kurz, um schnell die eigene Linie zu erreichen. |
+| **Überschlagend** | Zwei Gruppen wechseln sich auch auf freier Strecke beim Sichern und Vorrücken ab. | Zwei Gruppen setzen sich abwechselnd ab, solange der Gegner sie bedroht. |
 
 Bei **Flexibel** und **Auftragsorientiert** zeigt das Zugmenü die aktuelle
 [Entscheidung bei Feindkontakt](Spielhandbuch.md#taktik-bei-feindkontakt).
