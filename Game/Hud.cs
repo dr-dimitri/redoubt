@@ -536,6 +536,12 @@ public partial class Main
             return;
         bool selected = own && session.Selection.Contains(p.Id);
         var tint = own ? Mine : Enemy;
+        if (own && Guide.Unit==p.Id)
+        {
+            float radius=Mathf.Max(18,pixels*.48f);
+            canvas.DrawArc(at,radius,0,Mathf.Tau,40,Ink,5,true);
+            canvas.DrawArc(at,radius,0,Mathf.Tau,40,Brass,3,true);
+        }
         if (selected)
         {
             if (p.Concealed && !Targeting && blueprint==null)
@@ -1142,6 +1148,8 @@ public partial class Main
             if (session.Selection.Contains(unit.Id) && !unit.Underground(view.Tick))
                 if (large) Frame(new(At(unit.Cell)-Vector2.One*10,Vector2.One*20),Ivory,2);
                 else DrawSelection(At(unit.Cell),6);
+        if (!large && Guide.Unit is int guided && view.Own.FirstOrDefault(p=>p.Id==guided) is Piece suggested)
+            canvas.DrawCircle(At(suggested.Cell),7,Brass,false,2,true);
         for (int i=0; i<Location.Zones.Count; i++)
         {
             var spot = At(Location.Zones[i].Cell);

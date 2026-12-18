@@ -71,8 +71,8 @@ und den ersten Fehlversuch festhalten. F1 bleibt verfügbar.
    wurde bemerkt? Welcher Buchstabe, welcher Besitzer und welche Restzeit
    wurden genannt? Wahrgenommene Wechsel mit `Captures` abgleichen.
 2. Einem Trupp über F2 eine eigene Stufe geben, andere hinzuwählen und
-   den abweichenden Trupp in der Liste zeigen. Die runde Zahl unterscheidet
-   ihn von den eckigen Gruppennummern. Mit F2 und 0 die Vorgabe übernehmen.
+   oben bei **Eigene Stufe** ablesen, wie viele Trupps eine eigene Einstellung
+   haben. Mit F2 und 0 die Vorgabe übernehmen.
 3. Einen Trupp zu B schicken, einen mit S stoppen und einen mit V binden.
    Alle drei auswählen und mit J freigeben. Der erste Auftrag muss bestehen
    bleiben. Bau und Ausbildung bleiben bei jeder Stufe in der Hand der Person.

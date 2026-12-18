@@ -1,6 +1,7 @@
 using Godot;
 using Redoubt;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 public partial class Main
@@ -17,12 +18,51 @@ public partial class Main
     internal Rect2 GroupButton(int i) => new(8+i%2*(GroupWidth+4),Header+35+i/2*GroupStep,GroupWidth,GroupStep-4);
     internal Rect2 ClearButton(int i) => new(GroupButton(i).End.X-18,GroupButton(i).Position.Y,18,18);
     private float ListTop => GroupButton(Session.GroupCount-1).End.Y+60;
-    internal Rect2 RosterSlot(int index) => UnitRow(index-firstRow);
-    internal Rect2 UnitRow(int row) => new(8,ListTop+RowStep*row,Rail-17,RowStep-3);
-    internal int RowCount => Math.Max(1,(int)((BottomEdge-ListTop-4)/RowStep));
-    private Rect2 AllButton => new(Rail-66,ListTop-27,58,22);
-    private Rect2 PageButton(int i) => new(GroupButton(i).Position.X,ListTop-55,GroupWidth,21);
-    private Piece[] RosterRows() => view.Own.Where(p=>p.Commandable(view.Tick)).OrderBy(p=>p.Id).ToArray();
+    private const float BuildingHeading = 25;
+    private int FirstBuilding => view.Platoons.Length;
+    private int EntryCount => FirstBuilding+BuildingRows.Count;
+    internal Rect2 SidebarRow(int row)
+    {
+        float gap = firstRow<FirstBuilding && firstRow+row>=FirstBuilding ? BuildingHeading : 0;
+        return new(8,ListTop+RowStep*row+gap,Rail-17,RowStep-3);
+    }
+    internal int RowCount => Math.Max(1,(int)((BottomEdge-ListTop-4-(FirstBuilding>0 ? BuildingHeading : 0))/RowStep));
+    private Rect2 AllButton => new(Rail-66,ListTop-55,58,21);
+    private Rect2 PageButton(int i) => new(Rail-66+i*31,ListTop-27,27,22);
+    private readonly record struct BuildingRow(Kind Kind, Piece? Site, int Number)
+    {
+        internal string Action => Kind switch
+        {
+            Kind.HQ => "Gebäude bauen", Kind.Barracks => "Trupps ausbilden", _ => "Geschütze bauen"
+        };
+    }
+    private static readonly Kind[] SidebarBuildings = [Kind.HQ,Kind.Barracks,Kind.Factory];
+    private readonly List<BuildingRow> buildingRows = [];
+    private readonly List<Piece> matchingSites = [];
+    private BattleView? buildingView;
+
+    // Draw, hit testing and tooltips share the same ordering for this snapshot.
+    private List<BuildingRow> BuildingRows
+    {
+        get
+        {
+            if (ReferenceEquals(buildingView,view)) return buildingRows;
+            buildingView=view;
+            buildingRows.Clear();
+            foreach (var kind in SidebarBuildings)
+            {
+                matchingSites.Clear();
+                foreach (var piece in view.Own)
+                    if (piece.Kind==kind) matchingSites.Add(piece);
+                if (matchingSites.Count==0 && kind!=Kind.HQ)
+                    buildingRows.Add(new(kind,null,0));
+                if (matchingSites.Count>1) matchingSites.Sort((a,b)=>a.Id.CompareTo(b.Id));
+                for (int i=0; i<matchingSites.Count; i++)
+                    buildingRows.Add(new(kind,matchingSites[i],matchingSites.Count==1 ? 0 : i+1));
+            }
+            return buildingRows;
+        }
+    }
 
     private static readonly Color Slate = new("243332"), Hover = new("394e4b"), Trim = new("455452"),
         Active = new("183c42"), Patina = new("9aaea6");
@@ -47,7 +87,7 @@ public partial class Main
         Fill(new(at,new(width*health/max,3)),health*3<=max ? Enemy : health*2<max ? Brass : Mine);
     }
 
-    private string Activity(Piece unit, int tick, bool compact = false)
+    private string Activity(Piece unit, int tick)
     {
         if (unit.Halted) return "Halt · J";
         if (unit.WaitFor!=null) return unit.Target==null ? "Wartet am Ziel" : "Zum Warteplatz";
@@ -70,13 +110,13 @@ public partial class Main
         }
         if (unit.Assignment is AmbushOrder ambush)
         {
-            if (unit.Target!=null) return compact ? "Zum Hinterhalt" : "Hinterhalt · Anmarsch";
-            if (ambush.Hidden) return compact ? "Verborgen" : "Hinterhalt · Verborgen";
+            if (unit.Target!=null) return "Hinterhalt · Anmarsch";
+            if (ambush.Hidden) return "Hinterhalt · Verborgen";
             if (ambush.ReadyAt is not int ready)
-                return compact ? "Gesehen" : "Hinterhalt · Wartet auf Sichtverlust";
+                return "Hinterhalt · Wartet auf Sichtverlust";
             string time = ((ready-tick)/(float)Battle.TicksPerSecond).ToString("0.0",
                 System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
-            return compact ? $"Hinterhalt · {time} s" : $"Hinterhalt · Vorbereitung {time} s";
+            return $"Hinterhalt · Vorbereitung {time} s";
         }
         if (unit.Assignment is AfterAmbush result && tick-result.TriggeredAt < 2*Battle.TicksPerSecond)
             return "Hinterhalt ausgelöst";
@@ -90,8 +130,7 @@ public partial class Main
                 OrderKind.FireLine => "Sperrfeuer", OrderKind.Assault => "Trommelfeuer", _ => "Dauerfeuer"
             };
             if (!view.HasAmmunition(unit))
-                return compact ? $"Munition in {view.DeliverySeconds} s" :
-                    $"{name} · Warte auf Munition · {view.DeliverySeconds} s";
+                return $"{name} · Warte auf Munition · {view.DeliverySeconds} s";
             int seconds = Mathf.CeilToInt((unit.NextShot-tick)/(float)Battle.TicksPerSecond);
             return seconds>0 ? $"{name} {seconds} s" : name;
         }
@@ -111,7 +150,7 @@ public partial class Main
         if (unit.Assignment is {Kind: OrderKind.Capture} job) return $"Zone {(char)('A'+job.ReferenceId)}";
         if (unit.Assignment?.Kind == OrderKind.Retreat) return "Rückzug";
         if (unit.Assignment?.Kind == OrderKind.Attack) return "Angriff";
-        if (unit.Flight != null) return compact && unit.Flight.Phase==FlightPhase.Taxi ? "Rollt zum Start" : unit.Flight.Label;
+        if (unit.Flight != null) return unit.Flight.Label;
         if (unit.Waiting) return "Weg blockiert";
         if (unit.Treating!=null) return "Zum Patienten";
         if (unit.Joining) return "Zum Zug";
@@ -141,8 +180,38 @@ public partial class Main
         return "Bereit";
     }
 
-    private int[] Memberships(int id) => Enumerable.Range(0,Session.GroupCount)
-        .Where(i=>session.Group(i).Contains(id)).Select(i=>i+1).ToArray();
+    private void DrawBuildingRow(BuildingRow entry, Rect2 rect)
+    {
+        var (kind,site,number)=entry;
+        bool selected=site==null ? blueprint==kind : blueprint==null && session.Selection.Contains(site.Id);
+        bool over=rect.HasPoint(cursor);
+        Fill(rect,over ? Hover : selected ? Active : Slate);
+        Frame(rect,selected ? Mine : Trim);
+        Picture(kind,rect.Position+new Vector2(21,19),36,site==null && !over && !selected);
+        float x=rect.Position.X+42, y=rect.Position.Y, width=rect.End.X-x-6;
+        string title=kind==Kind.HQ ? "HQ" : kind.Info().Name;
+        if (number>0) title+=$" {number}";
+        Text(title,x,y+15,13,selected ? Mine : Ivory,maxWidth:width);
+        if (site==null)
+        {
+            string cost=view.UnlimitedSupply ? "" : $"  ·  {kind.Info().Cost}";
+            Text($"+ Bauen{cost}",x,y+31,12,Brass);
+        }
+        else if (Progress(site) is Production job)
+        {
+            if (job.Delay is string delay)
+                Text(job.TicksLeft==null ? "Nachschub fehlt" : delay,x,y+29,11,Enemy,maxWidth:width);
+            else
+            {
+                string item=site.Ready(view.Tick) ? job.Product.Info().Name : "Im Bau";
+                Text(item,x,y+29,11,Muted,maxWidth:width-24);
+                Text($"{job.Seconds} s",x+width-11,y+29,11,Mine,true);
+            }
+            ProgressBar(new(x,y+33),width,job);
+        }
+        else
+            Text(entry.Action,x,y+31,12,Muted);
+    }
 
     private void DrawGroups()
     {
@@ -155,17 +224,13 @@ public partial class Main
             canvas.DrawColoredPolygon([pole,pole+new Vector2(16,0),pole+new Vector2(12,5),
                 pole+new Vector2(16,10),pole+new Vector2(0,10)],Brass);
             Text("GRUPPEN",34,Header+22,13,Ivory);
-            var units = RosterRows();
-            int preview = -1;
             for (int i=0; i<Session.GroupCount; i++)
             {
                 var ids = session.Group(i);
-                var members = units.Where(p=>ids.Contains(p.Id)).ToArray();
+                Piece[] members = ids.Count==0 ? [] : view.Own.Where(p=>ids.Contains(p.Id)).ToArray();
                 var rect = GroupButton(i);
                 bool selected = ids.Count>0 && session.Selection.SetEquals(ids);
                 bool over = rect.HasPoint(cursor);
-                if (over && ids.Count>0)
-                    preview = i;
                 var x = rect.Position.X;
                 var y = rect.Position.Y;
                 Fill(rect,over ? Hover : selected ? Active : members.Length==0 ? new("1d292a") : Slate);
@@ -195,104 +260,42 @@ public partial class Main
                 Line(c-new Vector2(4,-4),c+new Vector2(4,-4),cross,1.6f);
                 Strip(new(x+5,y+32),rect.Size.X-10,members.Sum(p=>p.Health),members.Sum(p=>p.Stats.Health));
             }
-            var rows = Rows(units);
-            firstRow = Math.Clamp(firstRow,0,Math.Max(0,rows.Length-RowCount));
-            if (rows.Length > RowCount)
+            Text("Mit + speichern",9,ListTop-40,12,Muted);
+            Fill(AllButton,AllButton.HasPoint(cursor) ? Hover : Slate);
+            Frame(AllButton,Trim);
+            Text("Mobil  Q",AllButton.GetCenter().X,ListTop-40,12,Ivory,true);
+            Line(new(8,ListTop-31),new(Rail-8,ListTop-31),Trim);
+            int entries = EntryCount;
+            firstRow = Math.Clamp(firstRow,0,Math.Max(0,entries-RowCount));
+            Text(firstRow<FirstBuilding ? "ZÜGE" : "GEBÄUDE",9,ListTop-12,12,Brass);
+            if (entries > RowCount)
             {
                 for (int i=0; i<2; i++)
                 {
                     var page = PageButton(i);
                     Fill(page,page.HasPoint(cursor) ? Hover : Slate);
-                    Text(i==0 ? "Zurück" : "Weiter",page.GetCenter().X,page.GetCenter().Y+4,12,
-                        (i==0 ? firstRow>0 : firstRow+RowCount<rows.Length) ? Ivory : Hairline,true);
+                    bool enabled=i==0 ? firstRow>0 : firstRow+RowCount<entries;
+                    Arrow(page.GetCenter(),i==0 ? -1 : 1,enabled ? Ivory : Hairline);
                 }
             }
-            else
-                Text("Auswahl mit + speichern",Rail/2,ListTop-40,11,Muted,true);
-            Line(new(8,ListTop-31),new(Rail-8,ListTop-31),Trim);
-            Text($"EINHEITEN  {units.Length}",9,ListTop-12,12,Brass);
-            Fill(AllButton,AllButton.HasPoint(cursor) ? Hover : Slate);
-            Frame(AllButton,Trim);
-            Text("Mobil  Q",AllButton.GetCenter().X,ListTop-12,12,Ivory,true);
-            // The rows have a three-point gap. Group their backgrounds and
-            // atlas regions, but keep badges and text above each portrait.
-            int count = Math.Min(RowCount,rows.Length-firstRow);
-            for (int row=0; row<count; row++)
+            for (int row=0; row<RowCount && firstRow+row<entries; row++)
             {
-                if (rows[firstRow+row].Unit is not Piece unit) continue;
-                var rect = UnitRow(row);
-                bool selected = session.Selection.Contains(unit.Id);
-                Fill(rect,rect.HasPoint(cursor) ? Hover : selected ? Active : Slate);
-                if (selected) Fill(new(rect.Position,new Vector2(3,rect.Size.Y)),Mine);
-                if (Guide.Unit==unit.Id) Frame(rect,Brass,3);
-                if (preview>=0 && session.Group(preview).Contains(unit.Id)) Frame(rect,Brass);
+                int index=firstRow+row;
+                var rect=SidebarRow(row);
+                if (index<FirstBuilding)
+                    DrawPlatoon(view.Platoons[index],rect);
+                else
+                {
+                    if (index==FirstBuilding && row>0)
+                        Text("GEBÄUDE",9,rect.Position.Y-7,12,Brass);
+                    DrawBuildingRow(BuildingRows[index-FirstBuilding],rect);
+                }
             }
-            for (int row=0; row<count; row++)
-                if (rows[firstRow+row].Unit is Piece unit)
-                    Picture(unit.Kind,UnitRow(row).Position+new Vector2(21,19),34);
-            for (int row=0; row<count; row++)
+            if (entries>RowCount)
             {
-                var entry = rows[firstRow+row];
-                var rect = UnitRow(row);
-                if (entry.Group is Platoon group)
-                {
-                    DrawPlatoon(group,rect);
-                    continue;
-                }
-                var unit = entry.Unit!;
-                bool selected = session.Selection.Contains(unit.Id);
-                float y = rect.Position.Y;
-                var tone = selected ? Mine : Muted;
-                float textX=rect.Position.X+41, right=rect.End.X-4;
-                var slots = Memberships(unit.Id);
-                int badges = Math.Min(3,slots.Length);
-                string name=unit.Name;
-                if (name=="Second Lieutenant" && badges>0) name="2nd Lt";
-                while (badges>1 && interfaceFont.GetStringSize(name,fontSize:11).X>right-textX-badges*13)
-                    badges--;
-                float left=right-badges*13;
-                for (int i=0; i<badges; i++)
-                {
-                    float x=left+i*13+7;
-                    Fill(new(x-6,y+3,12,14),Ink);
-                    Text(i==badges-1 && slots.Length>badges ? "+" : slots[i].ToString(),x,y+14,11,Brass,true);
-                }
-                if (view.BayonetActive(unit))
-                {
-                    canvas.DrawCircle(new(textX-9,y+8),8,Ink);
-                    Text("X",textX-9,y+12,11,unit.ManualBayonet ? Mine : Brass,true);
-                }
-                if (unit.Override is Autonomy level)
-                {
-                    canvas.DrawCircle(new(textX-9,y+31),8,Ink);
-                    Text(((int)level+1).ToString(),textX-9,y+35,11,Brass,true);
-                }
-                int font=interfaceFont.GetStringSize(name,fontSize:12).X>left-textX ? 11 : 12;
-                Text(name,textX,y+14,font,Ivory,maxWidth:left-textX);
-                string activity=Activity(unit,view.Tick,compact:true);
-                var status = unit.Assignment switch
-                {
-                    FireOrder when !view.HasAmmunition(unit) => Enemy,
-                    AmbushOrder { Hidden:true } => ShelterTint,
-                    AmbushOrder when unit.Target!=null => new Color("ffa365"),
-                    AmbushOrder => new Color("f5d875"),
-                    AfterAmbush result when view.Tick-result.TriggeredAt < 2*Battle.TicksPerSecond => Enemy,
-                    _ => unit.Assignment != null || unit.Halted ? Brass :
-                        unit.Automatic != null || unit.Duty != null ? ShelterTint : tone
-                };
-                Text(activity,textX,y+29,11,status,maxWidth:right-textX);
-            }
-            for (int row=0; row<count; row++)
-            {
-                if (rows[firstRow+row].Unit is not Piece unit) continue;
-                var rect = UnitRow(row);
-                Strip(rect.Position+new Vector2(41,33),rect.Size.X-45,unit.Health,unit.Stats.Health);
-            }
-            if (rows.Length>RowCount)
-            {
-                float height = RowCount*RowStep-3;
+                float height = SidebarRow(RowCount-1).End.Y-ListTop;
                 Fill(new(Rail-6,ListTop,3,height),Slate);
-                Fill(new(Rail-6,ListTop+firstRow*height/rows.Length,3,RowCount*height/rows.Length),Brass);
+                Fill(new(Rail-6,ListTop+firstRow*height/entries,3,RowCount*height/entries),Brass);
             }
         }
         Fill(FoldButton,FoldButton.HasPoint(cursor) ? Hover : Slate);
@@ -335,14 +338,24 @@ public partial class Main
         }
         if (center)
             CenterSelection();
-        int at = Array.FindIndex(Rows(),r=>r.Unit!=null ? session.Selection.Contains(r.Unit.Id) :
-            view.Members(r.Group!.Number).Any(p=>session.Selection.Contains(p.Id)));
-        if (at>=0 && (at<firstRow || at>=firstRow+RowCount))
-            firstRow = at;
+        RevealRow(Array.FindIndex(view.Platoons,g=>view.Members(g.Number).Any(p=>session.Selection.Contains(p.Id))));
     }
 
-    private void ScrollUnits(int delta) =>
-        firstRow = Math.Clamp(firstRow+delta,0,Math.Max(0,Rows().Length-RowCount));
+    private void RevealRow(int index)
+    {
+        if (index>=0 && (index<firstRow || index>=firstRow+RowCount))
+            ScrollSidebar(index-firstRow);
+    }
+
+    private void ScrollSidebar(int delta) =>
+        firstRow = Math.Clamp(firstRow+delta,0,Math.Max(0,EntryCount-RowCount));
+
+    private int RowAtCursor()
+    {
+        for (int row=0; row<RowCount && firstRow+row<EntryCount; row++)
+            if (SidebarRow(row).HasPoint(cursor)) return firstRow+row;
+        return -1;
+    }
 
     private bool InSidebar(Vector2 point) => !MenuArea.HasPoint(point) &&
         (FoldButton.HasPoint(point) || !folded && Sidebar.HasPoint(point));
@@ -377,32 +390,33 @@ public partial class Main
             return true;
         if (!right && AllButton.HasPoint(cursor))
             SelectMobile();
-        var rows = Rows();
-        if (!right && rows.Length>RowCount)
+        if (!right && EntryCount>RowCount)
             for (int i=0; i<2; i++)
                 if (PageButton(i).HasPoint(cursor))
-                    ScrollUnits((i==0 ? -1 : 1)*RowCount);
-        for (int row=0; row<RowCount && firstRow+row<rows.Length; row++)
+                    ScrollSidebar((i==0 ? -1 : 1)*RowCount);
+        int index=RowAtCursor();
+        if (index<0) return true;
+        if (right)
         {
-            if (!UnitRow(row).HasPoint(cursor))
-                continue;
-            var entry = rows[firstRow+row];
-            if (right)
-            {
-                if (entry.Group?.Leader is int leader) EnlistAt(leader);
-                else if (entry.Unit is {Kind:Kind.Officer} officer) EnlistAt(officer.Id);
-                return true;
-            }
+            if (index<FirstBuilding && view.Platoons[index].Leader is int leader) EnlistAt(leader);
+            return true;
+        }
+        if (index<FirstBuilding)
+        {
             Choose(null);
-            if (entry.Group is Platoon group)
+            PickPlatoon(view.Platoons[index].Number,click.ShiftPressed,click.DoubleClick);
+        }
+        else
+        {
+            var building=BuildingRows[index-FirstBuilding];
+            if (building.Site is Piece site)
             {
-                SelectPlatoon(group,click);
-                break;
+                Choose(null);
+                session.Select([site.Id],false);
+                firstBatch=0;
+                if (click.DoubleClick) CenterSelection();
             }
-            session.Select([entry.Unit!.Id],click.ShiftPressed);
-            if (click.DoubleClick)
-                CenterSelection();
-            break;
+            else BuildCard(building.Kind);
         }
         return true;
     }

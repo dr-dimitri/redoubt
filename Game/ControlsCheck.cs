@@ -90,7 +90,7 @@ public partial class Main
     internal void CheckPanelLayout()
     {
         if (FieldArea.Position.X>176 || Size.Y-FieldArea.End.Y>130 ||
-            !Sidebar.Encloses(UnitRow(RowCount-1)) || MiniMap.Intersects(Card(0)) ||
+            !Sidebar.Encloses(SidebarRow(RowCount-1)) || MiniMap.Intersects(Card(0)) ||
             Card(0).Position.Y<StanceButton(0).End.Y || Card(Roster.Construction.Count-1).End.X>Size.X)
             throw new Exception($"Leisten überlappen oder verdecken die Karte bei {Size}");
         for (int i=0;i<Recruits.Length;i++)
@@ -104,7 +104,7 @@ public partial class Main
     {
         using var atlas=unitPictures.GetImage();
         foreach (var flag in Enum.GetValues<Flag>())
-        foreach (var kind in Enum.GetValues<Kind>().Where(k=>k!=Kind.HQ))
+        foreach (var kind in Enum.GetValues<Kind>())
         {
             var region=(Rect2I)UnitPictures.Region(kind,flag);
             using var picture=atlas.GetRegion(region);
@@ -217,8 +217,8 @@ public partial class Lobby
         else Click(active.DialogButton("Losspielen"));
         await Drawn();
         var units=session.View.Own.Where(p=>p.Kind==Kind.Infantry).ToArray();
-        Require(active.Guide.Unit==units[0].Id && active.Guide.Text.Contains("Linksklick"),"Erste Truppzeile");
-        Click(active.UnitRow(0).GetCenter());
+        Require(active.Guide.Unit==units[0].Id && active.Guide.Text.Contains("Linksklick"),"Gold markierter Trupp");
+        Click(active.Marker(units[0]));
         await Drawn();
         Require(active.Guide.Zone==1 && active.Guide.Text.Contains("Ctrl-Klick"),"Raute B");
         Click(active.ZoneBadge(1),MouseButton.Right);
@@ -314,7 +314,7 @@ public partial class Lobby
         active._Process(.25);
         await Drawn();
         Require(active.DeckText.Contains("Zentrieren"),"Hinweis fehlt nach 3 s");
-        Click(active.UnitRow(0).GetCenter());
+        Click(active.Marker(session.View.Own.First(p=>p.Kind==Kind.Infantry)));
         int count=run.Inputs;
         foreach (var target in new Func<int,Vector2>[] {active.ZoneBadge,active.MapBadge,active.MiniBadge})
         foreach (bool ctrl in new[]{false,true})
@@ -340,7 +340,8 @@ public partial class Lobby
     {
         active.CheckPanelLayout();
         var match=active.Current;
-        Click(active.UnitRow(0).GetCenter());
+        var troop=match.View.Own.First(p=>p.Kind==Kind.Infantry);
+        Click(active.Marker(troop));
         int id=match.Selection.Single();
         if (match.Attempt==null)
         {
@@ -359,7 +360,7 @@ public partial class Lobby
         void Open() => Click(active.ListButton(Main.OrderMenu.General).GetCenter());
         void Check()
         {
-            Require(active.MenuFits(Main.OrderMenu.General) && match.Selection.SetEquals([id]),"Befehlsliste neben Einheiten");
+            Require(active.MenuFits(Main.OrderMenu.General) && match.Selection.SetEquals([id]),"Befehlsliste neben Seitenleiste");
         }
         Open();
         Check();
@@ -393,9 +394,10 @@ public partial class Lobby
         Press(Key.Escape);
         Require(!active.CommandsOpen && !match.Match.Paused,"Esc zuerst Menü");
         Open();
-        Click(active.UnitRow(1).GetCenter());
-        Require(!active.CommandsOpen && !match.Selection.Contains(id),"Wechsel der Zeile");
-        Click(active.UnitRow(0).GetCenter());
+        Click(active.SidebarRow(0).GetCenter());
+        Require(!active.CommandsOpen && match.Selection.SetEquals([match.View.Own.Single(p=>p.Kind==Kind.HQ).Id]),
+            "Wechsel zum HQ im geöffneten Menü");
+        Click(active.Marker(troop));
         Open();
         Click(active.OrderRect(OrderKind.Patrol).GetCenter());
         Require(!active.CommandsOpen && !active.Advancing && match.Selection.Count==1,"Patrouille über Mehr");

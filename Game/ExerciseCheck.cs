@@ -280,7 +280,7 @@ public partial class Lobby
             Require(match.Selection.SetEquals(before.Members(2).Select(p=>p.Id)) &&
                 before.Platoons.SequenceEqual(match.View.Platoons) && before.Own.SequenceEqual(match.View.Own) &&
                 match.View.Training.Count==0,"Umschalt + Z + 1 und freie Zugnummer ohne Folgebefehl");
-            Click(active.UnitRow(i).GetCenter(),twice:true);
+            Click(active.SidebarRow(i).GetCenter(),twice:true);
             active._Process(.25);
             if (match.Selection.Count!=13)
                 throw new Exception($"Zugauswahl {side}");
@@ -305,7 +305,7 @@ public partial class Lobby
         RestartGame();
         if (match.Player!=initial || match.View.Platoons.Any(g=>g.Order!=null))
             throw new Exception("Startseite nach Neustart");
-        Click(active.UnitRow(0).GetCenter(),twice:true);
+        Click(active.SidebarRow(0).GetCenter(),twice:true);
         var members=match.View.Members(1).ToArray();
         var medic=members.Single(p=>p.Kind==Kind.Medic);
         var infantry=members.First(p=>p.Kind==Kind.Infantry);
@@ -343,7 +343,7 @@ public partial class Lobby
         Require(!active.ActiveOrder(Key.T) && match.View.Platoons[0].Status(match.View)=="Hält · J",
             "Rückzug bleibt nach Halt markiert");
         RestartGame();
-        Click(active.UnitRow(0).GetCenter(),twice:true);
+        Click(active.SidebarRow(0).GetCenter(),twice:true);
         Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));
         active.CheckSection(Main.OrderMenu.Skills,"Graben stürmen");
         Click(active.Marker(medic));
@@ -368,8 +368,7 @@ public partial class Lobby
     {
         var match = active.Current;
         var map = active.Location;
-        Click(active.UnitRow(0).Position+new Vector2(12,20));
-        Click(active.UnitRow(2).GetCenter());
+        Click(active.Marker(match.View.Members(1).First(p=>p.Kind==Kind.Infantry)));
         Piece Squad() => match.View.Own.Single(p=>match.Selection.Contains(p.Id));
         if (Squad().Kind!=Kind.Infantry) throw new Exception("Infanterie für Hinterhalt fehlt");
         active.CheckSection(Main.OrderMenu.Skills,"Hinterhalt","Graben stürmen","Bajonett");
@@ -421,8 +420,7 @@ public partial class Lobby
             throw new Exception("Gegner sieht den Hinterhalt oder erreicht das Ziel nicht");
         await Capture($"Hinterhalt-{map.Name}-Gegensicht");
         Press(Key.F3);
-        Click(active.UnitRow(0).Position+new Vector2(12,20));
-        Click(active.UnitRow(2).GetCenter());
+        Click(active.Marker(match.View.Own.Single(p=>p.Id==id)));
         for (int i=0;i<64 && Squad().Concealed;i++)
             active._Process(Session.StepSeconds);
         if (Squad().Id!=id || Squad().Assignment is not AfterAmbush || !Squad().CanRelease)
@@ -544,7 +542,7 @@ public partial class Lobby
             throw new Exception("Verteilung nach gemischter Ausbildung");
         Press(Key.Q);
         for (int i=0;i<3;i++)
-            Click(active.UnitRow(i).GetCenter(),shift:true);
+            Click(active.SidebarRow(i).GetCenter(),shift:true);
         if (!match.Selection.SetEquals(recruits.Select(p=>p.Id)))
             throw new Exception("Auswahl der neuen Trupps fehlgeschlagen");
         Press(Key.C);
@@ -552,7 +550,7 @@ public partial class Lobby
         var trained = recruits.First(p=>p.Kind==Kind.Infantry);
         await Frame();
         await Capture("Grabenverteilung");
-        Click(active.UnitRow(3).GetCenter());
+        Click(active.Marker(trained));
         Press(Key.S);
         active._Process(2);
         Piece Squad()=>match.View.Own.Single(p=>p.Id==trained.Id);

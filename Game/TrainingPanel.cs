@@ -68,6 +68,33 @@ public partial class Main
     private Piece? TrainingPost => blueprint == null && session.Selection.Count == 1 ?
         view.Own.FirstOrDefault(p=>p.Kind is Kind.Barracks or Kind.Factory or Kind.Airfield &&
             p.Ready(view.Tick) && session.Selection.Contains(p.Id)) : null;
+
+    // Both panels use the current item, even for a batch of several units.
+    // Simulation ticks already refresh the HUD. No animation clock is needed.
+    internal readonly record struct Production(Kind Product, int? TicksLeft)
+    {
+        internal float Fraction => TicksLeft is int left ?
+            Math.Clamp(1f-left/(float)Product.Info().BuildTicks,0,1) : 0;
+        internal string? Delay => TicksLeft switch
+        {
+            null => "Wartet auf Nachschub", <=0 => "Ausgang blockiert", _ => null
+        };
+        internal int Seconds => (Math.Max(0,TicksLeft ?? 0)+Battle.TicksPerSecond-1)/Battle.TicksPerSecond;
+    }
+
+    internal Production? Progress(Piece site)
+    {
+        if (!site.Ready(view.Tick)) return new(site.Kind,site.ReadyAt-view.Tick);
+        return view.Training.TryGetValue(site.Id,out var line) ? new(line.Current,line.ReadyAt-view.Tick) : null;
+    }
+
+    private void ProgressBar(Vector2 start,float width,Production job)
+    {
+        Fill(new(start,new(width,3)),Trim);
+        float filled=width*job.Fraction;
+        if (filled>0) Fill(new(start,new(filled,3)),job.Delay==null ? Mine : Enemy);
+    }
+
     private Rect2 CloseSchool => BarButton(Size.X-108,96);
     private static string RallyLabel(RallyMode mode) => mode==RallyMode.Trench ?
         "Gehe in den Graben" : "Verteile dich und verteidige die Stellung";
@@ -217,17 +244,11 @@ public partial class Main
         string title = school ? "Bereit zur Ausbildung" : post.Kind==Kind.Factory ? "Bereit zur Produktion" :
             plane==null ? "Hangar frei" : plane.Ready(view.Tick) ? plane.Flight!.Label : "Im Bau";
         Text(line==null ? title : $"WARTESCHLANGE    {line.Count}",217,y+14,11,Brass);
-        if (line!=null)
+        if (Progress(post) is Production current)
         {
-            var stats = line.Current.Info();
-            int left = (line.ReadyAt ?? view.Tick)-view.Tick;
-            int seconds = (left+Battle.TicksPerSecond-1)/Battle.TicksPerSecond;
-            string state = line.ReadyAt==null ? "Wartet auf Nachschub" :
-                left<=0 ? "Ausgang blockiert" : $"{stats.Name}    ·    {seconds} s";
-            Text(state,217,y+27,12,line.ReadyAt==null || left<=0 ? Enemy : Ivory);
-            Fill(new(217,y+Bar-5,221,3),Trim);
-            if (line.ReadyAt!=null)
-                Fill(new(217,y+Bar-5,221*(1f-Math.Max(0,left)/(float)stats.BuildTicks),3),Mine);
+            string state = current.Delay ?? $"{current.Product.Info().Name}    ·    {current.Seconds} s";
+            Text(state,217,y+27,12,current.Delay==null ? Ivory : Enemy);
+            ProgressBar(new(217,y+Bar-5),221,current);
         }
         else
             Text(school ? "Trupp und Anzahl wählen" : post.Kind==Kind.Factory ?
@@ -300,6 +321,7 @@ public partial class Main
         Frame(close,Hairline);
         Text("Zurück  Esc",close.GetCenter().X,close.GetCenter().Y+4,12,Ivory,true);
         hint = DrawRecruits(post,hint);
+        if (InSidebar(cursor) && PanelHint() is string panel) hint=panel;
         if (showStop && BarrageStop.HasPoint(cursor))
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
         if (AmmunitionArea.HasPoint(cursor))

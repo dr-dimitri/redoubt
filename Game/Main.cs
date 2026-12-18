@@ -84,7 +84,6 @@ public partial class Main : Node3D
         }
         session.Match.Paused = true;
         view = session.View;
-        FoldStartingPlatoons();
         BeginPlaytest();
         lastCapture = new int[Location.Zones.Count];
         GetWindow().MouseExited += StopEdge;
@@ -261,13 +260,6 @@ public partial class Main : Node3D
         else Resume();
     }
 
-    private void FoldStartingPlatoons()
-    {
-        collapsedPlatoons.Clear();
-        if (Practice || Exercise?.Start.Id==LessonBook.Mass || Stage?.Id==Chapter.Serre)
-            collapsedPlatoons.UnionWith(view.Platoons.Where(g=>g.Number<=3).Select(g=>g.Number));
-    }
-
     private void SwitchSide()
     {
         if (!session.SwitchSide()) return;
@@ -287,7 +279,6 @@ public partial class Main : Node3D
         constructionOfficer = null;
         routes.Clear();
         view = session.View;
-        FoldStartingPlatoons();
         drag = null;
         blueprint = null;
         airfieldSite = null;
@@ -757,7 +748,7 @@ public partial class Main : Node3D
                 scrollDelta += pan.Delta.Y;
                 if (Mathf.Abs(scrollDelta)>=1)
                 {
-                    ScrollUnits((int)scrollDelta);
+                    ScrollSidebar((int)scrollDelta);
                     scrollDelta %= 1;
                     hud.QueueRedraw();
                 }
@@ -829,7 +820,7 @@ public partial class Main : Node3D
             if (!Inspecting && !OnMap(cursor))
             {
                 if (InSidebar(cursor))
-                    ScrollUnits(button.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
+                    ScrollSidebar(button.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
                 return;
             }
             float amount = button.ButtonIndex == MouseButton.WheelUp ? -.08f : .08f;

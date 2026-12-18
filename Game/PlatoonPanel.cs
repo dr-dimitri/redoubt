@@ -1,30 +1,10 @@
 using Godot;
 using Redoubt;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 public partial class Main
 {
-    private readonly HashSet<int> collapsedPlatoons = [];
-    private readonly record struct RosterEntry(Piece? Unit, Platoon? Group);
-
-    private RosterEntry[] Rows(Piece[]? units=null)
-    {
-        units ??= RosterRows();
-        var rows = new List<RosterEntry>();
-        foreach (var group in view.Platoons)
-        {
-            rows.Add(new(null,group));
-            if (!collapsedPlatoons.Contains(group.Number))
-                foreach (var unit in units.Where(p=>p.PlatoonNumber==group.Number).OrderBy(p=>p.Kind!=Kind.Officer))
-                    rows.Add(new(unit,null));
-        }
-        foreach (var unit in units.Where(p=>p.PlatoonNumber==null))
-            rows.Add(new(unit,null));
-        return rows.ToArray();
-    }
-
     private void DrawPlatoon(Platoon group,Rect2 r)
     {
         var members = view.Members(group.Number).ToArray();
@@ -34,29 +14,19 @@ public partial class Main
         var pos = r.Position;
         Fill(r,r.HasPoint(cursor) ? Hover : Active);
         Frame(r,selected==members.Length ? Mine : Trim);
-        Text(collapsedPlatoons.Contains(group.Number) ? "▸" : "▾",pos.X+12,pos.Y+24,14,tint,true);
-        Text($"{group.Number}. Zug   {PlatoonCount(members.Length,selected)}",pos.X+24,pos.Y+15,12,tint);
+        if (selected>0) Fill(new(pos,new Vector2(3,r.Size.Y)),Mine);
+        Text($"{group.Number}. Zug   {PlatoonCount(members.Length,selected)}",pos.X+10,pos.Y+15,12,tint);
         Text(leader?.Name switch { "Second Lieutenant"=>"2nd Lt", "Oberleutnant"=>"Oblt.",
             "Lieutenant"=>"Lt", "Hauptmann"=>"Hptm.", "Leutnant"=>"Lt.", "Captain"=>"Capt.", _=>"–" },
             r.End.X-22,pos.Y+15,11,Patina,true);
-        Text(group.Status(view),pos.X+24,pos.Y+31,12,Ivory);
-    }
-
-    private void SelectPlatoon(Platoon group,InputEventMouseButton click)
-    {
-        if (cursor.X<UnitRow(0).Position.X+24)
-        {
-            if (!collapsedPlatoons.Add(group.Number)) collapsedPlatoons.Remove(group.Number);
-            return;
-        }
-        PickPlatoon(group.Number,click.ShiftPressed,click.DoubleClick);
+        Text(group.Status(view),pos.X+10,pos.Y+31,12,Ivory,maxWidth:r.Size.X-14);
     }
 
     private void PickPlatoon(int number,bool extend,bool center)
     {
         var ids=view.Members(number).Select(p=>p.Id);
         // Add missing members of a partial selection. A second Shift-click
-        // removes a complete platoon, just like the individual roster rows.
+        // removes a complete platoon.
         if (extend && !ids.All(session.Selection.Contains)) ids=ids.Except(session.Selection);
         session.Select(ids,extend);
         if (center) CenterSelection();
@@ -89,14 +59,14 @@ public partial class Main
         }
         zKey=ZKey.Used;
         int number=key.Keycode==Key.Key0 ? 10 : (int)key.Keycode-(int)Key.Key0;
-        int row=Array.FindIndex(Rows(),r=>r.Group?.Number==number);
+        int row=Array.FindIndex(view.Platoons,g=>g.Number==number);
         if (row<0)
             Notify($"Zug {number} ist nicht aufgestellt");
         else
         {
             Choose(null);
             PickPlatoon(number,key.ShiftPressed,false);
-            if (row<firstRow || row>=firstRow+RowCount) firstRow=row;
+            RevealRow(row);
         }
         return true;
     }
@@ -169,9 +139,8 @@ public partial class Main
         }
         if (error==null && action==Management.Enlist && FocusedPlatoon() is Platoon formed)
         {
-            collapsedPlatoons.Remove(formed.Number);
             session.Select(view.Members(formed.Number).Select(p=>p.Id),false);
-            firstRow = Array.FindIndex(Rows(),r=>r.Group==formed);
+            RevealRow(Array.IndexOf(view.Platoons,formed));
         }
         Notify(error ?? $"{label} · bestätigt");
         routes.Clear();

@@ -16,7 +16,7 @@
 Am anderen Ende des Dorfes braucht der Gegner noch neun Sekunden für A.
 Dazwischen liegt B. Der Graben ist noch frei.
 
-[![Pozières in der Grabenherrschaft. Oben laufen die Uhren für A und C, links stehen die Ziele der sechs Trupps.](docs/Grabenherrschaft.png)](docs/Grabenherrschaft.png)
+[![Pozières in der Grabenherrschaft. Oben laufen die Uhren für A und C. Links zeigt die Kaserne die Restzeit für die Infanterie.](docs/Grabenherrschaft.png)](docs/Grabenherrschaft.png)
 
 <details>
 <summary><strong>Zu A</strong> · Ich will die gegnerische Uhr stoppen.</summary>
@@ -169,7 +169,7 @@ damit die Aufgabe gelöst, obwohl du die Partie verlierst.
 1. Klicke im Hauptmenü auf **Steuerung lernen** und dann auf **Losspielen**.
    In Beaumont-Hamel warten zwei Trupps auf dich. Du hast 90 Spielsekunden
    und spielst ohne Computergegner.
-2. Wähle links die markierte Infanterie. Klicke oben mit der rechten
+2. Wähle die gold markierte Infanterie auf der Karte. Klicke oben mit der rechten
    Maustaste auf **B**. Auf dem Trackpad geht auch <kbd>Ctrl</kbd> + Klick.
 3. Sobald der erste Trupp unterwegs ist, schick den zweiten zu **A**.
    Achte auf die Ringe um die Buchstaben. Schaffst du beide Ziele mit

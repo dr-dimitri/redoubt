@@ -172,8 +172,7 @@ public partial class Main
         bool selected=troops.Any(p=>session.Selection.Contains(p.Id));
         if (selected && (!early || troops.Where(p=>session.Selection.Contains(p.Id)).All(p=>!Busy(p))))
             return new($"{prefix}Rechtsklick oder Ctrl-Klick auf die Raute {Letter(zone)} oben.",Zone:zone);
-        string where=folded ? "Infanterie auf der Karte" : "markierte Infanterie links";
-        return new($"{prefix}Linksklick auf die {where} für {Letter(zone)}.",candidate.Id);
+        return new($"{prefix}Linksklick auf die gold markierte Infanterie für {Letter(zone)}.",candidate.Id);
     }
 
     private void DrawLessonStrip(Attempt run)

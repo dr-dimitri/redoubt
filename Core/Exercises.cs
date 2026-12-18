@@ -60,8 +60,8 @@ public static partial class LessonBook
             return Exercise(s,"Trommelfeuer",map,new("Bestätige die Grabenlinie. Beende den Auftrag erst beim Signal.",focus),units,
             [
                 ("Linie bestätigen","Artillerie wählen. Trommelfeuer in der Leiste anklicken. Die Umrandung zeigt die zusammenhängende Linie."),
-                ("Signal abwarten","In der Liste steht jetzt Trommelfeuer. Warte auf das Signal im Aufgabenfeld."),
-                ("Auftrag beenden","Jetzt S für Halt drücken. Der Eintrag in der Liste verschwindet.")
+                ("Signal abwarten","Die Befehlsleiste zeigt das Trommelfeuer. Warte auf das Signal im Aufgabenfeld."),
+                ("Auftrag beenden","Wähle das Geschütz und drücke jetzt S für Halt.")
             ]);
         }
         var a=new Cell(24+(variable ? 1+Layout(s)%3 : 0),30);
@@ -303,7 +303,7 @@ public static partial class LessonBook
             units,
             [
                 ("Drei Aufträge", "Wähle die Trupps einzeln. Oben S, Mitte V, unten ein entferntes Marschziel per Rechtsklick."),
-                ("Stufe 4", "Prüfe Halt, Stellung und Ziel in der Liste. F2 öffnen, mit Tab zur Vorgabe, dann 4."),
+                ("Stufe 4", "Prüfe die Aufträge der einzelnen Trupps. F2 öffnen, mit Tab zur Vorgabe, dann 4."),
                 ("Gemeinsam freigeben","Alle drei auswählen und J drücken. Halt und Stellung enden, der Marsch läuft weiter.")
             ]);
     }
@@ -328,7 +328,7 @@ public static partial class LessonBook
                 : $"F2 Stufe {(int)s.Level+1} · Versorge alle drei Verwundeten. Vergleiche die Eingriffe.",new(54,18)),units,
             [
                 ("Behandlung starten","Sanitäter wählen und einen Verwundeten rechts anklicken. Direkt neben dem Sanitäter genügt auch Warten."),
-                ("Alle versorgen","Prüfe die laufende Behandlung in der Liste. Gib für entfernte Trupps direkte Aufträge.")
+                ("Alle versorgen","Das grüne Kreuz zeigt die Behandlung. Gib für entfernte Trupps direkte Aufträge.")
             ]);
     }
 }
