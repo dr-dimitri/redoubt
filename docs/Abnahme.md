@@ -1,3 +1,29 @@
+# Baumenü neben dem Gebäude · 18. Dezember 2026
+
+Im macOS-Export prüft `--abnahme` die Baukarten am
+[HQ](screenshots/spiel/produktion.png), die sechs Truppentypen der
+[Kaserne](screenshots/spiel/kaserne.png), die Geschütze der
+[Waffenfabrik](screenshots/spiel/waffenfabrik.png) und den Flugplatz.
+Bei zwei laufenden Aufträgen und geöffnetem HQ-Menü zeichneten sich
+Seitenleiste und Baumenü in 80 Bildern jeweils fünfmal neu. In dieser
+Zeit vergingen fünf Spielschritte. Die Abnahme lief bei 1024 × 640
+und 2880 × 1800 Pixeln auf beiden Seiten in Beaumont-Hamel und Pozières.
+
+Mit geschlossenem Menü zeichnete Godot in den beiden Fronttests
+(`--benchmark --front --vergleich --hudtest`) keine Baukarten.
+Bei Zoom 10 und anfangs 46 Trupps entfielen auf 480 Bilder jeweils
+32 Neuzeichnungen der Seitenleiste. Die mittlere Bildzeit (Median)
+lag auf dem M2 Pro bei 3456 × 2168 Pixeln in Beaumont-Hamel bei
+16,67 ms und in Pozières bei 16,66 ms.
+
+| Prüfablauf | Erwartetes Ergebnis |
+| --- | --- |
+| HQ auswählen, Seitenleiste einklappen und wieder öffnen. | Das Menü bleibt im Spielfeld. Der Pfeil zum Einblenden der Leiste ist frei. |
+| Auf die Baukarte der Kaserne doppelklicken. | Das Menü gibt die Karte frei. Erst ein weiterer Klick legt den Bauplatz fest. |
+| Über dem Fabrikmenü das Mausrad drehen, rechts auf **+5** klicken und unten auf die frühere Baufläche klicken. | Zoom, Auswahl und Warteschlange bleiben unverändert. |
+| Schwere Artillerie ohne ausreichenden Nachschub bestellen, das Menü oben mit **×** schließen und den Auftrag unten per Rechtsklick stornieren. | Die Fabrik bleibt ausgewählt. Der Auftrag verschwindet aus der Warteschlange. |
+| In der Kaserne 22 Trupps bestellen, rechts auf den Pionierauftrag klicken und beim Scharfschützenauftrag auf **×** klicken. | Zunächst bleiben 21, dann 16 Trupps in der Warteschlange. Der Löschhinweis bleibt sichtbar. |
+
 # Seitenleiste und Randscrollen · 18. Dezember 2026
 
 Im macOS-Export prüft `--abnahme` in Beaumont-Hamel und Pozières für

@@ -374,8 +374,14 @@ zwischen Gebäuden und zählt die Neuzeichnungen bei laufender Produktion.
 Mit `--benchmark --front --vergleich --hudtest` lässt sich die Zeichenlast
 im Gefecht messen.
 
+Das [Baumenü](../Game/BuildMenu.cs) öffnet sich neben der Gebäudezeile.
+`BuildMenuLayout` liefert die Flächen für Darstellung und Eingabe.
+`OnMap` spart auch den schmalen Übergang zwischen Zeile und Menü aus.
+Für die Platzierung verschwindet das Menü. Ein Doppelklick auf die
+Baukarte darf keinen Bau unter der verschwundenen Karte auslösen.
+Der Schließknopf lässt die Auswahl und die Warteschlange bestehen.
 Die Baukarten kommen aus `Roster.Construction`. Die Gebäudeauswahl
-in `TrainingPanel` begrenzt Karten und Kurztasten. Der Spielkern prüft
+begrenzt Karten und Kurztasten. Der Spielkern prüft
 Gebäudetyp, Besitz und Fertigstellung zusätzlich. Die direkte Bestellung
 beim Offizier nutzt weiterhin die Kasernen. Für jedes Geschütz prüft
 `DeployGun` die freien Felder vor dem Tor. Die Fahrwege schließen

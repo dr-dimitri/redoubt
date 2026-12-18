@@ -307,7 +307,10 @@ public partial class Main
     private void SelectPiece(Piece? piece,bool extend=false)
     {
         session.Select(piece==null ? [] : [piece.Id],extend);
+        collapsedBuilding=null;
         firstBatch=0;
+        if (piece!=null && session.Selection.Count==1 && SidebarBuildings.Contains(piece.Kind))
+            RevealRow(BuildingIndex(piece.Id));
     }
 
     private void SelectMobile()

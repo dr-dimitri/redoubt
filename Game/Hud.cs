@@ -26,26 +26,9 @@ public partial class Main
         $"Pro Schuss   ·   Leicht {Kind.Light.Info().AmmunitionCost}   ·   Feld {Kind.Field.Info().AmmunitionCost}" +
         $"   ·   Schwer {Kind.Heavy.Info().AmmunitionCost}";
     private Rect2 PauseButton => new(Size.X - 65, 12, 47, 38);
-    // Keep the map, the training queue and the playing field at their
-    // familiar positions. Only the cards below the order bar give up height.
     private const float OrderHeading = 16;
     private float CardDeckTop => DeckTop+OrderHeading;
-    private Rect2 DeckButton(float x,float width) => new(x,CardDeckTop+3,width,22);
-    internal Rect2 Card(int index) => DeckCard(index,Roster.Construction.Count);
-    private Rect2 DeckCard(int index,int columns,bool school=false)
-    {
-        float step = (Size.X-Rail-4)/columns;
-        float y=(school ? DeckTop : CardDeckTop)+28;
-        return new Rect2(Rail+index*step,y,step-5,Size.Y-5-y);
-    }
-
-    private Kind? CardAt(Vector2 point)
-    {
-        for (int i = 0; i < Roster.Construction.Count; i++)
-            if (Card(i).HasPoint(point))
-                return Roster.Construction[i];
-        return null;
-    }
+    private Rect2 DeckButton(float x,float width) => new(x,CardDeckTop+(TrainingOfficer()==null ? 28 : 3),width,22);
 
     private void Text(string text, float x, float y, int size, Color color, bool center = false, float maxWidth = -1)
     {
@@ -802,9 +785,7 @@ public partial class Main
         float y = CardDeckTop;
         ExerciseMarkers(true);
         var officer = TrainingOfficer();
-        if (officer?.Id!=constructionOfficer) constructionOfficer = null;
-        bool direct = officer!=null && constructionOfficer==null;
-        var hovering = direct ? null : CardAt(cursor);
+        var hovering = ConstructionAt(cursor);
         string info;
         var color = Ivory;
         if (Targeting)
@@ -972,18 +953,11 @@ public partial class Main
             info = "Klick oder Rahmen   Auswahl      Rechtsklick   Ziel      Q   Alle Trupps      H   Hauptquartier";
         if (officer!=null)
         {
-            var toggle = SwitchDeck;
-            Fill(toggle,toggle.HasPoint(cursor) ? Hover : Slate);
-            Frame(toggle,Brass);
-            Text(direct ? "Bau & Truppen" : "Zug ausbilden",toggle.GetCenter().X,toggle.GetCenter().Y+4,12,Brass,true);
-            if (direct)
-            {
-                info = DrawRecruits(officer,info);
-                if (messageTime>0) info = message;
-            }
+            info = DrawPlatoonRecruits(officer,info);
+            if (messageTime>0) info = message;
         }
-        float right = officer!=null ? SwitchDeck.Position.X :
-            SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X-155;
+        else y+=25;
+        float right = SelectedOccupant!=null ? ExitHouseButton.Position.X : ShowStances ? StanceButton(0).Position.X : Size.X;
         // Ground commands fill the usual artillery status space in a mixed selection.
         if (Commands.HasGround && SelectedGuns() is {Length:>0} guns)
         {
@@ -995,60 +969,6 @@ public partial class Main
         Text(info,Rail+2,y+19,13,color,maxWidth:right-Rail-10);
         if (ShowStances)
             DrawStances();
-        else
-            Text("BAUMENÜ",Size.X-99,y+19,12,Brass);
-    }
-
-    private void DrawCards()
-    {
-        var hovering = CardAt(cursor);
-        // Keep overlapping text in its original order. Backgrounds, frames,
-        // portraits and separators occupy disjoint areas on adjacent cards.
-        int count = Roster.Construction.Count;
-        Span<Rect2> rects = stackalloc Rect2[count];
-        for (int i=0; i<count; i++)
-        {
-            var kind = Roster.Construction[i];
-            rects[i] = Card(i);
-            Fill(rects[i],blueprint==kind ? Brass : kind==hovering ? new("415553") : new("263434"));
-        }
-        for (int i=0; i<count; i++)
-        {
-            var kind = Roster.Construction[i];
-            Frame(rects[i],blueprint==kind || kind==hovering ? Brass : new("48534c"));
-        }
-        for (int i=0; i<count; i++)
-        {
-            var kind = Roster.Construction[i];
-            var rect = rects[i];
-            bool muted = !view.UnlimitedSupply && view.Supply<kind.Info().Cost && !kind.Barrier();
-            Picture(kind,new(rect.Position.X+27,rect.GetCenter().Y),42,muted);
-        }
-        foreach (var rect in rects)
-            Line(new(rect.Position.X+54,rect.GetCenter().Y),new(rect.End.X-9,rect.GetCenter().Y),Hairline);
-        for (int i=0; i<count; i++)
-        {
-            var kind = Roster.Construction[i];
-            var rect = rects[i];
-            var data = kind.Info();
-            bool affordable = (view.UnlimitedSupply || view.Supply >= data.Cost);
-            bool available = affordable || kind.Barrier();
-            bool active = blueprint == kind;
-            var tone = active ? Ink : available ? Brass : new Color("859187");
-            var txt = active ? Ink : available ? Ivory : Muted;
-            var center = rect.GetCenter();
-            string hotkey = kind switch
-            {
-                Kind.Wire => "W", Kind.Factory => "⇧N", Kind.Balloon => "B", Kind.Barracks => "N",
-                _ => Array.IndexOf(NumberKeys,kind).ToString()
-            };
-            float label=rect.Position.X+54;
-            string caption = kind == Kind.Balloon ? "Ballon" : data.Name;
-            Text(caption,label,center.Y-6,12,txt);
-            Text(hotkey,rect.End.X-16,center.Y-6,11,active ? Ink : Muted,true);
-            Text(view.UnlimitedSupply ? $"{data.Seconds} s" : $"{data.Cost}  ·  {data.Seconds} s",label,center.Y+15,12,
-                !affordable && !active ? Enemy : tone);
-        }
     }
 
     private void DrawMiniBase()
@@ -1226,7 +1146,7 @@ public partial class Main
             Text(Practice ? "F3 wechselt die Seite. Aufträge bleiben. Nachschub und Munition ohne Limit." :
                 "Halte A oder B mit Bodentruppen für Nachschub, Munition und Baufläche.", c.X, c.Y + 10, 17, Ivory, true);
             Text(Practice ? "Rechtsklick gibt ein Ziel vor. X schaltet das Bajonett der Infanterie um." :
-                "Rechtsklick gibt ein Ziel vor. Unten findest du Befehle und Baukarten.", c.X, c.Y + 39, 17, Ivory, true);
+                "Rechtsklick gibt ein Ziel vor. Links beim HQ findest du das Baumenü.", c.X, c.Y + 39, 17, Ivory, true);
             Text($"F1   Tasten      F2   Autonomie   ·   {view.DefaultAutonomy.Title()}      Leertaste   Pause      H   HQ",
                 c.X, c.Y + 69, 14, Muted, true);
         }

@@ -276,7 +276,8 @@ public partial class Main : Node3D
         CancelPlot();
         firstRow = firstBatch = 0;
         scrollDelta = 0;
-        constructionOfficer = null;
+        collapsedBuilding = null;
+        dismissedByClick = false;
         routes.Clear();
         view = session.View;
         drag = null;
@@ -672,9 +673,9 @@ public partial class Main : Node3D
                 hud.QueueRedraw();
                 return;
             }
-            if (!Stopped && key.Keycode == Key.Escape && TrainingPost != null)
+            if (!Stopped && key.Keycode == Key.Escape && SelectedBuilding != null)
             {
-                CloseTraining();
+                CloseBuilding();
                 return;
             }
             if (key.Keycode == Key.Escape && (blueprint != null || drag != null || Targeting))
@@ -870,7 +871,8 @@ public partial class Main : Node3D
             SwitchSide();
             return;
         }
-        if (TrainingClick(right) || PanelClick(button,right) || OrderClick(right) || OfficerClick(right))
+        if (BuildingMenuClick(right,button.DoubleClick) || TrainingClick(right) || PanelClick(button,right) ||
+            OrderClick(right) || OfficerClick(right))
             return;
         if (!right && AutonomyButton.HasPoint(cursor))
         {
@@ -920,11 +922,6 @@ public partial class Main : Node3D
                     SetPosture(Stances[i].Mode);
                     return;
                 }
-        if (!right && CardAt(cursor) is Kind option)
-        {
-            BuildCard(option);
-            return;
-        }
         if (!OnMap(cursor))
             return;
         if (!right && HoveredPlatoon is int number)
@@ -992,7 +989,8 @@ public partial class Main : Node3D
     }
 
     internal Rect2 FieldArea => new(LeftEdge,Header,Size.X-LeftEdge,BottomEdge-Header);
-    private bool OnMap(Vector2 p) => FieldArea.HasPoint(p) && (Inspecting || !FoldButton.HasPoint(p) && !MenuArea.HasPoint(p));
+    private bool OnMap(Vector2 p) => FieldArea.HasPoint(p) &&
+        (Inspecting || !FoldButton.HasPoint(p) && !MenuArea.HasPoint(p) && !OverBuildingMenu(p));
     internal Vector2 Screen(Cell cell) => camera.UnprojectPosition(new(cell.X, view.Ground(cell), cell.Y));
     internal Vector2 Marker(Piece p) => camera.UnprojectPosition(troops.Position(p, view));
 

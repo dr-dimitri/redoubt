@@ -16,7 +16,6 @@ public partial class Main
     private readonly Node2D miniBase = new(), miniMarkers = new();
     private readonly Node2D cards = new();
     private (Vector2 Size, Redoubt.Side Side, int Barrages, Vector2 Pointer)? emptyOrders;
-    private (Vector2 Size, Redoubt.Side Side, Kind? Blueprint, Kind? Hover, int Supply, bool Unlimited)? cardState;
     private BattleView? miniView;
     private Rect2 miniBounds;
     private BattleView? objectiveView;
@@ -61,7 +60,7 @@ public partial class Main
         Layer(miniBase,DrawMiniBase);
         Layer(miniMarkers,DrawMiniMap);
         Layer(deck,DrawDeck);
-        Layer(cards,DrawCards);
+        Layer(cards,DrawBuildingMenu);
         Layer(dialogs,DrawOverlays);
     }
 
@@ -123,13 +122,7 @@ public partial class Main
         Refresh(miniMarkers,showMap);
         bool showDeck = normal && TrainingPost==null;
         Refresh(deck,showDeck);
-        cards.Visible = showDeck && (TrainingOfficer() is not Piece officer || officer.Id==constructionOfficer);
-        if (cards.Visible)
-        {
-            var state = (Size,Player,blueprint,CardAt(cursor),view.Supply,view.UnlimitedSupply);
-            if (cardState!=state) cards.QueueRedraw();
-            cardState = state;
-        }
+        Refresh(cards,normal && BuildingMenu!=null);
         Refresh(dialogs,!normal || actions.Visible || AutonomyOpen || ConfirmingRestart);
     }
 
