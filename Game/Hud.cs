@@ -805,7 +805,7 @@ public partial class Main
             string hint = k.Barrier() ? "Je Abschnitt   ·   Linie ziehen oder zwei Felder wählen" :
                 k.Outpost() ? $"Erweitert den Baubereich um {Battle.OutpostRadius} Felder" : data.Hint;
             string cost = view.UnlimitedSupply ? "Kostenlos" : $"{data.Cost} Nachschub";
-            info = $"{data.Name}   ·   {cost}   ·   {data.Seconds} s     {hint}";
+            info = $"{Ordnance.Name(k,Player)}   ·   {cost}   ·   {data.Seconds} s     {hint}";
             color = (view.UnlimitedSupply || view.Supply >= data.Cost) ? Ivory : Enemy;
         }
         else if (blueprint is Kind barrier && barrier.Barrier())
@@ -833,7 +833,7 @@ public partial class Main
                 "Linksklick zum Platzieren";
             if (type==Kind.Barracks && error==null)
                 hint += $"   ·   Ausrücken ab Stufe 3   ·   {RallyLabel(Location.DefaultRally(Player,hover))}";
-            info = $"{type.Info().Name}     {error ?? hint}    ·    Esc zum Abbrechen";
+            info = $"{Ordnance.Name(type,Player)}     {error ?? hint}    ·    Esc zum Abbrechen";
             color = error == null ? Mine : Enemy;
             if (type == Kind.Airfield && airfieldSite != null)
             {
@@ -862,8 +862,11 @@ public partial class Main
             string hint = flight.OnGround ? "Rechtsklick auf neues Ziel" : "S   Rückkehr   ·   Rechtsklick   Neues Ziel";
             info = $"Doppeldecker   ·   {flight.Label}   ·   {hint}";
         }
-        else if (SelectedGuns().Length>0 && !ShowStances)
-            info = messageTime>0 ? message : "Rechtsklick   Verlegen     Umschalt + F   Dauerfeuer     I   Sperrfeuer     S   Halt";
+        else if (SelectedGuns() is { Length:>0 } battery && !ShowStances)
+        {
+            string title = battery.Length==1 ? Ordnance.Name(battery[0].Kind,battery[0].Side)+"   ·   " : "";
+            info = messageTime>0 ? message : title+"Rechtsklick   Verlegen     Umschalt + F   Dauerfeuer     I   Sperrfeuer     S   Halt";
+        }
         else if (CanOrderAssault && AtCursor(view.Own)==null)
         {
             var participants = view.Own.Where(SelectedAttacker).Where(InTrenchRange).ToArray();
@@ -879,7 +882,7 @@ public partial class Main
                 HouseHint(house,hp);
         }
         else if (view.WreckAt(hover) is Wreck wreck)
-            info = $"Trümmer   ·   {wreck.Kind.Info().Name}   ·   20 % Deckung   ·   Neubau räumt die Trümmer";
+            info = $"Trümmer   ·   {Ordnance.Name(wreck.Kind,wreck.Side)}   ·   20 % Deckung   ·   Neubau räumt die Trümmer";
         else if (Location.Landmark is { } crater && crater.Contains(hover))
             info = crater.Basin(hover) ? "Lochnagar   ·   Kratermulde gesperrt" :
                 "Lochnagar   ·   Begehbarer Kreiderand   ·   Kein Bauplatz";
@@ -912,7 +915,7 @@ public partial class Main
         else if (session.Selection.Count == 1 &&
             view.Own.FirstOrDefault(p => session.Selection.Contains(p.Id)) is Piece selected &&
             selected.Kind != Kind.HQ && (!selected.Kind.Mobile() || !selected.Ready(view.Tick)))
-            info = $"{selected.Stats.Name}    {selected.Health} / {selected.Stats.Health}    ·    {selected.Stats.Hint}    ·    Löschtaste   Rückbau";
+            info = $"{Ordnance.Name(selected.Kind,selected.Side)}    {selected.Health} / {selected.Stats.Health}    ·    {selected.Stats.Hint}    ·    Löschtaste   Rückbau";
         else if (session.Selection.Count == 1 && ShowStances)
         {
             var unit = view.Own.Single(p => session.Selection.Contains(p.Id));
@@ -947,7 +950,7 @@ public partial class Main
                 (!view.UnlimitedSupply && view.Supply<plan.Kind.Info().Cost ? "   ·   Wartet auf Nachschub" : "");
         else if (AtCursor(view.Own.Concat(view.Contacts)) is Piece p)
             info = p.Kind==Kind.HQ && Location.TrenchVictory ? $"{p.Stats.Name}   ·   {p.Stats.Hint}" :
-                $"{p.Stats.Name}    {p.Health} / {p.Stats.Health}    ·    {p.Stats.Hint}";
+                $"{Ordnance.Name(p.Kind,p.Side)}    {p.Health} / {p.Stats.Health}    ·    {p.Stats.Hint}";
         else if (session.Selection.Count > 0)
             info = $"{session.Selection.Count} ausgewählt     Rechtsklick   Auftrag      S   Halt      Q   Alle Trupps";
         else

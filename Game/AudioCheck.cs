@@ -87,6 +87,18 @@ public partial class Main
             var center=new Cell(view.Board.Width/2,view.Board.Height/2);
             var toRight=center with { X=center.X+6 };
             var toLeft=center with { X=center.X-6 };
+            foreach (var side in Enum.GetValues<Redoubt.Side>())
+            foreach (var kind in Positions.Where(k=>k.Outpost()))
+            {
+                var crew=new Piece(50,side,kind,toLeft,kind.Info().Health,LastAttack:view.Tick);
+                var firing=view with { Own=side==Player ? [crew] : [], Contacts=side!=Player ? [crew] : [],
+                    Impacts=kind==Kind.Nest ? [new(toLeft,center,kind,false)] : [] };
+                ImpactsAt(firing,view);
+                var source=sources.Single(s=>s.Player.Playing);
+                Check(source.Id==Sound.Distance && source.Player.Stream.ResourcePath.EndsWith($"/{kind}{side}.wav") &&
+                    PlayingAt(Sound.Distance,toLeft),$"Abschuss · {kind} {side}");
+                source.Player.Stop();
+            }
             yaw=0;
             camera.Size=12;
             focus=new(center.X,0,center.Y);

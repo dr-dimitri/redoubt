@@ -1,3 +1,30 @@
+# MG-Nester und Geschütze · 18. Dezember 2026
+
+Die [Vergleichsbilder und historischen Vorbilder](Somme-1916.md#mg-und-artillerie-im-juli-1916)
+zeigen die vier Paare in der Spielansicht. Der macOS-Export wurde auf
+Beaumont-Hamel und Pozières mit `--benchmark --waffen --macbook --kompakt`
+geprüft, für Pozières zusätzlich mit `--pozieres`. Die Prüfung umfasst
+beide Seiten, alle drei Detailstufen, Feuer, Pause, Laden, Verlegung
+und die Trümmer nach der Zerstörung.
+
+Die Messung verwendet eine feste Szene mit acht feuernden Waffen und
+32 Infanterietrupps. Nach 60 Bildern zum Aufwärmen folgen je 180 Messbilder.
+KI und Wegfindung laufen in dieser Szene nicht mit. Die Bildraten gelten
+für den M2 Pro mit Metal 4, Forward+, FXAA und 2880 × 1800 im Fenster.
+
+| Karte | Zoom | Bilder pro Sekunde im Mittel | Bildzeit im 95. Perzentil |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel | 5 | 79,0 | 12,9 ms |
+| Beaumont-Hamel | 10 | 89,4 | 11,6 ms |
+| Pozières | 5 | 79,7 | 12,8 ms |
+| Pozières | 10 | 89,8 | 11,4 ms |
+
+`./pruefen.sh`, Signaturprüfung, Pakettest, Somme-Test mit Raumklang,
+Bedienung, Spiele und Abnahme bestanden. Beim ersten Bedienungstest
+überschritt ein F11-Wechsel das Zeitlimit. Beide Wiederholungen mit
+Start im Fenster und im Vollbild schlossen alle Wechsel erfolgreich ab.
+Die Spielwerte und die Regeln in `Core` blieben unverändert.
+
 # Geordneter Rückzug · 18. Dezember 2026
 
 [Die Zugprüfungen](../Checks/Retreat.cs) laufen mit `--zuege` für beide

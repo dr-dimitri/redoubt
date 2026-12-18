@@ -53,14 +53,14 @@ public partial class Main
         listener.Transform=new(camera.Transform.Basis,focus+Vector3.Up*height);
     }
 
-    private void EmitAt(Sound id,Cell cell)
+    private void EmitAt(Sound id,Cell cell,AudioStream? report=null)
     {
         if (Stopped || Sounds.Gain(id)<=0 || !view.Board.Contains(cell)) return;
         var source=sources.FirstOrDefault(s=>s.Id==id && !s.Player.Playing && !s.Player.StreamPaused);
         if (source==null) return;
         var player=source.Player;
         player.Position=new(cell.X,view.Ground(cell)+.2f,cell.Y);
-        player.Stream=Sounds.Next(id,Location.Terrain(cell));
+        player.Stream=report ?? Sounds.Next(id,Location.Terrain(cell));
         player.StreamPaused=false;
         player.Play();
     }

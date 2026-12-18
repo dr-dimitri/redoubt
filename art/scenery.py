@@ -738,83 +738,6 @@ def wheel(m,x,y,z,r,side):
         m.bar((x+side*d,y,z),(w,.101,w),c,PAINT,roll=pi/2,roundness=m.n)
 
 
-def platform(m,level):
-    b = m.bar
-    count = (6,9,13)[level]
-    b((0,.004,0),(.941,.106,.918),'644a35',EARTH,roundness=m.n*2)
-    for i in range(count):
-        x = ((i+.5)/count-.5)*.81
-        b((x,.063,0),(.8/count,.031,2*(.186-x*x)**.5),('895832','805132','68462b')[i%3])
-    for row in range(3):
-        for i in range(9):
-            a = (i-4)*.596+.18*(row%2)
-            m.sack(-.414*sin(a),.103+.086*row,-.414*cos(a),a,i+row,.29,.151,.117)
-    if level:
-        m.crate(.263,.126,.256,.139)
-        m.crate(-.273,.123,.241,.124)
-        if m.fine:
-            for i in range(23):
-                t = i*2.39
-                b((.475*sin(t),.037+.007*sin(t*5),.44*cos(t)),(.058,.024,.044),
-                  ('80634a','654734','523d2d')[i%3],EARTH,pitch=.31,yaw=t,roll=.287*sin(3*t))
-
-
-def post(level,name):
-    """Only the fixed nest keeps the planked base. Wheels use motion group 9."""
-    m = Scene(name,level)
-    b = m.bar
-    size = ("Nest","Light","Field","Heavy").index(name)
-    nest = size==0
-    if nest:
-        platform(m,level)
-    m.group = TURN
-    paint = ('4c5447','77724e','666749','545437')[size]
-    r = (.063,.144,.171,.194)[size]
-    cy = .08+r
-    height = (.401,.305,.352,.411)[size]
-    if nest:
-        b((0,.241,.026),(.086,.314,.09),'453828',PAINT,roundness=m.n)
-        b((0,.147,.396),(.174,.089,.028),'eadbbd',TEAM)
-        b((0,.36,.069),(.239,.066,.213),'69563e',PAINT,edge=.017)
-        b((.122,.351,.058),(.108,.113,.156),'676543',PAINT,edge=.014)
-        b((.122,.351,.14),(.083,.068,.011),'f8ead2',TEAM)
-    else:
-        for s in (-1,1):
-            m.group = 9
-            wheel(m,s*(.168+.019*size),cy,-.033,r,s)
-            m.group = TURN
-            m.link((s*.128,cy,-.108),(s*.047,.104,.387),.053,paint,PAINT,depth=.073)
-            b((s*.075,cy+.026,-.036),(.051,.121,.257),paint,PAINT,edge=.016)
-            if size==2:
-                b((s*.139,.354,-.185),(.185,.273,.036),paint,PAINT,yaw=-s*.129,edge=.012)
-                b((s*.148,.49,-.185),(.162,.018,.052),'413c2e',IRON)
-                if level:
-                    for i in range(4):
-                        b((s*.206,.256+i*.066,-.166),(.012,.012,.014),'c1a779',IRON)
-            if size==3:
-                b((s*.091,.326,-.028),(.052,.213,.206),paint,PAINT,edge=.013)
-                b((s*.113,.383,-.037),(.118,.027,.118),'a38b5d',IRON,roll=pi/2,roundness=m.n)
-        b((0,cy,-.037),(.43,.079,.077),'433c2b',IRON,edge=.014)
-        b((0,.143,.304),(.159,.033,.081),'e7dfb3',TEAM,pitch=.42)
-    angle = (.04,.108,.174,.383)[size]
-    width = (.057,.083,.113,.166)[size]
-    for d,l,w,c in [(-.138,.524,width,paint),(.141,.154,width*1.22,'655635'),
-                     (-.176,.04,width*1.17,'403d2e'),(-.409,.049,width*1.12,'827656'),
-                     (-.436,.006,width*.78,'282421')]:
-        b((0,height-d*sin(angle),d*cos(angle)),(w,l,w),c,PAINT,
-          pitch=pi/2+angle,roundness=m.n*2)
-    if level:
-        for d in (-.391,-.157,.081,.164):
-            w = width*(1.245 if d>0 else 1.15)
-            b((0,height-d*sin(angle),d*cos(angle)),(w,.012,w),'3e3628',IRON,
-              pitch=pi/2+angle,roundness=m.n*2)
-        b((0,height-.15*sin(angle),.202),(.048,.016,.049),'b79652',IRON,
-          pitch=pi/2+angle,roundness=m.n)
-    if not nest:
-        m.points = [(x,y,z-.08) for x,y,z in m.points]
-    m.finish()
-
-
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for lod in range(3):
@@ -827,6 +750,4 @@ if __name__ == "__main__":
         dugout(lod)
         for allied in (False,True):
             plane(lod,allied)
-        for name in ("Nest","Light","Field","Heavy"):
-            post(lod,name)
     export("Scenery.glb")

@@ -23,7 +23,7 @@ public partial class Main
                 uv.Length!=points.Length || points.Any(p=>!p.IsFinite()) ||
                 colours.Any(c=>!float.IsFinite(c.R+c.G+c.B+c.A)) ||
                 normals.Any(n=>!n.IsFinite() || n.LengthSquared()<.9f) ||
-                uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>=25 || p.Y<-.001f || p.Y>9.001f) || indices.Length%3!=0 ||
+                uv.Any(p=>!p.IsFinite() || p.X<-.001f || p.X>25.001f || p.Y<-.001f || p.Y>26.001f) || indices.Length%3!=0 ||
                 indices.Any(i=>i<0 || i>=points.Length))
                 throw new Exception($"Ungültiger Blender-Import {name}");
             if (name.StartsWith("Staff") || name.StartsWith("Cabin") || name.StartsWith("Hangar") || name.StartsWith("Factory"))
@@ -47,10 +47,14 @@ public partial class Main
             new[]{"Cabin","Staff","Hangar","Factory","House0L","House1L","House2L","House3L"}
                 .Select(model=>model+"{0}_"+(int)c))
             .Concat(["Grey{0}","Khaki{0}","Brim{0}","Skirt{0}","Sack{0}","Shelter{0}","BiplaneBlue{0}","BiplaneGold{0}",
-                "Light{0}","Field{0}","Heavy{0}","Nest{0}","Bayonet{0}",
+                "Bayonet{0}",
                 "CanvasSmall{0}","CanvasLarge{0}","LeatherSmall{0}","LeatherLarge{0}","RollLow{0}","RollHigh{0}",
                 "Duckboard{0}","Revetment{0}","Ladder{0}","Breach{0}","BalloonBlue{0}","BalloonGold{0}",
-                "BalloonRuin{0}","WireRuin{0}","SandbagsRuin{0}","OutpostRuin{0}"])
+                "BalloonRuin{0}","WireRuin{0}","SandbagsRuin{0}"])
+            .Concat(from kind in Positions where kind.Outpost()
+                    from side in Enum.GetValues<Redoubt.Side>()
+                    from state in new[] {"","Ruin"}
+                    select $"{kind}{side}{state}{{0}}")
             .Concat(Enumerable.Range(0,16).SelectMany(i=>new[]{"Wire"+i+"L{0}","Sandbags"+i+"L{0}"}))
             .Concat(Enumerable.Range(0,5).Select(i=>"Tree"+i+"L{0}"))
             .Concat(Enumerable.Range(0,3).Select(i=>"Rim"+i+"L{0}"))

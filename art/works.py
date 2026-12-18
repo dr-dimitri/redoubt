@@ -357,7 +357,7 @@ def remains(level, kind):
         for i in range(5+3*level):
             lump(m,(-.23+.065*i,.052,.21*sin(i*.7)),(.096,.034,.114),
                  '8c7355' if i%2 else 'a68f69',CLOTH,i,m.n,.21)
-    if kind in ('Sandbags','Outpost'):
+    if kind=='Sandbags':
         for i in range(-2,3):
             m.sack(i*.154,.054,-.21+.113*cos(i*2.1),i*.44,i*3,.212,.12,.092)
     m.finish()
@@ -389,7 +389,7 @@ if __name__ == "__main__":
                 barrier(lod,mask,wire)
         for blue in (True,False):
             balloon(lod,blue)
-        for kind in ("Wire","Sandbags","Balloon","Outpost"):
+        for kind in ("Wire","Sandbags","Balloon"):
             remains(lod,kind)
     chips()
     export("Works.glb")

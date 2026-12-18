@@ -160,7 +160,8 @@ public partial class Main
             float x=row.Position.X+(hq ? 23 : 156), y=row.GetCenter().Y;
             Picture(kind,new(x,y),38,hq && !affordable && !kind.Barrier());
             bool ammo=kind.Artillery() && !view.UnlimitedSupply;
-            Text(stats.Name,x+23,y-(ammo ? 9 : 3),13,Ivory);
+            string model = kind.Artillery() ? Ordnance.For(kind,site.Side).Model : Ordnance.Name(kind,site.Side);
+            Text(model,x+23,y-(ammo ? 9 : 3),13,Ivory);
             Text(BuildKey(kind),row.End.X-16,y-(ammo ? 9 : 3),12,Muted,true);
             string cost=view.UnlimitedSupply ? "Kostenlos" : $"{stats.Cost} Nachschub";
             Text($"{cost}  ·  {stats.Seconds} s",x+23,y+(ammo ? 5 : 14),12,affordable ? Brass : Enemy);
