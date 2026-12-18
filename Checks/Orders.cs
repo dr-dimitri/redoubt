@@ -18,7 +18,9 @@ internal static partial class Orders
             grid[3][x] = '=';
         if (isolated)
         {
-            grid[1][13] = '~';
+            // Only an enemy trench is present. The isolated sandbags must
+            // still fall back to the HQ, never the opposing line.
+            grid[1][17] = '~';
             for (int x=6; x<=8; x++)
             for (int y=4; y<=6; y++)
                 if (x != 7 || y != 5)

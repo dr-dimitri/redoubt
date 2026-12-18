@@ -26,7 +26,7 @@ kannst du für einen Rechtsklick auch **Ctrl + Klick** verwenden.
 | Rechtsklick auf ein freies Haus, **E** zum Verlassen | Gezielt eine Besatzung einsetzen. Bei mehreren ausgewählten Trupps zieht einer mit dem kürzesten Weg ein. |
 | **V** Stellung | Den aktuellen Platz verteidigen. Sanitäter behandeln dort weiter. Pioniere können in Feuerpausen ab Stufe 3 reparieren. |
 | **S** Halt | Auftrag, Versorgung und Reparatur beenden und am Platz bleiben. Bewaffnete Trupps verteidigen sich weiter. Bei gemischter Auswahl gilt Halt auch für Geschütze und Flugzeuge. |
-| **T** Rückzug | Zur erreichbaren Befestigung oder zum HQ zurücklaufen. Unterwegs ohne Kampfhalt feuern, danach an der eigenen Linie verteilen. |
+| **T** Rückzug | Direkt zum zugewiesenen Grabenplatz zurücklaufen und unterwegs weiterfeuern. Zuerst wird der vordere Graben aufgefüllt, dann der hintere. |
 | **J** Freigeben | Halt, Stellung, die Sicherung nach einem Einzelauftrag oder die Verteilung nach dem Rückzug lösen. Laufende Märsche und Patrouillen bleiben erhalten. |
 | **A**, **K**, **L** Haltung | Automatik, Knien oder Liegen wählen. Der Schutz hängt vom Gelände ab. Eine Haltungswahl beendet die automatische Verteilung. |
 
@@ -87,7 +87,8 @@ ausgewählte Flugzeuge zurück. Wählst du den Offizier und nur einen Teil
 seiner Leute, erhalten die ausgewählten Trupps Einzelbefehle.
 
 **Umschalt + T** ruft alle einsatzbereiten Fußtrupps der eigenen Seite
-zurück, auch bei leerer Auswahl. Dieser direkte Befehl ersetzt persönliche
+zurück, auch bei leerer Auswahl. Die Trupps reservieren ihre Plätze
+zugübergreifend, beginnend im vorderen Graben. Dieser direkte Befehl ersetzt persönliche
 Aufträge. Die Auswahl bleibt erhalten. Geschütze und Flugzeuge behalten
 ihre Aufträge.
 

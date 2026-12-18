@@ -276,7 +276,8 @@ internal static class PostingChecks
             var returning = game.Observe(side).Own.Single(p=>p.Cell.Y==22 && map.Board.Trenches.Contains(p.Cell));
             Piece Returning()=>game.Observe(side).Own.Single(p=>p.Id==returning.Id);
             var message = game.Order(side,[returning.Id],OrderKind.Retreat);
-            Check(Returning().Assignment?.Kind==OrderKind.Retreat,$"Rückzug im vollen Graben {message} {returning}");
+            Check(Returning().Withdrawing && map.Lines[(int)side].Front.Contains(Returning().Target ?? Returning().Cell),
+                $"Rückzug im vollen Graben {message} {returning}");
             Step(game,210);
             Check(Returning().Automatic!=null && Returning().Assignment==null,"Rückzug abgeschlossen");
         }
@@ -383,7 +384,8 @@ internal static class PostingChecks
         Check(Squad() is {Automatic:null,Target:null} && Squad().Cell==original.Cell,"Halt bleibt aktiv");
         game.Order(side,[id],OrderKind.Retreat);
         var destination = Squad().Target;
-        Check(destination?.Distance(anchor) is 1 or 2 && Squad().Automatic==null,"Erst zur Befestigung");
+        Check(destination==new Cell(10,7) && Squad().Automatic==null && Squad().Assignment?.Kind==OrderKind.Retreat,
+            "Direkt zur vorderen Linie trotz näherer Sandsäcke");
         for (int i=0;i<80 && Squad().Automatic==null;i++) game.Advance();
         Check(Squad().Cell==destination && Squad().Automatic is {Trench:true},"Verteilung nach Rückzug");
         Step(game,100);

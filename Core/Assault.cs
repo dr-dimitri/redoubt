@@ -49,10 +49,18 @@ public sealed partial class Battle
             };
             troops.Add(pieces[unit.Id]);
         }
-        // Keep the spaced positions and the mix of weapons. Assign them
-        // along the front so squads no longer cross the whole formation
-        // just because their IDs run in a different order than the trench.
-        var line=Map.Lines[(int)view.Side];
+        MatchTrenchPositions(troops,Map.Lines[(int)view.Side],fixedSites);
+        if (posts+troops.Count==0)
+            return group.Any(p=>CanAssault(p.Kind)) ? "Kein Grabenabschnitt erreichbar" :
+                "Infanterie, Flammenwerfer oder Artillerie wählen";
+        return $"Grabenangriff   ·   {troops.Count} Trupps   ·   {posts} im Trommelfeuer";
+    }
+
+    // Keep the spaced positions and the mix of weapons. Assign them
+    // along the front so squads no longer cross the whole formation
+    // just because their IDs run in a different order than the trench.
+    private void MatchTrenchPositions(IEnumerable<Piece> troops,TrenchLine line,HashSet<Cell> fixedSites)
+    {
         foreach (var column in troops.GroupBy(p=>p.Kind))
         {
             var ordered=column.OrderBy(p=>line.Lane(p.Cell)).ThenBy(p=>p.Id).ToArray();
@@ -63,10 +71,6 @@ public sealed partial class Battle
             for (int i=0;i<ordered.Length;i++)
                 pieces[ordered[i].Id]=ordered[i] with { Target=goals[i] };
         }
-        if (posts+troops.Count==0)
-            return group.Any(p=>CanAssault(p.Kind)) ? "Kein Grabenabschnitt erreichbar" :
-                "Infanterie, Flammenwerfer oder Artillerie wählen";
-        return $"Grabenangriff   ·   {troops.Count} Trupps   ·   {posts} im Trommelfeuer";
     }
 
     private Cell? AssaultPlace(Piece unit, ImmutableArray<Cell> section, HashSet<Cell> fixedSites)

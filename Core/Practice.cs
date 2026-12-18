@@ -22,8 +22,9 @@ public sealed partial class Battle
                 int row = (2*i+1)*board.Height/6;
                 var front = line.Front.MinBy(c=>(Math.Abs(c.Y-row),c.Y));
                 var centre = new Cell(front.X+3*back,row);
+                // An open clearing can still be cut off by trees, as at Serre.
                 bool Free(Cell c) => board.Open(c) && !occupied.Contains(c) && !line.BeyondFront(c) &&
-                    !board.Trenches.Contains(c) && !home.Within(c,2);
+                    !board.Trenches.Contains(c) && !home.Within(c,2) && board.Route(c,front)!=null;
                 var leader = Nearby(centre,Platoon.Radius).Where(Free)
                     .OrderBy(c=>home.Within(c,BaseRadius)).ThenBy(c=>c.Distance(centre))
                     .First(c=>Nearby(c,4).Count(Free)>=practicePlatoon.Length);

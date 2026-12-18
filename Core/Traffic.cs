@@ -11,6 +11,12 @@ public sealed partial class Battle
 
     private static bool CanYield(Board board,Piece mover,Piece guard,int tick)
     {
+        // A newly occupied ladder may be the only way back through a full
+        // line. Only automatic defenders can pass a returning comrade here.
+        if (mover.Assignment is RetreatToPost && guard.Side==mover.Side && board.Ladders.Contains(guard.Cell) &&
+            guard.Automatic is {Trench:true} && guard.Target==null && guard.Response==null &&
+            !guard.Directed && !guard.Firing(tick) && guard.AlertUntil<=tick)
+            return true;
         if (guard.Side!=mover.Side || !guard.Kind.GroundTroop() || !guard.Ready(tick) ||
             guard.Directed || guard.CanRelease || guard.HoldingCover || guard.Garrisoned ||
             guard.Assignment!=null || guard.Target!=null ||
@@ -149,6 +155,15 @@ public sealed partial class Battle
     {
         var from=guard.Cell;
         var mover=request.Unit;
+        if (mover.Assignment is RetreatToPost && board.Ladders.Contains(from) && guard.Automatic is {Trench:true} post)
+        {
+            // A legal swap at the ladder, with the original seat reserved
+            // until the other squad has stepped off it.
+            if (mover.Garrisoned || incoming.Any(s=>s.Impact.Contains(mover.Cell))) return false;
+            StepTroop(guard,mover.Cell,occupied,false);
+            pieces[guard.Id]=pieces[guard.Id] with { Automatic=null,Target=from,Assignment=new RetreatToPost(post) };
+            return true;
+        }
         var reserved=Reserved(guard);
         foreach (var plan in plans)
             if (plan.Unit.Side==guard.Side && plan.Unit.Id!=mover.Id)

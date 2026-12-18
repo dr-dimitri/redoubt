@@ -144,9 +144,9 @@ public sealed partial class Battle
     }
 
     private bool Withdraw(Piece unit, BattleView view, Piece? rendezvous=null) =>
-        Withdraw(unit,view,rendezvous,out _);
+        unit.Kind.GroundTroop() && WithdrawToPost(unit,view) || WithdrawToLandmark(unit,view,rendezvous,out _);
 
-    private bool Withdraw(Piece unit, BattleView view, Piece? rendezvous,out Piece? chosen)
+    private bool WithdrawToLandmark(Piece unit, BattleView view, Piece? rendezvous,out Piece? chosen)
     {
         chosen=null;
         if (unit.Flight != null)
@@ -234,21 +234,24 @@ public sealed partial class Battle
                 }
                 else if (job.Kind == OrderKind.Retreat)
                 {
-                    if (job.ReferenceId<0)
+                    if (job is not RetreatToPost && job.ReferenceId<0)
                     {
                         if (unit.Id%TicksPerSecond==Tick%TicksPerSecond) Withdraw(unit,view);
                         continue;
                     }
                     if (unit.Target is not Cell goal || unit.Cell == goal)
                     {
-                        FinishRetreat(unit);
+                        if (job is RetreatToPost arrival)
+                            pieces[unit.Id]=unit with { Target=null, Assignment=null, Automatic=arrival.Post };
+                        else FinishRetreat(unit);
                         continue;
                     }
                     // A free destination can be encircled by settled troops.
                     // Reconsider a queue that has made no progress for two seconds.
                     bool stuck=queue.TryGetValue(unit.Id,out var wait) && Tick-wait.Since>=2*TicksPerSecond;
                     var anchor=pieces.GetValueOrDefault(job.ReferenceId);
-                    if (anchor!=null && !stuck && OnTheWay(unit,goal,view))
+                    bool valid=job is RetreatToPost ? !breaches.Contains(goal) : anchor!=null;
+                    if (valid && !stuck && OnTheWay(unit,goal,view))
                         continue;
                     if (!Withdraw(unit,view,FormationOf(unit)?.Order?.Task==Mission.Retreat ? anchor : null))
                         AwaitRetreat(unit);

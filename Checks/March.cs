@@ -79,7 +79,7 @@ internal static partial class Orders
         game.Order(side,[id],OrderKind.Patrol,point:a,end:b);
         var before = Troop();
         Check(before.Target==a && before.Assignment is MarchOrder {Kind: OrderKind.Patrol},"Anmarsch fehlt");
-        Cell pit = new(13,1);
+        Cell pit = game.Map.Board.Trenches.Single();
         Check(game.Map.Board.Route(a,pit)!=null && Battle.PatrolPath(game.Observe(side),a,pit)==null,
             "Einbahnweg in der Vorschau");
         foreach (var invalid in new[] {a, new Cell(6,4), new(7,5), new(-1,4), new(3,5), pit})
