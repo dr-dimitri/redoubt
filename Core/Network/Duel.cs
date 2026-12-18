@@ -16,9 +16,9 @@ public sealed class Duel
     public Session Session { get; }
     public string? Feedback { get; private set; }
 
-    public Duel(DuelSettings settings,Side player)
+    internal Duel(DuelSettings settings,Side player,int seed)
     {
-        battle=Battle.TwoPlayers(settings);
+        battle=Battle.TwoPlayers(settings,seed);
         Session=new(()=>battle,player,Difficulty.Normal) { Network=this };
         // Isolate both command selections from the local UI and saved groups.
         actors=[new(()=>battle,Side.Blue,Difficulty.Normal),new(()=>battle,Side.Gold,Difficulty.Normal)];

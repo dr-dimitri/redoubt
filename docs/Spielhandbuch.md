@@ -30,6 +30,7 @@ selben Schritt, endet die Partie unentschieden.
 
 Spielt in **Beaumont-Hamel** oder **Pozières** ein HQ-Gefecht, eine Partie
 Grabenherrschaft oder Wechselnde Front. Ihr braucht dieselbe Spielversion.
+Für das neue Netzwerkprotokoll 2 müssen beide ihre App aktualisieren.
 Beide Rechner müssen sich direkt über **TCP-Port 41916** erreichen können.
 Am einfachsten geht das im selben privaten Netzwerk oder in einem bereits
 eingerichteten privaten VPN. Redoubt richtet keine Portfreigaben ein.
@@ -47,17 +48,27 @@ eingerichteten privaten VPN. Redoubt richtet keine Portfreigaben ein.
    Du übernimmst die andere Seite der angebotenen Partie. Eine lokale
    Gegnerstufe oder ein KI-Modell spielt dabei keine Rolle.
 4. **Prüfen und starten.** Vergleicht die angezeigte Gegenstelle, den Ort,
-   die Spielweise und eure Seiten. Erst wenn beide **Partie bestätigen**
-   wählen, beginnt das Gefecht. Bei einem unerwarteten Gast brich ab.
+   die Spielweise und eure Seiten. Ab dem Angebot habt ihr zwei Minuten
+   für **Partie bestätigen**. Ein Klick verlängert die Frist nicht.
+   Bei einem unerwarteten Gast brich ab. Nach eurer Zustimmung ermitteln
+   beide Rechner gemeinsam den Zufallsstartwert.
 5. **Verlassen.** Mit **Esc** oder der Leertaste öffnest du das Menü.
    **Zur Auswahl** beendet die Verbindung für beide. Der Spielstand wird
    verworfen. Für die nächste Partie braucht ihr eine neue Einladung.
 
 **Die Zeit läuft in allen Menüs weiter.** Befehle gelten ab dem nächsten
-gemeinsamen Schritt. F2 regelt die Autonomie der eigenen Trupps. F3 und R
+gemeinsamen Schritt. Beide Seiten legen ihre Befehle fest, bevor sie die
+Befehle der anderen Seite sehen. F2 regelt die Autonomie der eigenen Trupps.
+F3 und R
 können weder die Seite wechseln noch die Partie neu starten. Pro Seite
 sind bis zu 192 mobile Einheiten und 192 Bauten einschließlich vorgemerkter
 Aufträge möglich. Ein Verbindungsabbruch zählt für niemanden als Sieg.
+Bricht die abschließende Prüfung ab, bleibt der lokale Endstand unbestätigt.
+
+**Bei langsamer Verbindung** wartet das Spiel höchstens zehn Sekunden pro
+Schritt. Auch kürzere Verzögerungen zählen zusammen. Für je 30 Spielsekunden
+warnt die App ab sechs Sekunden zusätzlicher Wartezeit und beendet die Partie
+bei zwölf Sekunden. Pro Schritt bleiben die ersten 250 Millisekunden frei.
 
 **Wenn die Verbindung scheitert**, prüft die gewählte Netzwerkschnittstelle,
 die Spielversion und den Zugang zum lokalen Netzwerk. macOS kann beim
@@ -66,8 +77,8 @@ neuen Code. Die App verbindet sich nicht selbstständig erneut.
 
 **Spiele mit Personen, denen du vertraust.** Die Verbindung ist verschlüsselt.
 Beide Rechner simulieren das gesamte Gefecht. Eine veränderte App könnte
-deshalb auf ihrem eigenen Rechner den Nebel des Krieges ausblenden oder die
-Partie absichtlich anhalten. Der Code bestätigt die Einladung und garantiert
+deshalb auf ihrem eigenen Rechner den Nebel des Krieges ausblenden,
+Befehle automatisieren oder die Partie abbrechen. Der Code bestätigt die Einladung und garantiert
 keine unveränderte Software. Mehr über [Schutz und Datenmenge](Netzwerk.md).
 
 ### Wechselnde Front

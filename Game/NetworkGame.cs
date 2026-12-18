@@ -12,10 +12,11 @@ public partial class Main
     private string? disconnected;
     private Task? resultCheck;
     private ulong waitingSince;
+    private bool warnedAboutDelays;
 
     private void StartNetwork(DuelLink link)
     {
-        duel=new Duel(link.Settings,link.Player);
+        duel=link.CreateDuel();
         session=duel.Session;
         briefing=false;
         session.Submit(new(PlayerAction.Autonomy,(int)InitialAutonomy+1));
@@ -32,10 +33,14 @@ public partial class Main
                     Notify("Warte auf die Gegenstelle …");
                 return false;
             }
-            if (waitingSince!=0 && Time.GetTicksMsec()-waitingSince>1500)
+            bool delayed=Connection!.Slow;
+            if (delayed && !warnedAboutDelays)
+                Notify("Hohe Wartezeit · Bei weiteren Verzögerungen endet die Partie");
+            else if (duel.Feedback is { } feedback) Notify(feedback);
+            else if (!delayed && waitingSince!=0 && Time.GetTicksMsec()-waitingSince>1500)
                 Notify("Verbindung aktiv");
+            warnedAboutDelays=delayed;
             waitingSince=0;
-            if (duel.Feedback is { } feedback) Notify(feedback);
             return true;
         }
         catch (Exception ex)
@@ -48,8 +53,12 @@ public partial class Main
     private void EndNetwork(Exception error)
     {
         Connection!.Dispose();
-        disconnected=error is InvalidDataException ? "Ungültige Spieldaten oder abweichende Spielstände" :
-            "Die Gegenstelle ist nicht mehr erreichbar.";
+        disconnected=error switch
+        {
+            InvalidDataException => "Ungültige Spieldaten oder abweichende Spielstände",
+            TimeoutException => "Zu lange auf die Gegenstelle gewartet",
+            _ => "Die Gegenstelle ist nicht mehr erreichbar."
+        };
         session.Match.Paused=true;
         CloseNetworkPanels();
         ShowActions();
@@ -102,12 +111,14 @@ public partial class Main
 
     private void DrawNetworkDialog(Vector2 c)
     {
-        string title=disconnected!=null ? "Partie abgebrochen" :
+        bool unconfirmed=disconnected!=null && view.Finished;
+        string title=unconfirmed ? "Endstand unbestätigt" : disconnected!=null ? "Partie abgebrochen" :
             resultCheck!=null ? "Ergebnis wird geprüft" : "Netzwerkpartie verlassen?";
         Text(title,c.X,c.Y-70,25,Ivory,true);
         Text(disconnected ?? (resultCheck!=null ? "Beide Seiten vergleichen den Endstand." :
             "Die Partie läuft weiter. Verlassen trennt beide Seiten."),c.X,c.Y-13,17,Muted,true);
-        Text(disconnected!=null ? "Für eine neue Partie brauchst du eine neue Einladung." :
+        Text(unconfirmed ? $"Lokal berechnet · {view.Outcome}" :
+            disconnected!=null ? "Für eine neue Partie brauchst du eine neue Einladung." :
             Location.Unit(Player),c.X,c.Y+29,16,Brass,true);
     }
 }

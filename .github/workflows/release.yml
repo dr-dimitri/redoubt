@@ -2,11 +2,16 @@ name: Redoubt für Windows und macOS
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 16 * *'
   pull_request:
     paths:
       - .github/workflows/release.yml
       - .github/release.py
+      - build.py
       - Game/export_presets.cfg
+      - Game/Redoubt.entitlements.plist
+      - Game/Network*.cs
       - Game/Redoubt.csproj
       - Inference/Inference.csproj
   push:
@@ -35,13 +40,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        id: sdk
         with:
-          dotnet-version: 10.0.405
+          dotnet-version: '10.0.x'
+          dotnet-quality: ga
       - name: Spielkern und Übungsspiele prüfen
+        env:
+          SDK_VERSION: ${{ steps.sdk.outputs.dotnet-version }}
         shell: bash
         run: |
-          dotnet new globaljson --sdk-version 10.0.405 --roll-forward disable
+          dotnet new globaljson --sdk-version "$SDK_VERSION" --roll-forward disable
           dotnet run -c Release --project Checks -- --mit-spielen
+          dotnet run -c Release --project Checks --no-build -- --netzwerk
       - name: Spiel exportieren, verpacken und aus dem ZIP testen
         run: ${{ matrix.python }} -X utf8 .github/release.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

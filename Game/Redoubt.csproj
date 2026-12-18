@@ -3,6 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
+    <RuntimePack Condition="'$(RuntimeIdentifier)' != '' and '$(Configuration)' != 'Debug'">$(NuGetPackageRoot)/microsoft.netcore.app.runtime.$(RuntimeIdentifier)/$(BundledNETCoreAppPackageVersion)</RuntimePack>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../art/RenderUnitPictures.cs" Condition="'$(Configuration)' == 'Debug'" />
@@ -17,6 +18,24 @@
     <EmbeddedResource Include="Tonquellen.txt" LogicalName="Tonquellen" />
     <EmbeddedResource Include="Tasten.txt" LogicalName="Tasten" />
     <EmbeddedResource Include="../LICENSE" LogicalName="RedoubtLicense" />
-    <EmbeddedResource Include="DotnetNotices.txt" LogicalName="DotnetNotices" />
+    <EmbeddedResource Condition="'$(RuntimePack)' == ''" Include="DotnetNotices.txt" LogicalName="DotnetNotices" />
+    <EmbeddedResource Condition="'$(RuntimePack)' != ''" Include="$(RuntimePack)/LICENSE.TXT" LogicalName="DotnetLicense" />
+    <EmbeddedResource Condition="'$(RuntimePack)' != ''" Include="$(RuntimePack)/THIRD-PARTY-NOTICES.TXT" LogicalName="DotnetNotices" />
   </ItemGroup>
+  <!-- No diagnostic helper executable in the sandboxed game. -->
+  <Target Name="ExcludeCrashDumpTool" AfterTargets="ComputeFilesToPublish" Condition="'$(GodotTargetPlatform)' == 'macos'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.RelativePath)' == 'createdump'" />
+    </ItemGroup>
+  </Target>
+  <!-- Godot inspects Mach-O headers before sandbox signing. Each runtime
+       directory needs only its own slice of the universal Metal library. -->
+  <Target Name="PublishMetalSlice" AfterTargets="Publish" Condition="'$(GodotTargetPlatform)' == 'macos'">
+    <PropertyGroup>
+      <MetalArch Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">arm64</MetalArch>
+      <MetalArch Condition="'$(RuntimeIdentifier)' == 'osx-x64'">x86_64</MetalArch>
+      <MetalFile>$(PublishDir)/libRedoubtMetal.dylib</MetalFile>
+    </PropertyGroup>
+    <Exec Command="xcrun lipo &quot;$(MetalFile)&quot; -thin $(MetalArch) -output &quot;$(MetalFile)&quot;" />
+  </Target>
 </Project>

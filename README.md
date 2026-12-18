@@ -275,12 +275,21 @@ Damit du Redoubt direkt im Finder starten kannst, installiere in Godot unter
 Führe nach Schritt 3 im Projektordner die folgenden Befehle aus.
 Das [macOS-Profil](Game/export_presets.cfg) erzeugt eine Universal-App.
 Das Skript entfernt vor dem Export die bisherige `build/Redoubt.app` und
-die zugehörigen Zwischenergebnisse. Danach prüft es die Signatur der neuen App.
+die zugehörigen Zwischenergebnisse. Es ergänzt die Angaben zur Übernahme
+bisheriger Einstellungen und prüft Signatur und Rechte beider Architekturen.
 
 ```sh
 GODOT="/Applications/Godot_mono.app/Contents/MacOS/Godot" python3 build.py macos
 open build/Redoubt.app
 ```
+
+Der macOS-Export läuft in der App Sandbox. Bei der ersten Einrichtung des
+Containers soll [macOS](https://developer.apple.com/documentation/security/migrating-your-app-s-files-to-its-app-sandbox-container)
+die bisherigen Einstellungen für Ton und KI, den Somme-Fortschritt,
+das Übungsheft und die Zugvorlagen übernehmen. App und Editor verwenden
+danach getrennte Speicherorte. Für Sicherheitsupdates der mitgelieferten
+.NET-Laufzeit installiere eine neue App oder exportiere sie mit dem
+aktuellen stabilen .NET-10-SDK erneut.
 
 <details>
 <summary><strong>Der Build hakt?</strong> Werkzeuge und Pfade prüfen</summary>

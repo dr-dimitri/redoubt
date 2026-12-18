@@ -16,8 +16,10 @@ public sealed class DuelLink : IDisposable
     public const int Port = 41916;
     public const int CodeLength = 43;
     private const int SecretSize = 16;
-    private static readonly TimeSpan InviteLimit = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan HandshakeLimit = TimeSpan.FromSeconds(10);
+    private readonly TimeProvider clock;
+    private readonly DuelTiming timing;
+    private readonly byte[] challenge=new byte[34];
+    private byte[] game=null!;
     private readonly CancellationTokenSource lifetime = new();
     private TcpListener? listener;
     private TcpClient? client;
@@ -31,6 +33,19 @@ public sealed class DuelLink : IDisposable
     public DuelSettings Settings { get; private set; } = null!;
     public Side Player { get; private set; }
     internal int LocalPort => ((IPEndPoint)listener!.LocalEndpoint).Port;
+    public bool ApprovalExpired => timing.Remaining<=TimeSpan.Zero;
+    public bool Slow => timing.Slow;
+
+    public DuelLink() : this(TimeProvider.System) { }
+    internal DuelLink(TimeProvider clock)
+    {
+        this.clock=clock;
+        timing=new(clock);
+    }
+
+    public Duel CreateDuel() => confirmed
+        ? new(Settings,Player,BinaryPrimitives.ReadInt32LittleEndian(game))
+        : throw new InvalidOperationException();
 
     public static bool ValidAddress(string address) =>
         IPAddress.TryParse(address,out var ip) && IsUnicast(ip) &&
@@ -48,7 +63,7 @@ public sealed class DuelLink : IDisposable
     }
 
     public Task InviteAsync(IPAddress local, DuelSettings settings) =>
-        InviteAsync(local,settings,Port,InviteLimit);
+        InviteAsync(local,settings,Port,DuelTiming.InviteLimit);
 
     internal async Task InviteAsync(IPAddress local,DuelSettings settings,int port,TimeSpan limit)
     {
@@ -72,11 +87,12 @@ public sealed class DuelLink : IDisposable
             timeout.CancelAfter(limit);
             try { client=await listener.AcceptTcpClientAsync(timeout.Token).ConfigureAwait(false); }
             finally { listener.Stop(); }
-            timeout.CancelAfter(HandshakeLimit);
+            timeout.CancelAfter(DuelTiming.ExchangeLimit);
             await Authenticate(ticket,windowsCertificate ?? certificate,timeout.Token).ConfigureAwait(false);
             Settings=settings;
             Player=settings.Host;
             await tls!.WriteAsync(settings.Encode(),timeout.Token).ConfigureAwait(false);
+            timing.Offered();
         }
         catch
         {
@@ -110,7 +126,7 @@ public sealed class DuelLink : IDisposable
         {
             var ip=IPAddress.Parse(address);
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-            timeout.CancelAfter(HandshakeLimit);
+            timeout.CancelAfter(DuelTiming.ExchangeLimit);
             client=new TcpClient(ip.AddressFamily);
             await client.ConnectAsync(ip,port,timeout.Token).ConfigureAwait(false);
             await Authenticate(ticket,null,timeout.Token).ConfigureAwait(false);
@@ -118,6 +134,7 @@ public sealed class DuelLink : IDisposable
             await tls!.ReadExactlyAsync(data,timeout.Token).ConfigureAwait(false);
             Settings=DuelSettings.Decode(data);
             Player=Settings.Host.Other();
+            timing.Offered();
         }
         catch
         {
@@ -136,17 +153,18 @@ public sealed class DuelLink : IDisposable
         bool host=certificate!=null;
         client!.NoDelay=true;
         var stream=transport=OpenStream(client.Client);
-        byte[] challenge=new byte[33];
+        // A v1 peer must fail before either side waits for a different offer format.
+        challenge[0]=DuelSettings.Version;
         if (host)
         {
-            RandomNumberGenerator.Fill(challenge.AsSpan(1));
-            await stream.WriteAsync(challenge.AsMemory(1),cancel).ConfigureAwait(false);
+            RandomNumberGenerator.Fill(challenge.AsSpan(2));
+            await stream.WriteAsync(challenge.AsMemory(2),cancel).ConfigureAwait(false);
         }
-        else await stream.ReadExactlyAsync(challenge.AsMemory(1),cancel).ConfigureAwait(false);
+        else await stream.ReadExactlyAsync(challenge.AsMemory(2),cancel).ConfigureAwait(false);
 
         async Task Proof(Stream channel,byte stage)
         {
-            challenge[0]=stage;
+            challenge[1]=stage;
             byte[] mac=HMACSHA256.HashData(ticket.AsSpan(SecretSize),challenge);
             if (host)
             {
@@ -190,13 +208,25 @@ public sealed class DuelLink : IDisposable
         if (Settings==null || confirming) throw new InvalidOperationException();
         confirming=true;
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        timeout.CancelAfter(InviteLimit);
         try
         {
+            var remaining=timing.Remaining;
+            if (remaining<=TimeSpan.Zero) throw new TimeoutException();
+            timeout.CancelAfter(remaining);
             await tls!.WriteAsync(new byte[]{1},timeout.Token).ConfigureAwait(false);
             byte[] consent=new byte[1];
             await tls.ReadExactlyAsync(consent,timeout.Token).ConfigureAwait(false);
             if (consent[0]!=1) throw new InvalidDataException();
+            if (ApprovalExpired) throw new TimeoutException();
+
+            timeout.CancelAfter(DuelTiming.ExchangeLimit);
+            var offer=DuelCommitment.Offer(Settings,challenge.AsSpan(2));
+            byte[] local=RandomNumberGenerator.GetBytes(DuelCommitment.Size);
+            byte[] commitment=await CommitAsync(DuelCommitment.Seed(offer,Player,local),timeout.Token).ConfigureAwait(false);
+            await tls.WriteAsync(local,timeout.Token).ConfigureAwait(false);
+            byte[] remote=new byte[DuelCommitment.Size];
+            await tls.ReadExactlyAsync(remote,timeout.Token).ConfigureAwait(false);
+            game=DuelCommitment.Start(offer,Player,local,remote,commitment);
             confirmed=true;
         }
         catch
@@ -206,23 +236,44 @@ public sealed class DuelLink : IDisposable
         }
     }
 
-    // One bounded request and one reply per step. The deadline covers the
-    // whole exchange, including a peer that drips individual bytes.
+    private async Task<byte[]> CommitAsync(byte[] digest,CancellationToken cancel)
+    {
+        await tls!.WriteAsync(digest,cancel).ConfigureAwait(false);
+        byte[] commitment=new byte[DuelCommitment.Size];
+        await tls.ReadExactlyAsync(commitment,cancel).ConfigureAwait(false);
+        return commitment;
+    }
+
+    // Both phases share one deadline, including the reveal's length and body.
     internal async Task<byte[]> ExchangeAsync(byte[] outgoing)
     {
         if (!confirmed) throw new InvalidOperationException();
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        timeout.CancelAfter(HandshakeLimit);
+        var start=clock.GetTimestamp();
+        timeout.CancelAfter(timing.StepLimit);
         try
         {
-            await tls!.WriteAsync(outgoing,timeout.Token).ConfigureAwait(false);
-            byte[] header=new byte[2];
+            const int salt=DuelCommitment.SaltSize;
+            var reveal=new byte[salt+outgoing.Length];
+            RandomNumberGenerator.Fill(reveal.AsSpan(0,salt));
+            outgoing.CopyTo(reveal,salt);
+            var digest=DuelCommitment.Step(game,Player,reveal.AsSpan(0,salt),reveal.AsSpan(salt+2));
+            var commitment=await CommitAsync(digest,timeout.Token).ConfigureAwait(false);
+            await tls!.WriteAsync(reveal,timeout.Token).ConfigureAwait(false);
+            byte[] header=new byte[salt+2];
             await tls.ReadExactlyAsync(header,timeout.Token).ConfigureAwait(false);
-            int size=BinaryPrimitives.ReadUInt16LittleEndian(header);
+            int size=BinaryPrimitives.ReadUInt16LittleEndian(header.AsSpan(salt));
             if (size is <4 or >DuelFrame.MaxBytes) throw new InvalidDataException();
             var data=new byte[size];
             await tls.ReadExactlyAsync(data,timeout.Token).ConfigureAwait(false);
+            DuelCommitment.Verify(game,Player.Other(),header.AsSpan(0,salt),data,commitment);
+            timing.Record(clock.GetElapsedTime(start));
             return data;
+        }
+        catch (OperationCanceledException ex) when (!lifetime.IsCancellationRequested)
+        {
+            Dispose();
+            throw new TimeoutException("Wartezeit im Netzwerkspiel überschritten",ex);
         }
         catch
         {

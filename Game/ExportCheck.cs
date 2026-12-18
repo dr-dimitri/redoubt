@@ -282,7 +282,7 @@ public partial class Lobby
         var licenses = dialog.FindChildren("*", "TextEdit", true, false).OfType<TextEdit>().Single().Text;
         if (!licenses.Contains("dr-dimitri") || !licenses.Contains("Godot Engine") ||
             !licenses.Contains("© IGN") || !licenses.Contains("Licence Ouverte") ||
-            !licenses.Contains(".NET 10.0.16") || !licenses.Contains("ONNX Runtime 1.23.2 · Microsoft") ||
+            !licenses.Contains($".NET {System.Environment.Version}") || !licenses.Contains("ONNX Runtime 1.23.2 · Microsoft") ||
             !licenses.Contains("Mozilla Public License Version 2.0") || !HasVoiceCredits(licenses))
             throw new Exception("Lizenztexte fehlen");
 
@@ -305,7 +305,8 @@ public partial class Lobby
             await Frame();
             var credits=LicenseText();
             if (previews.Concat(trenchPreviews).Any(texture => texture == null) ||
-                !credits.Contains("ONNX Runtime 1.23.2") || !HasVoiceCredits(credits))
+                !credits.Contains("ONNX Runtime 1.23.2") || !credits.Contains(".NET Foundation and Contributors") ||
+                !credits.Contains(".NET Runtime uses third-party") || !HasVoiceCredits(credits))
                 throw new Exception("Kartenvorschau oder Lizenzen fehlen");
             foreach (var (mode, count) in new[] { (0, Somme.Maps.Count), (1, Somme.TrenchMaps.Count),
                                                  (2, Somme.PracticeMaps.Count), (3, Somme.TrenchMaps.Count),
