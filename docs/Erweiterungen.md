@@ -29,6 +29,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Computergegner | [BattlePlanner.cs](../Core/BattlePlanner.cs), [Strategy.cs](../Core/Strategy.cs), [Hinterhalt](../Core/AmbushPlanner.cs) | [League.cs](../Checks/League.cs), [Control.cs](../Checks/Control.cs), [Hinterhalt](../Checks/AmbushPlanner.cs) |
 | Zielwahl und [lokales KI-Training](KI-Training.md) | [TargetChoice.cs](../Core/TargetChoice.cs), [SelfPlay.cs](../Checks/SelfPlay.cs), [Trainer](../Training/run.py) | [Zielwahl](../Checks/TargetChecks.cs), [Serien und Wiederaufnahme](../Training/test_series.py) |
 | Karten, Wertung und Wege | [Scenario.cs](../Core/Scenario.cs), [Control.cs](../Core/Control.cs), [Board.cs](../Core/Board.cs) | [Control.cs](../Checks/Control.cs) |
+| Direktes 1 gegen 1 | [Netzwerkprotokoll](Netzwerk.md), [Duel.cs](../Core/Network/Duel.cs), [NetworkMenu.cs](../Game/NetworkMenu.cs) | [Protokoll](../Checks/DuelChecks.cs), [Verbindung](../Checks/DuelNetwork.cs), [Bedienung](../Game/NetworkCheck.cs) |
 | Menü, Tastatur und Maus | [Lobby.cs](../Game/Lobby.cs), [Main.cs](../Game/Main.cs), [OrderBar.cs](../Game/OrderBar.cs) | [ExportCheck.cs](../Game/ExportCheck.cs) |
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [TerrainModels.cs](../Game/TerrainModels.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
@@ -37,10 +38,15 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Kosten,
 Zeiten und Einheitenwerte stehen in [Roster.cs](../Core/Roster.cs).
-Im Spiel ruft `Main._Process` für jedes volle Zeitintervall `Session.Step`
+Im lokalen Spiel ruft `Main._Process` für jedes volle Zeitintervall `Session.Step`
 auf. Die Methode plant den Computerzug und ruft `Battle.Advance` auf.
 Vier Schritte ergeben eine Spielsekunde. Verwende
 `Battle.TicksPerSecond` und `Session.StepSeconds`.
+Im [Netzwerkspiel](Netzwerk.md) führt `Duel` erst beide Befehlslisten
+und danach `Session.AdvanceTurn` aus. Neue Spieleraktionen benötigen eine
+begrenzte, geprüfte Darstellung in `PlayerCommand`. Direkte Änderungen an
+`session.Match` aus der Bedienoberfläche umgehen diesen Abgleich.
+
 Kamerabewegung, Bildrate, Partikel und Shaderzeit dürfen die Wertung nicht
 verändern. Auch die beschleunigte Abnahme durchläuft diese Schritte.
 

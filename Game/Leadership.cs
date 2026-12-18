@@ -19,7 +19,12 @@ public partial class Main
             Succession.Hold=>Succession.Automatic,
             _=>Succession.Suggest
         };
-        session.Match.SetSuccession(Player,platoonBook.Mode);
+        if (session.Submit(new(PlayerAction.Succession,(int)platoonBook.Mode)) is string error)
+        {
+            platoonBook.Mode=view.Succession;
+            Notify(error);
+            return;
+        }
         view=session.View;
         if (orphan!=null) orphan=view.Platoons.Single(g=>g.Number==orphan.Number);
         RecordInput(view.Tick,"Führungswechsel",[],SuccessionLabel,rejected:false);
@@ -66,7 +71,7 @@ public partial class Main
     private void OpenSuccession(Platoon group)
     {
         BeginPlanning();
-        session.Match.RefreshOffers(Player);
+        if (duel==null) session.Match.RefreshOffers(Player);
         view=session.View;
         orphan=view.Platoons.Single(g=>g.Number==group.Number);
     }
@@ -81,9 +86,9 @@ public partial class Main
         bool order=OrderLeadership.HasPoint(cursor);
         string? error;
         if (AcceptLeadership.HasPoint(cursor) && group.Offer is OfficerOffer offer)
-            error=session.Match.AcceptOffer(Player,group.Number,offer);
+            error=session.Submit(new(PlayerAction.Accept,group.Number,offer.Destination ?? 0,[offer.OfficerId]));
         else if (order && group.Replacement==null && view.Pending(group.Number,Kind.Officer)==0)
-            error=session.Match.Reinforce(Player,group.Number,true);
+            error=session.Submit(new(PlayerAction.Reinforce,group.Number,1));
         else return;
         RecordInput(view.Tick,"Führungswechsel",session.Selection,error ?? "OK",training:order);
         view=session.View;
@@ -91,6 +96,12 @@ public partial class Main
         {
             orphan=view.Platoons.Single(g=>g.Number==group.Number);
             plannerMessage=error;
+            return;
+        }
+        if (duel!=null)
+        {
+            Notify("Führungswechsel vorgemerkt");
+            ClosePlanner();
             return;
         }
         var target=view.Own.FirstOrDefault(p=>session.Selection.Contains(p.Id))?.PlatoonNumber;

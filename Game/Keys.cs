@@ -37,7 +37,7 @@ public partial class Lobby
                 game.Current.Match.Paused = false;
             return;
         }
-        resumeAfterKeys = game!=null && !game.Current.Match.Paused && !game.Current.Match.Finished;
+        resumeAfterKeys = game is { Connection:null } && !game.Current.Match.Paused && !game.Current.Match.Finished;
         game?.PrepareHelp();
         if (resumeAfterKeys)
             game!.Current.Match.Paused = true;

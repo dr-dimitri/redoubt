@@ -8,7 +8,7 @@ beginne mit dem [Schnellstart im Gefecht](#schnellstart-im-gefecht).
 
 | Was möchtest du tun? | Kapitel |
 | --- | --- |
-| Eine Partie einrichten | [Spielweisen](#fünf-spielweisen) · [Kampagne](#kampagne-die-somme) · [Ton](#ton-und-lautstärke) · [Grabenherrschaft](#grabenherrschaft) · [Computergegner](#computergegner) |
+| Eine Partie einrichten | [Spielweisen](#fünf-spielweisen) · [1 gegen 1](#1-gegen-1-im-netzwerk) · [Kampagne](#kampagne-die-somme) · [Ton](#ton-und-lautstärke) · [Grabenherrschaft](#grabenherrschaft) · [Computergegner](#computergegner) |
 | Die Steuerung lernen | [Übungsheft](#übungsheft) · [Freie Übung](#freie-übung) · [Tastenbelegung](#tastenbelegung) · [Kamera und Pause](#kamera-und-pause) |
 | Trupps führen | [Taktikübersicht](Taktik.md) · [Gruppen und Befehle](#gruppen-und-befehle) · [Zugführung](#einen-zug-führen-lassen) · [Autonomie](#autonomie-der-eigenen-bodentrupps) · [Sanitätsdienst](#sanitätsdienst) |
 | Die Basis ausbauen | [Einheiten und Bauten](#einheiten-und-bauten) · [Ausbildung](#kaserne-und-warteschlange) · [Baubereiche](#baubereiche) · [Reparaturen](#befestigungen-und-reparaturen) |
@@ -25,6 +25,50 @@ beginne mit dem [Schnellstart im Gefecht](#schnellstart-im-gefecht).
 
 HQ-Gefecht, Grabenherrschaft und freie Übung haben kein Zeitlimit. Fallen im HQ-Gefecht beide Hauptquartiere im
 selben Schritt, endet die Partie unentschieden.
+
+### 1 gegen 1 im Netzwerk
+
+Spielt in **Beaumont-Hamel** oder **Pozières** ein HQ-Gefecht, eine Partie
+Grabenherrschaft oder Wechselnde Front. Ihr braucht dieselbe Spielversion.
+Beide Rechner müssen sich direkt über **TCP-Port 41916** erreichen können.
+Am einfachsten geht das im selben privaten Netzwerk oder in einem bereits
+eingerichteten privaten VPN. Redoubt richtet keine Portfreigaben ein.
+
+1. **Einladen.** Wähle Karte, Spielweise und deine Seite. Klicke neben
+   „Partie starten“ auf **1 gegen 1**. Wähle deine IP-Adresse im gemeinsamen
+   Netz und klicke **Einladung öffnen**. Erst jetzt wartet Redoubt auf einen
+   Gast. Die Einladung gilt zwei Minuten und für einen einzigen Versuch.
+2. **Code weitergeben.** Markiere den 43 Zeichen langen Code und kopiere
+   ihn. Teile IP-Adresse und Code nur mit deinem Mitspieler, etwa über einen
+   vertraulichen Chat. Wer den Code kennt, kann sich als Gast ausgeben.
+   Achte beim Kopieren auch auf den Verlauf deiner Zwischenablage.
+3. **Beitreten.** Öffne beim zweiten Rechner **1 gegen 1**. Gib rechts die
+   IP-Adresse des Einladenden und den Code ein. Klicke **Verbindung anfragen**.
+   Du übernimmst die andere Seite der angebotenen Partie. Eine lokale
+   Gegnerstufe oder ein KI-Modell spielt dabei keine Rolle.
+4. **Prüfen und starten.** Vergleicht die angezeigte Gegenstelle, den Ort,
+   die Spielweise und eure Seiten. Erst wenn beide **Partie bestätigen**
+   wählen, beginnt das Gefecht. Bei einem unerwarteten Gast brich ab.
+5. **Verlassen.** Mit **Esc** oder der Leertaste öffnest du das Menü.
+   **Zur Auswahl** beendet die Verbindung für beide. Der Spielstand wird
+   verworfen. Für die nächste Partie braucht ihr eine neue Einladung.
+
+**Die Zeit läuft in allen Menüs weiter.** Befehle gelten ab dem nächsten
+gemeinsamen Schritt. F2 regelt die Autonomie der eigenen Trupps. F3 und R
+können weder die Seite wechseln noch die Partie neu starten. Pro Seite
+sind bis zu 192 mobile Einheiten und 192 Bauten einschließlich vorgemerkter
+Aufträge möglich. Ein Verbindungsabbruch zählt für niemanden als Sieg.
+
+**Wenn die Verbindung scheitert**, prüft die gewählte Netzwerkschnittstelle,
+die Spielversion und den Zugang zum lokalen Netzwerk. macOS kann beim
+ersten Beitritt nach dem Zugriff fragen. Benutzt bei einem Fehlversuch einen
+neuen Code. Die App verbindet sich nicht selbstständig erneut.
+
+**Spiele mit Personen, denen du vertraust.** Die Verbindung ist verschlüsselt.
+Beide Rechner simulieren das gesamte Gefecht. Eine veränderte App könnte
+deshalb auf ihrem eigenen Rechner den Nebel des Krieges ausblenden oder die
+Partie absichtlich anhalten. Der Code bestätigt die Einladung und garantiert
+keine unveränderte Software. Mehr über [Schutz und Datenmenge](Netzwerk.md).
 
 ### Wechselnde Front
 

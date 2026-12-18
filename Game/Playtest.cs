@@ -60,7 +60,7 @@ public partial class Main
 
     private void BeginPlaytest()
     {
-        if (!Location.TrenchVictory || Practice || Exercise!=null || FrontMode || Stage!=null) return;
+        if (Connection!=null || !Location.TrenchVictory || Practice || Exercise!=null || FrontMode || Stage!=null) return;
         var args = OS.GetCmdlineUserArgs();
         var path = args.FirstOrDefault(a=>a.StartsWith("--spieltest=",StringComparison.Ordinal))?.Split('=',2)[1];
         if (!string.IsNullOrWhiteSpace(path) && !args.Contains("--benchmark"))
@@ -75,6 +75,7 @@ public partial class Main
 
     public override void _ExitTree()
     {
+        Connection?.Dispose();
         session.Abort();
         EndPlaytest("Abbruch");
     }

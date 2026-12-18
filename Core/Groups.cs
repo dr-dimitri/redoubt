@@ -56,6 +56,7 @@ public sealed partial class Session
     {
         if (Selection.Count != 1)
             return "Einen Bau auswählen";
+        if (Network!=null) return Submit(new(PlayerAction.Dismantle,Units:[..Selection]));
         var error = Match.Dismantle(Player, Selection.Single());
         if (error == null)
         {

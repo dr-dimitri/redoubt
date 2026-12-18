@@ -48,6 +48,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public void Restart()
     {
+        if (Network!=null) return;
         var previous = Match;
         foreach (var side in Enum.GetValues<Side>()) previous.SetTargetEvaluator(side,null);
         Match = create();
@@ -91,6 +92,8 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     public string Order(IEnumerable<int> participants, OrderKind kind, int? zone = null,
         Cell? point = null, Cell? end = null, bool mini=false)
     {
+        if (Network!=null)
+            return Submit(new(PlayerAction.Order,(int)kind,(zone ?? -1)+1,[..participants],point,end)) ?? "Auftrag vorgemerkt";
         if (Attempt==null || Match.Paused)
             return Match.Order(Player,participants,kind,zone,point,end);
         var ids=participants.ToHashSet();
@@ -102,6 +105,8 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public string Command(Cell? target, bool attackBuilding = false)
     {
+        if (Network!=null)
+            return Submit(new(PlayerAction.Target,attackBuilding ? 1 : 0,Units:[..Selection],Point:target)) ?? "Auftrag vorgemerkt";
         if (Attempt==null || Match.Paused) return ExecuteCommand(target,attackBuilding);
         if (Attempt.Lesson.Start.Id==LessonBook.Route && target!=null && !attackBuilding)
             return Order(Selection,OrderKind.Advance,point:target);
@@ -113,6 +118,7 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public string RetreatAll()
     {
+        if (Network!=null) return Submit(new(PlayerAction.Retreat)) ?? "Rückzug vorgemerkt";
         if (Attempt==null || Match.Paused) return Match.RetreatAll(Player);
         var before=View;
         var ids=before.Own.Where(p=>p.Kind.GroundTroop() && p.Ready(before.Tick)).Select(p=>p.Id).ToHashSet();
@@ -123,6 +129,8 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
 
     public string StopBarrage(bool selectedOnly=false)
     {
+        if (Network!=null)
+            return Submit(new(PlayerAction.CeaseFire,selectedOnly ? 1 : 0,Units:selectedOnly ? [..Selection] : [])) ?? "Feuerstopp vorgemerkt";
         var scope=selectedOnly ? Selection : null;
         if (Attempt==null || Match.Paused) return Match.StopBarrage(Player,scope);
         var before=View;
@@ -159,6 +167,11 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
     }
 
     public void Step()
+    {
+        if (Network==null) AdvanceTurn();
+    }
+
+    internal void AdvanceTurn()
     {
         if (Ended || Match.Paused || Attempt?.AwaitingPrediction==true)
             return;

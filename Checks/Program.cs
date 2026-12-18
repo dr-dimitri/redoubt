@@ -1,5 +1,12 @@
 using Redoubt;
 
+if (args.FirstOrDefault()=="--netzwerk")
+{
+    DuelChecks.Run();
+    DuelNetwork.Run().GetAwaiter().GetResult();
+    return;
+}
+
 if (args.FirstOrDefault()=="--zugtaktik")
 {
     ExerciseChecks.CompareTactics(args.Contains("--entscheidungen"),args.Contains("--sprungwechsel"));
@@ -151,6 +158,7 @@ static void CheckRulesAndLessons()
 {
     ProductionChecks.Run();
     CheckRules();
+    DuelChecks.Run();
     Planning.Check();
     Play.Check();
     Profiles.Check(TestField);
