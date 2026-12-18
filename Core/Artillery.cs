@@ -83,7 +83,7 @@ public sealed partial class Battle
         foreach (var unit in pieces.Values.Where(p=>p.Kind.GroundTroop() && p.Ready(Tick)).ToArray())
         {
             var response = unit.Response;
-            if (response?.Visit!=null)
+            if (unit.Shelter!=null)
                 continue;
             if (response?.Until<=Tick || response is {Maneuver:true} && response.Destination==unit.Cell)
                 response = null;
@@ -97,7 +97,7 @@ public sealed partial class Battle
                     until = Math.Max(until,shot.Impact.Born);
             // Warnings remain audible and visible even when the squad must
             // finish a command. Never use a response to suspend that command.
-            if (unit.Directed || unit.Passage!=null || Level(unit) == Autonomy.Manual)
+            if (unit.Directed || unit.Passage!=null || unit.Automatic?.Prone==true || Level(unit) == Autonomy.Manual)
             {
                 if (unit.Response != null || unit.WarningUntil != until)
                     pieces[unit.Id] = unit with { Response = null, WarningUntil = until };

@@ -359,8 +359,9 @@ public partial class Lobby
         active._Process(90);
         var troops=match.View.Own.Where(p=>p.Kind.GroundTroop()).ToArray();
         Require(troops.Select(p=>p.Cell).Distinct().Count()==39 && troops.All(p=>p.Target==null) &&
-            troops.Count(p=>p.Automatic?.Trench==true && OwnTrench(p.Cell))==seats,
-            "Grabenbesetzung mit drei Zügen");
+            troops.Count(p=>p.Automatic?.Trench==true && OwnTrench(p.Cell))==seats &&
+            troops.Count(p=>p.Underground(match.View.Tick))==39-seats,
+            "Graben- und Bunkerbesetzung mit drei Zügen");
         Press(Key.Q);
         Press(Key.C);
         active._Process(1);

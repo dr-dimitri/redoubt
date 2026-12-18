@@ -321,7 +321,7 @@ public partial class Main
         {
             if (view.Breaches.Contains(door))
                 continue;
-            int count = view.Own.Count(p=>p.Response?.Visit?.Door==door);
+            int count = view.Own.Count(p=>p.Shelter?.Door==door);
             if (Pixels<26 && count==0 && hover!=door)
                 continue;
             var at = Screen(door)-Vector2.Down*(Pixels*.47f+9);
@@ -895,7 +895,7 @@ public partial class Main
                 $"{hits} von {Battle.BunkerProtection} Treffern abgefangen";
             info = $"Bunker   ·   {damage}";
             if (!Battle.EnemyTrench(Location,Player,hover))
-                info += $"   ·   {view.Own.Count(p=>p.Response?.Visit?.Door==hover)}/{Battle.BunkerCapacity} belegt";
+                info += $"   ·   {view.Own.Count(p=>p.Shelter?.Door==hover)}/{Battle.BunkerCapacity} belegt";
         }
         else if (Location.ObjectiveTrench(hover))
         {
@@ -919,7 +919,7 @@ public partial class Main
         else if (session.Selection.Count == 1 && ShowStances)
         {
             var unit = view.Own.Single(p => session.Selection.Contains(p.Id));
-            var state = unit.Response?.Visit!=null ? Activity(unit,view.Tick) :
+            var state = unit.Shelter!=null ? Activity(unit,view.Tick) :
                 unit.Response is {Shell:true} ? "Artillerie! Deckung suchen" :
                 unit.Halted || unit.Assignment != null || unit.Duty != null || unit.Station!=null || unit.Treating!=null ? Activity(unit,view.Tick) :
                 unit.Entering ? "Besetzt Gebäude" : unit.Garrisoned ?

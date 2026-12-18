@@ -645,7 +645,7 @@ public sealed partial class Battle
                 (p.Side==piece.Side || p.Entering && Spots(p,moved))).ToArray())
                 pieces[other.Id] = other with { Target=null, Entering=false,
                     Assignment=other.Assignment is AmbushOrder ? new Assignment(OrderKind.Hold) :
-                        other.Assignment?.Kind==OrderKind.Cover ? other.Assignment : null };
+                        other.Assignment is RetreatToPost or { Kind:OrderKind.Cover } ? other.Assignment : null };
     }
 
     public const int RepairPerTick = 2;
@@ -660,6 +660,7 @@ public sealed partial class Battle
             // A pioneer can work at a quiet post. Movement and defence of
             // the post take precedence unless the player ordered the repair.
             if (crew.RepairOrder == null && (Level(crew) < Autonomy.Support || crew.Halted ||
+                crew.Automatic is { Bunker:not null } or { Prone:true } ||
                 crew.Joining || crew.Station is Cell post && post!=crew.Cell ||
                 (crew.Station!=null || crew.Assignment?.Kind==OrderKind.Hold) &&
                 pieces.Values.Any(p=>CanEngage(crew,p))))
@@ -737,7 +738,8 @@ public sealed partial class Battle
         foreach (var actor in units)
         {
             if (actor.Stats.Power == 0 || !actor.Ready(Tick) || actor.NextShot > Tick || actor.InTransit(Tick) ||
-                actor.Response is {Shell:true} || actor.Repairing != null || actor.Flight is { OnMission: false })
+                actor.Response is {Shell:true} || actor.Automatic?.Bunker!=null ||
+                actor.Repairing != null || actor.Flight is { OnMission: false })
                 continue;
             if (actor.Target==null && actor.Assignment is AmbushOrder)
             {

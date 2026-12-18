@@ -391,7 +391,7 @@ internal sealed partial class Troops
                 if (p.Underground(view.Tick))
                 {
                     if (visible) root.Hide();
-                    root.Position = Point(view,p.Response!.Visit!.Door);
+                    root.Position = Point(view,p.Shelter!.Door);
                     return;
                 }
                 position+=sidesteps.GetValueOrDefault(p.Id);
@@ -402,7 +402,7 @@ internal sealed partial class Troops
                     root.Position = position-Vector3.Up*.29f;
                     model.Travel = model.Duration;
                 }
-                if (p.Response?.Visit is { } visit)
+                if (p.Shelter is { } visit)
                 {
                     MarkersMoving = true;
                     var path = visit.Trail;
@@ -458,7 +458,7 @@ internal sealed partial class Troops
             }
             var offset = position - previous;
             bool walking = offset.Length() > .015f;
-            if (!VisibleMotion && (walking || rolling || p.Response?.Visit != null))
+            if (!VisibleMotion && (walking || rolling || p.Shelter != null))
                 VisibleMotion = camera.IsPositionInFrustum(previous);
             MarkersMoving |= walking || model.Balloon;
             if ((p.Kind.GroundTroop() || p.Kind.Artillery()) && p.Cell != model.Cell)

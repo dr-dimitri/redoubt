@@ -59,7 +59,8 @@ public sealed partial class Battle
             var group = medic.PlatoonNumber is int n ? platoons[(int)medic.Side][n] : null;
             bool marching=group?.Order?.Task==Mission.Retreat && medic.Assignment?.Kind==OrderKind.Retreat && medic.Target!=null;
             bool retreat=marching || medic.SupportingRetreat;
-            if (medic.Halted || medic.Response!=null || medic.BoundToHouse || medic.Joining ||
+            if (medic.Halted || medic.Response!=null || medic.Automatic is { Bunker:not null } or { Prone:true } ||
+                medic.BoundToHouse || medic.Joining ||
                 !direct && !retreat && (medic.Target!=null || medic.Directed && !standing))
                 continue;
             var origin = group?.Leader!=null ? group.Rally : medic.AidBase ?? medic.Cell;

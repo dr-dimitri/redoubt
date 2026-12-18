@@ -135,7 +135,7 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public bool Garrisoned { get; init; }
     public bool DefenceHouse { get; init; }
     public bool BoundToHouse => Garrisoned && !DefenceHouse;
-    public bool HasHouseOrder => BoundToHouse || Entering && Assignment?.Kind!=OrderKind.Cover;
+    public bool HasHouseOrder => BoundToHouse || Entering && Assignment is not RetreatToPost and not {Kind:OrderKind.Cover};
     public bool CanFollowPlatoon => Kind.GroundTroop() && !Directed && !CanRelease && !BoundToHouse;
     public int? RepairOrder { get; init; }
     public int? Repairing { get; init; }
@@ -147,7 +147,7 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public bool InTransit(int tick) => Kind.Artillery() && (MoveAt > tick || Assignment is GunMove && Target != null);
     public bool Firing(int tick) => Ready(tick) && tick - LastAttack < Battle.TicksPerSecond;
     public bool PioneerActive(int tick) => Kind == Kind.Pioneer && !Underground(tick) && Ready(tick) && MoveAt <= tick;
-    public bool Underground(int tick) => Response?.Visit is { } visit && tick>=visit.InsideAt;
+    public bool Underground(int tick) => Shelter is { } visit && tick>=visit.InsideAt;
     internal bool Observing(int tick) => Ready(tick) && !Underground(tick) && Flight?.OnGround != true;
     public bool Sees(Cell cell, int tick) => Observing(tick) && Nearest(cell).Within(cell, Stats.Sight);
 }
@@ -224,6 +224,8 @@ public partial record BattleView(Scenario Map, Side Side, int Tick, int Supply, 
             return Posture.Stand;
         if (piece.Garrisoned)
             return piece.Firing(Tick) ? Posture.Stand : Posture.Kneel;
+        if (piece.Automatic?.Prone==true)
+            return Posture.Prone;
         if (piece.Preference != Posture.Auto)
             return piece.Preference;
         if (piece.Response is {Shell:true} && !Cover(piece.Cell))

@@ -527,9 +527,16 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   `RetreatPath` gilt für Bewegung und Vorschau. `ReturnToLine` vergibt
   Grabenplätze zuerst an Infanterie, Scharfschützen und Flammenwerfer,
   danach an Offiziere, Sanitäter und Pioniere. Alle nutzen auch die
-  hinteren Gräben. Die Reserve kommt erst bei fehlenden erreichbaren
-  Plätzen zum Zug. `MedicPost` sichert den Platz während der automatischen
-  Versorgung. Prüfe Platzwahl, Wechsel der
+  hinteren Gräben. Erst danach sucht [ReservePosition](../Core/RetreatCover.cs)
+  freie Bunker, Trichter und stehende Häuser nach Abstand zum eigenen
+  Graben. Fehlt jede Deckung, hält der Trupp die Stellung im Liegen.
+  `ReservedBunker` zählt Anmarsch, Rückzugsreserve und vorübergehenden
+  Schutz bei Beschuss zusammen. Nur der Schutz bei Beschuss läuft nach
+  zehn Sekunden ab. Prüfe auch während des Marsches, ob eine Reservierung
+  durch einen Verlust frei wird. [RetreatCover.cs](../Checks/RetreatCover.cs)
+  prüft das Nachrücken, den Durchgang zur Haustür und den Einsturz von
+  Gebäuden und Bunkern. `MedicPost` sichert den Platz während der
+  automatischen Versorgung. Prüfe Platzwahl, Wechsel der
   Sicherung, Einschläge und Zugsicht mit [Retreat.cs](../Checks/Retreat.cs).
   Der Zug besitzt einen Auftrag, jedes Mitglied ein
   eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für

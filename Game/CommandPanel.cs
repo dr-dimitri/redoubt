@@ -91,6 +91,9 @@ public partial class Main
     {
         if (unit.Halted) return "Halt · J";
         if (unit.WaitFor!=null) return unit.Target==null ? "Wartet am Ziel" : "Zum Warteplatz";
+        if (unit.Automatic?.Bunker!=null)
+            return unit.Underground(tick) ? "Reserve im Bunker" : "Zum Bunker";
+        if (unit.Automatic?.Prone==true) return "Hält Stellung · Liegen";
         if (unit.Response?.Visit!=null)
             return unit.Underground(tick) ? $"Bunker · {(unit.Response.Until-tick+3)/4} s" : "Zum Bunker";
         if (unit.Response is {Shell:true}) return "Artillerie!";
@@ -150,6 +153,7 @@ public partial class Main
                 unit.Target!=null ? "Kehrt zurück" : "Gesichert";
         if (unit.Assignment?.Kind == OrderKind.Cover) return "Sucht Schutz";
         if (unit.Assignment is {Kind: OrderKind.Capture} job) return $"Zone {(char)('A'+job.ReferenceId)}";
+        if (unit.Assignment is RetreatToPost { Post.Bunker:not null }) return "Zum Bunker";
         if (unit.Assignment?.Kind == OrderKind.Retreat) return unit.Waiting ? "Rückweg blockiert" : "Rückzug";
         if (unit.Assignment?.Kind == OrderKind.Attack) return "Angriff";
         if (unit.Flight != null) return unit.Flight.Label;
@@ -175,6 +179,7 @@ public partial class Main
         {
             if (post.DefendAt!=null) return unit.Target!=null ? "Verteilt sich" : "Verteidigt";
             if (post.Trench) return unit.Target!=null ? "Zum Graben" : "Im Graben";
+            if (post.AfterRetreat && view.Map.Crater(unit.Cell)) return "Im Trichter";
             if (unit.SupportingRetreat) return unit.Target!=null ? "Zum Zug" : "Beim Zug";
             if (unit.Target!=null) return "Zur Kaserne";
             return unit.Kind==Kind.Pioneer || unit.Kind.SupportRole() ? "Bereitschaft" : "Reserve";

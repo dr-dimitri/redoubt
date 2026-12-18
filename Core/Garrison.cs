@@ -59,13 +59,13 @@ public sealed partial class Battle
                     Garrisoned = false, DefenceHouse = false, Entering = false, WindowOrder = false,
                     Target = p.Assignment is MarchOrder ? p.Target : null,
                     Assignment = p.Assignment is AmbushOrder ? new Assignment(OrderKind.Hold) :
-                        p.Assignment is MarchOrder or { Kind: OrderKind.Hold } ? p.Assignment : null,
+                        p.Assignment is MarchOrder or RetreatToPost or { Kind: OrderKind.Hold } ? p.Assignment : null,
                     Repairing = null, RepairOrder = null
                 };
             }
             else if (p.Assignment?.Kind!=OrderKind.Barrage)
                 pieces[p.Id] = p with { Target = null, Entering = false,
-                    Assignment = p.Assignment?.Kind == OrderKind.Cover ? p.Assignment : null };
+                    Assignment = p.Assignment is RetreatToPost or { Kind:OrderKind.Cover } ? p.Assignment : null };
         }
     }
 }

@@ -6,6 +6,12 @@ namespace Redoubt;
 // The underground places are separate from regular movement along the trench.
 public sealed record ShelterVisit(Cell Door, ImmutableArray<Cell> Trail, int InsideAt);
 
+public sealed partial record Piece
+{
+    public ShelterVisit? Shelter => Response?.Visit ?? Automatic?.Bunker;
+    internal Cell? ReservedBunker => (Assignment as RetreatToPost)?.Post.Bunker?.Door ?? Shelter?.Door;
+}
+
 public sealed partial class Battle
 {
     public const int BunkerCapacity = 3, BunkerProtection = 5, BunkerSeconds = 10;
@@ -57,6 +63,41 @@ public sealed partial class Battle
             !p.Concealed && !p.Underground(Tick) && line.Any(c=>c.Within(p.Cell,10)));
     }
 
+    private bool BunkerFull(Cell door,int except) =>
+        pieces.Values.Count(p=>p.Id!=except && p.ReservedBunker==door)>=BunkerCapacity;
+
+    // Walk the same four trench links as for a shell warning, backwards
+    // from the door. Reserve a separate return position on the rear bank
+    // for each squad so that even a forced evacuation cannot stack units.
+    private Dictionary<Cell,ShelterVisit> BunkerApproaches(Piece unit,TrenchLine line,HashSet<Cell> blocked)
+    {
+        var entrances=new Dictionary<Cell,ShelterVisit>();
+        foreach (var door in Map.Bunkers.OrderBy(c=>c.Y).ThenBy(c=>c.X))
+        {
+            if (!EnemyTrench(Map,unit.Side.Other(),door) || breaches.Contains(door) || blocked.Contains(door) ||
+                BunkerFull(door,unit.Id) || FrontThreatened(unit.Side,door)) continue;
+            var paths=new Queue<ImmutableArray<Cell>>();
+            var seen=new HashSet<Cell> { door };
+            paths.Enqueue([door]);
+            while (paths.TryDequeue(out var path))
+            {
+                var trench=path[0];
+                foreach (var bank in Board.Cardinal(trench))
+                {
+                    if (!board.Open(bank) || board.Trenches.Contains(bank) || line.BeyondFront(bank) ||
+                        entrances.TryGetValue(bank,out var prior) && prior.Trail.Length<=path.Length+1) continue;
+                    entrances[bank]=new(door,path.Insert(0,bank),0);
+                }
+                if (path.Length>=5) continue;
+                foreach (var next in board.TrenchLinks(trench))
+                    if (seen.Add(next) && !breaches.Contains(next) && !blocked.Contains(next) &&
+                        EnemyTrench(Map,unit.Side.Other(),next))
+                        paths.Enqueue(path.Insert(0,next));
+            }
+        }
+        return entrances;
+    }
+
     private CoverResponse? ShelterBelow(Piece unit,int deadline)
     {
         if (!board.Trenches.Contains(unit.Cell) || breaches.Contains(unit.Cell) ||
@@ -71,8 +112,7 @@ public sealed partial class Battle
             int enter = Tick+trail.Length;
             if (enter>deadline)
                 break;
-            if (Map.Bunkers.Contains(door) &&
-                pieces.Values.Count(p=>p.Response?.Visit?.Door==door)<BunkerCapacity)
+            if (Map.Bunkers.Contains(door) && !BunkerFull(door,unit.Id))
             {
                 if (FrontThreatened(unit.Side,door))
                     return null;
@@ -92,12 +132,20 @@ public sealed partial class Battle
     {
         foreach (var unit in pieces.Values)
         {
-            if (unit.Response?.Visit is not { } visit)
+            if (unit.Shelter is not { } visit)
                 continue;
-            if (Tick>=unit.Response.Until || breaches.Contains(visit.Door) ||
+            if (Tick>=unit.Response?.Until || breaches.Contains(visit.Door) ||
                 !unit.Underground(Tick) && visit.Trail.Any(breaches.Contains) ||
                 FrontThreatened(unit.Side,visit.Door))
-                pieces[unit.Id] = unit with { Response=null };
+            {
+                if (unit.Automatic is { Bunker:not null } reserve)
+                {
+                    var outside=unit with { Automatic=reserve with { Bunker=null } };
+                    pieces[unit.Id]=outside;
+                    AssignPost(outside,Observe(unit.Side));
+                }
+                else pieces[unit.Id]=unit with { Response=null };
+            }
         }
     }
 

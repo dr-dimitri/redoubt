@@ -170,7 +170,11 @@ public sealed partial class Battle
         for (int i=0;i<plan.Path.Length;i++)
         {
             var next=plan.Path[i];
-            if (!board.Open(next) || !board.CornerClear(from,next,occupied)) return false;
+            // A manned ladder can also lead straight into a house. Only
+            // the final step may use its doorway, never an intermediate one.
+            bool doorway=mover.Entering && mover.Target==next && i==plan.Path.Length-1 &&
+                houses.GetValueOrDefault(next)>0;
+            if (!board.Open(next) && !doorway || !board.CornerClear(from,next,occupied)) return false;
             if (i>0 && from.X!=next.X && from.Y!=next.Y && !board.Trenches.Contains(from))
             {
                 corners.Add(new(from.X,next.Y));
@@ -204,7 +208,8 @@ public sealed partial class Battle
         foreach (var unit in pieces.Values)
         {
             if (unit.Passage is not { } passage || unit.MoveAt>Tick) continue;
-            StepTroop(unit,passage.Steps[0],null,false);
+            var next=passage.Steps[0];
+            StepTroop(unit,next,null,houses.GetValueOrDefault(next)>0);
             pieces[unit.Id]=pieces[unit.Id] with
             {
                 Passage=passage.Steps.Length==1 ? null : passage with { Steps=passage.Steps.RemoveAt(0) }
