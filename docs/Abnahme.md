@@ -7,6 +7,17 @@ fehlenden Nachschub, Pause, den Wechsel zur nächsten Einheit, Abbruch
 und Neubau. Mit zehn Zügen und mehreren Kasernen erreicht das Mausrad
 auch die letzte Kaserne, ohne die Karte zu zoomen.
 
+Die folgenden Prüfungen decken schnelle Eingaben und einen
+Führungswechsel unter Verlusten ab.
+
+| Prüfablauf | Erwartetes Ergebnis |
+| --- | --- |
+| In der Zeile **Waffenfabrik** zweimal schnell auf **+ Bauen** klicken, dann den Bauplatz wählen. | Die Vorschau bleibt nach dem zweiten Klick aktiv. Genau eine Waffenfabrik entsteht. |
+| Abwechselnd Infanterie und Scharfschützen bestellen, danach abwechselnd leichte und Feldartillerie. Sobald beide Warteschlangen mehrere Seiten füllen, die Kaserne auf der Karte anklicken und den ersten sichtbaren Auftrag per Rechtsklick stornieren. | Der erste Infanterietrupp entfällt. Der Scharfschütze rückt nach. Die Fabrik behält alle Aufträge. |
+| Bei gewählter Kaserne **Ctrl + 1**, **⌘ + O**, **⌥ + P** und **⌘ + Rückschritt** an die Spielansicht senden. | Warteschlange, Nachschub, Gebäude und Auswahl bleiben erhalten. |
+| Während einer Minikartenfahrt den Zeiger zum oberen Fensterrand bewegen. Im zweiten Durchlauf den Rand vor dem Ende der Fahrt wieder verlassen. | Nur im ersten Durchlauf schwenkt die Kamera nach der Fahrt weiter. |
+| In `--zuege` auf beiden Seiten den letzten Trupp verlieren, während sein Ersatzoffizier unterwegs ist. | Der Offizier übernimmt den Verteidigungsauftrag und kann den freien Platz wieder besetzen lassen. |
+
 Bei [zwei laufenden Aufträgen](screenshots/spiel/produktion.png) und
 ausgewähltem HQ zeichnete Godot die Seitenleiste in 80 Bildern fünfmal
 neu, einmal pro simuliertem Spielschritt. Die Anzeige verwendet die

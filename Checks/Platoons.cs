@@ -55,6 +55,7 @@ internal static partial class PlatoonChecks
         }
         Casualties();
         Transfers();
+        LastSurvivor();
         Planning();
         Medicine();
         Contacts();
@@ -397,6 +398,31 @@ internal static partial class PlatoonChecks
         game.Dismantle(Blue,doors[0]);
         Step(game,2);
         Require(game.Observe(Blue).Own.Single(p=>p.Kind==Kind.Officer).PlatoonNumber==null,"Verwaister Auftrag");
+    }
+
+    private static void LastSurvivor()
+    {
+        foreach (var side in new[]{Blue,Gold})
+        {
+            var game=Field();
+            int leader=Add(game,Kind.Officer,new(9,8),side,1);
+            int soldier=Add(game,Kind.Infantry,new(10,8),side,1);
+            int replacement=Add(game,Kind.Officer,new(21,8),side);
+            Add(game,Kind.Barracks,new(19,5),side);
+            Require(game.Enlist(side,[leader,soldier])==null &&
+                game.DirectPlatoon(side,1,Mission.Defend,new(9,8))==null,"Verteidigung vor Führungswechsel");
+            int enemy=Add(game,Kind.Nest,new(8,8),side.Other());
+            game.Advance();
+            Require(game.ReplaceOfficer(side,1,replacement)==null,"Ersatz auf dem Weg zum letzten Trupp");
+            Step(game,4);
+            game.Dismantle(side.Other(),enemy);
+            var view=game.Observe(side);
+            Require(view.Members(1).Single().Id==replacement,"Nur der Ersatzoffizier überlebt");
+            Require(view.Platoons.Single() is {Leader:var id,Replacement:null,Order.Task:Mission.Defend} &&
+                id==replacement && game.TrainForOfficer(side,replacement,Kind.Infantry)==null &&
+                game.Observe(side).Platoons.Single().Strength.Length==1,
+                "Letzter Überlebender kann den Zug wieder aufstellen");
+        }
     }
 
     private static void Planning()

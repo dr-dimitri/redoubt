@@ -23,7 +23,9 @@ public partial class Main
 
     private void RearmEdge()
     {
-        if (drag==null && lineDrag==null && (!Stopped || Inspecting) && trip==null)
+        // AdvanceCamera finishes a minimap trip before scrolling. Remember
+        // a pointer that already reached the edge during that transition.
+        if (drag==null && lineDrag==null && (!Stopped || Inspecting))
             edgeActive=true;
     }
 

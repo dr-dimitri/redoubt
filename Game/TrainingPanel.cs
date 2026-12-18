@@ -100,7 +100,7 @@ public partial class Main
         "Gehe in den Graben" : "Verteile dich und verteidige die Stellung";
     internal Rect2 RallyButton(RallyMode mode) => mode==RallyMode.Trench ?
         new(Rail+106,DeckTop+3,159,22) : new(Rail+270,DeckTop+3,274,22);
-    private int BatchSlots => Math.Max(1,(int)((Size.X-634)/100));
+    internal int BatchSlots => Math.Max(1,(int)((Size.X-634)/100));
     private Rect2 QueueArrow(bool forward) => BarButton(forward ? 494+BatchSlots*100 : 460,29);
     internal Rect2 BatchRect(int i) => BarButton(494+i*100,95);
     private Rect2 RecruitCard(int i)

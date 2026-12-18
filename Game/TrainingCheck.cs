@@ -52,7 +52,9 @@ public partial class Lobby
         Click(active.Card(0).GetCenter());
         Click(active.Screen(Ground(Kind.Barracks)));
         Click(Row(2));
+        Click(Row(2),twice:true);
         Click(active.Screen(Ground(Kind.Factory)));
+        Require(match.View.Own.Count(p=>p.Kind==Kind.Factory)==1,"Bauvorschau nach Doppelklick");
         var barracks=Site(Kind.Barracks);
         active._Process(4);
         Click(Row(1));
@@ -91,11 +93,35 @@ public partial class Lobby
         Require(active.Progress(barracks)==null,"Balken nach Storno");
         active._Process(3);
         Require(active.Progress(factory)==null && match.View.Own.Any(p=>p.Kind==Kind.Light),"Geschütz ausgeliefert");
+        int supply=match.View.Supply;
+        Press(Key.Key1,ctrl:true);
+        Press(Key.O,meta:true);
+        Press(Key.P,alt:true);
+        Require(match.View.Training.Count==0 && match.View.Supply==supply,"Keine Bestellung über Systemkürzel");
+        Press(Key.Backspace,meta:true);
+        Require(match.Selection.SetEquals([barracks.Id]) && Site(Kind.Barracks).Id==barracks.Id,
+            "Kein Abriss mit Cmd + Rückschritt");
         Press(Key.Delete);
         active._Process(Kind.Barracks.Info().Cost/Battle.BaseIncome);
         Click(Row(1));
         Click(active.Screen(Ground(Kind.Barracks)));
         Require(Site(Kind.Barracks).Id!=barracks.Id,"Neubau über freie Kasernenzeile");
+        active._Process(8);
+        var rebuilt=Site(Kind.Barracks);
+        Click(Row(1),twice:true);
+        for (int i=0;i<=active.BatchSlots;i++) Press(i%2==0 ? Key.Key1 : Key.Key2);
+        Click(Row(2));
+        for (int i=0;i<=active.BatchSlots;i++) Press(i%2==0 ? Key.Key6 : Key.Key7);
+        await Drawn();
+        Require(match.View.Training[rebuilt.Id].Batches.Length==active.BatchSlots+1 &&
+            match.View.Training[factory.Id].Batches.Length==active.BatchSlots+1,"Zwei mehrseitige Warteschlangen");
+        Click(active.Marker(rebuilt));
+        await Drawn();
+        Require(match.Selection.SetEquals([rebuilt.Id]),"Kaserne auf der Karte nach Fabrikauswahl");
+        Click(active.BatchRect(0).GetCenter(),MouseButton.Right);
+        Require(match.View.Training[rebuilt.Id].Current==Kind.Sniper &&
+            match.View.Training[factory.Id].Batches.Length==active.BatchSlots+1,
+            "Storno am Anfang der neu gewählten Warteschlange");
         GD.Print($"GEBÄUDE UND PRODUKTION OK {active.Location.Name} {match.Player}");
     }
 

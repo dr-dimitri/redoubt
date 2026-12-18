@@ -586,7 +586,9 @@ Sie sichern ihre Positionen, versorgen Verwundete und behalten persönliche
 Aufträge. Wähle den Zug und mit Umschalt einen freien Offizier. Mit
 **Offizier zuweisen** übernimmt er, sobald er den Zug erreicht. Alternativ
 kannst du einen **Ersatzoffizier bestellen** oder den **Zug auflösen**.
-Der neue Offizier setzt den letzten Zugauftrag fort.
+Der neue Offizier setzt den letzten Zugauftrag fort. Fallen alle übrigen
+Mitglieder, während er unterwegs ist, übernimmt er den Zug an seinem
+Standort. Du kannst dann bei ihm die fehlenden Trupps nachbestellen.
 
 Im Zugmenü siehst du den aktuellen Bestand, das Soll, laufende Bestellungen
 und die Kosten. **Verluste ersetzen** bestellt die fehlenden Mitglieder
@@ -1119,7 +1121,10 @@ vor jeglichem Schaden.
 ### Kaserne und Warteschlange
 
 Jede fertige Kaserne hat eine eigene Warteschlange. Wähle sie links oder
-auf der Karte aus. Klicke für die abgebildete Bestellung auf **+10** bei der
+auf der Karte aus. Bei einem Gebäudewechsel siehst du die Warteschlange
+ab dem laufenden Auftrag. Mit den Pfeilen kannst du weitere Aufträge ansehen.
+
+Klicke für die abgebildete Bestellung auf **+10** bei der
 Infanterie, je **+5** bei Scharfschützen und Flammenwerfern und zweimal
 auf **+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
 werden zusammengefasst. Mit Esc oder **Zurück** verlässt du die Leiste.

@@ -137,6 +137,17 @@ public partial class Lobby
             $"Diagonale am Fenstereck · {diagonal}");
         Hover(window.End+Vector2.One);
         Verify(PanForQuarterSecond().Length()<.2f,"Schwenk außerhalb des Fensters");
+        Click(active.MiniMap.GetCenter());
+        active.AdvanceCamera(.15f);
+        Hover(new(window.GetCenter().X,window.Position.Y+2));
+        active.AdvanceCamera(.3f);
+        float afterTrip=PanForQuarterSecond().Dot(Vector2.Up);
+        Verify(afterTrip>85,$"Rand während Minikartenfahrt erreicht · {afterTrip:F1} px");
+        Click(active.MiniMap.GetCenter());
+        Hover(new(window.End.X-2,window.GetCenter().Y));
+        Hover(active.MiniMap.GetCenter());
+        active.AdvanceCamera(.4f);
+        Verify(PanForQuarterSecond().Length()<.2f,"Rand vor Ende der Minikartenfahrt verlassen");
         RestartGame();
         GD.Print($"KAMERA OK {active.Location.Name}   Maus {first:F1} / {full:F1} px   Trackpad {travel:F1} px   Zoom {ratio:F3}   Rand {rightTravel:F1} px/0,25 s");
     }

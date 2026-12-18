@@ -47,12 +47,12 @@ public partial class Main
         if (key.Keycode==Key.Z)
         {
             bool capture=!key.Pressed && zKey==ZKey.Held;
-            zKey=key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed ? ZKey.Held : ZKey.Up;
-            if (capture) CommandKey(key);
+            zKey=key.Pressed && !HasCommandModifier(key) ? ZKey.Held : ZKey.Up;
+            if (capture && !HasCommandModifier(key)) CommandKey(key);
             return true;
         }
         if (zKey==ZKey.Up || !key.Pressed || key.Keycode==Key.Shift) return false;
-        if (key.Keycode is <Key.Key0 or >Key.Key9 || key.CtrlPressed || key.AltPressed || key.MetaPressed)
+        if (key.Keycode is <Key.Key0 or >Key.Key9 || HasCommandModifier(key))
         {
             zKey=ZKey.Up;
             return false;
