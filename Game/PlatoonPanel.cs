@@ -107,35 +107,38 @@ public partial class Main
         if (recipient is int leader) ids.Add(leader);
         var selected = view.Own.Where(p=>ids.Contains(p.Id)).ToArray();
         var officer = selected.FirstOrDefault(p=>p.Kind==Kind.Officer && p.PlatoonNumber==null);
-        var match = session.Match;
         int n = group?.Number ?? 0;
         var error = action switch
         {
-            Management.Enlist => match.Enlist(Player,ids),
+            Management.Enlist => session.Submit(new(PlayerAction.Enlist,Units:[..ids])),
             _ when group==null => "Mitglieder genau eines Zugs wählen",
-            Management.Detach => match.Detach(Player,n,selected.Where(p=>p.Kind!=Kind.Officer).Select(p=>p.Id)),
-            Management.Defend when group.Leader is int id =>
-                match.DirectPlatoon(Player,n,Mission.Defend,view.Own.Single(p=>p.Id==id).Cell),
-            Management.Defend => "Zuerst einen Offizier zuweisen",
-            Management.Tactic => match.SetTactic(Player,n,group.Tactic switch
+            Management.Detach => session.Submit(new(PlayerAction.Detach,n,Units:[..selected.Where(p=>p.Kind!=Kind.Officer).Select(p=>p.Id)])),
+            Management.Defend => session.Submit(new(PlayerAction.Defend,n)),
+            Management.Tactic => session.Submit(new(PlayerAction.Tactic,n,(int)(group.Tactic switch
             {
                 MarchTactic.Closed => MarchTactic.Flexible,
                 MarchTactic.Flexible => MarchTactic.Objective,
                 MarchTactic.Objective => MarchTactic.Bounding,
                 _ => MarchTactic.Closed
-            }),
-            Management.Recall => match.RecallScreen(Player,n),
+            }))),
+            Management.Recall => session.Submit(new(PlayerAction.Recall,n)),
             Management.Commission when officer!=null && selected.Count(p=>p.Kind==Kind.Officer)==1 =>
-                match.ReplaceOfficer(Player,n,officer.Id),
+                session.Submit(new(PlayerAction.Replace,n,Units:[officer.Id])),
             Management.Commission => "Einen freien Offizier hinzuwählen",
-            Management.Request => match.Reinforce(Player,n,true),
-            Management.Reinforce => match.Reinforce(Player,n,false),
-            Management.Disband => match.Disband(Player,n),
+            Management.Request => session.Submit(new(PlayerAction.Reinforce,n,1)),
+            Management.Reinforce => session.Submit(new(PlayerAction.Reinforce,n)),
+            Management.Disband => session.Submit(new(PlayerAction.Disband,n)),
             _ => "Unbekannter Auftrag"
         };
         var label = administration.Single(o=>o.Action==action).Caption;
         RecordInput(view.Tick,label,ids,error ?? "OK",training:action is Management.Request or Management.Reinforce);
         view = session.View;
+        if (duel!=null)
+        {
+            Notify(error ?? $"{label} · vorgemerkt");
+            routes.Clear();
+            return;
+        }
         if (error==null && action==Management.Tactic)
         {
             expanded=OrderMenu.Platoon;

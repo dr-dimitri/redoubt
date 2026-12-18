@@ -32,11 +32,12 @@ public partial class Main
 
     private void TrainFor(Piece officer, Kind kind, int count)
     {
-        var error = session.Match.TrainForOfficer(Player,officer.Id,kind,count);
+        var error = session.Submit(new(PlayerAction.Recruit,(int)kind,count,[officer.Id]));
         RecordInput(view.Tick,$"TrainForOfficer {count} {kind}",[officer.Id],error ?? "OK",training:true);
         view = session.View;
         var group = view.Own.Single(p=>p.Id==officer.Id).PlatoonNumber;
-        Notify(error ?? $"{group}. Zug   ·   {count} × {kind.Info().Name} bestellt");
+        Notify(error ?? (duel!=null ? $"{count} × {kind.Info().Name} vorgemerkt" :
+            $"{group}. Zug   ·   {count} × {kind.Info().Name} bestellt"));
     }
 
     private bool OfficerClick(bool right)
@@ -152,14 +153,14 @@ public partial class Main
                 PlaceBuilding(Kind.Biplane,post.Cell,false);
             return;
         }
-        string? error = session.Match.Train(Player,post.Id,kind,count);
+        string? error = session.Submit(new(PlayerAction.Train,(int)kind,count,[post.Id]));
         RecordInput(view.Tick,$"Train {count} {kind}",[post.Id],error ?? "OK",training:true);
         view = session.View;
         if (error != null)
             Notify(error);
         else
         {
-            firstBatch = Math.Max(0,view.Training[post.Id].Batches.Length-BatchSlots);
+            if (duel==null) firstBatch = Math.Max(0,view.Training[post.Id].Batches.Length-BatchSlots);
             messageTime = 0;
         }
     }
@@ -168,7 +169,7 @@ public partial class Main
     {
         if (post.Rally==mode)
             return;
-        var error = session.Match.SetRally(Player,post.Id,mode);
+        var error = session.Submit(new(PlayerAction.Rally,(int)mode,Units:[post.Id]));
         RecordInput(view.Tick,$"Rally {mode}",[post.Id],error ?? "OK");
         view = session.View;
         messageTime = 0;
@@ -204,7 +205,7 @@ public partial class Main
                         OpenPlanner(post,firstBatch+i);
                         return true;
                     }
-                    if ((right || entire) && session.Match.CancelTraining(Player,post.Id,firstBatch+i,entire))
+                    if ((right || entire) && session.Submit(new(PlayerAction.Cancel,firstBatch+i,entire ? 1 : 0,[post.Id]))==null)
                     {
                         RecordInput(view.Tick,$"CancelTraining {firstBatch+i} {entire}",[post.Id],"OK",training:true);
                         view = session.View;

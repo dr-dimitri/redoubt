@@ -1,12 +1,13 @@
 ![Redoubt – Somme 1916](docs/screenshots/spiel/redoubt.jpg)
 
 <p align="center">
-  <strong>Echtzeittaktik für macOS und Windows</strong> &nbsp;·&nbsp; Einzelspieler &nbsp;·&nbsp; Spielbarer Prototyp<br>
+  <strong>Echtzeittaktik für macOS und Windows</strong> &nbsp;·&nbsp; Einzelspieler und 1 gegen 1 &nbsp;·&nbsp; Spielbarer Prototyp<br>
   <a href="#herunterladen-und-spielen"><strong>Herunterladen &amp; spielen</strong></a> &nbsp;·&nbsp;
   <a href="#auf-dem-mac-kompilieren">Kompilieren</a> &nbsp;·&nbsp;
   <a href="#fünf-orte-an-der-somme">Galerie</a> &nbsp;·&nbsp;
   <a href="#reichen-acht-punkte-vorsprung">Mitraten</a> &nbsp;·&nbsp;
   <a href="#deine-ersten-90-sekunden">Erste Partie</a> &nbsp;·&nbsp;
+  <a href="docs/Spielhandbuch.md#1-gegen-1-im-netzwerk">Netzwerkspiel</a> &nbsp;·&nbsp;
   <a href="docs/Spielhandbuch.md">Spielhandbuch</a>
 </p>
 
@@ -60,7 +61,13 @@ an. Ein freier Offizier übernimmt vor Ort den bisherigen Auftrag.
 ## Fünf Orte an der Somme
 
 In **Beaumont-Hamel** und **Pozières** spielst du gegen den Computer
-auf Leicht, Normal oder Schwer. In der [Grabenherrschaft](docs/Spielhandbuch.md#grabenherrschaft)
+oder [zu zweit über das Netzwerk](docs/Spielhandbuch.md#1-gegen-1-im-netzwerk).
+Für den Computergegner gibt es die Stufen Leicht, Normal und Schwer.
+Wähle für eine direkte Partie **1 gegen 1**. Ihr braucht dieselbe Spielversion,
+eine erreichbare IP-Adresse und einen neuen Einmalcode. Beide bestätigen den
+Start. Es gibt keinen zentralen Spielserver.
+
+In der [Grabenherrschaft](docs/Spielhandbuch.md#grabenherrschaft)
 zählt jeder Abschnitt im Rennen auf 300 Punkte. Im [HQ-Gefecht](docs/Spielhandbuch.md#schnellstart-im-gefecht)
 baust du deine Basis aus und versuchst, das gegnerische Hauptquartier zu zerstören.
 

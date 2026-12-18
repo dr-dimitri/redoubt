@@ -65,6 +65,7 @@ public sealed partial class Session
     // if the patient recovered or the damaged position disappeared.
     public string? Assist(Kind role, Cell target)
     {
+        if (Network!=null) return Submit(new(PlayerAction.Assist,(int)role,Units:[..Selection],Point:target));
         var before=View;
         var helpers=before.Own.Where(p=>Selection.Contains(p.Id) && p.Kind==role && p.Commandable(before.Tick))
             .Select(p=>p.Id).ToHashSet();

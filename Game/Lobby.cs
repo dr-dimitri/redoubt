@@ -90,10 +90,11 @@ public partial class Lobby : Control
         SetupKeys();
         SetupSound();
         SetupPolicy();
-        start = Choice("Partie starten   →", 682, 697, 346, Start);
-        start.Size = new(346, 60);
-        var quit = Choice("Beenden", 1042, 697, 148, () => GetTree().Quit());
-        quit.Size = new(148, 60);
+        start = Choice("Partie starten   →", 682, 697, 221, Start);
+        start.Size = new(221, 60);
+        SetupNetwork();
+        var quit = Choice("Beenden", 1086, 697, 104, () => GetTree().Quit());
+        quit.Size = new(104, 60);
         quit.AddThemeStyleboxOverride("normal", Box(new Color("3c4c49")));
         start.AddThemeFontSizeOverride("font_size", 21);
         start.AddThemeStyleboxOverride("normal", Box(accent));
@@ -106,6 +107,11 @@ public partial class Lobby : Control
         places[0].GrabFocus();
         var args = OS.GetCmdlineUserArgs();
 #if TOOLS
+        if (args.Contains("--netzwerktest"))
+        {
+            _ = CheckNetwork();
+            return;
+        }
         if (args.Contains("--einheitenbilder"))
         {
             _ = RenderUnitPictures.Run(this);
@@ -169,6 +175,8 @@ public partial class Lobby : Control
             GetTree().Quit(1);
             return;
         }
+        if (approvalDeadline!=0 && Time.GetTicksMsec()>=approvalDeadline)
+            ResetNetwork("Bestätigung abgelaufen. Verbindung geschlossen.");
         if (audition!=null && (sampleLeft-=delta)<=0) StopSample();
         if (!limitFrames)
             return;
@@ -259,6 +267,15 @@ public partial class Lobby : Control
     public override void _Input(InputEvent input)
     {
         WakeDisplay();
+        if (pairing.Visible)
+        {
+            if (input is InputEventKey { Pressed:true,Echo:false,Keycode:Key.Escape })
+            {
+                CloseNetwork();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
         if (game?.RestartInput(input)==true)
         {
             GetViewport().SetInputAsHandled();
@@ -359,7 +376,7 @@ public partial class Lobby : Control
 
     public override void _UnhandledInput(InputEvent input)
     {
-        if (soundShade.Visible || !Visible || book || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        if (pairing.Visible || soundShade.Visible || !Visible || book || input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
             return;
         for (int i = 0; i < places.Length; i++)
         {
@@ -444,6 +461,8 @@ public partial class Lobby : Control
         RefreshIntro();
         RefreshCampaign();
         start.Text = campaign ? "Mission starten   →" : book ? "Aufgabe starten   →" : practice ? "Übung starten   →" : "Partie starten   →";
+        network.Visible=!practice && !campaign;
+        start.Size=new(network.Visible ? 221 : 390,60);
         start.Disabled = !book && (Map.Zones.Count != (Map.TrenchVictory ? 3 : 2) || Preview == null);
         panel.QueueRedraw();
     }
@@ -483,17 +502,21 @@ public partial class Lobby : Control
 
     private void Start() => Launch(book ? SelectedLesson : null);
 
-    private void Launch(Lesson? lesson,bool intro=false)
+    private void Launch(Lesson? lesson,bool intro=false,DuelLink? connection=null)
     {
-        if (start.Disabled || game != null)
+        if (start.Disabled || game != null || pairing.Visible)
+        {
+            connection?.Dispose();
             return;
+        }
         WakeDisplay();
         panel.Hide();
         Hide();
         introActive=intro;
-        game = new Main { Location = lesson?.Map ?? Map, InitialSide = side, Level = lesson?.Start.Opponent ?? difficulty,
+        game = new Main { Connection=connection, Location = connection?.Settings.Map ?? lesson?.Map ?? Map,
+            InitialSide = connection?.Player ?? side, Level = lesson?.Start.Opponent ?? difficulty,
             Practice = practice && lesson==null, Exercise = lesson,
-            FrontMode = moving && lesson==null, Stage = campaign && lesson==null ? Stage : null,
+            FrontMode = connection!=null ? connection.Settings.Mode==DuelMode.Front : moving && lesson==null, Stage = campaign && lesson==null ? Stage : null,
             InitialAutonomy = defaultAutonomy, Policy=policy, Preferences=preferences, Sounds=sounds };
         UpdateScale();
         game.NewLayout += seed => { Return(); variant=seed; Refresh(); Start(); };
@@ -519,7 +542,8 @@ public partial class Lobby : Control
             if (run.Lesson.Start.Mode==LessonMode.Challenge)
                 variant = run.Lesson.Start.Seed;
         }
-        else defaultAutonomy = game.Current.View.DefaultAutonomy;
+        else if (game.Connection==null) defaultAutonomy = game.Current.View.DefaultAutonomy;
+        game.Connection?.Dispose();
         policy.Bind(null);
         policyMenu.Refresh();
         game.ResetSounds();

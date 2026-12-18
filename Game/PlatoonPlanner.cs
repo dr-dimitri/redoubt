@@ -105,12 +105,12 @@ public partial class Main
     private void SubmitPlan()
     {
         var source=planSource!;
-        string? error=AtSchool ? session.Match.PlanOfficer(Player,source.Id,draft,planIndex) :
-            session.Match.FillPlatoon(Player,source.Id,draft);
+        string? error=session.Submit(new(AtSchool ? PlayerAction.Plan : PlayerAction.Fill,
+            (planIndex ?? -1)+1,Units:[source.Id],Plan:draft));
         RecordInput(view.Tick,AtSchool ? "PlanOfficer" : "FillPlatoon",[source.Id],error ?? "OK",training:true);
         if (error!=null) { plannerMessage=error; return; }
         view=session.View;
-        if (AtSchool && planIndex==null)
+        if (duel==null && AtSchool && planIndex==null)
             firstBatch=Math.Max(0,view.Training[source.Id].Batches.Length-BatchSlots);
         if (!AtSchool && session.Selection.Count>1 && EditingGroup is Platoon group)
             session.Selection.UnionWith(view.Members(group.Number).Select(p=>p.Id));

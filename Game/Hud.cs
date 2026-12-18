@@ -89,7 +89,7 @@ public partial class Main
         Fill(new(0, Header - 1, Size.X, 1), new("ad8d57"));
         Text(Location.Name, 22, 28, 20, Ivory);
         Text(Stage!=null ? $"Die Somme   /   Mission {(int)Stage.Id+1} von 5" :
-            FrontMode ? $"Wechselnde Front   /   {Level}" : Exercise!=null ? $"Übungsheft   /   {ModeName}" : Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
+            FrontMode ? $"Wechselnde Front   /   {ModeName}" : Exercise!=null ? $"Übungsheft   /   {ModeName}" : Location.TrenchVictory ? $"Grabenherrschaft   /   {ModeName}" :
             $"{Location.Date}    /    {ModeName}", 22, 49, 13, Muted);
         AutonomyStatus();
         void Health(Piece? hq, float x, Color tint, string title)
@@ -160,7 +160,8 @@ public partial class Main
         Text("F1",KeyButton.GetCenter().X,37,16,Brass,true);
         Fill(PauseButton, PauseButton.HasPoint(cursor) ? new("46544f") : new("293636"));
         Frame(PauseButton, Hairline);
-        for (int i = 0; i < 2; i++)
+        if (duel!=null) Text("Esc",PauseButton.GetCenter().X,37,15,Ivory,true);
+        else for (int i = 0; i < 2; i++)
             Fill(new(Size.X - 49 + 10 * i, 23, 5, 16), Ivory);
     }
 
@@ -750,7 +751,7 @@ public partial class Main
     private void ToggleBayonet()
     {
         bool enabled = SelectedTroops().Any(p=>p.Kind==Kind.Infantry && !p.ManualBayonet);
-        var error = session.Match.SetBayonet(Player,session.Selection,enabled);
+        var error = session.Submit(new(PlayerAction.Bayonet,enabled ? 1 : 0,Units:[..session.Selection]));
         RecordInput(view.Tick,$"Bayonet {enabled}",session.Selection,error ?? "OK");
         view = session.View;
         expanded = null;
@@ -1106,6 +1107,11 @@ public partial class Main
         Frame(rect, Brass, 1.5f);
         Frame(rect.Grow(-7), Hairline);
         Text($"{Location.Name}     /     {Location.Date}     /     {ModeName}", c.X, c.Y - 122, 15, Brass, true);
+        if (disconnected!=null || resultCheck!=null || leaveMenu)
+        {
+            DrawNetworkDialog(c);
+            return;
+        }
         if (FrontMode || Stage!=null)
         {
             DrawModeDialog(c);

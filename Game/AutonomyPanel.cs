@@ -129,7 +129,7 @@ public partial class Main
         bool selected = forSelection || level == null;
         var ids = SelectedTroops().Where(p=>level!=null || p.Override!=null).Select(p=>p.Id).ToArray();
         if (selected && ids.Length == 0) return;
-        var error = session.Match.SetAutonomy(Player,level,selected ? ids : null);
+        var error = session.Submit(new(PlayerAction.Autonomy,level==null ? 0 : (int)level+1,Units:selected ? ids : null));
         if (error==null && session.Attempt is { } run &&
             (selected ? SelectedTroops().Any(p=>p.Override!=level) : view.DefaultAutonomy!=level))
             run.Assist();
@@ -145,6 +145,12 @@ public partial class Main
     private void ReleaseSelection()
     {
         expanded=null;
+        if (duel!=null)
+        {
+            Notify(session.Submit(new(PlayerAction.Release,Units:[..session.Selection])) ?? "Freigabe vorgemerkt");
+            if (AutonomyOpen) ToggleAutonomy();
+            return;
+        }
         int count = session.Release();
         view = session.View;
         routes.Clear();

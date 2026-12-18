@@ -146,7 +146,7 @@ public partial class Lobby
             return;
         }
         previousFocus=GetViewport().GuiGetFocusOwner();
-        resumeAfterSound=game!=null && !game.Current.Match.Paused && !game.Current.Ended;
+        resumeAfterSound = game is { Connection:null } && !game.Current.Match.Paused && !game.Current.Ended;
         if (game!=null)
         {
             game.PrepareHelp();

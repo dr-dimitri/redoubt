@@ -9,7 +9,7 @@ public partial class Main
 
     private void RequestRestart()
     {
-        if (ConfirmingRestart) return;
+        if (Connection!=null || ConfirmingRestart) return;
         if (Practice || Exercise!=null || session.Ended)
         {
             Restart();

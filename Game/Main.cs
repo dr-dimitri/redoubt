@@ -40,7 +40,7 @@ public partial class Main : Node3D
     private Vector2 cursor = new(-1, -1);
     private Vector2? drag;
     private Cell hover = new(-1, -1);
-    private bool Stopped => session.Match.Paused || session.Ended || AutonomyOpen || PlannerOpen;
+    private bool Stopped => leaveMenu || session.Match.Paused || session.Ended || AutonomyOpen || PlannerOpen;
     internal event Action? Motion;
     private double skippedTime;
     private Vector2 Size => GetViewport().GetVisibleRect().Size;
@@ -60,14 +60,16 @@ public partial class Main : Node3D
     internal Func<CampaignRun,string>? FinishMission;
     internal event Action? NextMission;
     private bool CanSwitch => session.Match.Rules.SwitchSides;
-    private string ModeName => session.Attempt?.Lesson.ModeName ?? (Stage is {Opponent:false} ? "Ohne Gegner" : Practice ? "Freie Übung" : Level.ToString());
+    private string ModeName => Connection!=null ? "1 gegen 1" : session.Attempt?.Lesson.ModeName ?? (Stage is {Opponent:false} ? "Ohne Gegner" : Practice ? "Freie Übung" : Level.ToString());
 
     public override void _Ready()
     {
         var args=OS.GetCmdlineUserArgs();
         bool benchmark = args.Contains("--benchmark");
         bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--pakettest" or "--la-boisselle" or "--uebungskarten");
-        if (Exercise!=null)
+        if (Connection!=null)
+            StartNetwork(Connection);
+        else if (Exercise!=null)
             session = new Session(Exercise);
         else
         {
@@ -83,9 +85,10 @@ public partial class Main : Node3D
                 session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
         }
         if (!Sounds.IsTest) platoonBook.Load();
-        session.Match.SetSuccession(Player,platoonBook.Mode);
+        if (duel==null) session.Match.SetSuccession(Player,platoonBook.Mode);
+        else session.Submit(new(PlayerAction.Succession,(int)platoonBook.Mode));
         if (CanSwitch) session.Match.SetSuccession(Player.Other(),platoonBook.Mode);
-        session.Match.Paused = true;
+        session.Match.Paused = Connection==null;
         view = session.View;
         BeginPlaytest();
         lastCapture = new int[Location.Zones.Count];
@@ -162,7 +165,7 @@ public partial class Main : Node3D
             child.QueueFree();
         }
         actions.Visible = Stopped;
-        PausePolicy.Root.Visible=Stopped && !session.Ended;
+        PausePolicy.Root.Visible=Connection==null && Stopped && !session.Ended;
         if (Stopped) PausePolicy.Refresh();
         hud.QueueRedraw();
         if (!Stopped)
@@ -172,6 +175,13 @@ public partial class Main : Node3D
         CancelPlot();
         blueprint = null;
         troops.Preview(view, null, hover);
+        if (Connection!=null && (disconnected!=null || resultCheck!=null || leaveMenu))
+        {
+            if (leaveMenu) ActionButton("Weiterspielen",Resume);
+            ActionButton("Zur Auswahl",()=>Back?.Invoke());
+            actions.GetChild<Button>(0).GrabFocus();
+            return;
+        }
         if (session.Attempt is { AwaitingPrediction:true } quiz)
         {
             for (int i=0;i<quiz.Options.Count;i++)
@@ -184,7 +194,7 @@ public partial class Main : Node3D
             ActionButton(briefing ? "Losspielen" : "Fortsetzen", Resume);
         if (session.Ended && view.Outcome=="Sieg" && Stage!=null && Stage.Id!=Chapter.Pozieres)
             ActionButton("Weiter   →",()=>NextMission?.Invoke());
-        if (!briefing)
+        if (!briefing && Connection==null)
             ActionButton("Neu starten", RequestRestart);
         if (session.Attempt is { AwaitingPrediction:false } run && !briefing)
             LessonActions(run);
@@ -211,6 +221,8 @@ public partial class Main : Node3D
     private void Resume()
     {
         if (session.Attempt?.AwaitingPrediction==true) return;
+        if (disconnected!=null) return;
+        leaveMenu=false;
         briefing = false;
         session.Match.Paused = false;
         ShowActions();
@@ -376,6 +388,7 @@ public partial class Main : Node3D
 
     public override void _Process(double delta)
     {
+        CheckResult();
         AdvanceTab(delta);
         if (tabSeconds==null && (!Stopped || Inspecting))
         {
@@ -393,21 +406,23 @@ public partial class Main : Node3D
         }
         bool stepped = false;
         bool updateHud = messageTime > 0 && messageTime <= delta;
-        if (!Stopped)
+        if (!Stopped || duel!=null && !session.Ended && disconnected==null)
         {
             elapsed += slow ? delta*.5 : delta;
+            if (duel!=null) elapsed=Math.Min(elapsed,Session.StepSeconds*1.5);
             messageTime -= delta;
             while (elapsed >= Session.StepSeconds)
             {
-                stepped = true;
-                elapsed -= Session.StepSeconds;
                 // A delivery must not turn a selected platoon into a manual
                 // subset. Keep an individual selection (including its leader)
                 // and the six saved selection slots unchanged.
                 var selected = session.Selection.Count>1 ? Battle.SelectedPlatoon(view,session.Selection) : null;
                 string previousReason=Policy.Reason;
-                session.Step();
-                if (previousReason!=Policy.Reason)
+                if (duel==null) session.Step();
+                else if (!AdvanceNetwork()) break;
+                stepped = true;
+                elapsed -= Session.StepSeconds;
+                if (previousReason!=Policy.Reason && duel==null)
                 {
                     Notify(Policy.Status);
                     if (!Policy.Active) Policy.Bind(session.Match);
@@ -419,6 +434,7 @@ public partial class Main : Node3D
                 if (selected!=null)
                     session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
                 LeadershipChanges(previous);
+                if (duel!=null) RefreshNetworkPanels(previous);
                 if (Location.TrenchVictory)
                     for (int i=0; i<view.Control.Length; i++)
                         if (view.Control[i] is Side owner && owner!=previous.Control[i])
@@ -445,6 +461,11 @@ public partial class Main : Node3D
                     }
                     if (session.Match.Campaign is { Stars:>0 } completed)
                         recordMessage=FinishMission?.Invoke(completed) ?? "";
+                    if (duel!=null)
+                    {
+                        CloseNetworkPanels();
+                        resultCheck=duel.ConfirmResultAsync(Connection!);
+                    }
                     EndPlaytest("Ende");
                     ShowActions();
                     break;
@@ -479,7 +500,7 @@ public partial class Main : Node3D
         if (Stopped ? view.Finished && troops.EffectsMoving : action || troops.EffectsMoving)
             Motion?.Invoke();
         if (canvasProbe?.Frozen==true) return;
-        if (!Stopped && updateHud)
+        if ((!Stopped || duel!=null) && updateHud)
             hud.QueueRedraw();
         else if (!Stopped && (troops.MarkersMoving || view.Impacts.Length > 0))
         {
@@ -533,7 +554,7 @@ public partial class Main : Node3D
                 messageTime = 0;
                 return;
             }
-            var issue = session.Match.OrderLine(Player,type,first,site);
+            var issue = session.Submit(new(PlayerAction.Line,(int)type,Point:first,End:site));
             RecordInput(view.Tick,$"OrderLine {type} {first}",[],issue ?? "OK",site);
             if (issue==null)
             {
@@ -544,7 +565,7 @@ public partial class Main : Node3D
             Notify(issue ?? $"{type.Info().Name}   ·   {first.Distance(site)+1} Abschnitte beauftragt");
             return;
         }
-        var error = session.Match.Build(Player, type, site);
+        var error = session.Submit(new(PlayerAction.Build,(int)type,Point:site));
         RecordInput(view.Tick,$"Build {type}",[],error ?? "OK",site);
         if (error == null)
         {
@@ -607,7 +628,7 @@ public partial class Main : Node3D
     private void SetPosture(Posture preference)
     {
         Choose(null);
-        string? error = session.Match.SetPosture(Player, session.Selection, preference);
+        string? error = session.Submit(new(PlayerAction.Posture,(int)preference,Units:[..session.Selection]));
         RecordInput(view.Tick,$"Posture {preference}",session.Selection,error ?? "OK");
         view = session.View;
         Notify(error ?? $"Haltung   {preference.Label()}");
@@ -623,7 +644,8 @@ public partial class Main : Node3D
 
     private void Pause()
     {
-        session.Match.Paused = true;
+        if (Connection!=null) leaveMenu=true;
+        else session.Match.Paused = true;
         ShowActions();
     }
 
@@ -649,7 +671,7 @@ public partial class Main : Node3D
             }
         }
         if (PlatoonShortcut(input)) return;
-        if (!session.Match.Paused && !session.Ended && AutonomyInput(input))
+        if (!leaveMenu && !session.Match.Paused && !session.Ended && AutonomyInput(input))
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
@@ -692,7 +714,7 @@ public partial class Main : Node3D
             }
             if (key.Keycode is Key.Space or Key.Escape && !session.Ended)
             {
-                if (session.Match.Paused)
+                if (session.Match.Paused || leaveMenu)
                     Resume();
                 else
                     Pause();

@@ -110,7 +110,13 @@ public partial class Lobby
         policyMenu.Root.Position=new(682,12);
     }
 
-    public override void _ExitTree() => policy.Dispose();
+    public override void _ExitTree()
+    {
+        var pending=link;
+        link=null;
+        pending?.Dispose();
+        policy.Dispose();
+    }
 }
 
 public partial class Main
@@ -121,7 +127,7 @@ public partial class Main
 
     private void SetupPolicy()
     {
-        Policy.Bind(session.Match);
+        if (Connection==null) Policy.Bind(session.Match);
         PausePolicy=new(Policy,Preferences,true);
         var root=PausePolicy.Root;
         hud.AddChild(root);
@@ -130,6 +136,6 @@ public partial class Main
         root.OffsetRight=363;
         root.OffsetTop=Exercise!=null ? 229 : 189;
         root.OffsetBottom=root.OffsetTop+67;
-        actions.VisibilityChanged+=()=>root.Visible=actions.Visible && !session.Ended;
+        actions.VisibilityChanged+=()=>root.Visible=Connection==null && actions.Visible && !session.Ended;
     }
 }

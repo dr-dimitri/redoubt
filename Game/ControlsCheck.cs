@@ -155,6 +155,17 @@ public partial class Lobby
             bool small=OS.GetCmdlineUserArgs().Contains("--klein");
             if (small) await TestWindow();
             await Capture("Einstieg");
+            Click(network.GetGlobalRect().GetCenter());
+            await Frame();
+            Require(pairing.Visible && link==null && !accept.Visible,"Netzwerk ohne automatische Verbindung");
+            interfaces.Clear();
+            interfaces.AddItem("192.0.2.1");
+            await Capture("Netzwerk");
+            Click(join.GetGlobalRect().GetCenter());
+            Require(link==null && !accept.Visible,"Kein Beitritt ohne Code");
+            Press(Key.Escape);
+            Require(!pairing.Visible && link==null && panel.Visible,"Netzwerkmenü verlassen");
+            places[0].GrabFocus();
             await CheckIntro(!small);
             Press(Key.F1);
             Require(reference.Visible && !allKeys,"Erste Handgriffe");
