@@ -1,3 +1,37 @@
+# Beenden nach einer großen Übung · 18. Dezember 2026
+
+Nach „Beenden“ in der Pause von Beaumont-Hamel blieb das letzte Bild
+der freien Übung sichtbar. Laut macOS-Protokoll endete der Prozess mit
+Status 0. Der Fensterserver ersetzte das Spielfenster durch ein Standbild
+und entfernte den Vollbildbereich erst rund 206 Sekunden später.
+
+[Redoubt](../Game/Lobby.cs) fordert jetzt zuerst das Verlassen des
+Vollbilds bei macOS an. [Godot 4.8](https://github.com/godotengine/godot/blob/4.8-stable/platform/macos/display_server_macos.mm#L2194-L2199)
+setzt beim Zuweisen des Fenstermodus das Vollbildkennzeichen sofort zurück.
+Beim direkten Aufruf von `toggleFullScreen:` aktualisiert Godot es erst
+[nach dem Wechsel](https://github.com/godotengine/godot/blob/4.8-stable/platform/macos/godot_window_delegate.mm#L157-L168).
+Währenddessen bleiben die Simulation und weitere Eingaben gesperrt.
+Bleibt die Bestätigung aus, beendet Redoubt das Warten nach 2,5 Sekunden
+mit einer Warnung und schließt das Spiel.
+
+Der [Beendentest](Erweiterungen.md#prüfen-auf-macos) lief im signierten
+macOS-Export auf einem M2 Pro mit Metal und Forward+. Die Zeit vom Klick
+bis zum Prozessende umfasst den Wechsel zurück zum Schreibtisch.
+
+| Ausgangslage | Auflösung | Läufe | Zeit bis zum Prozessende |
+| --- | --- | ---: | ---: |
+| Freie Übung in Beaumont-Hamel, 104 eigene Trupps beim Angriff | 3456 × 2168 | 3 | 0,727–0,731 s |
+| Freie Übung in Pozières, 104 eigene Trupps beim Angriff | 3456 × 2168 | 3 | 0,732–0,805 s |
+| Pause kurz nach Gefechtsbeginn | 3456 × 2168 | 1 | 0,730 s |
+| Hauptmenü | 3456 × 2168 | 1 | 0,743 s |
+| Freie Übung in Beaumont-Hamel im Fenster | 1280 × 800 | 1 | 0,184 s |
+
+Alle neun Prozesse endeten mit Status 0. In allen acht Vollbildläufen
+entfernte macOS den jeweiligen Vollbildbereich vor dem Beenden der App.
+Eine zweite Schließanforderung während des Wechsels blieb ohne Wirkung.
+Auch beim separaten Test mit ⌘Q im Hauptmenü entfernte macOS den
+Vollbildbereich, bevor Redoubt das Fenster schloss.
+
 # Leistungsaufnahme im Gefecht · 18. Dezember 2026
 
 Der macOS-Export bietet **30, 40 und 60 FPS**. Die neue Vorgabe von

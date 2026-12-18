@@ -51,6 +51,7 @@ public partial class Main : Node3D
     public Side Player => session.Player;
     public Difficulty Level { get; init; }
     public event Action? Back;
+    internal event Action? Quit;
     public event Action? Help;
     internal event Action<int>? NewLayout;
     public bool Practice { get; init; }
@@ -66,7 +67,8 @@ public partial class Main : Node3D
     {
         var args=OS.GetCmdlineUserArgs();
         bool benchmark = args.Contains("--benchmark");
-        bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--pakettest" or "--la-boisselle" or "--uebungskarten");
+        bool scripted = benchmark || args.Any(a=>a is "--bedienung" or "--abnahme" or "--pakettest"
+            or "--la-boisselle" or "--uebungskarten" or "--beendentest");
         if (Connection!=null)
             StartNetwork(Connection);
         else if (Exercise!=null)
@@ -203,7 +205,7 @@ public partial class Main : Node3D
             ActionButton("Schlachtfeld", InspectRuins);
         if (!session.Ended && !briefing) ActionButton("Ton   F4",()=>OpenSound?.Invoke());
         if (Exercise==null && Stage==null)
-            ActionButton("Beenden", () => GetTree().Quit());
+            ActionButton("Beenden", () => Quit?.Invoke());
         actions.GetChild<Button>(0).GrabFocus();
     }
 

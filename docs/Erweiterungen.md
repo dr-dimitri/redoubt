@@ -976,6 +976,11 @@ godot --headless --path Game --import
 python3 build.py macos
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
 "$app" --headless -- --pakettest
+"$app" --fullscreen -- --beendentest --menue
+"$app" --fullscreen -- --beendentest
+"$app" --fullscreen -- --beendentest --uebung
+"$app" --fullscreen -- --beendentest --uebung --pozieres
+"$app" --windowed -- --beendentest --fensterstart --uebung
 ausgabe="$HOME/Library/Containers/org.redoubt.game/Data/Pruefungen"
 mkdir -p "$ausgabe/abnahme" "$ausgabe/bilder" "$ausgabe/ausfahrten" "$ausgabe/effekte"
 "$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$ausgabe/abnahme"
@@ -1024,6 +1029,15 @@ die ausdrücklich angegebene Größe im Vollbildmodus. Für einen reinen
 Größenvergleich startet etwa `--fensterstart --randlos=3456x2168` ein
 randloses Fenster. Die Ausgabe `ANZEIGE` nennt Modus und tatsächliche
 Pixelmaße. Die Fensteraufnahme getrennt vom Vollbild ausweisen.
+
+`--beendentest` klickt in der Pause auf „Beenden“, mit `--menue` im
+Hauptmenü. Mit `--uebung` lässt der Test in der freien Übung fünf
+zusätzliche Züge ausbilden. Acht eigene Züge mit 104 Trupps greifen an.
+Erst nach Feindkontakt öffnet der Test die Pause.
+Prüfe im macOS-Vollbild die Meldung
+`VOLLBILD VERLASSEN`, den Exitcode 0 und die Rückkehr zum Schreibtisch.
+Der Prozess kann bereits beendet sein, während macOS das letzte Bild
+noch in einem eigenen Vollbildbereich anzeigt.
 
 `--kasernen` setzt im isolierten Aufbau `Drill` mit drei freien Starttrupps
 und unbegrenztem Nachschub fertige Kasernen jeweils ein oder zwei Felder
