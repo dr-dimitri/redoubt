@@ -33,7 +33,7 @@ public partial class Lobby : Control
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
     private const int DefaultFps = 30;
-    private readonly OptionButton frameRate = new();
+    private OptionButton frameRate = null!;
     private int activeFps = DefaultFps;
     private double activity;
     private double nextRefresh;
@@ -212,6 +212,8 @@ public partial class Lobby : Control
     private void SetupFrameRate(bool persist)
     {
         const string file = "user://anzeige.cfg";
+        // The network test exits setup before creating the display controls.
+        frameRate = new OptionButton();
         frameRate.Position = new(1096,86);
         frameRate.Size = new(94,45);
         frameRate.MouseDefaultCursorShape = CursorShape.PointingHand;
