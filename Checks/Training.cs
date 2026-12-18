@@ -59,7 +59,7 @@ internal static class TrainingChecks
                     order.Add(unit.Kind);
                     last = unit.Id;
                 }
-                Require(current.Own.Select(p=>p.Cell).Distinct().Count()==current.Own.Length,"Doppelbelegung");
+                Require(TrafficChecks.SeparateStops(current.Own,game.Tick),"Doppelbelegung");
             }
             Require(idle>0 && order.SequenceEqual(Enumerable.Repeat(Kind.Infantry,10)
                 .Concat(Enumerable.Repeat(Kind.Flame,5)).Concat(Enumerable.Repeat(Kind.Pioneer,2))),

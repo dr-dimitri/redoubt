@@ -128,13 +128,13 @@ internal static partial class Orders
         Check(Group().Select(p=>p.Target).Distinct().Count()==3 &&
             game.Observe(side).Own.Single(p=>p.Kind==Kind.Nest).Assignment==null,"Gemischte Patrouille");
         // The first two squads approach each other's destinations. Both
-        // must be able to leave the crossing without ever sharing a cell.
+        // must be able to leave the crossing with separate destinations.
         var visits = ids.ToDictionary(id=>id,_=>0);
         for (int i=0; i<150; i++)
         {
             var previous = Group().ToDictionary(p=>p.Id,p=>p.Target);
             game.Advance();
-            Check(Group().Select(p=>p.Cell).Distinct().Count()==3,"Patrouille gestapelt");
+            Check(TrafficChecks.SeparateStops(Group(),game.Tick),"Patrouille gestapelt");
             foreach (var member in Group())
                 if (previous[member.Id]!=member.Target)
                     visits[member.Id]++;

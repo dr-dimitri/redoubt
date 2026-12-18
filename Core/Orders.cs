@@ -200,7 +200,8 @@ public sealed partial class Battle
     private void UpdateAssignments()
     {
         // March orders turn or finish when moving onto the waypoint.
-        static bool NeedsUpdate(Piece p) => p.Response == null && p.Assignment is { Kind: not OrderKind.Hold }
+        static bool NeedsUpdate(Piece p) => p.Response == null && p.Passage == null &&
+            p.Assignment is { Kind: not OrderKind.Hold }
             and not GunMove and not MarchOrder and not TrenchOrder and not FireOrder and not AmbushOrder;
         if (!pieces.Values.Any(NeedsUpdate))
             return;

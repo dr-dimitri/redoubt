@@ -308,13 +308,22 @@ ausdrücklicher Marsch auf einem Nachbarfeld warten soll. `Piece.WaitFor`
 behält dabei das ursprüngliche Ziel. `Target` zeigt während des Anmarschs
 auf den Warteplatz. Ein neuer Auftrag löst die Bindung in `ApplyCommand`.
 
-`Battle.Move` sammelt die nächsten Schritte vor der ersten Bodenbewegung.
+`Battle.Move` führt begonnene Durchgänge fort und sammelt die nächsten
+Schritte der übrigen Einheiten.
 `MoveColumn` entscheidet bei Konkurrenz nach Befehlsvorrang, Wartebeginn
 und ID. Die Wegsuche darf einen vorübergehend belegten Durchgang einplanen.
 Vor jedem Schritt gelten die tatsächliche Belegung, die Eckregel und die
 reguläre Schrittzeit. Tauschen und Platzmachen sind nur zwischen eigenen
 Trupps möglich. Verborgen gebliebene Gegner und deren Pläne bleiben aus
 der Vorschau und der Auftragsvergabe ausgeschlossen.
+
+`StartPassage` prüft für eigene Fußtrupps den Weg über besetzte Felder
+bis zum ersten freien Feld. `TroopPassage` reserviert diesen Ausgang, die
+Zwischenfelder und die benötigten diagonalen Ecken auch gegenüber Bau
+und Ausbildung. Mehrere Trupps dürfen dasselbe Feld passieren, wenn jeder
+einen eigenen Ausgang hat. `ContinuePassages` geht pro fälligem Schritt
+ein Feld weiter, auch nach Halt oder Befehlswechsel. Der Verteidiger
+bleibt stehen. Prüfe mit `--marsch` auch Gegenverkehr und geschützte Ziele.
 
 `FightOnMarch` prüft Sicht und Waffenreichweite vor dem Schritt zu
 `Target` oder `Station`. Vor der Wegsuche steht für alle Trupps in
@@ -515,10 +524,12 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   damit die Rückzugsziele reserviert bleiben. `ChoosePost` legt beim
   Rückzugsbefehl und beim späteren Nachrücken die Plätze nach denselben
   Regeln fest. `RetreatToPost` reserviert das Ziel während des Marsches.
-  `RetreatPath` gilt für Bewegung und Vorschau. An einer besetzten Leiter
-  kann ein automatisch zurückgekehrter Verteidiger kurz Platz machen.
-  Sein ursprünglicher Posten bleibt reserviert. `SupportPlatoon` wählt für Offiziere und
-  Sanitäter Plätze außerhalb des Grabens. Prüfe Platzwahl, Wechsel der
+  `RetreatPath` gilt für Bewegung und Vorschau. `ReturnToLine` vergibt
+  Grabenplätze zuerst an Infanterie, Scharfschützen und Flammenwerfer,
+  danach an Offiziere, Sanitäter und Pioniere. Alle nutzen auch die
+  hinteren Gräben. Die Reserve kommt erst bei fehlenden erreichbaren
+  Plätzen zum Zug. `MedicPost` sichert den Platz während der automatischen
+  Versorgung. Prüfe Platzwahl, Wechsel der
   Sicherung, Einschläge und Zugsicht mit [Retreat.cs](../Checks/Retreat.cs).
   Der Zug besitzt einen Auftrag, jedes Mitglied ein
   eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für

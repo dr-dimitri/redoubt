@@ -303,7 +303,9 @@ public sealed partial class Battle
     // fallback through a known danger area when a reunion is blocked.
     public static Cell[]? FormationRoute(BattleView view, Piece unit, Cell goal)
     {
-        var occupied = TravelObstacles(view,unit);
+        // Keep tactical spacing on open ground. Share a passage when
+        // the formation cannot reach its station around the other squads.
+        var occupied = TravelObstacles(view.Board,unit,view.Tick,view.Own.Concat(view.Contacts),share:false);
         if (occupied.Contains(goal)) return null;
         var threats = Threats(view);
         var group=unit.PlatoonNumber is int n ? view.Platoons.FirstOrDefault(g=>g.Number==n) : null;
@@ -347,8 +349,10 @@ public sealed partial class Battle
             limit=c=>BoundStep(view,leap,c) && (unit.Kind!=Kind.Officer || Allowed(c));
         else if (!unit.Joining && contact!=null && unit.Treating==null && unit.PatientOrder==null)
             limit=contact.Includes(unit) ? c=>c==goal && view.Board.Adjacent(unit.Cell,c) : contact.Clear;
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,limit,
-            enterHouse:view.StandingHouse(goal),firstStep:Blocked(unit,view));
+        var first=Blocked(unit,view);
+        Cell[]? Route(HashSet<Cell> obstacles) => view.Board.WeightedRoute(unit.Cell,goal,obstacles,view.Breaches,
+            Cost,limit,enterHouse:view.StandingHouse(goal),firstStep:first);
+        return Route(occupied) ?? Route(TravelObstacles(view,unit));
     }
 
 }

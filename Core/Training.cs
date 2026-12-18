@@ -158,6 +158,7 @@ public sealed partial class Battle
     {
         var kind = job.Kind;
         var occupied = pieces.Values.Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
+        foreach (var unit in pieces.Values) unit.Passage?.Reserve(occupied);
         if (kind.Artillery())
             return DeployGun(post,kind,occupied);
         var home = post.Cell;

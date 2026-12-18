@@ -25,7 +25,7 @@ Bedienung, Spiele und Abnahme bestanden. Beim ersten Bedienungstest
 Start im Fenster und im Vollbild schlossen alle Wechsel erfolgreich ab.
 Die Spielwerte und die Regeln in `Core` blieben unverändert.
 
-# Geordneter Rückzug · 18. Dezember 2026
+# Geordneter Rückzug und gemeinsame Wege · 18. Dezember 2026
 
 [Die Zugprüfungen](../Checks/Retreat.cs) laufen mit `--zuege` für beide
 Spielseiten auf den fünf Übungskarten und den beiden Varianten mit
@@ -34,14 +34,17 @@ aus der Übungsaufstellung oder aus dem Niemandsland. Ab dem Befehl
 prüft der Test 360 Spielschritte lang die Ziele aller 39 Fußtrupps.
 Infanterie, Scharfschützen und Flammenwerfer erhalten sofort 30 verschiedene
 Frontplätze. Nach spätestens 90 Spielsekunden verteidigen sie diese Plätze.
-Offiziere, Sanitäter und Pioniere stehen hinter der Front.
+Offiziere, Sanitäter und Pioniere nutzen die übrigen Grabenplätze.
+Jeder der 39 Trupps hat ein eigenes Ziel. Nach der Ankunft stehen alle
+auf getrennten Feldern.
 
 | Prüfablauf | Ergebnis |
 | --- | --- |
 | Dieselben Trupps in derselben Reihenfolge mit und ohne Zugführung zurückschicken. | Jeder Trupp besetzt dasselbe Grabenfeld. Ein erneuter Gesamtrückzug lässt die besetzte Linie und die Unterstützung vor Ort. |
 | Sechs Trupps an eine Front mit vier Plätzen zurückrufen. Danach einen Frontplatz räumen. | Die ersten vier Ziele liegen vorne, zwei im zweiten Graben. Ein Trupp rückt in die Lücke nach. |
-| In der Übung sechs Kampftrupps mehr zurückrufen, als an der Front Platz haben, sofern ein zweiter Graben vorhanden ist. | Die Front ist vollständig besetzt. Genau sechs Trupps stehen im zweiten Graben. |
-| Bei voller Front einen Nachzügler durch die einzige besetzte Leiter schicken. | Er erreicht den zweiten Graben. Alle Verteidiger stehen wieder auf ihren ursprünglichen Plätzen. |
+| In der Übung sechs Kampftrupps mehr zurückrufen, als an der Front Platz haben, sofern im zweiten Graben mindestens sechs Felder frei sind. | Die Front ist vollständig besetzt. Sechs Kampftrupps und je nach Platz bis zu neun weitere Fußtrupps stehen im zweiten Graben. |
+| Bei voller Front einen Nachzügler durch die einzige besetzte Leiter schicken. | Er erreicht den zweiten Graben. Alle Verteidiger bleiben durchgehend auf ihren ursprünglichen Plätzen. |
+| Beide Leitern eines vollen Grabens besetzen und außerhalb einen Verwundeten platzieren. Nach der Versorgung den Sanitäter per Einzelbefehl abziehen. | Der Sanitäter passiert den Posten und kehrt nach der Behandlung auf seinen Platz zurück. Erst nach dem Einzelbefehl rückt ein Pionier nach. |
 | Alle vier Taktiken unter MG-Feuer einsetzen. | Die Sicherung feuert beim Absetzen. Bei wechselseitiger Sicherung übernimmt die zweite Gruppe erst nach Ankunft in Schussweite. Kontaktverlust, Einschlagwarnung und Einzelbefehl lösen die Nachhut. |
 | Einen Sanitäter mit einem leicht verwundeten Kameraden und einem schwerer verwundeten Trupp außerhalb des Zuges einsetzen. | Der Kamerad kommt zuerst. Ein entfernter Verwundeter bleibt unversorgt, bis ihn ein Zugmitglied sieht. Ballonsicht allein genügt nicht. Der Sanitäter kehrt zum Zug zurück. |
 | Mit **Umschalt + T** einen Offizier aus dem Haus und einen Pionier von der Reparatur zurückrufen. Einen zweiten Versuch mit gesperrtem Rückweg durchführen. | Beide brechen ihren Einzelauftrag ab. Bei gesperrtem Weg bleibt der Befehl bestehen und der Zug marschiert nach Öffnen des Durchgangs weiter. |
@@ -49,8 +52,27 @@ Offiziere, Sanitäter und Pioniere stehen hinter der Front.
 Der [Eingabetest im macOS-Export](../Game/ExerciseCheck.cs) prüft
 **Umschalt + T** mit ausgewähltem Offizier und ohne Auswahl. In beiden
 Fällen erhalten alle drei Züge den Befehl und die Auswahl bleibt erhalten.
-In Beaumont-Hamel und Pozières prüft er die 30 Grabenplätze beim Befehl
-und nach 90 Spielsekunden und zeichnet die Besetzung auf.
+Er prüft die Belegung beim Befehl und nach 90 Spielsekunden. In
+Beaumont-Hamel stehen auf der blauen Seite 32 Trupps vorne und sieben
+im hinteren Graben. In Pozières sind alle 32 eigenen Plätze besetzt.
+
+Die [Marschprüfung](../Checks/Traffic.cs) mit `--marsch` lässt einen
+Offizier und einen Pionier gleichzeitig den Posten eines Verteidigers
+kreuzen. Bei Halt und Zielwechsel gehen beide bis zu ihrem jeweils
+reservierten Ausgang weiter. Ein zweiter Test führt einen Sanitäter
+an zwei Posten vorbei. Sein Ausgang bleibt für Bauten gesperrt.
+Ohne freien Ausgang wartet der Trupp vor dem besetzten Feld.
+
+Der Wechseltest umfasste 96 Durchläufe mit 17.541 Eingaben und 87.640
+Spielschritten. Die macOS-Abnahme lief auf dem M2 Pro bei 3456 × 2168
+Pixeln, die Bedienprüfung bei 1024 × 640 Pixeln. Im Fronttest mit Zügen
+starteten jeweils 46 Trupps. Bei Zoom 10 und 2880 × 1800 Pixeln ergaben
+480 Messbilder pro Karte ohne VSync folgende Werte.
+
+| Karte | Bilder/s | Bildzeit im Median | 95. Perzentil |
+| --- | ---: | ---: | ---: |
+| Beaumont-Hamel | 108,0 | 9,02 ms | 10,12 ms |
+| Pozières | 106,0 | 9,13 ms | 10,16 ms |
 
 # Zugvorlagen und Führungswechsel · 18. Dezember 2026
 

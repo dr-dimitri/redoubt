@@ -92,13 +92,12 @@ internal static class CommandChanges
                 Require(view.Score-ordered.Score==Gain(side) && view.RivalScore-ordered.RivalScore==Gain(side.Other()),
                     "Wertung");
             }
-            var occupied = new HashSet<Cell>();
+            Require(TrafficChecks.SeparateStops(view.Own,view.Tick),"Kollision");
             foreach (var unit in view.Own.Where(p=>p.Kind.GroundTroop()))
             {
                 var prior = ordered.Own.FirstOrDefault(p=>p.Id==unit.Id);
-                Require(occupied.Add(unit.Cell),"Kollision");
                 if (prior?.Halted==true || prior?.Assignment?.Kind==OrderKind.Hold && prior.Directed)
-                    Require(unit.CanRelease && unit.Cell==prior.Cell && unit.Duty==null,"S oder V übergangen");
+                    Require(unit.CanRelease && (unit.Cell==prior.Cell || prior.Passage?.Steps[0]==unit.Cell) && unit.Duty==null,"S oder V übergangen");
                 if (prior?.Assignment?.Kind==OrderKind.Patrol)
                     Require(unit.Assignment?.Kind==OrderKind.Patrol,"Patrouille beendet");
                 if (unit.Directed)

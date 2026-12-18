@@ -130,7 +130,7 @@ public sealed partial class Battle
                 ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
                 PlatoonNumber = null, Station = null, Joining = false, Waiting = false, WaitFor = null,
                 HoldingCover = false, DefenceHouse = false, FightingOnMarch = false,
-                PatientOrder = null, Treating = null, AidBase = null,
+                PatientOrder = null, Treating = null, AidBase = null, Passage = null,
                 Flight = p.Flight?.Contact(), RepairOrder = null, Repairing = null, Rally = null,
                 WarningUntil = 0, Override = null, Duty = null, Halted = false }).ToArray();
         bool OriginVisible(Cell from, Kind kind) => kind.GroundTroop()
@@ -196,7 +196,7 @@ public sealed partial class Battle
                 return "Für Bauten ebenes Gelände wählen";
             if (view.Map.Zones.Any(z => z.Cell == c))
                 return "Zonenmitte freihalten";
-            if (view.Own.Concat(view.Contacts).Any(p => p.Occupies(c) && p.Kind != Kind.Biplane))
+            if (view.Own.Concat(view.Contacts).Any(p => p.BlocksSite(c) && p.Kind != Kind.Biplane))
                 return OccupiedSite;
         }
         if (kind==Kind.Factory && !Exits(site).Any(c=>GunGround(view.Board,view.Map,c) &&
@@ -266,7 +266,7 @@ public sealed partial class Battle
         {
             // Hidden occupants must not leak into previews or cost supply.
             var site = Footprint.Site(kind,cell);
-            if (site.Cells().Any(c=>pieces.Values.Any(p=>p.Occupies(c) && p.Kind!=Kind.Biplane)))
+            if (site.Cells().Any(c=>pieces.Values.Any(p=>p.BlocksSite(c) && p.Kind!=Kind.Biplane)))
                 return false;
             foreach (var c in site.Cells())
             {
@@ -468,6 +468,7 @@ public sealed partial class Battle
 
     private void Move()
     {
+        ContinuePassages();
         BattleView? blue=null, gold=null;
         BattleView View(Side side) => side==Side.Blue ? blue ??= Observe(side) : gold ??= Observe(side);
         var occupied = pieces.Values.Where(p => p.Kind != Kind.Biplane).OccupiedCells();
@@ -576,7 +577,7 @@ public sealed partial class Battle
             bool close = opponent!=null && ApproachForMelee(piece,opponent);
             if (goal == piece.Cell || piece.Assignment is not MarchOrder and not AmbushOrder && piece.Assignment?.Kind != OrderKind.Retreat &&
                 occupied.Contains(goal) && !enemyGoal && piece.Cell.Within(goal, 1) && piece.WaitFor==null &&
-                !(occupant!=null && CanPass(board,piece,occupant,Tick)))
+                !(occupant!=null && CanPass(board,piece,occupant,Tick,share:false)))
             {
                 pieces[piece.Id] = piece with { Target = null };
                 continue;
@@ -612,10 +613,10 @@ public sealed partial class Battle
     }
 
     // A detour into shelter can also reach the current patrol waypoint.
-    private void StepTroop(Piece piece, Cell next, HashSet<Cell> occupied, bool entered)
+    private void StepTroop(Piece piece, Cell next, HashSet<Cell>? occupied, bool entered)
     {
-        occupied.Remove(piece.Cell);
-        occupied.Add(next);
+        occupied?.Remove(piece.Cell);
+        occupied?.Add(next);
         bool arrived = piece.Target==next;
         var moved = piece with
         {
