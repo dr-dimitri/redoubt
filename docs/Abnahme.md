@@ -1,5 +1,20 @@
 # Zugvorlagen und Führungswechsel · 18. Dezember 2026
 
+## Nachprüfung nach Verlusten und bei laufender Ausbildung
+
+| Prüfablauf | Erwartetes Ergebnis |
+| --- | --- |
+| Nach dem Verlust von zwei Infanterietrupps einen Infanterietrupp und einen Sanitäter bestellen. Danach stornieren oder die Kaserne abreißen. | Der Ersatzplatz für die Infanterie bleibt erhalten. Nur der zusätzliche Sanitäterplatz entfällt. |
+| Eine Offiziersserie ohne Änderung bestätigen. | Anzahl, Gruppierung und Fertigstellungstermin bleiben gleich. |
+| Einen Offizier am einzigen Kasernenausgang anhalten und mit **J** freigeben. | Er macht nach der Freigabe Platz. Alle drei bestellten Trupps rücken aus. |
+| Bei einem bestehenden Zug in einer neuen Vorlage Infanterie und Scharfschützen hinzufügen und wieder abziehen. | Der Entwurf ist leer. Die Zugmitglieder und die laufenden Aufträge sind unverändert. |
+| Den vorgeschlagenen Offizier anhalten, den Dialog öffnen, schließen und nach Freigabe erneut öffnen. | Der Vorschlag verschwindet und kehrt ohne weiteren Spielschritt zurück. Nach Bestätigung entfällt er bei anderen Zügen. |
+| Einen freien Offizier neben den Überlebenden unter Beschuss einsetzen. | Die Übergabe vor Ort gelingt. Ein vollständig abgeschnittener Offizier wird weiterhin ausgeschlossen. |
+| Einen Verteidiger aus automatischer Hausdeckung einem anderen Zug anschließen und diesen verlegen. | Der Trupp verlässt das Haus und folgt dem neuen Offizier. |
+| Nach Verlusten das letzte Mitglied eines führungslosen Zugs herauslösen. | Die Zugnummer wird frei. Bereits bezahlter Ersatz bleibt mit bisherigem Fertigstellungstermin in der Kaserne. |
+
+## Bedienung und Leistung
+
 Im macOS-Export prüft `--abnahme` die [Zugplanung](screenshots/spiel/zugvorlage.png)
 auf beiden Spielseiten in Beaumont-Hamel und Pozières bei
 1024 × 640 und 2880 × 1800 Pixeln.

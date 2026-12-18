@@ -443,10 +443,17 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   darf derselbe Standort weitere Trupps für den neuen Zug ausbilden.
   `PreviewPlatoon` rechnet Mitglieder und laufende Bestellungen an.
   `FillPlatoon` prüft die tatsächliche Belegung, Sicht und Erreichbarkeit
-  bei der Übernahme erneut. Nur neu belegte Plätze zählen zu `NewSlots`.
+  bei der Übernahme erneut. `NewSlots` zählt nur die bestellten Trupps,
+  die das bisherige Soll erweitern. Ein kleineres Soll nach Verlusten
+  lässt bei reinen Ersatzbestellungen den Wert null.
 - [Führungswechsel](../Core/Succession.cs) prüft einmal pro Spielsekunde
-  führungslose Züge ohne Ersatz. `AcceptOffer` validiert den Vorschlag
-  erneut. Freie Offiziere nutzen die bestehende Übergabe vor Ort.
+  führungslose Züge ohne Ersatz. `RefreshOffers` aktualisiert die
+  Vorschläge beim Öffnen des Dialogs auch ohne Spielschritt.
+  `AcceptOffer` prüft die Wahl erneut und aktualisiert konkurrierende
+  Vorschläge. Automatische Wechsel erfolgen nur im Spielschritt.
+  Ein freier Offizier im Übergaberadius braucht auch unter Beschuss
+  einen örtlichen Weg zu den Überlebenden. Für einen Anmarsch gilt
+  weiterhin die Prüfung auf bekannte Gefahren.
   Beim Zusammenlegen zählt die gleiche Platzprüfung wie beim manuellen
   Unterstellen. Nach jeder automatischen Übernahme muss der folgende
   Zug die aktualisierte Lage sehen.

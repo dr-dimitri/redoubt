@@ -66,7 +66,9 @@ public partial class Main
     private void OpenSuccession(Platoon group)
     {
         BeginPlanning();
-        orphan=group;
+        session.Match.RefreshOffers(Player);
+        view=session.View;
+        orphan=view.Platoons.Single(g=>g.Number==group.Number);
     }
 
     internal Rect2 AcceptLeadership => PlanRect(14,129,408,37);
@@ -75,17 +77,22 @@ public partial class Main
 
     private void SuccessionClick(Platoon group)
     {
-        if (ChangeLeadership.HasPoint(cursor)) { CycleSuccession(); return; }
+        if (ChangeLeadership.HasPoint(cursor)) { plannerMessage=""; CycleSuccession(); return; }
+        bool order=OrderLeadership.HasPoint(cursor);
         string? error;
         if (AcceptLeadership.HasPoint(cursor) && group.Offer is OfficerOffer offer)
             error=session.Match.AcceptOffer(Player,group.Number,offer);
-        else if (OrderLeadership.HasPoint(cursor) && group.Replacement==null &&
-            view.Pending(group.Number,Kind.Officer)==0)
+        else if (order && group.Replacement==null && view.Pending(group.Number,Kind.Officer)==0)
             error=session.Match.Reinforce(Player,group.Number,true);
         else return;
-        RecordInput(view.Tick,"Führungswechsel",session.Selection,error ?? "OK");
-        if (error!=null) { plannerMessage=error; return; }
+        RecordInput(view.Tick,"Führungswechsel",session.Selection,error ?? "OK",training:order);
         view=session.View;
+        if (error!=null)
+        {
+            orphan=view.Platoons.Single(g=>g.Number==group.Number);
+            plannerMessage=error;
+            return;
+        }
         var target=view.Own.FirstOrDefault(p=>session.Selection.Contains(p.Id))?.PlatoonNumber;
         if (target is int n) PickPlatoon(n,false,false);
         Notify(target!=group.Number ? $"Anschluss an Zug {target}" : "Ersatzoffizier übernimmt bei Ankunft");
@@ -100,9 +107,13 @@ public partial class Main
         var offer=group.Offer;
         Text($"{count} Trupps   ·   Bisheriger Auftrag   ·   {group.Order?.Label ?? "Sammeln"}",
             o.X+14,o.Y+63,15,Ivory);
-        Text(pending ? group.Status(view) : offer!=null ? OfferText(offer) :
-            view.Succession==Succession.Hold ? "Zug wartet auf deine Entscheidung" : "Kein geeigneter Offizier in Sicht",
-            o.X+14,o.Y+96,15,Brass);
+        string status=pending ? group.Status(view) : offer!=null ? OfferText(offer) : view.Succession switch
+        {
+            Succession.Hold => "Zug wartet auf deine Entscheidung",
+            Succession.Automatic => "Automatische Suche nach der Pause",
+            _ => "Kein geeigneter Offizier in Sicht"
+        };
+        Text(status,o.X+14,o.Y+96,15,Brass);
         Text(offer?.Destination is int n ? $"Alle wechseln zum {n}. Zug und übernehmen dessen Auftrag." :
             "Ein freier Offizier führt den bisherigen Auftrag weiter.",o.X+14,o.Y+116,13,Muted);
         PlanButton(AcceptLeadership,offer?.Destination is int target ? $"Alle dem {target}. Zug anschließen" :

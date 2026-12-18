@@ -120,7 +120,9 @@ public sealed partial class Battle
         bool clear = unit.Duty!=null || unit.Automatic is {AfterRetreat:false};
         return unit with
         {
-            PlatoonNumber=number, Station=null, Joining=false, Waiting=false, DefenceHouse=false,
+            PlatoonNumber=number, Station=null, Joining=false, Waiting=false,
+            // Temporary shelter stays temporary when changing platoons.
+            DefenceHouse=number!=null && unit.DefenceHouse,
             Target=clear ? null : unit.Target, Duty=null, Automatic=clear ? null : unit.Automatic,
             Assignment=unit.Assignment is SecuredPosition ? null : unit.Assignment, AidBase=null
         };
@@ -212,7 +214,10 @@ public sealed partial class Battle
             pieces[id] = Attach(pieces[id],null);
         }
         groups[number] = group with { Strength=slots };
-        if (slots.IsEmpty) Disband(side,number);
+        // Vacant roster positions cannot keep a leaderless platoon alive.
+        // As with the last casualty, retain paid orders as unassigned jobs.
+        if (slots.IsEmpty || !pieces.Values.Any(p=>p.Side==side && p.PlatoonNumber==number))
+            Disband(side,number);
         return null;
     }
 

@@ -76,6 +76,7 @@ public sealed partial class Battle
             if (groups.Count==0) continue;
             var view = Observe(side);
             var occupied = view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane).OccupiedCells();
+            HashSet<Cell>? exits=null;
             var reserved = new HashSet<Cell>();
             foreach (var p in view.Own) ReservePlaces(p,reserved,station:false);
             foreach (var group in view.Platoons)
@@ -91,7 +92,7 @@ public sealed partial class Battle
                     // Wait for sheltered members to return. A sole survivor
                     // has nobody left to meet and can take command here.
                     if (near==null && members.Length>1) continue;
-                    if (near!=null && !replacement.Cell.Within(near.Cell,3))
+                    if (near!=null && !replacement.Cell.Within(near.Cell,HandoverRadius))
                     {
                         Assemble(replacement,near.Cell,view,reserved);
                         continue;
@@ -126,6 +127,23 @@ public sealed partial class Battle
                 }
                 var centre = officer.Cell;
                 Cell? destination = conducting ? order?.Goal : null;
+                // A newly formed platoon gathers around its officer. Keep the
+                // doors of active barracks clear, even on a single-exit site.
+                // A direct order or a platoon mission takes precedence.
+                bool assembling=conducting && order==null && view.Training.Count>0;
+                if (assembling)
+                {
+                    exits??=view.Own.Where(p=>p.Kind==Kind.Barracks && view.Training.ContainsKey(p.Id))
+                        .SelectMany(p=>Board.Cardinal(p.Cell)).ToHashSet();
+                    if (exits.Contains(centre) && !officer.Garrisoned)
+                    {
+                        var threats=Threats(view);
+                        destination=board.PassingPlaces(centre,occupied,breaches)
+                            .Where(c=>!exits.Contains(c) && !reserved.Contains(c) &&
+                                !threats.Any(t=>t.Stats.Reaches(t.Cell,c)) && !view.Incoming.Any(s=>s.Impact.Contains(c)))
+                            .Select(c=>(Cell?)c).FirstOrDefault();
+                    }
+                }
                 if (gathering) destination=centre;
                 if (destination is Cell goal && order?.Task is Mission.Position or Mission.Patrol &&
                     view.Own.Any(p=>p.Id!=officer.Id && HoldsPlace(p,goal) &&
@@ -203,6 +221,7 @@ public sealed partial class Battle
                     bool scoring = member.Id==guard?.Id;
                     var places = scoring ? section!.Sites() : Nearby(centre,radius);
                     bool Free(Cell c) => board.Open(c) && !reserved.Contains(c) && (passing==null || passing.Clear(c)) &&
+                        (!assembling || !exits!.Contains(c)) &&
                         (c==member.Cell || !occupied.Contains(c));
                     int Cost(Cell c)
                     {

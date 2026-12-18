@@ -52,7 +52,12 @@ public partial record BattleView
             int total=Math.Max(assigned,plan.Roster.IsEmpty ? old : wanted);
             strength.AddRange(Enumerable.Repeat(kind,total));
             if (wanted>assigned)
-                orders.Add(new(kind,wanted-assigned,group?.Number,wanted-Math.Max(old,assigned)));
+            {
+                // Shrinking a depleted roster can leave more vacancies than
+                // orders. Only expansion beyond the old roster is cancellable.
+                int added=Math.Max(0,wanted-Math.Max(old,assigned));
+                orders.Add(new(kind,wanted-assigned,group?.Number,added));
+            }
         }
         return new(strength.ToImmutable(),[..free.Take(take).Select(p=>p.Id)],[..orders],free.Length);
     }
@@ -79,6 +84,7 @@ public sealed partial class Battle
         // or charges the supply cost a second time.
         int slot=index.Value;
         var batch=line!.Batches[slot];
+        if (batch.Plan==job.Plan) return null;
         var batches=line.Batches.SetItem(slot,job);
         if (batch.Count>1) batches=batches.Insert(slot+1,batch with { Count=batch.Count-1 });
         training[building]=line with { Batches=batches };
