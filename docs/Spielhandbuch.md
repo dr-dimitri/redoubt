@@ -391,7 +391,8 @@ auch im Spiel den Modus.
 4. Drücke **N** und klicke ins markierte Gebiet, um eine Kaserne zu bauen.
    Umschalt hält die Baukarte aktiv. Rechtsklick oder Esc bricht die
    Vorschau kostenlos ab. Klicke nach acht Sekunden die fertige Kaserne an.
-   Mit **+1**, **+5** und **+10** reihst du Trupps zur Ausbildung ein.
+   Im Menü neben der Kaserne reihst du mit **+1**, **+5** und **+10**
+   Trupps zur Ausbildung ein. Unten siehst du die Warteschlange.
    Unter **Ausrücken** wählst du mit einem Klick oder **G**, wie sich neue
    Trupps ab Stufe 3 verteilen. **S** stoppt die Automatik für die Auswahl,
    **J** gibt die Trupps wieder frei.
@@ -446,7 +447,7 @@ Beim Heranzoomen siehst du wieder die Einzeltrupps.
 
 ### Befehlsleiste
 
-Über den Baukarten erscheinen von links nach rechts die Bereiche, die zu
+Am unteren Bildschirmrand erscheinen von links nach rechts die Bereiche, die zu
 deiner Auswahl passen. Die Taste steht jeweils rechts auf der Schaltfläche.
 Zeige auf einen ausgegrauten Befehl, um den Grund zu erfahren.
 
@@ -528,8 +529,8 @@ ihre Nummern.
    Warteschlange übernimmt die Ausbildung. Bei Gleichstand zählt die Nähe
    zum Offizier. Die fertigen Trupps schließen sich selbstständig an.
    Ist der ganze Zug markiert, erweitert sich die Auswahl um neue Mitglieder.
-   Mit **Bau & Truppen** wechselst du zur allgemeinen Bauleiste und mit
-   **Zug ausbilden** zurück.
+   Für den Gebäudebau wählst du links das **HQ**. Klicke anschließend
+   auf die Zugzeile, um wieder direkt für den Zug zu bestellen.
 2. Für **vorhandene Trupps** genügt eine Auswahl und **Umschalt + Rechtsklick**
    auf den Offizier oder seine Zugzeile links. Alternativ markierst du
    Offizier und Trupps gemeinsam und wählst **Zug verwalten → Zug bilden / unterstellen**.
@@ -1072,16 +1073,24 @@ ersetzt den jeweiligen Auftrag.
 
 Im HQ-Gefecht und in der Grabenherrschaft beginnen beide Seiten mit je
 einem Trupp Infanterie, Scharfschützen und Flammenwerfern.
-Klicke links auf **HQ**, um die Baukarten für Gebäude und Befestigungen
-mit Kosten und Bauzeit zu öffnen. Fehlt dir noch eine **Kaserne** oder
-**Waffenfabrik**, klickst du in ihrer Zeile auf **+ Bauen** und dann auf
-einen freien Bauplatz. Weitere Gebäude baust du über die Baukarten.
+Klicke links auf **HQ**. Rechts neben der Zeile öffnet sich das Baumenü
+mit Kosten, Bauzeiten und Tasten. Wähle eine Baukarte. Das Menü schließt
+sich und du kannst den Bauplatz auf der Karte anklicken. Fehlt dir noch
+eine **Kaserne** oder **Waffenfabrik**, kommst du über **+ Bauen** in
+ihrer Zeile direkt zur Platzierung.
 
 Klicke links oder auf der Karte auf eine fertige Kaserne für Bodentrupps
-oder eine Waffenfabrik für Geschütze. Wähle unten den Typ und die Anzahl.
-Die Tasten gelten für das ausgewählte Gebäude. Ein Doppelklick auf seine
-Zeile zentriert die Kamera. Flugplätze wählst du direkt auf der Karte.
-Beim Offizier kannst du Trupps direkt für seinen Zug bestellen.
+oder eine Waffenfabrik für Geschütze. Klicke im Menü neben dem Gebäude
+beim gewünschten Typ auf **+1**, **+5** oder **+10**. Das Menü bleibt für
+weitere Aufträge offen. Zeige auf eine Menge, um unten die Gesamtkosten
+und die reine Bauzeit zu sehen. Die Tasten gelten für das ausgewählte
+Gebäude. Ein Doppelklick auf seine Zeile zentriert die Kamera.
+
+Mit **× oben im Menü** gibst du die Sicht auf die Karte frei. Das Gebäude
+bleibt ausgewählt und die Warteschlange unten bedienbar. Klicke erneut
+auf das Gebäude, um das Menü zu öffnen. **Esc** verlässt die Gebäudeauswahl.
+Flugplätze wählst du direkt auf der Karte. Beim Offizier kannst du
+Trupps direkt für seinen Zug bestellen.
 
 Jede Kaserne und Waffenfabrik hat eine eigene Zeile. Der Balken und die
 Sekunden zeigen zunächst den Gebäudebau und danach die jeweils laufende
@@ -1130,13 +1139,14 @@ auf **+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
 werden zusammengefasst. Mit Esc oder **Zurück** verlässt du die Leiste.
 Die Ausbildung läuft weiter.
 
-![Die Kaserne in Beaumont-Hamel mit sechs Truppbildern und 22 bestellten Trupps in vier Aufträgen](screenshots/spiel/kaserne.png)
+![Das Menü neben der Kaserne zeigt sechs Truppentypen. Unten stehen 22 Trupps in vier Aufträgen und der Löschhinweis.](screenshots/spiel/kaserne.png)
 
 - Nachschub wird für jeden Trupp erst bei Ausbildungsbeginn abgebucht.
   Fehlt er, wartet die Kaserne und setzt die Reihe automatisch fort.
-- Die Anzeige zählt den laufenden Trupp mit. Rechtsklick auf einen Auftrag
-  entfernt einen Trupp. Ein Klick auf **×** streicht den ganzen Auftrag. Wird dabei der
-  laufende Trupp abgebrochen, erhältst du die Hälfte seiner Kosten zurück.
+- Die Anzeige zählt den laufenden Trupp mit. Ein **Rechtsklick** auf einen
+  Auftrag entfernt einen Trupp. Ein Klick auf **× am Auftrag** streicht
+  den ganzen Auftrag. Brichst du damit die laufende Ausbildung ab,
+  erhältst du die Hälfte der Kosten für diesen Trupp zurück.
 - Jeder neue Trupp erscheint direkt neben der Kaserne und macht nach
   Möglichkeit den Ausgang frei. Sind alle vier Nachbarfelder belegt, wartet
   er ohne weitere Kosten. Bei Zerstörung oder Rückbau entfällt die dortige
@@ -1208,6 +1218,8 @@ Nach zwölf Sekunden kannst du die Fabrik auf jedem ihrer vier Felder auswählen
 Jede Fabrik hat eine eigene Warteschlange mit **+1**, **+5** und **+10**.
 Abrechnung und Storno funktionieren wie in der Kaserne. Ist das Tor blockiert,
 bleibt das fertige Geschütz ohne weitere Kosten im Werk.
+
+![Die Waffenfabrik zeigt den Munitionsbedarf pro Schuss. Unten wartet die schwere Artillerie auf Nachschub.](screenshots/spiel/waffenfabrik.png)
 
 Ohne eigenen Befehl verteilen sich die Geschütze hinter dem eigenen Graben.
 Ist die vordere Linie abgeschnitten, nutzen sie erreichbare Plätze hinter der
@@ -1425,7 +1437,7 @@ Grabenrand. Du kannst auch ein freies, farbig markiertes Feld
 anklicken. Mit **H** kommst du zum Vorschlag zurück. Das HQ selbst
 bleibt belegt. Im Gefecht kostet der Flugplatz 150 Nachschub.
 
-Klicke den fertigen Platz an und bestelle mit **+1** oder **0** einen
+Klicke den fertigen Platz an und bestelle mit **Bauen** oder **0** einen
 Doppeldecker für 95 Nachschub. Nach sechs Sekunden rollt er aus dem
 Hangar und wartet startbereit. Wähle die Maschine auf dem Vorfeld
 oder mit **0** am Flugplatz. Rechtsklick gibt ein
@@ -1496,7 +1508,7 @@ wird wieder frei.
 
 ### Haltung und Granattrichter
 
-Wähle einen oder mehrere Bodentrupps. Über der Bauleiste findest du
+Wähle einen oder mehrere Bodentrupps. Unten rechts findest du
 **A** für Automatik, **K** für Knien und **L** für Liegen. Du kannst die
 Schaltflächen anklicken oder die Tasten drücken. Beim Marsch stehen die
 Soldaten auf und nehmen am Ziel die gewählte Haltung wieder ein.

@@ -144,7 +144,8 @@ public partial class Main
         if (current.Units.Length==0)
         {
             string hint=session.Selection.Count==0 ? "Trupps auf der Karte oder links eine Gruppe oder einen Zug wählen" :
-                view.Own.Any(p=>p.Kind==Kind.HQ && session.Selection.Contains(p.Id)) ? "HQ   ·   Baukarte wählen und auf der Karte platzieren" :
+                SelectedBuilding is {Kind:Kind.HQ} ? BuildingMenu==null ? "HQ   ·   Zum Bauen das HQ erneut auswählen" :
+                    "HQ   ·   Baukarte wählen und auf der Karte platzieren" :
                 "Keine taktischen Befehle für diese Auswahl";
             Text(hint,Rail+4,BottomEdge+31,14,Muted);
             return;

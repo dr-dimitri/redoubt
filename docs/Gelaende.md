@@ -171,6 +171,7 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 | [Grabenherrschaft](Grabenherrschaft.png) | 18. Dezember 2026 | `--abnahme` | `Pozières-Einnahme.png` |
 | [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 18. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
 | [Laufende Produktion](screenshots/spiel/produktion.png) | 18. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Produktion.png` |
+| [Waffenfabrik bei fehlendem Nachschub](screenshots/spiel/waffenfabrik.png) | 18. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Waffenfabrik.png` |
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsleiste mit gemischter Auswahl](screenshots/spiel/befehlsleiste.png) | 17. Dezember 2026 | `--abnahme` | `Sperrfeuer-Aktiv.png` |

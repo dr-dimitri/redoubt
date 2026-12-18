@@ -90,13 +90,13 @@ public partial class Main
     internal void CheckPanelLayout()
     {
         if (FieldArea.Position.X>176 || Size.Y-FieldArea.End.Y>130 ||
-            !Sidebar.Encloses(SidebarRow(RowCount-1)) || MiniMap.Intersects(Card(0)) ||
-            Card(0).Position.Y<StanceButton(0).End.Y || Card(Roster.Construction.Count-1).End.X>Size.X)
+            !Sidebar.Encloses(SidebarRow(RowCount-1)) || MiniMap.Intersects(OfficerCard(0)) ||
+            OfficerCard(PlatoonRecruits.Length).End.X>Size.X)
             throw new Exception($"Leisten überlappen oder verdecken die Karte bei {Size}");
-        for (int i=0;i<Recruits.Length;i++)
+        for (int i=0;i<PlatoonRecruits.Length;i++)
         for (int q=0;q<Quantities.Length;q++)
-            if (!RecruitCard(i).Encloses(RecruitButton(i,q)) || RecruitCard(i).Intersects(MiniMap))
-                throw new Exception($"Ausbildung außerhalb der Karte für {Recruits[i]}");
+            if (!OfficerCard(i).Encloses(OfficerButton(i,q)) || OfficerCard(i).Intersects(MiniMap))
+                throw new Exception($"Ausbildung außerhalb der Karte für {PlatoonRecruits[i]}");
         GD.Print($"LEISTEN {Size} · Spielfeld {FieldArea.Size} · {RowCount} Zeilen");
     }
 

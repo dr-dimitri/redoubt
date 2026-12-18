@@ -588,7 +588,8 @@ public partial class Lobby
             else
             {
                 int index = Roster.Construction.ToList().IndexOf(kind);
-                Click(active.Card(index).GetCenter());
+                Click(active.SidebarRow(match.View.Platoons.Length).GetCenter());
+                Click(active.CheckBuildMenu(Kind.HQ).Row(index).GetCenter());
                 Click(active.Screen(site));
                 if (kind.Barrier())
                 {
@@ -892,7 +893,8 @@ public partial class Lobby
             }
             active._Process(1);
         }
-        Click(active.Card(0).GetCenter());
+        Click(active.SidebarRow(match.View.Platoons.Length).GetCenter());
+        Click(active.CheckBuildMenu(Kind.HQ).Row(0).GetCenter());
         if (capture)
             await Capture($"{map.Name}-Bau");
         int supply = match.View.Supply;

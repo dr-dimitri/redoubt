@@ -6,16 +6,44 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    internal BuildMenuLayout CheckBuildMenu(Kind kind)
+    {
+        if (BuildingMenu is not BuildMenuLayout menu || menu.Site.Kind!=kind ||
+            !FieldArea.Encloses(menu.Bounds) || menu.Bounds.Intersects(MiniMap) ||
+            OnMap(menu.Bounds.GetCenter()) || OnMap(menu.Bounds.Position))
+            throw new Exception($"Baumenü für {kind} fehlt oder überlappt bei {Size}");
+        for (int i=0;i<menu.Rows;i++)
+        {
+            var row=menu.Row(i);
+            if (!menu.Bounds.Encloses(row) || menu.Close.Intersects(row) ||
+                i>0 && menu.Row(i-1).Intersects(row))
+                throw new Exception($"Baumenü {kind} · Zeile {i}");
+            for (int q=0;q<menu.Buttons;q++)
+                if (!row.Encloses(menu.Button(i,q)) || q>0 && menu.Button(i,q-1).Intersects(menu.Button(i,q)))
+                    throw new Exception($"Baumenü {kind} · Menge {q} in Zeile {i}");
+        }
+        return menu;
+    }
+
+    internal Rect2 RecruitButton(int i,int q)
+    {
+        if (TrainingOfficer()!=null) return OfficerButton(i,q);
+        if (TrainingPost is not Piece post) throw new Exception("Kein Produktionsgebäude gewählt");
+        return CheckBuildMenu(post.Kind).Button(i,q);
+    }
+
     // Let two production lines run for five ticks. Extra rendered frames
     // between ticks must not rebuild the sidebar.
     internal async Task CheckProductionFrames()
     {
         await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
-        int draws=0, start=view.Tick;
+        int draws=0, menus=0, start=view.Tick;
         void Count() => draws++;
+        void CountMenu() => menus++;
         bool input=IsProcessingUnhandledInput();
         SetProcessUnhandledInput(false);
         groups.Draw+=Count;
+        cards.Draw+=CountMenu;
         try
         {
             for (int i=0; i<80; i++)
@@ -29,11 +57,12 @@ public partial class Main
         finally
         {
             groups.Draw-=Count;
+            cards.Draw-=CountMenu;
             SetProcessUnhandledInput(input);
         }
-        if (draws!=5 || view.Tick-start!=5)
-            throw new Exception($"Produktionsanzeige · {draws} Neuzeichnungen in {view.Tick-start} Schritten");
-        GD.Print($"PRODUKTIONSANZEIGE OK · {draws} Neuzeichnungen in 80 Bildern");
+        if (draws!=5 || menus>draws || view.Tick-start!=5)
+            throw new Exception($"Produktionsanzeige · {draws} Leiste, {menus} Menü in {view.Tick-start} Schritten");
+        GD.Print($"PRODUKTIONSANZEIGE OK · {draws} Leiste, {menus} Menü in 80 Bildern");
     }
 }
 
@@ -49,7 +78,18 @@ public partial class Lobby
 
         Click(Row(0));
         Require(match.Selection.SetEquals([Site(Kind.HQ).Id]),"HQ aus der Seitenleiste");
-        Click(active.Card(0).GetCenter());
+        Click(active.FoldButton.GetCenter());
+        var folded=active.CheckBuildMenu(Kind.HQ);
+        Require(folded.Anchor==null && !folded.Bounds.Intersects(active.FoldButton),"Baumenü bei eingeklappter Leiste");
+        Click(active.FoldButton.GetCenter());
+        Click(active.CheckBuildMenu(Kind.HQ).Close.GetCenter());
+        Require(active.BuildingMenu==null && !match.Match.Paused,"Baumenü schließen");
+        Click(Row(0));
+        var card=active.CheckBuildMenu(Kind.HQ).Row(0).GetCenter();
+        Click(card);
+        Click(card,twice:true);
+        Require(active.BuildingMenu==null && !match.View.Own.Any(p=>p.Kind==Kind.Barracks),
+            "Doppelklick auf Baukarte platziert nichts unter dem Menü");
         Click(active.Screen(Ground(Kind.Barracks)));
         Click(Row(2));
         Click(Row(2),twice:true);
@@ -59,16 +99,30 @@ public partial class Lobby
         active._Process(4);
         Click(Row(1));
         Press(Key.Key1);
-        Require(match.View.Training.Count==0 && active.Progress(barracks) is { Seconds:4,Fraction:.5f },
+        Require(active.BuildingMenu==null && match.View.Training.Count==0 && active.Progress(barracks) is { Seconds:4,Fraction:.5f },
             "Baustelle ohne Produktion");
         active._Process(8);
         var factory=Site(Kind.Factory);
         Click(Row(2));
+        var menu=active.CheckBuildMenu(Kind.Factory);
+        var camera=active.CameraState;
+        Click(menu.Row(0).GetCenter(),MouseButton.WheelUp);
+        active.AdvanceCamera(.055f);
+        Click(menu.Button(1,1).GetCenter(),MouseButton.Right);
+        Click(menu.Row(1).GetCenter());
+        Click(active.MiniMap.End+new Vector2(115,-10));
+        Require(match.Selection.SetEquals([factory.Id]) && active.CameraState==camera && match.View.Training.Count==0,
+            "Keine Kartenbewegung und keine Bestellung neben den Mengen oder im alten Baubereich");
         Click(active.RecruitButton(2,0).GetCenter());
         Require(active.Progress(factory) is { Product:Kind.Heavy,TicksLeft:null,Fraction:0 },
             "Warten auf Nachschub");
+        if (capture) await Capture($"{active.Location.Name}-Waffenfabrik");
+        Click(menu.Close.GetCenter());
+        Require(active.BuildingMenu==null && match.Selection.SetEquals([factory.Id]),"Nur das Baumenü schließen");
         Click(active.BatchRect(0).GetCenter(),MouseButton.Right);
+        Require(active.Progress(factory)==null,"Storno bei geschlossenem Baumenü");
         active._Process(12);
+        Click(Row(2));
         Click(active.RecruitButton(0,0).GetCenter());
         Click(Row(1));
         Click(active.RecruitButton(0,1).GetCenter());
@@ -273,8 +327,7 @@ public partial class Lobby
             throw new Exception("Ausbildung beim Offizier");
         await Frame();
         await Capture("Offiziersauftrag");
-        Click(active.SwitchDeck.GetCenter());
-        Click(active.SwitchDeck.GetCenter());
+        Require(active.BuildingMenu==null,"Zugauftrag ohne Gebäudeauswahl");
         var fourth=active.SidebarRow(3).GetCenter();
         Click(Free(Kind.Medic));
         Click(fourth,MouseButton.Right,shift:true);
