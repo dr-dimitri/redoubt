@@ -25,6 +25,12 @@ public partial class Lobby
         try
         {
             await Frame();
+            if (OS.GetCmdlineUserArgs().Contains("--migrationstest"))
+            {
+                Require(sounds.Levels[(int)Sound.Master]==23 &&
+                    !FileAccess.FileExists("user://nicht-uebernehmen.txt"),"Übernahme in den App-Container");
+                GD.Print("MIGRATION OK");
+            }
             foreach (bool hosting in new[]{true,false})
             {
                 SetMode(hosting ? 0 : 1);

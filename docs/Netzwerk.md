@@ -89,8 +89,9 @@ Bindung vor der Übernahme. Bei einer Abweichung endet die Verbindung.
    von 250 ms. Für 120 aufeinanderfolgende Schritte, also 30 Spielsekunden,
    stehen insgesamt zwölf zusätzliche Sekunden zur Verfügung. Ab sechs
    Sekunden warnt die App. Bei Verbrauch der zwölf Sekunden bricht sie ab.
-   So bleiben einzelne Verzögerungen tolerierbar. Die lokale Berechnung nach
-   dem Empfang zählt nicht mit.
+   Die [Spieluhr](../Game/Main.cs) rechnet bis zu 250 ms während des Austauschs
+   auf den nächsten Schritt an. Die lokale Berechnung nach dem Empfang
+   zählt nicht zum Wartebudget.
 
 ## Welche Daten betreten den Spielkern?
 

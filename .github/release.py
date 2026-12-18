@@ -74,14 +74,26 @@ def check_runtime(paths):
         print(f"{path.parent.name} · .NET {runtime}")
 
 
-def test_mac(app, test, success):
+def test_mac(app, test, success, *args):
     # The sandbox cannot write a log in the runner's checkout. Read stdout.
-    result = subprocess.run([app / "Contents/MacOS/Redoubt", "--headless", "--", test],
+    result = subprocess.run([app / "Contents/MacOS/Redoubt", "--headless", "--", test, *args],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
     report = result.stdout.decode("utf-8", errors="replace")
     print(report)
     if result.returncode or success not in report or "ERROR:" in report:
         raise RuntimeError(f"macOS-Prüfung fehlgeschlagen · {test}")
+
+
+def migration_test():
+    # Only seed a fresh, disposable runner. Never replace existing settings.
+    if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted":
+        return []
+    previous = Path.home() / "Library/Application Support/Godot/app_userdata/Redoubt"
+    previous.mkdir(parents=True, exist_ok=True)
+    with (previous / "ton.cfg").open("x", encoding="utf-8") as settings:
+        settings.write("[Master]\npegel=23\n")
+    (previous / "nicht-uebernehmen.txt").touch(exist_ok=False)
+    return ["--migrationstest"]
 
 
 def export(editor):
@@ -96,7 +108,7 @@ def export(editor):
             run(editor, "--headless", "--path", "Game", "--export-debug", platform, debug)
             finish_mac(debug)
             verify_mac(debug)
-            test_mac(debug, "--netzwerktest", "NETZWERK OK")
+            test_mac(debug, "--netzwerktest", "NETZWERK OK", *migration_test())
     run(editor, "--headless", "--path", "Game", "--export-release", platform, output)
     unpacked = WORK / "unpacked"
     if MAC:
