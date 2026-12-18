@@ -1357,6 +1357,24 @@ Schadensabzug durch das Gelände bleibt bei Treffern erhalten.
 Flächenschaden bleibt unverändert. Die Regel gilt auch für Trupps ohne
 Offizier. Knien allein gewährt keinen zusätzlichen Schutz.
 
+### MG und Geschütze erkennen
+
+Im Baumenü und in der Waffenfabrik siehst du die Modelle deiner Seite.
+Zeige auf ein Geschütz, um seine vollständige Bezeichnung zu lesen.
+Die Tasten, Reichweiten, Kosten und Feueraufträge gelten für beide Seiten.
+
+| Taste | Rolle | Britische und australische Verbände | Deutsches Reich |
+| --- | --- | --- | --- |
+| **5** | MG-Nest | Vickers Mk I auf Dreibein | Maxim MG 08 auf Schlittenlafette |
+| **6** | Leichte Artillerie · Feldkanone | QF 18-Pounder | 7,7 cm FK 96 n.A. |
+| **7** | Feldartillerie · Feldhaubitze | QF 4.5-inch Howitzer Mk I | 10,5 cm lFH 98/09 |
+| **8** | Schwere Artillerie · schwere Haubitze | BL 6-inch 26 cwt Howitzer | 15 cm sFH 13 L/14 |
+
+Die Bedienmannschaft gehört zur Waffe. Mit einem Befehl verlegst du
+das ganze Geschütz. Die Trümmer eines Geschützes verschwinden nach
+kurzer Zeit. Ein zerstörtes MG-Nest bleibt als Deckung auf der Karte.
+[Bilder und historische Einordnung](Somme-1916.md#mg-und-artillerie-im-juli-1916)
+
 ### Waffenfabrik und mobile Artillerie
 
 **Umschalt + N** öffnet die Vorschau. Die Fabrik braucht vier freie Felder

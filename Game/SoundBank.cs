@@ -1,4 +1,5 @@
 using Godot;
+using Redoubt;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,7 @@ internal sealed class SoundBank
     internal readonly bool[] Enabled=Enumerable.Repeat(true,Names.Length).ToArray();
     // Each surface has its own shuffle bag but shares the Steps fader.
     private readonly Dictionary<string,Variants> clips=[];
+    private readonly Dictionary<(Kind,Redoubt.Side),AudioStream> reports=[];
     private int sampleSurface;
     internal bool IsTest { get; }=OS.GetCmdlineUserArgs().Any(a=>a is "--abnahme" or "--bedienung" or
         "--sommetest" or "--spiele" or "--pakettest" or "--benchmark" or "--uebungskarten" or "--la-boisselle" or "--ki-test");
@@ -93,6 +95,14 @@ internal sealed class SoundBank
     internal void Prepare()
     {
         if (clips.Count!=0) return;
+        foreach (var kind in Enum.GetValues<Kind>().Where(k=>k.Outpost()))
+        foreach (var side in Enum.GetValues<Redoubt.Side>())
+        {
+            string path=$"res://Workshop/Ton/{kind}{side}.wav";
+            if (GD.Load<AudioStream>(path) is not AudioStreamWav { Stereo:false } stream || stream.GetLength()<=0)
+                throw new InvalidOperationException($"Abschusston fehlt oder passt nicht · {path}");
+            reports.Add((kind,side),stream);
+        }
         foreach (var id in Enum.GetValues<Sound>())
         {
             if (id==Sound.Master) continue;
@@ -116,6 +126,8 @@ internal sealed class SoundBank
 
     internal AudioStream Next(Sound id,char terrain='.') =>
         clips[id==Sound.Steps ? Surface(terrain) : id.ToString()].Next();
+
+    internal AudioStream Report(Piece source) => reports[(source.Kind,source.Side)];
 
     internal AudioStream Sample(Sound id) => id==Sound.Steps ?
         Next(id,".=~"[sampleSurface++%3]) : Next(id);

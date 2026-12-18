@@ -52,6 +52,10 @@ Projekt dokumentiert. Die [Quellliste](art/tonquellen.csv) nennt die
 Audiodateien samt Prüfsumme. Für die Bearbeitungen der CC0-Aufnahmen
 und die Kompositionen von Redoubt gilt die Projektlizenz.
 
+Die acht Abschussgeräusche für MG und Artillerie (`Nest`, `Light`,
+`Field` und `Heavy` mit `Blue.wav` oder `Gold.wav`) entstehen ohne
+Fremdaufnahmen in [reports.py](art/reports.py). Sie stehen unter der MIT-Lizenz.
+
 ## Gelände, Bilder und Modelle
 
 - **Höhenraster von Beaumont-Hamel und Pozières** · © IGN (France),

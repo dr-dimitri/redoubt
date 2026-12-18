@@ -56,15 +56,20 @@ stehen unter der [MIT-Lizenz](../LICENSE).
   Kartenausschnitt wächst das Modell mit der Kameragröße, damit die
   Spitze sichtbar bleibt. [Blast.gdshader](../Game/Blast.gdshader)
   zeichnet einen weichen Lichtschein um die Spitze.
-* [scenery.py](../art/scenery.py) erzeugt 111 Varianten in
+* [scenery.py](../art/scenery.py) erzeugt 114 Varianten in
   [Scenery.glb](../Game/Workshop/Scenery.glb). Dazu gehören das HQ,
-  vier Haustypen, die Flugzeughalle, der Grabenunterstand, die drei
-  Artillerieklassen, das MG-Nest und beide Doppeldecker. Die
+  vier Haustypen, die Flugzeughalle, der Grabenunterstand, die
+  Waffenfabrik und beide Doppeldecker. Die
   [Flaggen](Somme-1916.md#flaggen-der-hauptquartiere) am HQ und
   an den Kasernen teilen sich das Tuch aus Blender. Die
   [Shaderfunktionen](../Game/Ensign.gdshaderinc) zeichnen die Farben
   und Sterne und bewegen das Tuch im Wind.
-* [works.py](../art/works.py) erzeugt 129 Modelle in
+* [ordnance.py](../art/ordnance.py) erzeugt die 48 Modelle in
+  [Ordnance.glb](../Game/Workshop/Ordnance.glb). Für jedes der acht
+  [Waffenvorbilder](Somme-1916.md#mg-und-artillerie-im-juli-1916)
+  gibt es eine bemannte und eine zerstörte Fassung in drei Detailstufen.
+  Räder und Helme nutzen dieselben Blender-Funktionen wie die übrigen Modelle.
+* [works.py](../art/works.py) erzeugt 126 Modelle in
   [Works.glb](../Game/Workshop/Works.glb). Bohlenwege, Wandsegmente
   und Leitern folgen der Mittellinie des Grabens. Beim Einsturz
   ersetzt ein Haufen aus Erde und gebrochenen Brettern die Teile des

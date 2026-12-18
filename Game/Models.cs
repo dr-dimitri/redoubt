@@ -45,7 +45,7 @@ internal sealed partial class Models
             Kind.Airfield => $"Hangar{level}_{(int)damage}",
             Kind.Biplane => $"Biplane{side}{level}",
             Kind.Light or Kind.Field or Kind.Heavy or Kind.Nest =>
-                damage==Condition.Ruin ? $"OutpostRuin{level}" : $"{type}{level}",
+                $"{type}{side}{(damage==Condition.Ruin ? "Ruin" : "")}{level}",
             Kind.Balloon => damage==Condition.Ruin ? $"BalloonRuin{level}" : $"Balloon{side}{level}",
             Kind.Wire or Kind.Sandbags =>
                 damage==Condition.Ruin ? $"{type}Ruin{level}" : $"{type}{variant}L{level}",

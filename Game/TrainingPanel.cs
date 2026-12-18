@@ -311,7 +311,7 @@ public partial class Main
                 Text("×",rect.End.X-12,c.Y+5,15,over && cursor.X>rect.End.X-24 ? Enemy : Muted,true);
                 if (over)
                     hint = job.CanPlan ? "Klick   ·   Zugvorlage für den nächsten Offizier wählen oder ändern" :
-                        $"{job.Count} × {job.Kind.Info().Name}   ·   {job.Kind.Info().Hint}";
+                        $"{job.Count} × {Ordnance.Name(job.Kind,post.Side)}   ·   {job.Kind.Info().Hint}";
             }
         }
         var close = CloseSchool;
@@ -364,9 +364,10 @@ public partial class Main
             _ when post.Rally==RallyMode.Defend => "Verteidigt die Kaserne vor Ort.",
             _ => "Besetzt freie Plätze im eigenen Graben."
         };
-        if (count==0) return $"{stats.Name}   ·   {destination}";
+        string title=kind.Artillery() ? $"{Ordnance.Role(kind)} · {Ordnance.Name(kind,post.Side)}" : stats.Name;
+        if (count==0) return $"{title}   ·   {destination}";
         string cost=view.UnlimitedSupply ? "Kostenlos" : $"{count*stats.Cost} Nachschub";
-        return $"{count} × {stats.Name}   ·   {cost}   ·   {count*stats.Seconds} s Bauzeit   ·   {destination}";
+        return $"{count} × {title}   ·   {cost}   ·   {count*stats.Seconds} s Bauzeit   ·   {destination}";
     }
 
     private string DrawPlatoonRecruits(Piece post,string hint)

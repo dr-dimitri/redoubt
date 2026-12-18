@@ -103,10 +103,18 @@ public partial class Main
             foreach (var cell in seen.BlastSounds(previous).OrderBy(DistanceToFocus).Take(4))
                 EmitAt(Sound.Blast,cell);
         if (Sounds.Gain(Sound.Distance)<=0) return;
-        // A visible blast already includes the impact sound.
+        // Only locate a muzzle if its crew is visible. An unseen MG
+        // retains the anonymous impact sound at the visible target.
+        var guns=seen.Own.Concat(seen.Contacts).Where(p=>p.Kind.Outpost() && p.LastAttack==seen.Tick)
+            .OrderBy(p=>DistanceToFocus(p.Cell)).Take(2).ToArray();
+        foreach (var gun in guns)
+            EmitAt(Sound.Distance,gun.Cell,Sounds.Report(gun));
+        if (guns.Length==2) return;
         var hits=seen.Impacts.Where(i=>!i.Melee && i.Loss==null &&
+            !(i.Kind==Kind.Nest && guns.Any(g=>g.Cell==i.From)) &&
             !seen.Explosions.Any(e=>e.Born==seen.Tick && e.At==i.At)).Select(i=>i.At);
-        foreach (var cell in seen.FiringGuns().Concat(hits).Distinct().OrderBy(DistanceToFocus).Take(2))
+        foreach (var cell in seen.FiringGuns().Concat(hits).Distinct().Where(c=>!guns.Any(g=>g.Cell==c))
+                     .OrderBy(DistanceToFocus).Take(2-guns.Length))
             EmitAt(Sound.Distance,cell);
     }
 

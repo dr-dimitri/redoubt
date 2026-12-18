@@ -109,7 +109,7 @@ internal static class RenderUnitPictures
             Kind.Biplane=>145, Kind.Balloon=>108, Kind.Wire or Kind.Sandbags=>-18,
             Kind.HQ or Kind.Barracks or Kind.Factory or Kind.Airfield=>-23, _=>-112
         },0);
-        camera.RotationDegrees=new(kind==Kind.Balloon ? -7 : -24,0,0);
+        camera.RotationDegrees=new(kind==Kind.Balloon ? -7 : kind.Outpost() ? -31 : -24,0,0);
         var view=camera.Basis.Inverse()*body.Basis;
         // Fit the projected silhouette, leaving out the balloon's mooring.
         var bounds=new Rect2();

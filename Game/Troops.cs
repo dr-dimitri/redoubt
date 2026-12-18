@@ -102,7 +102,7 @@ internal sealed partial class Troops
         public float Travel, Duration;
         public bool Jump, Climb, Scramble, Descend;
         public float Step, Walk, Kneel, Prone, Raise, Yaw, Pulse;
-        public int Attack = -100;
+        public int Attack = -100, BurstCount;
 
         public void ScaleTroop(Vector3 scale)
         {
@@ -127,7 +127,7 @@ internal sealed partial class Troops
     private double phase;
     internal bool MarkersMoving { get; private set; }
     internal bool VisibleMotion { get; private set; }
-    internal bool EffectsMoving => falling.Count > 0 || debris.Count > 0 || smoke.Count > 0;
+    internal bool EffectsMoving => falling.Count > 0 || gunWrecks.Count > 0 || debris.Count > 0 || smoke.Count > 0;
 
     public Troops(Node3D parent, Landscape landscape, Camera3D camera)
     {
@@ -219,6 +219,8 @@ internal sealed partial class Troops
         foreach (var part in debris)
             part.Node.QueueFree();
         debris.Clear();
+        foreach (var wreck in gunWrecks) wreck.Node.QueueFree();
+        gunWrecks.Clear();
         lastBuildings = null;
         falling.Clear();
         smoke.Clear();
@@ -244,6 +246,7 @@ internal sealed partial class Troops
             var body = new MeshInstance3D();
             model.Root.AddChild(body);
             model.Bodies.Add(body);
+            if (p.Kind.Outpost()) body.ExtraCullMargin = .35f;
             if (model.Balloon)
                 body.ExtraCullMargin = 1.5f;
             if (!p.Kind.GroundTroop())
@@ -287,6 +290,8 @@ internal sealed partial class Troops
             }
             foreach (var hit in view.Impacts)
             {
+                if (hit.Destroyed && hit.Kind.Artillery() && hit.Loss is Side owner)
+                    ShatterGun(view,hit,owner,detail);
                 if (hit.Destroyed && hit.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                     BreakApart(hit.Kind==Kind.HQ && hit.Loss is Side lostSide ?
                         Foundation(view,view.Map.Headquarters(lostSide)) : hit.Kind==Kind.Factory ?
@@ -308,6 +313,7 @@ internal sealed partial class Troops
         if (running || view.Finished)
         {
             AnimateFalling(delta);
+            FadeGuns(delta);
             AnimateSmoke(delta);
             Settle(delta);
         }
@@ -355,7 +361,7 @@ internal sealed partial class Troops
                     {
                         body.Mesh = meshes.Get(p.Kind, p.Side, detail, links,
                             p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory ? state : Condition.Intact);
-                        if (p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
+                        if (p.Kind.Outpost() || p.Kind is Kind.HQ or Kind.Airfield or Kind.Barracks or Kind.Factory)
                             body.SetInstanceShaderParameter("ensign",(int)view.Map.Ensign(p.Side));
                         if (!plane)
                             body.SetInstanceShaderParameter(Damage, (float)state * .25f);
@@ -513,20 +519,7 @@ internal sealed partial class Troops
                 model.Bodies[0].SetInstanceShaderParameter(Drift, model.Sway);
             }
             if (p.Kind.Outpost())
-            {
-                if (p.Kind.Artillery())
-                {
-                    float radius = p.Kind switch { Kind.Light=>.144f, Kind.Field=>.171f, _=>.194f };
-                    if (running && (!rolling || previous.DistanceTo(root.Position)<.5f))
-                        model.Step = (model.Step+previous.DistanceTo(root.Position)/radius) % Mathf.Tau;
-                    model.Bodies[0].SetInstanceShaderParameter(Drift,new Vector3(model.Step,radius,0));
-                }
-                if (!rolling && !walking && p.LastAim is Cell aim)
-                    model.Yaw = Mathf.Atan2(p.Cell.X-aim.X,p.Cell.Y-aim.Y);
-                if (running)
-                    model.Turn = Mathf.LerpAngle(model.Turn, model.Yaw - root.Rotation.Y, 1 - Mathf.Exp(-13 * delta));
-                model.Bodies[0].SetInstanceShaderParameter(Swivel, model.Turn);
-            }
+                Operate(model,p,view.Tick,running,rolling || walking,previous.DistanceTo(root.Position),delta,detail);
             if (!p.Kind.GroundTroop())
                 return;
 

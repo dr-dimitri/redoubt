@@ -360,7 +360,7 @@ def stores(m, level):
 
 
 
-def helmet(level, blue):
+def helmet(level, blue, *, assemble=False):
     """Two distinct silhouettes. A low swept brim and a deeper flared skirt.
     All dimensions use the head joint's centimetre coordinates.
     """
@@ -406,6 +406,8 @@ def helmet(level, blue):
             a = tau*i/32
             m.bar((10.61*sin(a),168+2.42*cos(a),-2-12.15*cos(a)),
                   (.32,1.08,.24),'594832',2,yaw=-a)
+    if assemble:
+        return m
     m.finish()
 
 

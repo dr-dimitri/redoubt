@@ -33,6 +33,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | F2, Zielanzeigen, Punktestand | [AutonomyPanel.cs](../Game/AutonomyPanel.cs), [Objectives.cs](../Game/Objectives.cs), [Hud.cs](../Game/Hud.cs) | [AutonomyCheck.cs](../Game/AutonomyCheck.cs) |
 | Gelände, Licht und Vegetation | [Landscape.cs](../Game/Landscape.cs), [TerrainModels.cs](../Game/TerrainModels.cs), [Trenchwork.cs](../Game/Trenchwork.cs), [Main.cs](../Game/Main.cs) | [Benchmark.cs](../Game/Benchmark.cs), [Herkunft der Texturen](Gelaende.md) |
 | Blender-Modelle und Oberflächen | [workshop.py](../art/workshop.py), [scenery.py](../art/scenery.py), [works.py](../art/works.py), [landscape.py](../art/landscape.py), [bake.py](../art/bake.py), [Workshop.cs](../Game/Workshop.cs) | [DetailCheck.cs](../Game/DetailCheck.cs), [WorksCheck.cs](../Game/WorksCheck.cs), [Bildvergleich](Abnahme.md) |
+| MG- und Artilleriemodelle | [ordnance.py](../art/ordnance.py), [Ordnance.cs](../Game/Ordnance.cs), [Animation](../Game/Ordnance.gdshaderinc), [Schussgeräusche](../art/reports.py) | [Modellprüfung](../Game/ModelCheck.cs), [Tonprüfung](../Game/AudioCheck.cs) |
 
 Der Ordner `Core` bleibt ohne Godot-Abhängigkeit lauffähig. Kosten,
 Zeiten und Einheitenwerte stehen in [Roster.cs](../Core/Roster.cs).
@@ -795,12 +796,18 @@ selben Ort spielt es keinen zweiten Klang ab. Bei vielen gleichzeitigen
 Ereignissen haben nahe Quellen Vorrang. Bis zu acht Explosionen können
 gleichzeitig ausklingen.
 
-[SoundBank.cs](../Game/SoundBank.cs) mischt die Reihenfolge jeder Gruppe
+[SoundBank.cs](../Game/SoundBank.cs) mischt die Reihenfolge der Varianten einer Gruppe
 und vermeidet direkte Wiederholungen auch am Ende eines Durchlaufs.
 Jede der zehn Spuren hat einen eigenen Audiobus. Die Lautstärke wird nach
 der Entfernungsdämpfung angewendet. Der Spitzenbegrenzer liegt am Ausgang.
 Zwei Stereospieler blenden die Klavierstücke über zwei Sekunden ineinander.
 Die drei Schrittgruppen teilen sich einen Regler.
+
+MG und Artillerie verwenden pro Modell ein eigenes synthetisches Geräusch
+auf dem Bus für Gefechtsgeräusche. `python3 art/reports.py` erzeugt die
+acht Monodateien ohne externe Aufnahmen. [Soundscape.cs](../Game/Soundscape.cs)
+nimmt die Schussposition nur aus den eigenen und den aufgeklärten Einheiten.
+Bei verdecktem MG bleibt der unbestimmte Trefferklang am sichtbaren Ziel.
 
 Die nächste betroffene Einheit bestätigt einen geänderten Befehl. Bei
 einem Zugauftrag spricht der Offizier. Bewegungsziele, Vorrücken,
@@ -1074,12 +1081,13 @@ blender --background --factory-startup --python-exit-code 1 --python art/worksho
 blender --background --factory-startup --python-exit-code 1 --python art/service.py
 blender --background --factory-startup --python-exit-code 1 --python art/effects.py
 blender --background --factory-startup --python-exit-code 1 --python art/scenery.py
+blender --background --factory-startup --python-exit-code 1 --python art/ordnance.py
 blender --background --factory-startup --python-exit-code 1 --python art/works.py
 blender --background --factory-startup --python-exit-code 1 --python art/landscape.py
 blender --background --factory-startup --python-exit-code 1 --python art/lochnagar.py
 blender --background --factory-startup --python-exit-code 1 --python art/copse.py
 blender --background --factory-startup --python-exit-code 1 --python art/bake.py
-blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Landscape Lochnagar Copse Service Effects
+blender --background --factory-startup --python-exit-code 1 --python art/render.py -- Works Models Scenery Ordnance Landscape Lochnagar Copse Service Effects
 ```
 
 [render.py](../art/render.py) lädt die angegebenen GLB-Dateien und rendert
@@ -1129,6 +1137,20 @@ und die Bewegungsgruppe als ganze Zahlen. Die Grabenhölzer verwenden
 die Materialnummern aus [Banks.gdshader](../Game/Banks.gdshader).
 Die Verbindungsformen folgen den vier Bits von `BattleView.Links`,
 beginnend bei +X im Uhrzeigersinn.
+
+In `Ordnance.glb` folgt auf den Einheitentyp die Seite, bei Trümmern
+das Wort `Ruin` und zuletzt die Detailstufe 0 bis 2. `UV.y` trennt den
+festen Wall, die drehbare Stellung, die Räder und die Bewegungsgruppen
+10 bis 26. Der Alphakanal der Scheitelpunktfarbe gewichtet die Bewegung
+des Ladeschützen. Material 25 kennzeichnet die australischen Ärmelabzeichen.
+Halte die Maße in `GUNS` mit [Ordnance.cs](../Game/Ordnance.cs) synchron.
+Nach Änderungen auch die [Einheitenbilder](#bilder-für-die-bedienleisten)
+erneuern.
+
+`--benchmark --waffen` prüft die nationalen Modelle, Uniformen und
+Bewegungsphasen und misst bei Zoom 5 und 10 mit acht Waffen und
+32 Infanterietrupps. Mit `--pozieres` wechselt die Vergleichskarte.
+`--aufnahme=…` speichert die Ansichten in einem bestehenden Verzeichnis.
 
 Jedes neue Gebäude einer Seite bekommt die Flagge seines HQs. Verwende
 `Model.banner` für das Tuch in allen Detailstufen bis zum Ruinenzustand.

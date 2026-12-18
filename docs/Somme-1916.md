@@ -345,7 +345,7 @@ Auf Wunsch des Auftraggebers öffnen fertige MG-Nester und stehende Geschütze a
 
 Beide Seiten können auf jedem regulären eigenen Bauplatz einschließlich des Pionierbereichs eine Bodenstation errichten. Die identische Verfügbarkeit, die stark verringerte Flughöhe, die Sichtweite von zwölf Feldern, die Bauzeit und die Trefferregeln sind Festlegungen für Orientierung und Spielbalance. Die Sicht endet mit dem Verlust der Station, während die Absturzanimation noch ausläuft.
 
-**Eigene Modelle.** Die drei Artillerieklassen und das MG-Nest besitzen jeweils eine eigene Silhouette. Holz, gealterte Metallflächen, Erdreich und grobes Sackleinen sind aus der Nähe unterschiedlich strukturiert. Die Modelle sind freie optische Entwürfe. Ihre Geometrie und die Ballonzeichen entstehen in [scenery.py](../art/scenery.py), [works.py](../art/works.py) und [Field.gdshader](../Game/Field.gdshader). Für diese Erweiterung wurden keine Archivdateien, Modelle oder Texturen Dritter übernommen.
+**Eigene Modelle.** Die drei Artillerieklassen und das MG-Nest besitzen jeweils eine eigene Silhouette. Holz, gealterte Metallflächen, Erdreich und grobes Sackleinen sind aus der Nähe unterschiedlich strukturiert. Die freien Entwürfe der ersten Fassung wurden durch [Modelle nach historischen Vorbildern](#mg-und-artillerie-im-juli-1916) ersetzt. Die Ballonzeichen entstehen in [works.py](../art/works.py) und [Field.gdshader](../Game/Field.gdshader). Für diese Erweiterung wurden keine Archivdateien, Modelle oder Texturen Dritter übernommen.
 
 
 ## Flugplätze, Befestigungen und Pioniere · 13. Dezember 2026
@@ -626,8 +626,9 @@ Erfolgsquoten oder das Verhalten der dargestellten Verbände.
 **Gestaltung.** Die Waffenfabrik ist ein frei entworfenes Spielgebäude.
 Für eine solche Fabrik in den beiden Kartenausschnitten liegt kein Beleg vor.
 Ziegelhalle, Schornstein und großes Tor machen die Produktion und die
-Ausfahrt aus der Draufsicht erkennbar. Die Modelle für Fabrik, Hangar und
-fahrende Geschütze entstehen in [scenery.py](../art/scenery.py). Beide
+Ausfahrt aus der Draufsicht erkennbar. Die Modelle für Fabrik und Hangar
+entstehen in [scenery.py](../art/scenery.py), die Geschütze in
+[ordnance.py](../art/ordnance.py). Beide
 Gebäude verwenden die gemeinsame HQ-Flagge. Es wurden keine fremden
 Modelle, Bilder oder Texturen übernommen.
 
@@ -762,3 +763,104 @@ Lieferung und das Wiederaufnehmen wartender Feueraufträge ersparen dem
 Spieler einzelne Transportbefehle. Die Zahlen und die Bindung an
 Spielziele lassen keine Rückschlüsse auf historische Munitionsbestände
 oder Transportzeiten der beteiligten Verbände zu.
+
+## MG und Artillerie im Juli 1916
+
+Die nationalen Modelle lösen die freien Entwürfe der ersten Fassung ab.
+Die vier Rollen bleiben auf beiden Seiten gleich. In den folgenden
+Spielaufnahmen stehen die britischen Modelle links, die deutschen rechts.
+Die Paaraufstellung dient dem Größenvergleich.
+
+| MG-Nester | Feldkanonen |
+| --- | --- |
+| [![Vickers auf Dreibein und MG 08 auf Schlittenlafette](screenshots/waffen/Nest.jpg)](screenshots/waffen/Nest.jpg) | [![QF 18-Pounder und 7,7 cm FK 96 n.A.](screenshots/waffen/Light.jpg)](screenshots/waffen/Light.jpg) |
+| **Feldhaubitzen** | **Schwere Haubitzen** |
+| [![QF 4.5-inch und 10,5 cm lFH 98/09](screenshots/waffen/Field.jpg)](screenshots/waffen/Field.jpg) | [![BL 6-inch 26 cwt und 15 cm sFH 13](screenshots/waffen/Heavy.jpg)](screenshots/waffen/Heavy.jpg) |
+
+### Was für die Karten belegt ist
+
+* **Beaumont-Hamel, 1. Juli.** Die [Geschichte der 88th Brigade Machine
+  Gun Company](https://vickersmg.blog/in-use/british-service/the-british-army/machine-gun-corps/machine-gun-corps-infantry/88th-brigade-machine-gun-company-machine-gun-corps/)
+  nennt ihre Aufstellung im Februar 1916. Die Übernahme der MG-Gruppe
+  aus Neufundland bezeichnet sie als wahrscheinlich. Die Mannschaft am
+  Vickers steht für die britische Brigade. Die deutsche Gliederung nennt
+  zwei MG-Kompanien beim Reserve-Infanterie-Regiment 119 und die
+  Reserve-Feldartillerie-Regimenter 26 und 27 bei der Division.
+  [Nafziger Collection, German Forces, 1 July 1916, 26th Reserve Division, S. 3–4](https://www.314th.org/Nafziger-Collection-of-Orders-of-Battle/916GFAA.pdf#page=3)
+* **Serre, 1. Juli.** Beim Infanterie-Regiment 169 sind zwei
+  MG-Kompanien verzeichnet. Zur Artillerie der 52. Division zählten
+  die Regimenter 103 und 104, letzteres mit drei Haubitzenbatterien.
+  [Nafziger, 52nd Division, S. 2–3](https://www.314th.org/Nafziger-Collection-of-Orders-of-Battle/916GFAA.pdf#page=2)
+* **La Boisselle, 1. Juli.** Die Gliederung führt für die 28. Reserve-Division
+  MG-Kompanien bei beiden in der Ortsliteratur genannten Regimentern 109
+  und 110 sowie die Reserve-Feldartillerie-Regimenter 28 und 29 auf.
+  Die Zuordnung einzelner Stellungen bleibt offen.
+  [Nafziger, 28th Reserve Division, S. 4–5](https://www.314th.org/Nafziger-Collection-of-Orders-of-Battle/916GFAA.pdf#page=4)
+* **Longueval, 15. Juli.** Die [28th Brigade Machine Gun Company](https://vickersmg.blog/in-use/british-service/the-british-army/machine-gun-corps/machine-gun-corps-infantry/28th-brigade-machine-gun-company/)
+  war seit Mai der südafrikanischen Brigade in der britischen 9. Division
+  zugeteilt. Wir verwenden britische Ausrüstung. Für die gegenüberliegenden
+  bayerischen Stellungen fehlt eine Liste der dort verwendeten Modelle.
+* **Pozières, 23. Juli.** Die [Gliederung der australischen 1. Division,
+  Abschnitt France, July 1916](https://aif.adfa.edu.au/aif/OrderOfBattle/1st_Division.html)
+  nennt Vickers-MGs, 18-Pfünder und 4,5-Zoll-Haubitzen. [Bean, Bd. III,
+  Kapitel XV, S. 498, Anm. 7](https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/RCDIG1069467/document/5518970.PDF#page=7)
+  beschreibt für den Angriff auch 6-Zoll-Haubitzen. Die Darstellung als
+  britische Unterstützung mit dem Typ 26 cwt ist eine Rekonstruktion.
+  Für die drei australischen Mannschaften dienen die Ärmelabzeichen der
+  [1 Australian Machine Gun Company, RELAWM13307.161](https://www.awm.gov.au/collection/C352362)
+  und der [Divisionsartillerie, AWM C352042](https://www.awm.gov.au/collection/C352042)
+  als Beispiele. Die Abzeichen stehen stellvertretend für mehrere Einheiten.
+
+Die [Tabelle zum britischen Vorbereitungsfeuer](https://www.longlongtrail.co.uk/battles/battles-of-the-western-front-in-france-and-flanders/the-battles-of-the-somme-1916/british-artillery-bombardment-before-the-infantry-attack-on-the-somme/)
+belegt alle drei britischen Geschützklassen an der Somme. Die genaue
+Batterie und Ausführung sind für die einzelnen Abschnitte überwiegend
+unbekannt. Auch die deutsche Gliederung belegt Verbände und Waffengattungen.
+Die Auswahl konkreter Typen folgt den unten angegebenen Vergleichsstücken.
+
+### Vorbilder der Modelle
+
+* **Vickers Mk I und Maxim MG 08.** [AWM EZ0079](https://www.awm.gov.au/collection/C46382)
+  zeigt australische Schützen mit Vickers Mk I, vermutlich bei Pozières.
+  Das Museum ordnet sie der 2. Division zu. Für das Dreibein siehe
+  [Vickers MG Collection, Mark IV, Anweisungen vom Februar 1915](https://vickersmg.blog/in-use/accessories/mountings-and-stands/).
+  Schlauch und Behälter sind eine mögliche [Kühlausstattung](https://vickersmg.blog/in-use/accessories/water-cooling-and-condensing-equipment/).
+  Für das deutsche MG zeigen [AWM C1104813](https://www.awm.gov.au/collection/C1104813)
+  und [AWM C245498](https://www.awm.gov.au/collection/C245498) den
+  Kühlmantel und die klappbare Schlittenlafette.
+* **Feldkanonen.** Der [18-Pfünder Mk I, AWM C253607](https://www.awm.gov.au/collection/C253607)
+  besitzt einen einzelnen rohrförmigen Lafettenschwanz. Die
+  [7,7 cm FK 96 n.A., AWM C240436](https://www.awm.gov.au/collection/C240436)
+  hat eine Kastenlafette und den Rücklauf unter dem Rohr. Das abgebildete
+  Geschütz wurde 1918 mit beschädigtem Rohr erbeutet. Für den vorderen
+  Teil siehe auch [AWM C240164](https://www.awm.gov.au/collection/C240164).
+* **Feldhaubitzen.** [AWM C1300573, Abschnitt History](https://www.awm.gov.au/collection/C1300573)
+  datiert die britische Mk II auf 1917. Wir stellen die frühere Mk I dar
+  und nutzen das spätere Stück als Vergleich für Räder und Schild.
+  Die deutsche 10,5 cm lFH 98/09 erhält die Achssitze und den Schild nach
+  [AWM C228281](https://collection.awm.gov.au/C228281) und den
+  [Detailaufnahmen der Lovett-Sammlung](https://lovettartillery.com/10%2C5cm_lFH_1898_09.htm).
+* **Schwere Haubitzen.** Das [National Army Museum, 1985-04-48-408](https://collection.nam.ac.uk/detail.php?acc=1985-04-48-408)
+  datiert die Einführung der 6-inch 26 cwt auf Ende 1915. Das Foto
+  zeigt Ypern 1917. Für die deutsche Seite verwenden wir die kurze
+  [15 cm sFH 13 L/14, Abschnitt Historic context](https://www.passioncompassion1418.com/Canons/Eng_AfficheCanonGET.php?IdCanonAffiche=1369)
+  mit Schild. Weitere Konturen zeigt die [zeitgenössische Zeichnung
+  in der Lovett-Sammlung](https://www.lovettartillery.com/MAT_15cm_sFH_13_Detail.htm).
+
+### Spielentscheidungen vom 18. Dezember 2026
+
+Die [Blender-Modelle](../art/ordnance.py) sind eigene Arbeiten. Die
+Archivbilder dienen der Recherche. Für Lesbarkeit aus der Draufsicht
+sind Rohrstärken, Beschläge und Patronengurte vergrößert. Die Besatzungen
+sind auf zwei, drei, vier und fünf Figuren reduziert. Farben, Verteilung
+der Feldmützen und Helme, Aufbau der Erdwälle und Position der Kisten
+sind Annäherungen. Wir verwenden dieselben britischen Grundmodelle
+für Verbände aus Großbritannien und den Dominions.
+
+Ein MG-Angriff wird als kurze Salve gezeigt. Rücklauf, Verschluss,
+Ladegriff und Richtbewegung fassen mehrere Handgriffe zusammen.
+Die Mannschaft begleitet das Geschütz bei der Verlegung zu Fuß.
+Den Transport mit Zugtieren und die Entfernung zu rückwärtigen Batterien
+verkürzt die Spielansicht. Die Schussgeräusche sind synthetisch.
+Alle Zeiten, Reichweiten, Trefferwerte und Kosten bleiben unverändert.
+Nur die feste MG-Stellung hinterlässt dauerhafte Deckung. Die Reste
+eines mobilen Geschützes verblassen nach 2,4 Sekunden.

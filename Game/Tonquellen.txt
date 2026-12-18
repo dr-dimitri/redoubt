@@ -1,6 +1,10 @@
 Redoubt · Tonaufnahmen
 Die Dateinamen beziehen sich auf Game/Workshop/Ton.
 
+Nest, Light, Field und Heavy mit den Endungen Blue.wav und Gold.wav
+Die acht Abschussgeräusche stammen aus eigener Klangsynthese
+mit art/reports.py. Für sie gilt die MIT-Lizenz von Redoubt.
+
 Order1.wav bis Order5.wav · Befehlsbestätigungen
 Originale von Jeuwre auf Wikimedia Commons
 https://commons.wikimedia.org/wiki/User:Jeuwre

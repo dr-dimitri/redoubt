@@ -8,6 +8,7 @@ uniform sampler2D cloth_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool gold_team;
 uniform bool open_windows;
 #include "res://Ensign.gdshaderinc"
+#include "res://Ordnance.gdshaderinc"
 instance uniform float damage = 0.;
 instance uniform float swivel = 0.;
 instance uniform float collapse = 0.;
@@ -22,6 +23,10 @@ void vertex() {
     dye = COLOR.rgb;
     weave = UV2;
     finish = UV.x;
+    if (finish>24.5) {
+        if (ensign!=1) VERTEX = vec3(0.);
+        finish = 1.;
+    }
     int group = int(UV.y + .5);
     airframe = group == 4 || group == 5 ? 1. : 0.;
     if (group == 7) fly_flag(VERTEX,NORMAL,dye.rg,1.);
@@ -42,7 +47,8 @@ void vertex() {
         VERTEX.yz = hub + roll * (VERTEX.yz - hub);
         NORMAL.yz = roll * NORMAL.yz;
     }
-    if (group == 1 || group == 9) {
+    if (group >= 10) operate_weapon(VERTEX,NORMAL,group,COLOR.a);
+    if (group == 1 || group >= 9) {
         mat2 spin = mat2(vec2(cos(swivel), -sin(swivel)), vec2(sin(swivel), cos(swivel)));
         VERTEX.xz = spin * VERTEX.xz;
         NORMAL.xz = spin * NORMAL.xz;
