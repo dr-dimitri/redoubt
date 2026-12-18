@@ -148,7 +148,7 @@ Für den helleren Aushub in Pozières war die [Beschreibung der Luftaufnahme J00
 
 ## Eigene Vorschaubilder
 
-Die [35 Bilder für die Bedienleisten](../Game/Workshop/Units.png) entstehen
+Die [38 Bilder für die Bedienleisten](../Game/Workshop/Units.png) entstehen
 mit Godot aus den eigenen [Modellen](../Game/Workshop), den
 [Figuren](../Game/FigureMesh.cs) und der [Gesichtstextur](Gesichter.md).
 Das [Renderskript](../art/RenderUnitPictures.cs) verwendet dieselben
@@ -168,19 +168,21 @@ bei 1024 × 640 Pixeln. Sie stehen unter der MIT-Lizenz dieses Projekts.
 
 | Aufnahme | Datum | Prüflauf mit `--klein --aufnahme=…` | Dateiname im Prüflauf |
 | --- | --- | --- | --- |
-| [Grabenherrschaft](Grabenherrschaft.png) | 15. Dezember 2026 | `--abnahme` | `Pozières-Einnahme.png` |
-| [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
+| [Grabenherrschaft](Grabenherrschaft.png) | 18. Dezember 2026 | `--abnahme` | `Pozières-Einnahme.png` |
+| [Kaserne und Warteschlange](screenshots/spiel/kaserne.png) | 18. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Kaserne.png` |
+| [Laufende Produktion](screenshots/spiel/produktion.png) | 18. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Produktion.png` |
 | [Befehlsliste vor der Änderung](Infanterie-vorher.png) | 14. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsliste nach der Änderung](Infanterie-nachher.png) | 15. Dezember 2026 | `--abnahme` | `Beaumont-Hamel-Grabenauswahl.png` |
 | [Befehlsleiste mit gemischter Auswahl](screenshots/spiel/befehlsleiste.png) | 17. Dezember 2026 | `--abnahme` | `Sperrfeuer-Aktiv.png` |
 | [Spezialfähigkeiten eines ganzen Zugs](screenshots/spiel/spezialfaehigkeiten.png) | 17. Dezember 2026 | `--abnahme` | `Spezialfähigkeiten-Beaumont-Hamel.png` |
 | [Feldartillerie wartet auf Munition](screenshots/spiel/feuerpause.png) | 17. Dezember 2026 | `--abnahme` | `Pozières-Feuerpause.png` |
 | [Mauszeiger beim Versorgen](screenshots/spiel/versorgen.png) | 17. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Versorgen.png` |
-| [Zugauswahl in Serre](Serre-Auswahl.png) | 17. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
+| [Zugauswahl in Serre](Serre-Auswahl.png) | 18. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Blue-Zug.png` |
+| [Sprungwechsel in Serre](screenshots/spiel/ueberschlagend.png) | 18. Dezember 2026 | `--spiele` | `sprungwechsel-Blue-Beginn.png` |
 | [Spielauswahl](screenshots/spiel/spielauswahl.png) | 16. Dezember 2026 | `--sommetest` | `Start.png` |
 | [Tonregler](screenshots/spiel/ton.png) | 16. Dezember 2026 | `--sommetest` | `Ton.png` |
 | [Taktische Karte](screenshots/spiel/taktische-karte.png) | 17. Dezember 2026 | `--sommetest` | `Karte.png` |
-| [Zwei Abschnitte](screenshots/spiel/zwei-abschnitte.png) | 15. Dezember 2026 | `--bedienung` | `Unterwegs-Blue.png` |
+| [Zwei Abschnitte](screenshots/spiel/zwei-abschnitte.png) | 18. Dezember 2026 | `--bedienung` | `Unterwegs-Blue.png` |
 | [La Boisselle](screenshots/spiel/la-boisselle.png) | 15. Dezember 2026 | `--la-boisselle` | `LaBoisselle-Blue-10.png` |
 | [Longueval](screenshots/spiel/longueval.png) | 15. Dezember 2026 | `--spiele` | `sanitaetsdienst-Blue-Spiel.png` |
 | [Serre](screenshots/spiel/serre.png) | 17. Dezember 2026 | `--spiele` | `infanteriemassenangriff-Gold-Großgefecht.png` |

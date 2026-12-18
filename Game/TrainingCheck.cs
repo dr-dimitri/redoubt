@@ -4,8 +4,101 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 
+public partial class Main
+{
+    // Let two production lines run for five ticks. Extra rendered frames
+    // between ticks must not rebuild the sidebar.
+    internal async Task CheckProductionFrames()
+    {
+        await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+        int draws=0, start=view.Tick;
+        void Count() => draws++;
+        bool input=IsProcessingUnhandledInput();
+        SetProcessUnhandledInput(false);
+        groups.Draw+=Count;
+        try
+        {
+            for (int i=0; i<80; i++)
+            {
+                // Keep the display awake without sending mouse events to the HUD.
+                Motion?.Invoke();
+                _Process(Session.StepSeconds/16);
+                await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+            }
+        }
+        finally
+        {
+            groups.Draw-=Count;
+            SetProcessUnhandledInput(input);
+        }
+        if (draws!=5 || view.Tick-start!=5)
+            throw new Exception($"Produktionsanzeige · {draws} Neuzeichnungen in {view.Tick-start} Schritten");
+        GD.Print($"PRODUKTIONSANZEIGE OK · {draws} Neuzeichnungen in 80 Bildern");
+    }
+}
+
 public partial class Lobby
 {
+    private async Task CheckBuildings(Main active,bool capture)
+    {
+        var match=active.Current;
+        Vector2 Row(int index) => active.SidebarRow(index).GetCenter();
+        Piece Site(Kind kind) => match.View.Own.Single(p=>p.Kind==kind);
+        Cell Ground(Kind kind) => active.Location.Board.Cells().OrderBy(c=>c.Distance(active.Location.Base(match.Player)))
+            .First(c=>Battle.PlacementError(match.View,kind,c)==null);
+
+        Click(Row(0));
+        Require(match.Selection.SetEquals([Site(Kind.HQ).Id]),"HQ aus der Seitenleiste");
+        Click(active.Card(0).GetCenter());
+        Click(active.Screen(Ground(Kind.Barracks)));
+        Click(Row(2));
+        Click(active.Screen(Ground(Kind.Factory)));
+        var barracks=Site(Kind.Barracks);
+        active._Process(4);
+        Click(Row(1));
+        Press(Key.Key1);
+        Require(match.View.Training.Count==0 && active.Progress(barracks) is { Seconds:4,Fraction:.5f },
+            "Baustelle ohne Produktion");
+        active._Process(8);
+        var factory=Site(Kind.Factory);
+        Click(Row(2));
+        Click(active.RecruitButton(2,0).GetCenter());
+        Require(active.Progress(factory) is { Product:Kind.Heavy,TicksLeft:null,Fraction:0 },
+            "Warten auf Nachschub");
+        Click(active.BatchRect(0).GetCenter(),MouseButton.Right);
+        active._Process(12);
+        Click(active.RecruitButton(0,0).GetCenter());
+        Click(Row(1));
+        Click(active.RecruitButton(0,1).GetCenter());
+        Click(Row(0));
+        if (capture) await active.CheckProductionFrames();
+        else active._Process(1.25);
+        Require(match.Selection.SetEquals([Site(Kind.HQ).Id]) &&
+            active.Progress(barracks) is { Product:Kind.Infantry,Seconds:3,Fraction:.3125f } &&
+            active.Progress(factory) is { Product:Kind.Light,Seconds:6 } && match.View.Training[barracks.Id].Count==5,
+            "Zwei unabhängige Fortschrittsanzeigen bei gewähltem HQ");
+        Press(Key.Space);
+        var paused=active.Progress(factory);
+        active._Process(5);
+        Require(active.Progress(factory)==paused,"Produktion in Pause");
+        Press(Key.Space);
+        if (capture) await Capture($"{active.Location.Name}-Produktion");
+        active._Process(2.75);
+        Require(active.Progress(barracks) is { Seconds:4,Fraction:0 } && match.View.Training[barracks.Id].Count==4,
+            "Nächste Einheit startet mit leerem Balken");
+        Click(Row(1));
+        Click(active.BatchRect(0).GetCenter()+Vector2.Right*36);
+        Require(active.Progress(barracks)==null,"Balken nach Storno");
+        active._Process(3);
+        Require(active.Progress(factory)==null && match.View.Own.Any(p=>p.Kind==Kind.Light),"Geschütz ausgeliefert");
+        Press(Key.Delete);
+        active._Process(Kind.Barracks.Info().Cost/Battle.BaseIncome);
+        Click(Row(1));
+        Click(active.Screen(Ground(Kind.Barracks)));
+        Require(Site(Kind.Barracks).Id!=barracks.Id,"Neubau über freie Kasernenzeile");
+        GD.Print($"GEBÄUDE UND PRODUKTION OK {active.Location.Name} {match.Player}");
+    }
+
     private async Task CheckLine(Main active, bool capture)
     {
         var match = active.Current;
@@ -119,7 +212,7 @@ public partial class Lobby
         active._Process(22);
         Press(Key.Q);
         for (int i=0;i<3;i++)
-            Click(active.UnitRow(i).GetCenter(),shift:true);
+            Click(active.SidebarRow(i).GetCenter(),shift:true);
         void Menu() => Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
         Menu();
         Click(active.ManagementEntry(Main.Management.Enlist).GetCenter());
@@ -138,9 +231,9 @@ public partial class Lobby
         // Pick the free officer, order directly, then add an existing squad
         // through the platoon header and another through the map.
         int leader = match.View.Own.Single(p=>p.Kind==Kind.Officer && p.PlatoonNumber==null).Id;
-        Rect2 Row(int index) => active.RosterSlot(3+index);
+        Vector2 Free(Kind kind) => active.Marker(match.View.Own.Single(p=>p.Kind==kind && p.PlatoonNumber==null));
         await Frame();
-        Click(Row(0).GetCenter());
+        Click(Free(Kind.Officer));
         int barracks=match.View.Own.Single(p=>p.Kind==Kind.Barracks).Id;
         Click(active.RecruitButton(0,2).GetCenter());
         Require(match.View.Pending(4,Kind.Infantry)==12 && match.Match.CancelTraining(match.Player,barracks,0,true),
@@ -156,13 +249,13 @@ public partial class Lobby
         await Capture("Offiziersauftrag");
         Click(active.SwitchDeck.GetCenter());
         Click(active.SwitchDeck.GetCenter());
-        Click(active.UnitRow(0).GetCenter(),MouseButton.WheelDown);
-        Click(Row(2).GetCenter());
-        Click(Row(0).GetCenter(),MouseButton.Right,shift:true);
+        var fourth=active.SidebarRow(3).GetCenter();
+        Click(Free(Kind.Medic));
+        Click(fourth,MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=2)
             throw new Exception("Zuweisung über Zugzeile");
-        Click(Row(1).GetCenter(),twice:true);
-        Click(Row(3).GetCenter());
+        Click(fourth,twice:true);
+        Click(Free(Kind.Infantry));
         var officer = match.View.Own.Single(p=>p.Id==leader);
         Click(active.Screen(officer.Cell),MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=3)
@@ -173,7 +266,7 @@ public partial class Lobby
         if (match.View.Platoons.Last().Order?.Task!=Mission.Defend ||
             match.View.Members(group.Number).Count()!=9 || !match.Selection.SetEquals(match.View.Members(group.Number).Select(p=>p.Id)))
             throw new Exception("Zugverteidigung mit Nachschub");
-        Click(Row(1).GetCenter(),twice:true);
+        Click(fourth,twice:true);
         await Frame();
         await Capture("Verteidigung");
 
@@ -190,8 +283,7 @@ public partial class Lobby
             match.View.Platoons.Last().Order is not { Task:Mission.Defend } defence || defence.Goal!=zone ||
             match.View.Control[0]!=match.Player || craters<7)
             throw new Exception($"Gebiet A · {craters} Trichter · "+string.Join(" ",defenders.Select(p=>$"{p.Kind}{p.Cell}>{p.Station}")));
-        Click(Row(0).GetCenter(),twice:true);
-        Click(Row(1).GetCenter());
+        Click(fourth,twice:true);
         await Frame();
         await Capture("Verteidigung-A");
         var edge = new Cell(37,29);
@@ -213,8 +305,7 @@ public partial class Lobby
             if (match.View.Members(group.Number).Any(p=>p.Cell!=posts[p.Id] || p.Station!=p.Cell))
                 throw new Exception($"Wechsel der Verteidigungsstellung nach {tick} Schritten");
         }
-        Click(Row(0).GetCenter(),twice:true);
-        Click(Row(1).GetCenter());
+        Click(fourth,twice:true);
         await Frame();
         await Capture("Verteidigung-Kartenrand");
         GD.Print($"ZUGMENÜ OK · Gebiet A · {craters} Trichter · Kartenrand 20 s stabil");
@@ -230,6 +321,26 @@ public partial class Lobby
             before.Platoons.SequenceEqual(match.View.Platoons) && match.View.Training.Count==0,
             "Z + 0 wählt den zehnten Zug ohne Einnahmebefehl");
         GD.Print("ZUGAUSWAHL OK · Z + 0");
+
+        // Fill the sidebar with real buildings and scroll without zooming the field.
+        for (int i=0;i<active.RowCount;i++)
+        {
+            var cell=match.View.Board.Cells().First(c=>Battle.PlacementError(match.View,Kind.Barracks,c)==null);
+            Require(match.Match.Build(match.Player,Kind.Barracks,cell)==null,"Weitere Kaserne");
+        }
+        active._Process(8);
+        var at=active.CameraState;
+        var last=match.View.Own.Where(p=>p.Kind==Kind.Barracks).MaxBy(p=>p.Id)!;
+        var bottom=active.SidebarRow(active.RowCount-1).GetCenter();
+        for (int i=0;i<15;i++) Click(bottom,MouseButton.WheelDown);
+        Click(active.SidebarRow(active.RowCount-2).GetCenter());
+        Click(active.RecruitButton(0,0).GetCenter());
+        Require(match.Selection.SetEquals([last.Id]) && match.View.Training.ContainsKey(last.Id) &&
+            active.CameraState==at,"Letzte Kaserne nach Scrollen");
+        Press(Key.F3);
+        Click(active.SidebarRow(3).GetCenter());
+        Require(match.Selection.SetEquals([match.View.Own.Single(p=>p.Kind==Kind.HQ).Id]) &&
+            match.View.Training.Count==0,"Gebäude und Warteschlangen nach Seitenwechsel");
     }
 
     private async Task CheckForwardBarracks(Main active)

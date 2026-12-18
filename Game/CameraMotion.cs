@@ -30,22 +30,33 @@ public partial class Main
     private void ScrollEdge(float dt)
     {
         if (!edgeActive) return;
-        // The HUD runs up to the window edges. Only use its outer margin
-        // so that hovering a button or the unit list stops the camera.
-        bool onMap = OnMap(cursor);
-        var field = onMap ? FieldArea : GetViewport().GetVisibleRect();
-        float band = onMap ? Mathf.Clamp(field.Size.Y*.055f,28,44) : 5;
-        if (!onMap && (cursor!=cursor.Clamp(field.Position,field.End) || field.Grow(-band).HasPoint(cursor)))
+        // The narrow outer margin crosses the HUD. Give it full speed
+        // even when the pointer stops short of the very last pixel.
+        var window = GetViewport().GetVisibleRect();
+        if (cursor!=cursor.Clamp(window.Position,window.End))
         {
             StopEdge();
             return;
         }
-        float Axis(float a, float b) => Mathf.SmoothStep(0,band,band-b)-Mathf.SmoothStep(0,band,band-a);
-        var left = cursor-field.Position;
-        var right = field.End-cursor;
-        var heading = new Vector2(Axis(left.X,right.X),Axis(left.Y,right.Y)).LimitLength();
+        const float margin = 8;
+        bool onMap = OnMap(cursor);
+        var field = FieldArea;
+        float band = Mathf.Clamp(field.Size.Y*.055f,28,44);
+        Vector2 Toward(Vector2 outer,Vector2 inner)
+        {
+            float Strength(float edge,float distance) =>
+                edge<margin ? 1 : onMap ? Mathf.SmoothStep(0,band,band-distance) : 0;
+            return new(Strength(outer.X,inner.X),Strength(outer.Y,inner.Y));
+        }
+        var heading = (Toward(window.End-cursor,field.End-cursor) -
+            Toward(cursor-window.Position,cursor-field.Position)).LimitLength();
+        if (!onMap && heading==Vector2.Zero)
+        {
+            StopEdge();
+            return;
+        }
         dt = Mathf.Min(.06f,dt);
-        float speed = Mathf.Lerp(460, 710, ScrollScale);
+        float speed = 1.3f * Mathf.Lerp(460,710,ScrollScale);
         edgeSpeed = edgeSpeed.Lerp(heading*speed,1-Mathf.Exp(-dt/.105f));
         if (edgeSpeed.LengthSquared()>.25f)
             Pan(edgeSpeed*dt);

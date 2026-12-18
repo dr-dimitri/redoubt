@@ -100,12 +100,19 @@ public partial class Lobby
             for (int i=0;i<15;i++) active.AdvanceCamera(1f/60);
             return before-At();
         }
+        float rightTravel=0;
         foreach (var direction in new[]{Vector2.Right,Vector2.Left,Vector2.Up,Vector2.Down})
         {
-            var outer = window.GetCenter() + direction*(window.Size*.5f-Vector2.One);
+            var outer = window.GetCenter() + direction*(window.Size*.5f-Vector2.One*6);
             Hover(outer);
             float distance=PanForQuarterSecond().Dot(direction);
-            Verify(distance>60,$"Fensterrand {direction} · {distance:F1} px");
+            Verify(distance>85,$"Fensterrand {direction} · {distance:F1} px");
+            if (direction==Vector2.Right)
+            {
+                // At zoom 10 the previous ramp covered 86.7 pixels in 15 frames.
+                rightTravel=distance;
+                Verify(distance is >111 and <115,$"Tempo am Rand · {distance:F1} px");
+            }
             Hover(active.MiniMap.GetCenter());
             Verify(PanForQuarterSecond().Length()<.2f,"Schwenk über Minikarte");
 
@@ -120,13 +127,18 @@ public partial class Lobby
             Hover(field.Position-Vector2.Right*30);
             Verify(PanForQuarterSecond().Length()<.2f,"Schwenk über Seitenleiste");
         }
+        Hover(new(window.End.X-1,window.GetCenter().Y));
+        float straight=PanForQuarterSecond().Length();
+        Hover(active.MiniMap.GetCenter());
+        PanForQuarterSecond();
         Hover(window.End);
         var diagonal=PanForQuarterSecond();
-        Verify(diagonal.X>40 && diagonal.Y>40 && diagonal.Length()<100,"Diagonale am Fenstereck");
+        Verify(diagonal.X>55 && diagonal.Y>55 && diagonal.Length()<120 && Mathf.Abs(diagonal.Length()-straight)<10,
+            $"Diagonale am Fenstereck · {diagonal}");
         Hover(window.End+Vector2.One);
         Verify(PanForQuarterSecond().Length()<.2f,"Schwenk außerhalb des Fensters");
         RestartGame();
-        GD.Print($"KAMERA OK {active.Location.Name}   Maus {first:F1} / {full:F1} px   Trackpad {travel:F1} px   Zoom {ratio:F3}");
+        GD.Print($"KAMERA OK {active.Location.Name}   Maus {first:F1} / {full:F1} px   Trackpad {travel:F1} px   Zoom {ratio:F3}   Rand {rightTravel:F1} px/0,25 s");
     }
 
     private async Task CheckOrientation(Main active, bool capture)
@@ -204,8 +216,9 @@ public partial class Lobby
         var board = active.Location.Board;
         var point = new Vector2((home.X+.5f)/board.Width,(home.Y+.5f)/board.Height);
         void Issue(OrderKind order) => Click(InfantryOrder(active,order));
-        Click(active.UnitRow(0).GetCenter());
-        Click(active.UnitRow(1).GetCenter(),shift:true);
+        var units=active.Current.View.Own.Where(p=>p.Kind.GroundTroop()).ToArray();
+        Click(active.Marker(units[0]));
+        Click(active.Marker(units[1]),shift:true);
         Click(active.GroupButton(0).GetCenter());
         for (int frame=0; frame<360; frame++)
         {

@@ -19,7 +19,7 @@ public partial class Main
             Center(view.Own.Single(p=>p.Id==21).Cell);
         }
         int VisibleCount() => view.Own.Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p)));
-        if (VisibleCount()!=39 || view.Platoons.Length!=3 || Rows().Take(3).Any(r=>r.Group==null))
+        if (VisibleCount()!=39 || view.Platoons.Length!=3 || EntryCount!=6 || FirstBuilding!=3)
             throw new Exception($"Drei vollständige Züge bei Zoom {camera.Size}");
         int minimum=39, maximum=0;
         var times=new double[120];
@@ -67,7 +67,7 @@ public partial class Lobby
         Require(active.Markers[0].Selected is >0 and <13,"Teilauswahl per Rahmen");
         var selected=session.Selection.ToArray();
         Press(Key.Key1,meta:true);
-        Click(active.UnitRow(1).GetCenter());
+        Click(active.SidebarRow(1).GetCenter());
         await Drawn();
         Require(active.Markers[1].Selected==13,"Ganzer Zug");
         await Capture(tag+"-Zug",true);
@@ -95,7 +95,7 @@ public partial class Lobby
         active.SetProcess(false);
         var session=active.Current;
         Press(Key.Enter);
-        Click(active.UnitRow(0).GetCenter());
+        Click(active.SidebarRow(0).GetCenter());
         Press(Key.M);
         Click(active.Screen(approach.Plan!.First));
         Platoon Group() => session.View.Platoons.Single();
@@ -179,7 +179,7 @@ public partial class Lobby
                     {
                         case LessonBook.Bounds:
                         {
-                            Click(active.UnitRow(0).GetCenter());
+                            Click(active.SidebarRow(0).GetCenter());
                             Press(Key.M);
                             Click(active.Screen(a));
                             active._Process(Session.StepSeconds);
@@ -204,7 +204,7 @@ public partial class Lobby
                             break;
                         }
                         case LessonBook.Passage:
-                            Click(active.UnitRow(0).GetCenter());
+                            Click(active.SidebarRow(0).GetCenter());
                             Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
                             foreach (var option in new[]{MarchTactic.Objective,MarchTactic.Bounding,MarchTactic.Closed,MarchTactic.Flexible})
                             {
@@ -286,17 +286,17 @@ public partial class Lobby
                             await CheckOverview(active,tag);
                             await active.MeasureMass(true);
                             Check(active.Markers.Count==0,"Einzeldarstellung");
-                            Click(active.UnitRow(0).GetCenter());
+                            Click(active.SidebarRow(0).GetCenter());
                             Check(session.Selection.Count==13,"Zugzeile");
                             await Capture(tag+"-Großgefecht");
                             Click(active.ZoneBadge(1),MouseButton.Right);
                             active._Process(62);
                             Check(run.Completed==2,"Haltezeit");
-                            Click(active.UnitRow(1).GetCenter());
+                            Click(active.SidebarRow(1).GetCenter());
                             Click(active.ZoneBadge(2),MouseButton.Right);
                             break;
                         case LessonBook.Leader:
-                            Click(active.UnitRow(0).GetCenter());
+                            Click(active.SidebarRow(0).GetCenter());
                             Unit(6,true);
                             Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
                             Click(active.ManagementEntry(Main.Management.Commission).GetCenter());
@@ -411,7 +411,7 @@ public partial class Lobby
                         Check(active.MarchTrials==null && session.Attempt!.Lesson.Plan!.First==a &&
                             !session.View.Own.Any(p=>p.Kind==Kind.Balloon),"Später Kontakt");
                         Press(Key.Enter);
-                        Click(active.UnitRow(0).GetCenter());
+                        Click(active.SidebarRow(0).GetCenter());
                         Press(Key.M);
                         Click(active.Screen(a));
                         active._Process(Session.StepSeconds);
@@ -431,7 +431,7 @@ public partial class Lobby
                         Click(active.DialogButton("Neu starten"));
                         await Frame();
                         Press(Key.Enter);
-                        Click(active.UnitRow(0).GetCenter());
+                        Click(active.SidebarRow(0).GetCenter());
                         Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
                         for (int i=0;i<2;i++) Click(active.ManagementEntry(Main.Management.Tactic).GetCenter());
                         Press(Key.Escape);
@@ -459,7 +459,7 @@ public partial class Lobby
                         Click(active.DialogButton("Neu starten"));
                         await Frame();
                         Press(Key.Enter);
-                        Click(active.UnitRow(0).GetCenter());
+                        Click(active.SidebarRow(0).GetCenter());
                         var post=lesson.Units.Single(p=>p.Side!=player && p.Kind==Kind.Infantry).Cell;
                         Press(Key.M);
                         Click(active.Screen(post with { X=post.X+(player==Side.Blue ? 3 : -3) }));

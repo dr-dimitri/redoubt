@@ -16,13 +16,14 @@ internal static class UnitPictures
         ..Units.Select(k=>(k,Flag.UnionJack)),
         ..Units.Select(k=>(k,Flag.BlackWhiteRed)),
         ..Enum.GetValues<Flag>().SelectMany(f=>new[] { (Kind.Barracks,f), (Kind.Factory,f), (Kind.Airfield,f) }),
-        (Kind.Wire,Flag.UnionJack), (Kind.Sandbags,Flag.UnionJack)
+        (Kind.Wire,Flag.UnionJack), (Kind.Sandbags,Flag.UnionJack),
+        ..Enum.GetValues<Flag>().Select(f=>(Kind.HQ,f))
     ];
 
     internal static Vector2I Origin(int index) => new(index%Columns*Tile,index/Columns*Tile);
     internal static Rect2 Region(Kind kind,Flag flag)
     {
-        if (kind.Barrier() || flag==Flag.AustralianBlueEnsign && kind is not (Kind.Barracks or Kind.Factory or Kind.Airfield))
+        if (kind.Barrier() || flag==Flag.AustralianBlueEnsign && kind is not (Kind.HQ or Kind.Barracks or Kind.Factory or Kind.Airfield))
             flag=Flag.UnionJack;
         int index=Array.IndexOf(Tiles,(kind,flag));
         if (index<0) throw new ArgumentOutOfRangeException(nameof(kind),kind,"Einheitenbild fehlt");

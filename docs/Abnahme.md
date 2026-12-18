@@ -1,3 +1,42 @@
+# Seitenleiste und Randscrollen · 18. Dezember 2026
+
+Im macOS-Export prüft `--abnahme` in Beaumont-Hamel und Pozières für
+beide Seiten die Auswahl von HQ, Kaserne und Waffenfabrik. Der Test
+platziert Gebäude, bestellt Trupps und Geschütze und prüft Bauzeit,
+fehlenden Nachschub, Pause, den Wechsel zur nächsten Einheit, Abbruch
+und Neubau. Mit zehn Zügen und mehreren Kasernen erreicht das Mausrad
+auch die letzte Kaserne, ohne die Karte zu zoomen.
+
+Bei [zwei laufenden Aufträgen](screenshots/spiel/produktion.png) und
+ausgewähltem HQ zeichnete Godot die Seitenleiste in 80 Bildern fünfmal
+neu, einmal pro simuliertem Spielschritt. Die Anzeige verwendet die
+vorhandenen Fertigstellungszeiten. Sie fordert keine zusätzlichen Bilder an.
+
+Der Kameratest bewegt den Zeiger sechs logische Pixel vor jeden
+Fensterrand. Bei Zoom 10 legte die Kamera rechts in 15 Schritten zu
+je 1/60 s **112,7 Pixel** zurück. Mit der bisherigen Geschwindigkeit
+ergibt dieselbe Beschleunigungskurve am äußeren Rand 86,7 Pixel. Auch
+in der Ecke bleibt der Betrag der Geschwindigkeit begrenzt. Über der
+Minikarte, im Inneren der Leiste und außerhalb des Fensters hält die
+Kamera an.
+
+Der Fronttest mit `--benchmark --front --vergleich --hudtest` lief auf
+dem M2 Pro mit Metal bei 3456 × 2168 Pixeln, Zoom 10 und 46 Trupps.
+Pro Lauf waren es 480 Bilder mit 32 Spielschritten und 32 Neuzeichnungen
+der Seitenleiste. Die letzte Spalte zählt die dabei in C# für die
+Seitenleiste reservierten Bytes.
+
+| Karte und Stand | Läufe | Bildzeit im Median | CPU pro Bild | GPU pro Bild | Bytes pro Lauf |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel vor der Änderung | 1 | 16,66 ms | 6,20 ms | 12,23 ms | 276 688 |
+| Beaumont-Hamel mit Gebäudezeilen | 3 | 16,66 ms | 6,33–7,62 ms | 12,13–12,23 ms | 15 872 |
+| Pozières mit Gebäudezeilen | 1 | 16,67 ms | 7,64 ms | 12,25 ms | 15 872 |
+
+Die Bildzeiten schwankten. In Beaumont-Hamel lag das 95. Perzentil zuvor
+bei 17,26 ms, danach zwischen 17,39 und 19,24 ms. CPU und GPU erfassen
+das gesamte Gefecht. Der Anteil des Balkens lässt sich daraus nicht
+einzeln bestimmen.
+
 # Befehlsleiste im macOS-Export · 17. Dezember 2026
 
 Die [Befehlsleiste](Spielhandbuch.md#befehlsleiste) nutzt 16 logische

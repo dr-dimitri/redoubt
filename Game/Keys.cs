@@ -97,7 +97,7 @@ public partial class Lobby
                 reference.DrawLine(o+new Vector2(51,y+12),o+new Vector2(1186,y+12),rule,2);
             }
             Heading(135,"01     Auswählen und beauftragen");
-            Row(192,"Klick oder Rahmen ziehen","Wähle eigene Trupps auf der Karte oder links in der Liste.");
+            Row(192,"Klick oder Rahmen ziehen","Wähle Trupps auf der Karte. Links findest du Gruppen, Züge und Gebäude.");
             Row(236,"Rechtsklick oder Ctrl-Klick","Auf den Boden klicken schickt die Auswahl dorthin.");
             Row(280,"Rauten A, B und C","Klick zentriert die Kamera. Rechtsklick oder Ctrl-Klick gibt den Auftrag.");
             Row(324,"Zielbuchstaben","Klicke die Raute an. Die Buchstaben sind keine Befehlstasten.");

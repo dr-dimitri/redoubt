@@ -539,7 +539,7 @@ public partial class Main
                     _ => "Zug führen, Taktik wechseln und Mitglieder verwalten"
                 };
         if (FoldButton.HasPoint(cursor))
-            return folded ? "Gruppen einblenden" : "Gruppen ausblenden";
+            return folded ? "Seitenleiste einblenden" : "Seitenleiste ausblenden";
         if (!InSidebar(cursor))
             return null;
         for (int i=0; i<Session.GroupCount; i++)
@@ -554,25 +554,19 @@ public partial class Main
         }
         if (AllButton.HasPoint(cursor))
             return "Alle einsatzbereiten mobilen Einheiten auswählen";
-        var rows = Rows();
-        for (int i=0; i<RowCount && firstRow+i<rows.Length; i++)
-            if (UnitRow(i).HasPoint(cursor))
-            {
-                if ((rows[firstRow+i].Group?.Leader!=null || rows[firstRow+i].Unit?.Kind==Kind.Officer) && CanEnlist)
-                    return "Umschalt + Rechtsklick   ·   Gewählte Trupps diesem Offizier unterstellen";
-                if (rows[firstRow+i].Group is Platoon group)
-                    return $"{group.Number}. Zug · {group.Status(view)} · Pfeil klappt auf · Klick wählt alle · Doppelklick zentriert";
-                var p = rows[firstRow+i].Unit!;
-                if (p.Kind==Kind.Officer && session.Selection.Contains(p.Id))
-                    return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}   ·   Doppelklick zentriert";
-                var groups = Memberships(p.Id);
-                string bayonet = !view.BayonetActive(p) ? "" :
-                    p.ManualBayonet ? "   ·   Bajonett an" : "   ·   Bajonett automatisch";
-                string assigned = groups.Length==0 ? "" : $"   ·   Gruppen {string.Join(", ",groups)}";
-                string autonomy = p.Kind.GroundTroop()
-                    ? $"   ·   {(p.Override==null ? "Vorgabe" : "Eigene Stufe")}   {view.Level(p).Title()}" : "";
-                return $"{p.Name}   ·   {p.Health}/{p.Stats.Health}{bayonet}{assigned}{autonomy}   ·   Umschalt für Mehrfachauswahl   ·   Doppelklick zentriert";
-            }
-        return null;
+        int row=RowAtCursor();
+        if (row<0) return null;
+        if (row<FirstBuilding)
+        {
+            var group=view.Platoons[row];
+            if (group.Leader!=null && CanEnlist)
+                return "Umschalt + Rechtsklick   ·   Gewählte Trupps diesem Offizier unterstellen";
+            return $"{group.Number}. Zug · {group.Status(view)} · Klick wählt alle · Doppelklick zentriert";
+        }
+        var entry=BuildingRows[row-FirstBuilding];
+        if (entry.Site is not Piece site)
+            return $"{entry.Kind.Info().Name} bauen   ·   Klick zum Platzieren auf der Karte";
+        string action=site.Ready(view.Tick) ? entry.Action : "Baustelle auswählen";
+        return $"{site.Name}   ·   {site.Health}/{site.Stats.Health}   ·   {action}   ·   Doppelklick zentriert";
     }
 }

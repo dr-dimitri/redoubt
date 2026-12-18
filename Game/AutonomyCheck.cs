@@ -228,9 +228,10 @@ public partial class Lobby
             throw new Exception("Ziel B auf dem Spielfeld");
         // One active capture order, one halt, one explicit hold. Neither a
         // per-unit override nor release of the group may cancel the order.
-        Click(active.UnitRow(1).GetCenter());
+        var others=match.View.Own.Where(p=>p.Kind.GroundTroop() && p.Id!=soldier.Id).ToArray();
+        Click(active.Marker(others[0]));
         Press(Key.S);
-        Click(active.UnitRow(2).GetCenter());
+        Click(active.Marker(others[1]));
         Press(Key.V);
         Press(Key.Q);
         Press(Key.F2);

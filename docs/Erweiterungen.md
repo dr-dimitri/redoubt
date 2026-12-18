@@ -277,7 +277,7 @@ die Startseite gebunden.
    `Posting.AfterRetreat` erhält die Sonderregel für T, auch wenn später
    eine Kaserne als Warteort gewählt wird.
 5. Verbinde Tastenkürzel, Schaltfläche, Vorschau, Zeigertext und Status
-   der Einheitenliste. Die Liste `Orders` in [OrderBar.cs](../Game/OrderBar.cs)
+   der Auswahl. Die Liste `Orders` in [OrderBar.cs](../Game/OrderBar.cs)
    verknüpft Beschriftung, Kürzel und Hinweis. [ContextOrders.cs](../Game/ContextOrders.cs)
    ordnet die direkten Befehle und Menüeinträge je Auswahl den Bereichen
    **Allgemein**, **Spezialfähigkeiten** und **Offizier** zu. Ordne M, U,
@@ -363,6 +363,16 @@ deckt auch blockierte Ziele, Beobachtung, den Vorrang anderer Aufgaben
 und Eröffnungen mit den regulären Starttrupps ab.
 
 ## Produktion und Bewegung
+
+Die [Seitenleiste](../Game/CommandPanel.cs) zeigt Gruppen, je eine Zeile
+pro Zug, das eigene HQ sowie Kasernen und Waffenfabriken. Fehlt eine
+Kaserne oder Waffenfabrik, öffnet ein Klick die Bauvorschau. Die Anzeige
+für die laufende Einheit verwendet in beiden Leisten `Progress` aus
+[TrainingPanel.cs](../Game/TrainingPanel.cs). Sie folgt `view.Tick` und
+`ReadyAt` und braucht keinen eigenen Timer. `--abnahme` prüft den Wechsel
+zwischen Gebäuden und zählt die Neuzeichnungen bei laufender Produktion.
+Mit `--benchmark --front --vergleich --hudtest` lässt sich die Zeichenlast
+im Gefecht messen.
 
 Die Baukarten kommen aus `Roster.Construction`. Die Gebäudeauswahl
 in `TrainingPanel` begrenzt Karten und Kurztasten. Der Spielkern prüft

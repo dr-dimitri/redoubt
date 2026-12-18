@@ -18,7 +18,7 @@ public partial class Lobby
         var match = active.Current;
         var ids = units.Select(p => p.Id).ToArray();
         Vector2 Group(int slot) => active.GroupButton(slot).GetCenter();
-        Vector2 Row(int index) => active.UnitRow(index).GetCenter();
+        Vector2 Unit(int index) => active.Marker(units[index]);
         Vector2 Action(OrderKind? kind) => InfantryOrder(active,kind);
         void Check(bool ok,string detail)
         {
@@ -26,10 +26,10 @@ public partial class Lobby
                 throw new Exception($"Gruppenfenster {active.Location.Name} {match.Player} · {detail}");
         }
 
-        Click(Row(0));
-        Click(Row(1),shift:true);
+        Click(Unit(0));
+        Click(Unit(1),shift:true);
         Click(Group(0));
-        Click(Row(2));
+        Click(Unit(2));
         Click(Group(1));
         Press(Key.Q);
         Press(Key.Key3,meta:true);
@@ -42,11 +42,12 @@ public partial class Lobby
         Press(Key.Key2,alt:true);
         Check(match.Selection.SetEquals(ids[2..]),"Tastenauswahl");
         Click(Group(4));
-        Click(Row(0));
+        Click(Unit(0));
         Click(Group(4),MouseButton.Right);
         Check(match.Group(4).SetEquals([ids[0]]),"Ersetzen");
         Click(active.ClearButton(4).GetCenter());
         Check(match.Group(4).Count == 0 && match.Selection.SetEquals([ids[0]]),"Auflösen");
+        if (capture) await Capture($"{active.Location.Name}-Gruppen");
         Click(active.FoldButton.GetCenter());
         Press(Key.Key3,alt:true);
         Check(match.Selection.SetEquals(ids),"Auswahl bei ausgeblendeter Liste");
@@ -90,41 +91,7 @@ public partial class Lobby
         RestartGame();
         Check(match.Selection.Count==0 && Enumerable.Range(0,Session.GroupCount).All(i=>match.Group(i).Count==0),
             "Neustart");
-        // Fill more rows than fit and scroll independently of world zoom.
-        var home = active.Location.Base(match.Player);
-        var cells = active.Location.Board.Cells().OrderBy(c=>c.Distance(home));
-        var site = cells.First(c=>Battle.PlacementError(match.View,Kind.Barracks,c)==null);
-        Check(match.Match.Build(match.Player,Kind.Barracks,site)==null,"Kaserne");
-        active._Process(Kind.Barracks.Info().Seconds);
-        int post = match.View.Own.Single(p=>p.Kind==Kind.Barracks).Id;
-        int recruits = Math.Max(12,active.RowCount+1-ids.Length);
-        Check(match.Match.Train(match.Player,post,Kind.Infantry,recruits)==null,"Verstärkung");
-        active._Process(recruits*Kind.Infantry.Info().Seconds);
-        var at = active.Screen(home);
-        Click(Row(0),MouseButton.WheelDown);
-        Click(Row(0));
-        Check(match.Selection.SetEquals([ids[1]]) && active.Screen(home).IsEqualApprox(at),"Liste scrollen");
-        Click(Row(0),MouseButton.WheelUp);
-        if (capture)
-        {
-            Click(Row(0));
-            Click(Row(1),shift:true);
-            Click(Group(0));
-            Click(Row(2));
-            Click(Group(1));
-            Click(Row(3));
-            Click(Row(4),shift:true);
-            Click(Row(5),shift:true);
-            Click(Group(2));
-            Press(Key.Q);
-            Click(Group(3));
-            Press(Key.H);
-            Click(Group(0));
-            Click(Action(OrderKind.Retreat));
-            for (int i=0; i<14; i++)
-                active._Process(.08);
-            await Capture($"{active.Location.Name}-Gruppen");
-        }
+        await CheckBuildings(active,capture);
         RestartGame();
         GD.Print($"GRUPPEN OK {active.Location.Name} {match.Player}");
     }

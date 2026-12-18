@@ -106,7 +106,7 @@ public partial class Main
         Button(InheritButton,$"0   Vorgabe übernehmen   ·   {custom}",enabled:custom>0);
         Button(ReleaseButton,$"J   Freigeben   ·   {held} von {troops.Length}",enabled:held>0);
         Text("Einzelbefehle gehen vor. Der Offizier führt den Zug auf jeder F2-Stufe.",o.X+30,o.Y+479,15,Ivory);
-        Text(any ? $"Runde Zahl am Trupp = eigene Stufe ({custom} von {troops.Length}). Bau und Ausbildung bleiben bei dir." :
+        Text(any ? $"Eigene Stufe bei {custom} von {troops.Length} Trupps. Bau und Ausbildung bleiben bei dir." :
             "Bau und Ausbildung bleiben bei dir. Eigene Stufen haben Vorrang vor der Vorgabe.",o.X+30,o.Y+504,14,Muted);
     }
 

@@ -14,7 +14,7 @@ public partial class Lobby
         var zone = map.Zones[1].Cell;
         var mini = active.MiniMap;
         var zoneButton = mini.Position+mini.Size*new Vector2((zone.X+.5f)/map.Board.Width,(zone.Y+.5f)/map.Board.Height);
-        Click(active.UnitRow(0).GetCenter());
+        Click(active.Marker(active.Current.View.Own.First(p=>p.Kind.GroundTroop())));
         Press(Key.H);
         Click(InfantryOrder(active,OrderKind.Patrol));
         Click(active.Screen(new(9,22)));
@@ -61,7 +61,7 @@ public partial class Lobby
         Cell first = active.Location.IsVillage && match.Player==Side.Blue ? new(9,22) : troop.Cell;
         Cell second = active.Location.IsVillage && match.Player==Side.Blue ? new(5,22) :
             first with { Y = first.Y < 5 ? first.Y+4 : first.Y-4 };
-        Click(active.UnitRow(0).GetCenter());
+        Click(active.Marker(troop));
         Press(Key.C);
         Action(OrderKind.Hold);
         Action(OrderKind.Patrol);

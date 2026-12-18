@@ -107,8 +107,7 @@ ohne die Entfernung auf der Karte ab.
 
 ![Pozières im Spiel mit sechs Sekunden bis zur Einnahme von Graben C](Grabenherrschaft.png)
 
-*Links siehst du die selbst gewählten Ziele deiner Trupps. Die Kopfleiste
-zeigt, dass du C in sechs Sekunden einnimmst. Der Gegner braucht für A
+*Die Kopfleiste zeigt, dass du C in sechs Sekunden einnimmst. Der Gegner braucht für A
 noch neun Sekunden.*
 
 Auf beiden Karten ersetzen drei zusätzliche Gräben im Mittelfeld die
@@ -170,7 +169,7 @@ Wähle die Vorgabe im Hauptmenü. Im Spiel öffnet **F2** oder ein Klick
 oben auf **Autonomie** das Menü und hält die Zeit an. Sind Trupps markiert,
 änderst du zunächst nur diese Auswahl. **Tab** wechselt zwischen Auswahl
 und Vorgabe. Ein Klick oder **1 bis 4** bestätigt die neue Stufe.
-Eine kleine runde Zahl am Truppbild links zeigt eine eigene Stufe an.
+Oben zeigt **Eigene Stufe**, wie viele ausgewählte Trupps eine eigene Einstellung haben.
 **0** lässt die gewählten Trupps wieder der Vorgabe folgen.
 
 | Stufe | Verhalten freier Trupps |
@@ -254,7 +253,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Aufgabe | Karte | Worauf es ankommt |
 | --- | --- | --- |
 | Zwei Abschnitte | Beaumont-Hamel | Sichere zwei Abschnitte in der vorgegebenen Reihenfolge. |
-| Trommelfeuer | La Boisselle | Prüfe den Feuerauftrag in der Liste und beende ihn auf das Signal. |
+| Trommelfeuer | La Boisselle | Prüfe den Feuerauftrag in der Befehlsleiste und beende ihn auf das Signal. |
 | Sperrfeuer | La Boisselle | Verbinde die beiden Marken. Im selbstständigen Lauf bestätigst du auf der Minikarte und verwirfst eine zweite Vorschau mit **Esc** oder Rechtsklick. |
 | Hinterhalt | Longueval | Vergleiche deine Einschätzung mit der Gegensicht. Erst nach der Eingabe ist **F3** verfügbar. Mit Computergegner folgt der Vergleich im Ergebnis. |
 | Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 39 ungebundenen Einheiten. |
@@ -288,9 +287,9 @@ und eine der drei Übungsarten.
 | Selbstständig | Spiele dieselbe Lage mit Startwert 1916 ohne Lösungshinweise. Beide Übungsarten laufen ohne Computergegner. |
 | Herausforderung | Mit **Neue Lage** wechselst du Startplätze und Ziele. Spiele ohne Gegner oder wähle den klassischen Gegner auf Leicht, Normal oder Schwer. |
 
-In der geführten Aufgabe markiert die Anleitung zuerst eine Truppzeile
-und nach der Auswahl die Zielraute. Du kannst einen Trupp auch direkt
-auf der Karte wählen. Ist der erste unterwegs zu B, kannst du den zweiten
+In der geführten Aufgabe markiert ein goldener Ring den ersten Trupp auf
+der Karte und der Minikarte. Klicke ihn auf der Karte an. Nun siehst du
+die markierte Zielraute. Ist der erste unterwegs zu B, kannst du den zweiten
 schon zu A schicken. Die Anleitung erkennt beide Aufträge und zeigt die
 Restzeit an, sobald die Einnahme beginnt.
 
@@ -323,8 +322,8 @@ Zeige auf ein Zugschild, um die Mitglieder auf der Karte hervorzuheben.
 Klicke auf das Schild oder die Zugzeile links, um den Zug auszuwählen.
 **Umschalt + Klick** fügt ihn zur Auswahl hinzu. Ist der Zug schon vollständig
 ausgewählt, entfernt ihn derselbe Klick wieder. Ein Doppelklick zentriert
-die Kamera. Beide Anzeigen zählen den Offizier mit. Der Pfeil links
-zeigt die einzelnen Trupps.
+die Kamera. Beide Anzeigen zählen den Offizier mit. Einzelne Trupps
+wählst du auf der Karte.
 Mit **F3** oder **Seite wechseln** oben im Bild übernimmst du die andere
 Seite. Die Kamera bleibt am Ort. **H** bringt dich zum aktiven HQ.
 Du siehst die Karte aus Sicht der aktiven Seite. Beim Wechsel wird die
@@ -407,13 +406,13 @@ auch im Spiel den Modus.
 
 ## Gruppen und Befehle
 
-Links siehst du die einsatzbereiten Bodentrupps, Doppeldecker, MG-Nester
-und Artilleriestellungen. Neben dem Bild stehen Name, Auftrag und
-Gruppennummern. Der Balken darunter zeigt die Lebenspunkte. Die Liste lässt sich mit
-dem Mausrad, dem Trackpad oder über **Zurück** und **Weiter** durchblättern.
-Der Pfeil oben klappt die Liste ein und aus.
+Links stehen deine sechs **Gruppen**, darunter die **Züge** und die
+[Gebäude](#einheiten-und-bauten). Jeder Zug hat eine Zeile mit Stärke
+und Auftrag. Bei vielen Zügen und Gebäuden blätterst du mit dem Mausrad,
+dem Trackpad oder den beiden Pfeilen neben der Überschrift. Der Pfeil oben klappt
+die Seitenleiste ein und aus.
 
-1. Wähle Einheiten auf der Karte oder in der Liste. Halte **Umschalt**
+1. Wähle Einheiten auf der Karte mit Klick oder Rahmen. Halte **Umschalt**
    gedrückt, um einzelne Einheiten hinzuzufügen oder aus der Auswahl zu nehmen.
 2. Klicke auf **+** in einem der sechs Gruppenplätze. Eine Einheit kann
    in mehreren Gruppen sein. Die Zahl neben dem Bild zählt die Mitglieder.
@@ -542,8 +541,8 @@ ihre Nummern.
    auf den Boden oder **M** bezieht er eine Position. **U** startet eine
    Patrouille zwischen zwei Punkten. **Verteidigen** sichert
    die Umgebung des Offiziers. **T** befiehlt den Rückzug.
-4. Der Pfeil links klappt die Mitgliederliste ein und aus. Ein Doppelklick
-   auf die Zugzeile zentriert die Kamera. Wähle einzelne Mitglieder für
+4. Ein Doppelklick auf die Zugzeile zentriert die Kamera.
+   Wähle einzelne Mitglieder auf der Karte für
    eigene Befehle oder **Zug verwalten → Herauslösen**.
 
 Bei **M**, **U**, **Z** und **T** entscheidet die Auswahl der Fußtrupps.
@@ -571,7 +570,7 @@ dorthin. Der Weg zur Stellung bleibt im Kreis. Fehlt passende Deckung,
 bleibt der Trupp an seinem Standort und kniet in automatischer Haltung.
 Im Freien rückt er nur nach, wenn es der Abstand zu anderen Trupps oder
 die Sicherung einer Kontrollzone erfordert. Wird später ein geeigneter
-Platz frei, kann er ihn beziehen. Die Liste zeigt unter anderem
+Platz frei, kann er ihn beziehen. Beim ausgewählten Trupp siehst du unten
 **Im Trichter**, **Im Graben** und **Im Haus**.
 
 Der Offizier hat 85 Lebenspunkte und nur eine Pistole. Seine Leute
@@ -579,8 +578,8 @@ schirmen ihn ab und suchen getrennte Plätze. Der Dienstgrad ist Zufall
 und verändert keine Fähigkeit. Wer mehr als sechs Felder vom Offizier
 getrennt ist, sucht selbst einen Weg zum aktuellen Standort. Dabei meidet
 er die Reichweite sichtbarer gegnerischer Fußtrupps und MG-Nester. Gibt
-es keinen solchen Weg, wartet er nach Möglichkeit in Deckung. Die Liste
-zeigt **Weg blockiert**. Ändert sich die Lage, prüft er den Weg erneut.
+es keinen solchen Weg, wartet er nach Möglichkeit in Deckung.
+Ändert sich die Lage, prüft er den Weg erneut.
 
 **Wenn der Offizier fällt**, bleiben die Mitglieder zusammen auswählbar.
 Sie sichern ihre Positionen, versorgen Verwundete und behalten persönliche
@@ -666,7 +665,7 @@ der Kontakt endet, der Hauptteil die Gefahr passiert hat, ein weiterer
 Gegner den Zug gefährdet oder die eigene Kampfkraft zu stark sinkt.
 Nach spätestens zwölf Spielsekunden beginnt
 die Rückkehr. Mit **Zug → Sicherung zurückrufen** kannst du sie früher
-auslösen. Die Liste zeigt **Gegner binden**, **Schließt auf** oder
+auslösen. Beim ausgewählten Trupp steht unten **Gegner binden**, **Schließt auf** oder
 **Rückweg blockiert**. Fehlt ein sicherer Weg, warten die Trupps möglichst
 in Deckung und prüfen ihn erneut. Bis zur Rückkehr darf der Offizier
 weiter ausweichen, aber keine zweite Sicherung einsetzen.
@@ -727,14 +726,14 @@ den ganzen Zug. Klicke ausgehend von **Flexibel** zweimal auf
 **Zug → Taktik**. Du kannst auch während eines Marschs umschalten.
 Eine schon abgestellte Sicherung kehrt zuerst zum Zug zurück.
 
-![Erster Sprung in Serre. Im Zugmenü stehen vier vorrückende Trupps der Gruppe A und vier sichernde der Gruppe B. Links ist die Aufgabe jedes Trupps zu sehen.](screenshots/spiel/ueberschlagend.png)
+![Erster Sprung in Serre. Links zeigt die Zugzeile „A vor · B sichert“. Im Zugmenü stehen vier vorrückende Trupps der Gruppe A und vier sichernde der Gruppe B.](screenshots/spiel/ueberschlagend.png)
 
 **A rückt vor, B sichert.** A bezieht die nächsten Plätze. B bleibt
 stehen und schießt auf erreichbare Gegner. Sobald A bereit ist, rückt
 B an A vorbei und der Offizier folgt bis zur vorherigen Linie. Erst
 wenn auch der Offizier seinen Platz erreicht hat, beginnt der nächste
 Wechsel. Zeige auf **Taktik**, um die Nummer des aktuellen Sprungs zu
-sehen. Die Einheitenliste zeigt für jeden Trupp **Rückt vor**, **Bereit**
+sehen. Beim ausgewählten Trupp steht unten **Rückt vor**, **Bereit**
 oder **Sichert**. Die Gruppen lösen sich selbst ab. Um den Zug wieder
 gemeinsam marschieren zu lassen, wähle **Geschlossen**. Der Auftrag
 bleibt erhalten.
@@ -901,7 +900,8 @@ verwirft die Vorschau. **H** allein zentriert weiter das Hauptquartier.
 2. **Vorbereitung.** Am Ziel stellt der Trupp seine Angriffe ein. Er
    braucht drei Spielsekunden ohne gegnerischen Sichtkontakt. Bei
    erneuter Beobachtung beginnt die Wartezeit nach Sichtverlust von vorn.
-   Die Einheitenliste zeigt „Gesehen“ oder die verbleibende Zeit.
+   Beim ausgewählten Trupp siehst du unten, ob er noch beobachtet
+   wird oder wie lange die Vorbereitung noch dauert.
 3. **Verborgen.** Das Bajonett ist automatisch aktiv. Der Gegner sieht
    den Trupp weder auf dem Spielfeld noch auf der Minikarte. Wählst du
    den Trupp aus, siehst du bis zu acht Nachbarfelder einschließlich der
@@ -978,7 +978,7 @@ verteilt die Schüsse über die Zeit. Solange die [Munition](#artilleriemunition
 reicht, geben drei einsatzbereite schwere Geschütze zusammen alle
 **10 Spielsekunden** einen Schuss ab. Bei gemischten
 Gruppen ordnet das Spiel langsamere Geschütze in die freien Zeiten ein.
-Jede Stellung behält ihre eigene Wartezeit. Die Einheitenliste zeigt den
+Jede Stellung behält ihre eigene Wartezeit. Wähle sie aus. Die Befehlsleiste zeigt den
 nächsten Schuss oder die Wartezeit bis zur Munitionslieferung an.
 
 ### Bewegung und Stellung
@@ -1030,7 +1030,7 @@ Bei einer Patrouille kannst du beide Punkte frei setzen. Nach dem
 ersten Klick zeigt eine violette Linie den Weg zum Mauszeiger.
 Ein rotes Feld weist auf einen ungültigen Punkt oder einen fehlenden
 Rückweg hin. Auf der Karte sind die Punkte mit 1 und 2 markiert.
-In der Einheitenliste siehst du, welchen Punkt jeder Trupp gerade
+Unten siehst du, welchen Punkt der ausgewählte Trupp gerade
 anläuft. Für eine Gruppe verteilt das Spiel die Trupps auf getrennte
 Plätze an beiden Enden und lässt nach Möglichkeit eine Lücke dazwischen.
 
@@ -1070,11 +1070,24 @@ ersetzt den jeweiligen Auftrag.
 
 Im HQ-Gefecht und in der Grabenherrschaft beginnen beide Seiten mit je
 einem Trupp Infanterie, Scharfschützen und Flammenwerfern.
-Die Bauleiste zeigt Gebäude und Befestigungen mit Kosten und Bauzeit.
-Klicke eine fertige Kaserne, Waffenfabrik oder einen Flugplatz an, um
-die dort verfügbaren Einheiten zu bestellen. Ihre Tasten gelten für
-das ausgewählte Gebäude. Beim Offizier kannst du wie bisher Trupps
-direkt für seinen Zug bestellen.
+Klicke links auf **HQ**, um die Baukarten für Gebäude und Befestigungen
+mit Kosten und Bauzeit zu öffnen. Fehlt dir noch eine **Kaserne** oder
+**Waffenfabrik**, klickst du in ihrer Zeile auf **+ Bauen** und dann auf
+einen freien Bauplatz. Weitere Gebäude baust du über die Baukarten.
+
+Klicke links oder auf der Karte auf eine fertige Kaserne für Bodentrupps
+oder eine Waffenfabrik für Geschütze. Wähle unten den Typ und die Anzahl.
+Die Tasten gelten für das ausgewählte Gebäude. Ein Doppelklick auf seine
+Zeile zentriert die Kamera. Flugplätze wählst du direkt auf der Karte.
+Beim Offizier kannst du Trupps direkt für seinen Zug bestellen.
+
+Jede Kaserne und Waffenfabrik hat eine eigene Zeile. Der Balken und die
+Sekunden zeigen zunächst den Gebäudebau und danach die jeweils laufende
+Einheit, auch wenn du etwas anderes auswählst. Bei **+5** beginnt der
+Balken für jede der fünf Einheiten neu. Fehlt Nachschub oder ist der
+Ausgang blockiert, steht dort der Grund für die Verzögerung.
+
+![Bei ausgewähltem HQ zeigt die Kaserne noch drei Sekunden für die Infanterie und die Waffenfabrik sechs Sekunden für die leichte Artillerie.](screenshots/spiel/produktion.png)
 
 | Taste | Auswahl | Funktion im Spiel |
 | --- | --- | --- |
@@ -1105,8 +1118,8 @@ vor jeglichem Schaden.
 
 ### Kaserne und Warteschlange
 
-Jede fertige Kaserne hat eine eigene Warteschlange. Wähle sie auf der
-Karte aus. Klicke für die abgebildete Bestellung auf **+10** bei der
+Jede fertige Kaserne hat eine eigene Warteschlange. Wähle sie links oder
+auf der Karte aus. Klicke für die abgebildete Bestellung auf **+10** bei der
 Infanterie, je **+5** bei Scharfschützen und Flammenwerfern und zweimal
 auf **+1** beim Pionier. Direkt aufeinanderfolgende Aufträge desselben Typs
 werden zusammengefasst. Mit Esc oder **Zurück** verlässt du die Leiste.
@@ -1160,7 +1173,7 @@ Kasernen gleichzeitig Trupps entsenden.
 
 Auf **Stufe 1 und 2** gibt es keine automatische Verteilung nach der Ausbildung.
 Auf **Stufe 4** können freie Trupps bei beiden Einstellungen selbstständig
-andere Ziele wählen. Die grüne Statuszeile in der Truppenliste zeigt die Automatik an.
+andere Ziele wählen. Wähle einen Trupp auf der Karte, um unten seinen Auftrag zu sehen.
 Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
 eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
 Nach **Rückzug (T)** gilt bei Ankunft die bisherige Grabenverteilung
@@ -1409,8 +1422,8 @@ bleibt belegt. Im Gefecht kostet der Flugplatz 150 Nachschub.
 
 Klicke den fertigen Platz an und bestelle mit **+1** oder **0** einen
 Doppeldecker für 95 Nachschub. Nach sechs Sekunden rollt er aus dem
-Hangar und wartet startbereit. Wähle die Maschine auf dem Vorfeld, in
-der Einheitenliste oder mit **0** am Flugplatz. Rechtsklick gibt ein
+Hangar und wartet startbereit. Wähle die Maschine auf dem Vorfeld
+oder mit **0** am Flugplatz. Rechtsklick gibt ein
 Ziel vor. Über einem leeren Zielfeld dreht sie eine Runde. An einem
 besetzten Ziel bleibt sie, bis der Gegner das Feld verlässt oder
 ausgeschaltet ist. **S**, **T** oder Rechtsklick auf einen eigenen
@@ -1533,10 +1546,11 @@ verzögern. Erst der Rechtsklick oder Ctrl-Klick gibt den Auftrag.
 
 ### Kamera und Pause
 
-Bewege den Zeiger an einen der vier Bildschirmränder. Im Fenstermodus
-genügt der Fensterrand. Auch am Rand der sichtbaren Spielfläche schwenkt
-die Kamera. Über Listen und Schaltflächen hält sie an, bis du den Zeiger
-ganz an den äußeren Rand bewegst.
+Halte den Zeiger oben, unten, links oder rechts am Bildschirmrand, im
+Fenstermodus am Fensterrand. Die Kamera schwenkt weiter, solange der
+Zeiger dort bleibt. In den Ecken bewegt sie sich diagonal. Auch am
+inneren Rand der Spielfläche kannst du schwenken. Über den Bedienleisten
+hält die Kamera an, bis du den schmalen äußeren Rand erreichst.
 Ziehe die Karte mit der mittleren Maustaste oder verschiebe sie per
 Trackpad mit zwei Fingern. Beim Heranzoomen wird das Wischen feiner.
 Die Bewegung läuft kurz und weich aus. Ein Klick stoppt sie.
