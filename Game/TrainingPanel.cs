@@ -44,6 +44,11 @@ public partial class Main
         if (right || cursor.Y<CardDeckTop || TrainingOfficer() is not Piece officer) return false;
         if (cursor.Y<OfficerCard(0).Position.Y || MiniMap.HasPoint(cursor))
             return false;
+        if (OfficerCard(PlatoonRecruits.Length).HasPoint(cursor))
+        {
+            OpenPlanner(officer);
+            return true;
+        }
         for (int i=0;i<PlatoonRecruits.Length;i++)
         for (int q=0;q<Quantities.Length;q++)
             if (OfficerButton(i,q).HasPoint(cursor))
@@ -193,6 +198,12 @@ public partial class Main
                 if (BatchRect(i).HasPoint(cursor))
                 {
                     bool entire = !right && cursor.X>BatchRect(i).End.X-24;
+                    if (!right && !entire && view.Training.TryGetValue(post.Id,out var orders) &&
+                        firstBatch+i<orders.Batches.Length && orders.Batches[firstBatch+i].CanPlan)
+                    {
+                        OpenPlanner(post,firstBatch+i);
+                        return true;
+                    }
                     if ((right || entire) && session.Match.CancelTraining(Player,post.Id,firstBatch+i,entire))
                     {
                         RecordInput(view.Tick,$"CancelTraining {firstBatch+i} {entire}",[post.Id],"OK",training:true);
@@ -291,10 +302,16 @@ public partial class Main
                     Text($"Zug {n}",c.X+5,c.Y-2,11,Mine,true);
                     Text($"×{job.Count}",c.X+5,c.Y+11,11,Ivory,true);
                 }
+                else if (job.CanPlan)
+                {
+                    Text(job.Plan==null ? "Planen" : "Ändern",c.X+4,c.Y-2,11,Mine,true);
+                    Text($"×{job.Count}",c.X+5,c.Y+11,11,Ivory,true);
+                }
                 else Text($"×{job.Count}",c.X+6,c.Y+4,13,Ivory,true);
                 Text("×",rect.End.X-12,c.Y+5,15,over && cursor.X>rect.End.X-24 ? Enemy : Muted,true);
                 if (over)
-                    hint = $"{job.Count} × {job.Kind.Info().Name}   ·   {job.Kind.Info().Hint}";
+                    hint = job.CanPlan ? "Klick   ·   Zugvorlage für den nächsten Offizier wählen oder ändern" :
+                        $"{job.Count} × {job.Kind.Info().Name}   ·   {job.Kind.Info().Hint}";
             }
         }
         var close = CloseSchool;
@@ -315,7 +332,8 @@ public partial class Main
             hint = "Alle eigenen Feueraufträge der Artillerie beenden";
         if (AmmunitionArea.HasPoint(cursor))
             hint = AmmunitionHint;
-        DeckText = messageTime>0 ? message : hint;
+        DeckText = PlannerOpen ? "Beim Ausbildungsende prüft der Offizier, welche Infanterie frei, in Sicht und erreichbar ist." :
+            messageTime>0 ? message : hint;
         Text(DeckText,Rail+2,DeckTop+56,14,Ivory,maxWidth:Size.X-Rail-14);
     }
 
@@ -324,6 +342,8 @@ public partial class Main
     private string? RecruitHint(Piece post)
     {
         if (BuildingMenu is not BuildMenuLayout menu) return null;
+        if (post.Kind==Kind.Barracks && menu.Plan.HasPoint(cursor))
+            return "Einen Offizier mit Zugvorlage ausbilden oder freie Infanterie übernehmen.";
         int row=menu.RowAt(cursor);
         if (row<0) return null;
         var kind=Products(post.Kind)[row];
@@ -354,15 +374,15 @@ public partial class Main
         var types=PlatoonRecruits;
         var group=FocusedPlatoon();
         var box = OfficerCard(types.Length);
-        Fill(box,Active);
-        Frame(box,Brass);
+        Fill(box,box.HasPoint(cursor) ? Hover : Active);
+        Frame(box,box.HasPoint(cursor) ? Mine : Brass);
         float x = box.GetCenter().X, y = box.Position.Y;
         int present = group==null ? 0 : view.Members(group.Number).Count(p=>p.Kind!=Kind.Officer);
         int queued = group==null ? 0 : types.Sum(k=>view.Pending(group.Number,k));
-        Text(group==null ? "NEUER ZUG" : $"{group.Number}. ZUG",x,y+13,12,Brass,true);
+        Text(group==null ? "Zug planen   ›" : $"{group.Number}. Zug auffüllen   ›",x,y+13,12,Brass,true);
         Text($"{present} im Zug  ·  {queued} bestellt",x,y+27,12,Ivory,true);
         bool ready = view.Own.Any(p=>p.Kind==Kind.Barracks && p.Ready(view.Tick));
-        bool full = group==null && view.Platoons.Length==Platoon.PerSide;
+        bool full = group==null && !view.CanFormPlatoon;
         Text(full ? "Zehn Züge erreicht" : ready ? $"{group?.Strength.Length ?? 0} / {Platoon.Limit} Plätze belegt" :
             "N   Kaserne bauen",x,y+41,12,ready && !full ? Mine : Enemy,true);
         for (int i=0; i<types.Length; i++)
@@ -397,6 +417,6 @@ public partial class Main
                     hint = $"{count} × {stats.Name}   ·   Für {post.Name} ausbilden und automatisch unterstellen.";
             }
         }
-        return hint;
+        return box.HasPoint(cursor) ? "Zugvorlage wählen, speichern oder freie Infanterie übernehmen." : hint;
     }
 }

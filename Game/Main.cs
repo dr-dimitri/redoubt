@@ -40,7 +40,7 @@ public partial class Main : Node3D
     private Vector2 cursor = new(-1, -1);
     private Vector2? drag;
     private Cell hover = new(-1, -1);
-    private bool Stopped => session.Match.Paused || session.Ended || AutonomyOpen;
+    private bool Stopped => session.Match.Paused || session.Ended || AutonomyOpen || PlannerOpen;
     internal event Action? Motion;
     private double skippedTime;
     private Vector2 Size => GetViewport().GetVisibleRect().Size;
@@ -82,6 +82,9 @@ public partial class Main : Node3D
             if (Practice)
                 session.Match.SetAutonomy(Player.Other(),InitialAutonomy);
         }
+        if (!Sounds.IsTest) platoonBook.Load();
+        session.Match.SetSuccession(Player,platoonBook.Mode);
+        if (CanSwitch) session.Match.SetSuccession(Player.Other(),platoonBook.Mode);
         session.Match.Paused = true;
         view = session.View;
         BeginPlaytest();
@@ -126,6 +129,7 @@ public partial class Main : Node3D
         AddChild(hud);
         hud.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         SetupHudLayers();
+        SetupPlanName();
         SetupFrameOptions(args);
         hud.VisibilityChanged += UpdateGroundArea;
         hud.Resized += () => { ResizeCamera(); hud.QueueRedraw(); };
@@ -414,9 +418,7 @@ public partial class Main : Node3D
                 if (expanded is OrderMenu menu && !ShowList(menu)) expanded=null;
                 if (selected!=null)
                     session.Selection.UnionWith(view.Members(selected.Number).Select(p=>p.Id));
-                foreach (var group in view.Platoons)
-                    if (group.Leader==null && previous.Platoons.Any(p=>p.Number==group.Number && p.Leader!=null))
-                        Notify($"{group.Number}. Zug · Offizier gefallen · Ersatz im Menü Zug");
+                LeadershipChanges(previous);
                 if (Location.TrenchVictory)
                     for (int i=0; i<view.Control.Length; i++)
                         if (view.Control[i] is Side owner && owner!=previous.Control[i])
@@ -630,6 +632,11 @@ public partial class Main : Node3D
     public override void _UnhandledInput(InputEvent input)
     {
         if (SoundOpen || tabSeconds!=null && TacticalInput(input)) return;
+        if (PlannerOpen)
+        {
+            PlannerInput(input);
+            return;
+        }
         if (input is InputEventWithModifiers modifiers)
         {
             shiftDown=modifiers.ShiftPressed;

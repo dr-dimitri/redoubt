@@ -5,6 +5,7 @@ using System.Linq;
 
 public partial class Main
 {
+    internal static Rect2 PlatoonButton(Rect2 row) => new(row.End.X-31,row.End.Y-22,28,20);
     private void DrawPlatoon(Platoon group,Rect2 r)
     {
         var members = view.Members(group.Number).ToArray();
@@ -19,7 +20,10 @@ public partial class Main
         Text(leader?.Name switch { "Second Lieutenant"=>"2nd Lt", "Oberleutnant"=>"Oblt.",
             "Lieutenant"=>"Lt", "Hauptmann"=>"Hptm.", "Leutnant"=>"Lt.", "Captain"=>"Capt.", _=>"–" },
             r.End.X-22,pos.Y+15,11,Patina,true);
-        Text(group.Status(view),pos.X+10,pos.Y+31,12,Ivory,maxWidth:r.Size.X-14);
+        string status=group.Offer is { } offer ? offer.Destination is int n ? $"Zu Zug {n} wechseln" :
+            "Offizier verfügbar" : group.Status(view);
+        Text(status,pos.X+7,pos.Y+31,12,group.Offer!=null ? Mine : Ivory,maxWidth:r.Size.X-39);
+        PlanButton(PlatoonButton(r),group.Offer!=null ? "!" : leader==null ? "…" : "+",group.Offer!=null);
     }
 
     private void PickPlatoon(int number,bool extend,bool center)

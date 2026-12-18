@@ -437,9 +437,27 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
 
 ## Züge und Sanitätsdienst
 
+- [Zugvorlagen](../Core/PlatoonPlans.cs) speichern das Soll für bis zu
+  zwölf Trupps. Die Kaserne hält pro geplantem Offizier einen eigenen
+  Auftrag. Erst nach dem Entfernen dieses Auftrags aus der Warteschlange
+  darf derselbe Standort weitere Trupps für den neuen Zug ausbilden.
+  `PreviewPlatoon` rechnet Mitglieder und laufende Bestellungen an.
+  `FillPlatoon` prüft die tatsächliche Belegung, Sicht und Erreichbarkeit
+  bei der Übernahme erneut. Nur neu belegte Plätze zählen zu `NewSlots`.
+- [Führungswechsel](../Core/Succession.cs) prüft einmal pro Spielsekunde
+  führungslose Züge ohne Ersatz. `AcceptOffer` validiert den Vorschlag
+  erneut. Freie Offiziere nutzen die bestehende Übergabe vor Ort.
+  Beim Zusammenlegen zählt die gleiche Platzprüfung wie beim manuellen
+  Unterstellen. Nach jeder automatischen Übernahme muss der folgende
+  Zug die aktualisierte Lage sehen.
+- Der [Planer](../Game/PlatoonPlanner.cs) hält die Spielzeit während der
+  Eingabe an. Eigene Vorlagen und die Vorgabe für den Führungswechsel
+  liegen in `user://zugvorlagen.cfg`. Prüfläufe verwenden eigene Daten.
+  `--zuege` prüft den Spielkern, `--abnahme` den Planer und `--spiele`
+  die Übergabe im Übungsheft.
 - `Battle.Enlist` prüft die komplette Auswahl. Ein Zug besteht aus einem
   Offizier und bis zu zwölf weiteren Einheiten. `GroupFor` vergibt für
-  beide Wege der Zugbildung die kleinste freie Nummer von 1 bis 10 je Seite.
+  alle Wege der Zugbildung die kleinste freie Nummer von 1 bis 10 je Seite.
   Auch führungslose Züge behalten ihre Nummer. Vor der Wiedervergabe
   löst `RemovePlatoon` die Bestellungen aus dem alten Zug. Dauer und
   Kosten bleiben erhalten. Die Ziffer 0 wählt mit Z den zehnten Zug.

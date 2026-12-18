@@ -285,7 +285,7 @@ public static partial class LessonBook
              new(s.Side,new(x,18),Kind.Infantry),new(s.Side,new(x+d,19),Kind.Infantry),
              new(s.Side,new(x-d*(ready ? 8 : 3+Layout(s)%3),19),ready ? Kind.Officer : Kind.Barracks)],
             [
-                ("Ersatz zuweisen","Zugzeile wählen, mit Umschalt den freien Offizier hinzufügen. Im Menü Zug den Offizier zuweisen."),
+                ("Ersatz zuweisen","Zug und freien Offizier mit Umschalt wählen und im Menü Zug zuweisen. In Sichtweite hilft das ! am Zug."),
                 ("Übergabe prüfen","Eine Zuweisung ist noch keine Übernahme. Warte, bis der Offizier den Zug erreicht hat.")
             ]);
     }

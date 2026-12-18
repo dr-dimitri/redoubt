@@ -414,7 +414,14 @@ public partial class Main
         if (index<FirstBuilding)
         {
             Choose(null);
-            PickPlatoon(view.Platoons[index].Number,click.ShiftPressed,click.DoubleClick);
+            var group=view.Platoons[index];
+            bool plan=!click.ShiftPressed && PlatoonButton(SidebarRow(index-firstRow)).HasPoint(cursor);
+            PickPlatoon(group.Number,click.ShiftPressed,!plan && click.DoubleClick);
+            if (plan)
+            {
+                if (group.Leader is int id) OpenPlanner(view.Own.Single(p=>p.Id==id));
+                else OpenSuccession(group);
+            }
         }
         else
         {

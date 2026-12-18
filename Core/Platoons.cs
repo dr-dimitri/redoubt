@@ -37,6 +37,7 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
     public MarchContact? Contact { get; init; }
     public MarchContact? Returning { get; init; }
     public MarchBound? Bound { get; init; }
+    public OfficerOffer? Offer { get; init; }
     public MarchContact? Screen => Returning ?? (Contact is { Bypass:false } ? Contact : null);
     internal int? ReleasedEnemy { get; init; }
     internal int ResumeAt { get; init; }
@@ -85,7 +86,7 @@ public partial record BattleView
     public IEnumerable<Piece> Members(int number) => Own.Where(p=>p.PlatoonNumber==number);
     internal int Vacancies(Platoon group, Kind kind) => group.Strength.Count(k=>k==kind) -
         Members(group.Number).Count(p=>p.Kind==kind) - Pending(group.Number,kind);
-    public int PlacesFor(Platoon? group, Kind kind) => group==null ? (Platoons.Length<Platoon.PerSide ? Platoon.Limit : 0) :
+    public int PlacesFor(Platoon? group, Kind kind) => group==null ? (CanFormPlatoon ? Platoon.Limit : 0) :
         Platoon.Limit-group.Strength.Length+Vacancies(group,kind);
 
     public IEnumerable<Batch> Missing(Platoon group)
@@ -107,6 +108,8 @@ public sealed partial class Battle
     {
         var groups = platoons[(int)officer.Side];
         if (officer.PlatoonNumber is int number) return groups[number];
+        if (groups.Count+training.Where(t=>pieces[t.Key].Side==officer.Side)
+            .Sum(t=>t.Value.PlannedOfficers)>=Platoon.PerSide) return null;
         for (int i=1;i<=Platoon.PerSide;i++)
             if (!groups.ContainsKey(i)) return new(i,officer.Id,officer.Cell,[]);
         return null;
@@ -141,8 +144,18 @@ public sealed partial class Battle
             return "Zuerst aus dem bisherigen Zug herauslösen";
         var recruits = chosen.Where(p=>p.Id!=officer.Id && p.PlatoonNumber==null).ToArray();
         if (recruits.Length==0) return "Weitere Trupps auswählen";
+        var slots=WithRecruits(Observe(side),group,recruits);
+        if (slots.Length>Platoon.Limit)
+            return "Höchstens zwölf Plätze plus Offizier · Ersatzplätze zählen mit";
+        AssignOfficer(officer,group with { Strength=slots });
+        foreach (var unit in recruits) pieces[unit.Id] = Attach(unit,number);
+        return null;
+    }
+
+    private static ImmutableArray<Kind> WithRecruits(BattleView view,Platoon group,Piece[] recruits)
+    {
         var slots = group.Strength;
-        var vacancies = Observe(side).Missing(group).ToDictionary(b=>b.Kind,b=>b.Count);
+        var vacancies = view.Missing(group).ToDictionary(b=>b.Kind,b=>b.Count);
         foreach (var unit in recruits)
         {
             if (vacancies.GetValueOrDefault(unit.Kind)>0)
@@ -150,11 +163,7 @@ public sealed partial class Battle
             else
                 slots = slots.Add(unit.Kind);
         }
-        if (slots.Length>Platoon.Limit)
-            return "Höchstens zwölf Plätze plus Offizier · Ersatzplätze zählen mit";
-        AssignOfficer(officer,group with { Strength=slots });
-        foreach (var unit in recruits) pieces[unit.Id] = Attach(unit,number);
-        return null;
+        return slots;
     }
 
     private void AssignOfficer(Piece officer, Platoon group)
@@ -239,7 +248,7 @@ public sealed partial class Battle
             !p.Ready(Tick) || p.PlatoonNumber!=null)
             return "Freien Offizier wählen";
         pieces[officerId] = Attach(p,number);
-        groups[number] = group with { Replacement=officerId };
+        groups[number] = group with { Replacement=officerId, Offer=null };
         return null;
     }
 
@@ -256,6 +265,7 @@ public sealed partial class Battle
         var post = School(view,group.Rally,count);
         if (post==null) return "Zuerst eine Kaserne bereitstellen";
         foreach (var batch in jobs) Enqueue(side,post.Id,batch);
+        if (officer) platoons[(int)side][number]=group with { Offer=null };
         return null;
     }
 

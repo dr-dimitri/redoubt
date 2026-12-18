@@ -12,6 +12,7 @@ public partial class Main
         internal int Rows => Site.Kind==Kind.HQ ? Roster.Construction.Count : Products(Site.Kind).Length;
         internal int Buttons => Site.Kind==Kind.HQ ? 0 : Site.Kind==Kind.Airfield ? 1 : Quantities.Length;
         internal Rect2 Close => new(Bounds.End.X-36,Bounds.Position.Y+5,30,24);
+        internal Rect2 Plan => new(Bounds.Position.X+6,Bounds.End.Y-38,Width-12,32);
         internal Rect2 Row(int index) =>
             new(Bounds.Position+new Vector2(6,HeaderHeight+index*Step),new(Width-12,Step-3));
         internal Rect2 Button(int index,int q) =>
@@ -63,6 +64,7 @@ public partial class Main
             if (SelectedBuilding is not Piece site || collapsedBuilding==site.Id) return null;
             int count=site.Kind==Kind.HQ ? Roster.Construction.Count : Products(site.Kind).Length;
             float height=BuildMenuLayout.HeaderHeight+count*BuildMenuLayout.Step+3;
+            if (site.Kind==Kind.Barracks) height+=38;
             int index=BuildingIndex(site.Id);
             int row=index-firstRow;
             float? anchor=!folded && row>=0 && row<RowCount ? SidebarRow(row).GetCenter().Y : null;
@@ -88,6 +90,11 @@ public partial class Main
         dismissedByClick=false;
         if (BuildingMenu is not BuildMenuLayout menu || !menu.Contains(cursor)) return repeat;
         if (right) return true;
+        if (menu.Site.Kind==Kind.Barracks && menu.Plan.HasPoint(cursor))
+        {
+            OpenPlanner(menu.Site);
+            return true;
+        }
         if (menu.Close.HasPoint(cursor))
         {
             collapsedBuilding=menu.Site.Id;
@@ -139,6 +146,8 @@ public partial class Main
         Text("×",menu.Close.GetCenter().X,menu.Close.GetCenter().Y+6,18,Ivory,true);
 
         var types=hq ? Roster.Construction : Products(site.Kind);
+        if (site.Kind==Kind.Barracks)
+            PlanButton(menu.Plan,"Offizier + Zug zusammenstellen",true);
         for (int i=0;i<types.Count;i++)
         {
             var kind=types[i];

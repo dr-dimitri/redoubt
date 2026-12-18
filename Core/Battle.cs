@@ -143,6 +143,7 @@ public sealed partial class Battle
             [.. control], effects, new HashSet<Cell>(breaches), Finished, result)
         {
             Platoons = [..platoons[(int)side].Values.OrderBy(g=>g.Number)],
+            Succession = succession[(int)side],
             DefaultAutonomy = defaults[(int)side],
             EarlySpecialists = earlySpecialists,
             Captures = [.. captures], Front = front,
@@ -460,6 +461,7 @@ public sealed partial class Battle
         {
             UpdateLines();
             UpdateTraining();
+            UpdateSuccession();
             UpdatePostings();
         }
     }

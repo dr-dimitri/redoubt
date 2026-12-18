@@ -6,10 +6,16 @@ public enum RallyMode { Trench, Defend }
 
 // Replacements leave first. Only the tail expands the platoon's roster
 // and releases those new slots on cancellation or loss of the school.
-public readonly record struct Batch(Kind Kind, int Count, int? PlatoonNumber = null, int NewSlots = 0);
+public readonly record struct Batch(Kind Kind, int Count, int? PlatoonNumber = null, int NewSlots = 0)
+{
+    // Plans belong to a single officer, never to the building or the saved preset.
+    public PlatoonPlan? Plan { get; init; }
+    public bool CanPlan => Kind==Kind.Officer && PlatoonNumber==null;
+}
 public sealed record TrainingLine(ImmutableArray<Batch> Batches, int? ReadyAt = null)
 {
     public int Count => Batches.Sum(b => b.Count);
+    internal int PlannedOfficers => Batches.Count(b=>b.Plan!=null);
     public Kind Current => Batches[0].Kind;
 }
 
@@ -49,7 +55,8 @@ public sealed partial class Battle
         if (count > int.MaxValue - line.Count)
             return "Warteschlange zu lang";
         var batches = line.Batches;
-        if (batches.Length > 0 && batches[^1].Kind == kind && batches[^1].PlatoonNumber == number)
+        if (batches.Length > 0 && batches[^1].Kind == kind && batches[^1].PlatoonNumber == number &&
+            job.Plan==null && batches[^1].Plan==null)
             batches = batches.SetItem(batches.Length-1,job with
                 { Count=batches[^1].Count+count, NewSlots=batches[^1].NewSlots+added });
         else
@@ -126,6 +133,7 @@ public sealed partial class Battle
                 StartNext(post);
                 continue;
             }
+            int recruit = nextId;
             if (line.ReadyAt > Tick || !Deploy(post,line.Batches[0]))
                 continue;
             var batch = line.Batches[0];
@@ -138,6 +146,11 @@ public sealed partial class Battle
                 training[id] = new(remaining);
                 StartNext(post);
             }
+            // First remove this officer's reservation. New orders may use
+            // this same queue, including when its last batch just finished.
+            if (batch.Plan is PlatoonPlan plan && FillPlatoon(post.Side,recruit,plan)!=null &&
+                defaults[(int)post.Side]>=Autonomy.Support)
+                BeginPosting(pieces[recruit],post.Id);
         }
     }
 
@@ -172,7 +185,7 @@ public sealed partial class Battle
             if (kind==Kind.Officer)
                 groups[number] = group with { Replacement=id };
         }
-        else if (automatic)
+        else if (automatic && job.Plan==null)
             BeginPosting(pieces[id],post.Id,defend ? home : null);
         return true;
     }
