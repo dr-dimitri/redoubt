@@ -52,6 +52,14 @@ public sealed class Duel
         var other=Session.Player.Other();
         // Validate the entire packet before executing even the first command.
         if (remote.Any(c=>!battle.Owns(other,c.Ids))) throw new InvalidDataException();
+        // A queue position is meaningful only in the immutable line the player
+        // saw. Earlier commands or a graduation during I/O can shift the slots.
+        var lines=new Dictionary<int,TrainingLine?>();
+        foreach (var command in sent.Concat(remote).Concat(pending))
+            if (command.EditedQueue is int id) lines[id]=battle.TrainingAt(id);
+        bool Stale(PlayerCommand command) => command.EditedQueue is int id &&
+            !ReferenceEquals(lines[id],battle.TrainingAt(id));
+        const string changed="Ausbildungsauftrag geändert. Bitte erneut auswählen.";
         Feedback=null;
         foreach (var actor in actors)
         {
@@ -60,12 +68,13 @@ public sealed class Duel
             {
                 actor.Selection.Clear();
                 actor.Selection.UnionWith(input.Ids);
-                string? result=battle.CheckCapacity(actor.Player,input) ?? input.Execute(actor);
+                string? result=Stale(input) ? changed : battle.CheckCapacity(actor.Player,input) ?? input.Execute(actor);
                 if (local && result!=null) Feedback=result;
             }
         }
         sent=null;
         Session.AdvanceTurn();
+        if (pending.RemoveAll(Stale)>0) Feedback=changed;
     }
 
     // Poll from the main thread, never wait on it for network I/O.
@@ -94,6 +103,7 @@ public sealed class Duel
 public sealed partial class Battle
 {
     internal bool Owns(Side side,int[] ids) => ids.All(id=>pieces.TryGetValue(id,out var p) && p.Side==side);
+    internal TrainingLine? TrainingAt(int id) => training.GetValueOrDefault(id);
 
     // Include reservations, especially the follow-up orders placed when
     // a planned officer graduates. A stalled queue must stay bounded too.

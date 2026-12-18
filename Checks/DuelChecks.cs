@@ -31,6 +31,7 @@ internal static class DuelChecks
         Protocol(settings);
         CheckOwnership(settings);
         CheckLimits(settings);
+        CheckTrainingEdits(settings);
         foreach (var mode in Enum.GetValues<DuelMode>())
         for (int location=0;location<2;location++)
             Replay(new(location,mode,location==0 ? Side.Blue : Side.Gold,1916));
@@ -135,6 +136,37 @@ internal static class DuelChecks
         Require(battle.CheckCapacity(side,new(PlayerAction.Plan,Units:[id],Plan:plan))!=null,"Zugvormerkung");
         Require(battle.Train(side,id,Kind.Infantry,12)==null &&
             battle.CheckCapacity(side,new(PlayerAction.Train,0,1,[id]))!=null,"Ausbildungslimit");
+    }
+
+    private static void CheckTrainingEdits(DuelSettings settings)
+    {
+        var duel=new Duel(settings,Side.Blue);
+        var session=duel.Session;
+        var battle=session.Match;
+        var site=settings.Map.Board.Cells().First(c=>Battle.PlacementError(session.View,Kind.Barracks,c)==null);
+        battle.Add(Side.Blue,Kind.Barracks,site,0);
+        int id=session.View.Own.Single(p=>p.Kind==Kind.Barracks).Id;
+        var plan=new PlatoonPlan([Kind.Pioneer]);
+        Require(battle.Train(Side.Blue,id,Kind.Infantry)==null &&
+            battle.Train(Side.Blue,id,Kind.Medic)==null &&
+            battle.Train(Side.Blue,id,Kind.Officer)==null &&
+            battle.PlanOfficer(Side.Blue,id,plan)==null,"Ausbildung vorbereiten");
+        void Complete() => duel.Complete(DuelFrame.Encode(battle.Tick,battle.Checksum(),[])[2..]);
+        int due=session.View.Training[id].ReadyAt!.Value;
+        while (battle.Tick<due-1) { duel.Seal(); Complete(); }
+        duel.Seal();
+        var cancel=new PlayerCommand(PlayerAction.Cancel,Units:[id]);
+        Require(session.Submit(cancel)==null,"Stornierung während der Übertragung");
+        Complete();
+        Require(session.View.Training[id].Current==Kind.Medic,"Erster Auftrag abgeschlossen");
+        duel.Seal(); Complete();
+        Require(session.View.Training[id].Current==Kind.Medic,"Nachgerückter Auftrag storniert");
+        Require(session.Submit(cancel)==null &&
+            session.Submit(new(PlayerAction.Plan,2,Units:[id],Plan:new([Kind.Medic])))==null,"Planänderung");
+        duel.Seal(); Complete();
+        var remaining=session.View.Training[id].Batches;
+        Require(remaining.Length==2 && remaining[0].Plan==null && remaining[1].Plan==plan,
+            "Planänderung traf den falschen Offizier");
     }
 
     private static void Replay(DuelSettings settings)

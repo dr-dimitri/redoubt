@@ -111,25 +111,32 @@ müssen aktuell gehalten werden.
 Die Messung zählt beide Richtungen für 240 Schritte, also eine Spielminute.
 Im aktiven Fall sendet jede Seite je Sekunde einen Zielbefehl für zwei
 Einheiten mit den IDs 1 und 150. Die zweite ID benötigt zwei Bytes.
-Die TLS-Spalte misst die tatsächlich an TCP geschriebenen Bytes auf
-macOS mit .NET 10 über Loopback. TCP/IP-Kopfzeilen, Bestätigungen,
+Die TLS-Spalten zeigen die tatsächlich an TCP geschriebenen Bytes unter
+.NET 10 über Loopback. Die Messung lief lokal auf einem Mac mit Apple
+Silicon sowie auf GitHub unter [Windows](https://github.com/dr-dimitri/redoubt/actions/runs/50294581201/job/155132952233)
+und [Linux](https://github.com/dr-dimitri/redoubt/actions/runs/50294581201/job/155132952411).
+TCP/IP-Kopfzeilen, Bestätigungen,
 Wiederholungen und die einmalige Einrichtung sind darin nicht enthalten.
 
-| Verlauf | Spielprotokoll | Mit TLS |
-| --- | ---: | ---: |
-| Ohne Eingaben | 3.120 B | 17.040 B |
-| Zwei Zielbefehle pro Sekunde | 4.200 B | 18.120 B |
+| Verlauf | Spielprotokoll | TLS auf macOS | TLS auf Windows und Linux |
+| --- | ---: | ---: | ---: |
+| Ohne Eingaben | 3.120 B | 17.040 B | 13.680 B |
+| Zwei Zielbefehle pro Sekunde | 4.200 B | 18.120 B | 14.760 B |
 
-Der Verbindungsaufbau einschließlich beider Bestätigungen benötigte in
-den lokalen Läufen rund 1,1 kB. Je nach TLS-Version und Betriebssystem kann der
-Aufwand variieren. Die Größe des Spielfelds und die Zahl der dargestellten
-Einheiten beeinflussen die Leerlaufmenge nicht.
+Der Verbindungsaufbau einschließlich beider Bestätigungen benötigte
+rund 1,1 kB auf macOS, 1,3 kB auf Windows und 3,7 kB auf Linux.
+Je nach TLS-Version und Betriebssystem kann der Aufwand variieren.
+Die Größe des Spielfelds und die Zahl der dargestellten Einheiten
+beeinflussen die Leerlaufmenge nicht.
 
 Im Review wurden unter anderem die Folgebestellungen aus Zugplänen,
 das Veralten einer geöffneten Ausbildungsliste und die Zielwahl beim
 Verteidigen geprüft. Reservierte Trupps zählen zum Limit. Ändert sich
-ein bearbeiteter Auftrag, schließt die Ansicht. Zum Verteidigen ermittelt
-der Empfänger die aktuelle Position des eigenen Offiziers selbst.
+ein bearbeiteter Auftrag, schließt die Ansicht. Auch eine bereits
+vorgemerkte Stornierung oder Planänderung verfällt, wenn die Liste
+inzwischen gewechselt hat. So trifft sie keinen nachgerückten Auftrag.
+Zum Verteidigen ermittelt der Empfänger die aktuelle Position des
+eigenen Offiziers selbst.
 
 ## Prüfungen wiederholen
 

@@ -15,6 +15,7 @@ public sealed record PlayerCommand(PlayerAction Action, int Value=0, int Option=
 {
     internal int[] Ids => Units ?? [];
     private int Id => Ids[0];
+    internal int? EditedQueue => Action==PlayerAction.Cancel || Action==PlayerAction.Plan && Value!=0 ? Id : null;
 
     // Used for outgoing and incoming commands. Check the exact shape before
     // entering the simulation, including unused fields and enum ranges.
