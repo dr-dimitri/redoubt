@@ -12,7 +12,7 @@ from pathlib import Path
 
 WINDOW = (2880, 1800)
 # Objective and simulation tick after the 55-frame warmup.
-SCENES = {"Beaumont-Hamel": ("B", 582), "Pozières": ("C", 569)}
+SCENES = {"Beaumont-Hamel": ("A", 582), "Pozières": ("C", 569)}
 EFFECTS = ("nichts", "vegetation", "boden", "schatten", "ssao", "aa")
 TIMES = ("fps", "median", "p95", "p99", "step95", "cpu", "renderCpu", "gpu")
 FIELD = ("fieldX", "fieldY", "fieldWidth", "fieldHeight", "fieldGpu", "fieldCpu")
@@ -44,11 +44,13 @@ def canvas_profile(lines, images, empty):
 
 
 def measure(app, name, size, windowed, omit, limit, capped=False, pan=False,
-            canvas=None, native=False, options=(), full_frame=False):
+            canvas=None, native=False, options=(), full_frame=False, rate=None):
     command = [str(app), "--fullscreen"]
-    if capped:
-        command.extend(["--max-fps", "60"])
+    if capped or rate:
+        command.extend(["--max-fps", str(rate or 60)])
     command.extend(["--", "--benchmark", "--front", "--vergleich"])
+    if rate:
+        command.append("--spielrate")
     if pan:
         command.append("--kamerafahrt")
     if full_frame:
@@ -82,18 +84,20 @@ def measure(app, name, size, windowed, omit, limit, capped=False, pan=False,
     front = [line for line in lines if line.startswith("FRONT ")]
     data = [line for line in lines if line.startswith("FRONTDATEN ")]
     if len(front) != 1 or len(data) != 1:
-        raise ValueError("Keine eindeutige FRONT-Messung mit 480 Bildern")
+        raise ValueError("Keine eindeutige FRONT-Messung")
     row = json.loads(data[0].split(" ", 1)[1])
     if (row["width"], row["height"]) != size or not front[0].startswith(f"FRONT {name} {size},"):
         raise ValueError(f"Falsche Bildgröße, erwartet {size}. Erhalten {front[0]}")
     if (row["map"] != name or (row["zone"], row["start"]) != SCENES[name] or row["force"] != 46
-            or row["zoom"] != 10 or row["images"] != 480 or row["fixedClock"] is not True
+            or row["zoom"] != 10 or row["images"] != 8*(rate or 60) or row["fixedClock"] is not True
             or row["tick"] - row["start"] != 32 or row["omit"] != omit
             or row.get("pan", False) is not pan or not 0 < row["visible"] <= row["force"]):
         raise ValueError(f"Abweichende Testszene in {front[0]}")
     if (not all(math.isfinite(row[key]) and row[key] > 0 for key in TIMES)
             or not row["median"] <= row["p95"] <= row["p99"]):
         raise ValueError(f"Unvollständige Zeitmessung in {front[0]}")
+    if rate and abs(row["fps"]-rate) > .02*rate:
+        raise ValueError(f"Ziel {rate} FPS verfehlt. Erhalten {front[0]}")
     # Earlier official exports had only the window and no field counters.
     if any(key in row for key in FIELD):
         x, y, w, h, gpu, cpu = (row[key] for key in FIELD)
@@ -117,6 +121,8 @@ def measure(app, name, size, windowed, omit, limit, capped=False, pan=False,
         raise ValueError("Unerwartete Canvas-Diagnose im Fronttest")
     if set(options) != set(row.get("options", [])):
         raise ValueError("Renderer-Optionen weichen ab")
+    row["cpuMsPerSec"] = row["cpu"] * row["fps"]
+    row["gpuMsPerSec"] = row["gpu"] * row["fps"]
     print(front[0], file=sys.stderr, flush=True)
     return row
 
@@ -128,7 +134,9 @@ def main():
     parser.add_argument("--laeufe", type=int, default=3, help="Durchläufe pro Kombination")
     parser.add_argument("--zeitlimit", type=int, default=70, help="Sekunden pro Start")
     parser.add_argument("--profil", action="store_true", help="Effekte einzeln im Vollbild messen")
-    parser.add_argument("--60fps", dest="capped", action="store_true", help="Wie im aktiven Spiel auf 60 FPS begrenzen")
+    rates = parser.add_mutually_exclusive_group()
+    rates.add_argument("--60fps", dest="capped", action="store_true", help="Referenz mit 60 FPS")
+    rates.add_argument("--spielrate", type=int, choices=(30, 40, 60), help="Acht Spielsekunden mit dieser Bildrate")
     parser.add_argument("--kamerafahrt", action="store_true", help="Zweimal um zwei Felder nach links und rechts schwenken")
     parser.add_argument("--vollbild-3d", action="store_true", help="Das gesamte Fenster als 3D-Referenz rendern")
     parser.add_argument("--canvas", choices=CANVAS, help="Erstellung und Wiederverwendung der Zeichenlisten vergleichen")
@@ -146,7 +154,8 @@ def main():
     native = tuple(map(int, args.nativ.split("x")))
     app = args.app / "Contents" / "MacOS" / "Redoubt"
     columns = ["run", "map", "width", "height", "zone", "force", "visible", "zoom",
-               "start", "tick", "images", "fixedClock", "omit", *TIMES, "capped", "pan", "bytes", "rssMiB", *FIELD]
+               "start", "tick", "images", "fixedClock", "omit", *TIMES, "capped", "pan", "bytes", "rssMiB", *FIELD,
+               "cpuMsPerSec", "gpuMsPerSec", "mInstructionsPerSec", "mCyclesPerSec", "energyMjPerSec"]
     if options:
         columns.append("options")
     if args.canvas:
@@ -165,11 +174,12 @@ def main():
                     variant = "vollständig" if omit == "nichts" else f"ohne {omit}"
                     print(f"Lauf {number}, {name} {size}, {variant}", file=sys.stderr, flush=True)
                     row = measure(app, name, size, windowed, omit, args.zeitlimit,
-                                  args.capped, args.kamerafahrt, args.canvas, args.canvas_profile, options, args.vollbild_3d)
+                                  args.capped, args.kamerafahrt, args.canvas, args.canvas_profile, options,
+                                  args.vollbild_3d, args.spielrate)
                     scene = (row["start"], row["tick"], row["visible"])
                     if reference.setdefault((name, size), scene) != scene:
                         raise ValueError("Start, Ende oder Truppzahl im Bild weichen ab")
-                    csv_out.writerow(dict(row, run=number, capped=args.capped, pan=args.kamerafahrt,
+                    csv_out.writerow(dict(row, run=number, capped=args.capped or bool(args.spielrate), pan=args.kamerafahrt,
                                           options=" ".join(options)))
                     sys.stdout.flush()
 

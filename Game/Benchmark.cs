@@ -188,6 +188,29 @@ public partial class Main
         GD.Print("BEWEGUNG OK");
     }
 
+    private void CheckBadges()
+    {
+        using var image = badgeAtlas.GetImage();
+        foreach (var kind in Enum.GetValues<Kind>())
+        {
+            if (!kind.Mobile() && kind!=Kind.Balloon) continue;
+            for (int row=0; row<2; row++)
+            {
+                bool colored = false;
+                for (int y=0; y<BadgePixels; y++)
+                for (int x=0; x<BadgePixels; x++)
+                {
+                    var pixel = image.GetPixel((int)kind*BadgePixels+x,row*BadgePixels+y);
+                    if ((x==0 || y==0 || x==BadgePixels-1 || y==BadgePixels-1) && pixel.A!=0)
+                        throw new Exception($"Kein Filterrand am Symbol {kind}");
+                    if (row==0 ? pixel.B-pixel.R>.2f : pixel.R-pixel.B>.2f) colored = true;
+                }
+                if (!colored) throw new Exception($"Truppsymbol {kind}, Reihe {row} fehlt");
+            }
+        }
+        GD.Print("TRUPPSYMBOLE OK");
+    }
+
     private static void CheckFigures()
     {
         var shapes = new FigureMesh();
@@ -408,6 +431,7 @@ public partial class Main
                 GetTree().Quit();
                 return;
             }
+            CheckBadges();
             CheckFigures();
             CheckModels();
             CheckBuildings();

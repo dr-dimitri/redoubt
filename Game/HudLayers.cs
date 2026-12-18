@@ -32,6 +32,7 @@ public partial class Main
             ConnectDraw(layer,draw);
         }
 
+        SetupBadges();
         ConnectDraw(hud,RefreshHud);
         fogMaterial.Shader = GD.Load<Shader>("res://Fog.gdshader");
         fogLayer.Material = fogMaterial;

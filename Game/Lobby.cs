@@ -32,6 +32,9 @@ public partial class Lobby : Control
     private bool practice, trenches;
     private Autonomy defaultAutonomy = Autonomy.Support;
     private bool limitFrames;
+    private const int DefaultFps = 30;
+    private OptionButton frameRate = null!;
+    private int activeFps = DefaultFps;
     private double activity;
     private double nextRefresh;
     private bool highResolution;
@@ -85,7 +88,8 @@ public partial class Lobby : Control
             button.AddThemeFontSizeOverride("font_size",15);
             autonomy[i] = button;
         }
-        var keys = Choice("Tasten    F1",1052,86,138,ToggleKeys);
+        var keys = Choice("Tasten  F1",990,86,98,ToggleKeys);
+        keys.AddThemeFontSizeOverride("font_size",15);
         keys.AddThemeStyleboxOverride("normal",Box(new Color("374746")));
         SetupKeys();
         SetupSound();
@@ -124,6 +128,7 @@ public partial class Lobby : Control
         limitFrames = RenderingServer.RenderLoopEnabled && DisplayServer.GetName() != "headless" &&
             !args.Any(a=>a is "--bedienung" or "--spiele" or "--la-boisselle" or "--uebungskarten") &&
             (!args.Contains("--benchmark") || args.Contains("--uebung") || args.Contains("--leerlauf"));
+        SetupFrameRate(!sounds.IsTest && !args.Contains("--anzeigetest"));
         WakeDisplay();
         GetWindow().FocusEntered += WakeDisplay;
         GetWindow().SizeChanged += WakeDisplay;
@@ -187,7 +192,7 @@ public partial class Lobby : Control
         activity = Math.Max(0, activity - delta);
         // Poll input independently of drawing. Main presents every simulation
         // step. Even a stopped match or a menu gets a periodic refresh.
-        int polls = !focused ? 12 : active ? 60 : 30;
+        int polls = !focused ? 12 : active ? activeFps : 30;
         if (Engine.MaxFps != polls)
             Engine.MaxFps = polls;
         if (RenderingServer.RenderLoopEnabled) nextRefresh = .5;
@@ -201,7 +206,44 @@ public partial class Lobby : Control
         // A simulation step can start motion after the lobby has skipped this frame.
         activity = .6;
         RenderingServer.RenderLoopEnabled = true;
-        if (Engine.MaxFps != 60) Engine.MaxFps = 60;
+        if (Engine.MaxFps != activeFps) Engine.MaxFps = activeFps;
+    }
+
+    private void SetupFrameRate(bool persist)
+    {
+        const string file = "user://anzeige.cfg";
+        // The network test exits setup before creating the display controls.
+        frameRate = new OptionButton();
+        frameRate.Position = new(1096,86);
+        frameRate.Size = new(94,45);
+        frameRate.MouseDefaultCursorShape = CursorShape.PointingHand;
+        frameRate.TooltipText = "Maximale Bildrate. Weniger Bilder sparen Rechenleistung. Das Spieltempo bleibt gleich.";
+        var background = Box(new Color("374746"));
+        background.ContentMarginLeft = 8;
+        frameRate.AddThemeStyleboxOverride("normal",background);
+        frameRate.AddThemeFontSizeOverride("font_size",15);
+        panel.AddChild(frameRate);
+        foreach (int fps in new[] { 30, 40, 60 })
+            frameRate.AddItem($"{fps} FPS",fps);
+        if (persist)
+        {
+            using var config = new ConfigFile();
+            if (config.Load(file)==Error.Ok)
+            {
+                int saved = config.GetValue("Anzeige","FPS",DefaultFps).AsInt32();
+                if (frameRate.GetItemIndex(saved)>=0) activeFps = saved;
+            }
+        }
+        frameRate.Select(frameRate.GetItemIndex(activeFps));
+        frameRate.ItemSelected += index =>
+        {
+            activeFps = frameRate.GetItemId((int)index);
+            WakeDisplay();
+            if (!persist) return;
+            using var config = new ConfigFile();
+            config.SetValue("Anzeige","FPS",activeFps);
+            if (config.Save(file)!=Error.Ok) GD.PushWarning("Bildrate konnte nicht gespeichert werden");
+        };
     }
 
     private void DisplayOptions()
@@ -561,6 +603,14 @@ public partial class Lobby : Control
         (repeatIntro ? learn : start).GrabFocus();
     }
 
+    private void MapTitle(Scenario map)
+    {
+        // Leave room for the help and frame-rate controls, also in the exercise book.
+        int size = bold.GetStringSize(map.Name,fontSize:38).X>296 ? 33 : 38;
+        Label(map.Name,682,111,size,light,true);
+        Label(map.Date,682,143,18,paper);
+    }
+
     private void Label(string text, float x, float y, int size, Color color, bool strong = false)
     {
         panel.DrawString(strong ? bold : ThemeDB.FallbackFont, new(x, y), text,
@@ -603,8 +653,7 @@ public partial class Lobby : Control
         Label(PolicyControls.Hint,682,686,14,paper);
         if (book) return;
         if (!campaign) Label(repeatIntro ? "Zwei Abschnitte   ·   Ohne Gegner" : "Geführt   ·   Ohne Computergegner",308,155,15,ink);
-        Label(Map.Name, 682, 111, 38, light, true);
-        Label(Map.Date, 682, 143, 18, paper);
+        MapTitle(Map);
         if (Preview is Texture2D preview)
             panel.DrawTextureRect(preview, new Rect2(682, 155, 508, 150), false);
         if (campaign)

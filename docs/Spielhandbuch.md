@@ -429,6 +429,11 @@ Oben im Menü kannst du zwischen
 nativem Vollbild und kleineren Fenstern bis 1024 × 640 wechseln. F11 wechselt
 auch im Spiel den Modus.
 
+Rechts neben **Tasten** stellst du die maximale Bildrate ein. Redoubt
+startet mit **30 FPS**, um Energie zu sparen. Für flüssigere Bewegungen
+kannst du **40 FPS** oder **60 FPS** wählen. Die Auswahl bleibt
+nach dem Beenden gespeichert. Spieltempo, Auflösung und Effekte bleiben gleich.
+
 1. Wähle Trupps mit Linksklick oder ziehe einen Rahmen auf. Umschalt fügt
    Trupps hinzu oder entfernt sie. Q wählt alle einsatzbereiten mobilen Einheiten.
    Am Boden erkennst du eigene Trupps am türkisen Ring. Bei der Auswahl
