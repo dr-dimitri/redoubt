@@ -56,20 +56,28 @@ public sealed partial class Battle
             if (medic.PlatoonNumber==null || medic.Treating!=null)
                 updated = updated with { Station=null };
             pieces[medic.Id] = updated;
-            if (medic.Halted || medic.Response!=null || medic.BoundToHouse || medic.Joining ||
-                !direct && (medic.Target!=null || medic.Directed && !standing))
-                continue;
             var group = medic.PlatoonNumber is int n ? platoons[(int)medic.Side][n] : null;
+            bool marching=group?.Order?.Task==Mission.Retreat && medic.Assignment?.Kind==OrderKind.Retreat && medic.Target!=null;
+            bool retreat=marching || medic.SupportingRetreat;
+            if (medic.Halted || medic.Response!=null || medic.BoundToHouse || medic.Joining ||
+                !direct && !retreat && (medic.Target!=null || medic.Directed && !standing))
+                continue;
             var origin = group?.Leader!=null ? group.Rally : medic.AidBase ?? medic.Cell;
-            bool search = !standing && (direct || Level(medic)>=Autonomy.Support);
+            bool search = medic.SupportingRetreat || !marching && !standing && (direct || Level(medic)>=Autonomy.Support);
             var view = Observe(medic.Side);
             var blocked = Blocked(medic,view);
-            var threats = Threats(view);
-            bool Local(Cell c) => direct || c.Within(origin,AidRadius) && !threats.Any(t=>t.Stats.Reaches(t.Cell,c));
+            var safe=SafeSupportRoute(view,avoidShells:retreat);
+            bool Local(Cell c) => direct || (retreat || c.Within(origin,AidRadius)) && safe(c);
+            // During a bound only treat beside a protected halt. Never
+            // send a moving medic back through the column to chase a patient.
+            if (marching && (!medic.Cell.Within(origin,Platoon.Radius) ||
+                !view.Cover(medic.Cell) && !NearSandbags(medic,view.Own) || !safe(medic.Cell))) continue;
             Cell[]? Approach(Piece patient)
             {
+                if (retreat && (!safe(patient.Cell) || patient.PlatoonNumber!=medic.PlatoonNumber &&
+                    !view.Members(group!.Number).Any(p=>p.Kind!=Kind.Medic && Spots(p,patient)))) return null;
                 if (patient.Cell.Within(medic.Cell,1)) return [];
-                if (!search || !direct && !patient.Cell.Within(origin,AidRadius)) return null;
+                if (!search || !direct && !retreat && !patient.Cell.Within(origin,AidRadius)) return null;
                 var goals = Board.Cardinal(patient.Cell).Where(c=>board.Open(c) &&
                     !blocked.Contains(c) && Local(c)).ToHashSet();
                 return board.NearestRoute(medic.Cell,goals,blocked,breaches,medic.Garrisoned,allowed:Local);
@@ -78,7 +86,8 @@ public sealed partial class Battle
                 where p.PatientOf(medic,Tick) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)
                 let path = Approach(p)
                 where path!=null
-                orderby p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
+                orderby retreat && p.PlatoonNumber!=medic.PlatoonNumber,
+                    !retreat && p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
                     p.PlatoonNumber!=medic.PlatoonNumber, path.Length, p.Id
                 select (Patient:p,Path:path);
             if (patients.FirstOrDefault() is {Patient: not null} choice)
@@ -86,7 +95,8 @@ public sealed partial class Battle
                 claimed.Add(choice.Patient.Id);
                 updated = updated with { Treating=choice.Patient.Id,
                     Station=choice.Path.Length>0 ? choice.Path[^1] : null, Waiting=false,
-                    AidBase=direct ? null : origin, Automatic=standing ? medic.Automatic : null };
+                    Target=medic.SupportingRetreat ? null : medic.Target,
+                    AidBase=direct || retreat ? null : origin, Automatic=standing ? medic.Automatic : null };
             }
             if (updated.Treating==null)
             {

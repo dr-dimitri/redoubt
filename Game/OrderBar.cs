@@ -19,7 +19,7 @@ public partial class Main
         new(OrderKind.Cover,"Deckung",Key.D,"Freie Deckung aufsuchen. Danach gilt wieder der Zugauftrag oder F2."),
         new(OrderKind.Ambush,"Hinterhalt",Key.H,"Der nächste erreichbare Infanterietrupp wartet nach 3 s unbeobachtet im Haus oder Trichter."),
         new(OrderKind.Capture,"Einnehmen",Key.Z,"Nächstes freies oder gegnerisches Ziel einnehmen. Buchstaben wählen das Ziel direkt."),
-        new(OrderKind.Retreat,"Rückzug",Key.T,"Zur Befestigung oder zum HQ, dann automatisch verteilen. Flugzeuge kehren zurück."),
+        new(OrderKind.Retreat,"Rückzug",Key.T,"Zur eigenen Linie zurückkehren. Flugzeuge kehren um. Umschalt + T ruft alle Fußtrupps zurück."),
         new(OrderKind.Stop,"Halt",Key.S,"Aufträge, Versorgung und Reparatur stoppen. Bodentrupps bleiben bis J oder zum Folgebefehl hier."),
         new(null,"Zentrieren",Key.C,"Kamera auf die ausgewählten Einheiten richten.")
     ];
@@ -378,6 +378,19 @@ public partial class Main
     }
     private bool CommandKey(InputEventKey key)
     {
+        if (key.Keycode==Key.T && key.ShiftPressed)
+        {
+            Choose(null);
+            var result=session.RetreatAll();
+            playtest?.Record(view.Tick,"RetreatAll",view.Own.Where(p=>p.Kind.GroundTroop() && p.Ready(view.Tick))
+                .Select(p=>p.Id),result);
+            var after=session.View;
+            ConfirmOrder(after);
+            view=after;
+            routes.Clear();
+            Notify(result);
+            return true;
+        }
         if (key.Keycode==Key.F3 && CanSwitch)
         {
             SwitchSide();
@@ -487,6 +500,14 @@ public partial class Main
             if (Disabled(order) is string reason) return reason;
             if (order.Action==Management.Tactic && FocusedPlatoon() is { } platoon)
             {
+                if (platoon.Order?.Task==Mission.Retreat)
+                    return platoon.Tactic switch
+                    {
+                        MarchTactic.Closed => "Der Zug bleibt zusammen. Bei Beschuss sichert eine kleine Nachhut.",
+                        MarchTactic.Flexible => "Bei Beschuss wählt der Offizier eine Nachhut oder wechselt die Sicherung ab.",
+                        MarchTactic.Objective => "Ein Trupp sichert kurz. Der schnelle Rückzug hat Vorrang.",
+                        _ => "Unter Beschuss wechseln sich zwei Gruppen mit der Sicherung ab."
+                    };
                 if (platoon.Decision?.Choice.Action==MarchAction.Regroup)
                     return "Der Offizier wartet kurz auf die Sicherung, bevor er den bedrohten Weg weitergeht.";
                 if (platoon.Bound is { CheckingRoute:true } checking)

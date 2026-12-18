@@ -572,7 +572,7 @@ public partial class Main
                             ? Battle.AssaultPath(view,p,target,lane)
                             : view.Board.Route(p.Cell,target,lane,view.Breaches,reach,p.Garrisoned,
                                 p.Entering || p.Response!=null && view.StandingHouse(target),
-                                p.Response==null ? p.Automatic?.RouteLimit(view.Board,p.Cell) : null,occupied)) ?? [];
+                                p.Response==null ? p.Automatic?.RouteLimit(view,p) : null,occupied)) ?? [];
                         routes[key] = path;
                     }
                     var from = at;

@@ -53,6 +53,10 @@ internal static partial class PlatoonChecks
             MixedOrders(side);
             LocalRepair(side);
             RetreatPriority(side);
+            Withdrawal(side);
+            AllFoot(side);
+            AidOnRetreat(side);
+            ReturnToLine(side);
             TemporaryCover(side);
         }
         Casualties();

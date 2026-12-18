@@ -143,8 +143,12 @@ public sealed partial class Battle
         return false;
     }
 
-    private bool Withdraw(Piece unit, BattleView view)
+    private bool Withdraw(Piece unit, BattleView view, Piece? rendezvous=null) =>
+        Withdraw(unit,view,rendezvous,out _);
+
+    private bool Withdraw(Piece unit, BattleView view, Piece? rendezvous,out Piece? chosen)
     {
+        chosen=null;
         if (unit.Flight != null)
             return ApplyCommand(unit.Side,[unit.Id],null) == null;
         if (!unit.Kind.GroundTroop())
@@ -156,13 +160,15 @@ public sealed partial class Battle
         // A position is a landmark, never a destination inside a structure.
         // Prefer a free, reachable cell at a completed post to the HQ fallback.
         var posts = view.Own.Where(p => p.Ready(Tick) && (p.Kind.Outpost() || p.Kind == Kind.Sandbags)).ToArray();
-        foreach (var anchors in new[] { posts, view.Own.Where(p => p.Kind == Kind.HQ).ToArray() })
+        Piece[] common = rendezvous==null ? [] : [rendezvous];
+        var headquarters=view.Own.Where(p=>p.Kind==Kind.HQ).ToArray();
+        foreach (var (anchors,limit) in new[] { (common,rendezvous?.Kind==Kind.HQ ? BaseRadius : OutpostRadius),
+            (posts,1), (headquarters,BaseRadius) })
         {
             if (anchors.Length == 0)
                 continue;
             // Leave room for large groups. Reservations only block destinations,
             // not other units' paths through the same area.
-            int limit = anchors[0].Kind == Kind.HQ ? BaseRadius : 1;
             for (int radius=1; radius<=limit; radius++)
             {
                 var destinations = new Dictionary<Cell,int>();
@@ -179,6 +185,7 @@ public sealed partial class Battle
                     }
                 if (board.Closest(unit.Cell,destinations.Keys.ToHashSet(),blocked,breaches,unit.Garrisoned) is not Cell goal)
                     continue;
+                chosen=anchors.First(p=>p.Id==destinations[goal]);
                 if (goal == unit.Cell)
                     return FinishRetreat(unit);
                 if (Command(unit.Side,[unit.Id],goal) != null)
@@ -227,15 +234,25 @@ public sealed partial class Battle
                 }
                 else if (job.Kind == OrderKind.Retreat)
                 {
+                    if (job.ReferenceId<0)
+                    {
+                        if (unit.Id%TicksPerSecond==Tick%TicksPerSecond) Withdraw(unit,view);
+                        continue;
+                    }
                     if (unit.Target is not Cell goal || unit.Cell == goal)
                     {
                         FinishRetreat(unit);
                         continue;
                     }
-                    if (pieces.ContainsKey(job.ReferenceId) && OnTheWay(unit,goal,view))
+                    // A free destination can be encircled by settled troops.
+                    // Reconsider a queue that has made no progress for two seconds.
+                    bool stuck=queue.TryGetValue(unit.Id,out var wait) && Tick-wait.Since>=2*TicksPerSecond;
+                    var anchor=pieces.GetValueOrDefault(job.ReferenceId);
+                    if (anchor!=null && !stuck && OnTheWay(unit,goal,view))
                         continue;
-                    if (Withdraw(unit,view))
-                        continue;
+                    if (!Withdraw(unit,view,FormationOf(unit)?.Order?.Task==Mission.Retreat ? anchor : null))
+                        AwaitRetreat(unit);
+                    continue;
                 }
                 // A lost contact never turns into a move to its last known position.
                 ApplyCommand(side,[unit.Id],null);

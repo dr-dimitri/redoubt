@@ -119,6 +119,8 @@ public sealed partial record Piece(int Id, Side Side, Kind Kind, Cell Cell, int 
     public Duty? Duty { get; init; }
     public bool Halted { get; init; }
     public bool CanRelease => Halted || Assignment?.Kind == OrderKind.Hold || Automatic is { AfterRetreat:true };
+    public bool Withdrawing => Assignment?.Kind==OrderKind.Retreat || Automatic is {AfterRetreat:true};
+    public bool SupportingRetreat => Kind.SupportRole() && PlatoonNumber!=null && Automatic is {AfterRetreat:true};
     public bool Directed => Halted || WaitFor!=null || Entering || RepairOrder != null || PatientOrder != null ||
         Assignment is not SecuredPosition &&
         (Assignment != null || Target != null && Automatic == null && Duty == null);

@@ -342,6 +342,14 @@ public partial class Lobby
         Press(Key.S);
         Require(!active.ActiveOrder(Key.T) && match.View.Platoons[0].Status(match.View)=="Hält · J",
             "Rückzug bleibt nach Halt markiert");
+        Press(Key.T,shift:true);
+        Require(match.Selection.SetEquals([members.Single(p=>p.Kind==Kind.Officer).Id]) &&
+            match.View.Platoons.All(g=>g.Order?.Task==Mission.Retreat) &&
+            match.View.Own.Count(p=>p.Withdrawing)==39,"Umschalt + T bei Offiziersauswahl");
+        RestartGame();
+        Press(Key.T,shift:true);
+        Require(match.Selection.Count==0 && match.View.Own.Count(p=>p.Withdrawing)==39,
+            "Umschalt + T ohne Auswahl");
         RestartGame();
         Click(active.SidebarRow(0).GetCenter(),twice:true);
         Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));

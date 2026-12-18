@@ -182,8 +182,11 @@ public partial class Main
         string officer = group.Leader!=null || group.Replacement!=null ? "" :
             view.Pending(group.Number,Kind.Officer)>0 ? "  ·  Offizier bestellt" :
             view.UnlimitedSupply ? "  ·  Offizier frei" : $"  ·  Offizier {Kind.Officer.Info().Cost}";
-        bool split=group.Screen!=null || group.Bound!=null;
+        bool retreat=group.Order?.Task==Mission.Retreat;
+        bool split=group.Screen!=null || group.Bound!=null || retreat;
         Text($"{missing.Sum(b=>b.Count)} fehlen  ·  {cost} Nachschub{officer}",x,y+(split || decision!=null ? 42 : 51),13,Brass);
+        if (retreat)
+            Text(group.Status(view),x,y+61,13,Mine);
         if (group.Screen is { } contact)
         {
             int count=contact.Detail.Length;

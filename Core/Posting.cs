@@ -7,10 +7,13 @@ public sealed record Posting(int? BarracksId, bool Trench, bool AfterRetreat = f
 
     // A nearby destination is insufficient if the shortest detour uses
     // a distant ladder. A squad already in a trench can still leave it.
-    public Func<Cell,bool>? RouteLimit(Board board,Cell start)
+    public Func<Cell,bool>? RouteLimit(BattleView view,Piece unit)
     {
+        if (unit.SupportingRetreat) return Battle.SafeSupportRoute(view);
         if (DefendAt is not Cell centre)
             return null;
+        var board=view.Board;
+        var start=unit.Cell;
         // A temporary move to cover can end just outside the perimeter.
         int radius = Math.Max(Radius,centre.Distance(start));
         bool inTrench = board.Trenches.Contains(start);
@@ -74,17 +77,17 @@ public sealed partial class Battle
         }
     }
 
-    private bool FinishRetreat(Piece unit)
+    private bool FinishRetreat(Piece unit,bool inTrench=false)
     {
         if (ApplyCommand(unit.Side,[unit.Id],null)!=null)
             return false;
-        BeginPosting(pieces[unit.Id],null);
+        BeginPosting(pieces[unit.Id],null,inTrench:inTrench);
         return true;
     }
 
-    private void BeginPosting(Piece unit,int? barracks,Cell? defendAt = null)
+    private void BeginPosting(Piece unit,int? barracks,Cell? defendAt = null,bool inTrench=false)
     {
-        var posted = unit with { Automatic = new(barracks,false,AfterRetreat:barracks==null,DefendAt:defendAt) };
+        var posted = unit with { Automatic = new(barracks,inTrench,AfterRetreat:barracks==null,DefendAt:defendAt) };
         pieces[unit.Id] = posted;
         AssignPost(posted,Observe(unit.Side));
     }
@@ -106,6 +109,11 @@ public sealed partial class Battle
     private void AssignPost(Piece unit, BattleView view)
     {
         var order = unit.Automatic!;
+        if (order.AfterRetreat && unit.Kind.SupportRole() && unit.PlatoonNumber is int number)
+        {
+            SupportPlatoon(unit,view,number);
+            return;
+        }
         var line = Map.Lines[(int)unit.Side];
         var home = Map.Base(unit.Side);
         var current = unit.Target ?? unit.Cell;
@@ -114,7 +122,7 @@ public sealed partial class Battle
         var friends = pieces.Values.Where(p=>p.Id!=unit.Id && p.Side==unit.Side &&
             p.Kind!=Kind.Biplane).ToArray();
         var blocked = Blocked(unit,view);
-        var limit = order.RouteLimit(board,unit.Cell);
+        var limit = order.RouteLimit(view,unit);
         var claimed = new HashSet<Cell>();
         var stationed = new List<(Cell Cell,Kind Kind)>();
         foreach (var other in friends)

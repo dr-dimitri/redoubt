@@ -506,6 +506,15 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   Mitglieder sofort erreichen. Eine automatische Reparatur weicht dem
   Abmarsch und der Verteidigung des Postens. Prüfe beides mit
   [OrderPriority.cs](../Checks/OrderPriority.cs) und `--zuege`.
+  [Umschalt + T](../Core/Retreat.cs) erteilt allen einsatzbereiten
+  Fußtrupps der Spielseite einen direkten Befehl. Die Auswahl bleibt
+  unverändert. `WithdrawPlatoon` koordiniert jeden Zug einzeln.
+  `Platoon.Guard` hält die Sicherung und die Ausgangsfelder der
+  absetzenden Trupps fest. `FightOnMarch` unterbricht nur die Bewegung,
+  damit die Rückzugsziele reserviert bleiben. `AssignPost` verteilt
+  Kampfeinheiten wie bisher. `SupportPlatoon` wählt für Offiziere und
+  Sanitäter Plätze außerhalb des Grabens. Prüfe Platzwahl, Wechsel der
+  Sicherung, Einschläge und Zugsicht mit [Retreat.cs](../Checks/Retreat.cs).
   Der Zug besitzt einen Auftrag, jedes Mitglied ein
   eigenes Feld in `Station`. Das lässt `Target` und `Assignment` für
   Einzelbefehle frei. Bei Führungsverlust entfallen die Zugziele der

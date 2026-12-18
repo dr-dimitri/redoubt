@@ -504,7 +504,8 @@ public sealed partial class Battle
             }
             if (piece.Target is not Cell goal)
             {
-                if (piece.Station is Cell station && station!=piece.Cell && (Available(piece) || piece.PatientOrder!=null))
+                if (piece.Station is Cell station && station!=piece.Cell &&
+                    (Available(piece) || piece.PatientOrder!=null || piece.Treating!=null && piece.Withdrawing))
                 {
                     var view = View(piece.Side);
                     if (FormationRoute(view,piece,station) is {Length:>0} march)
@@ -512,6 +513,12 @@ public sealed partial class Battle
                     else
                         pieces[id]=piece with { Waiting=true };
                 }
+                continue;
+            }
+            if (piece.Assignment?.Kind==OrderKind.Retreat && incoming.Count!=0 &&
+                LeaveImpact(piece,goal,occupied) is Cell escape)
+            {
+                plans.Add(new(piece,[escape]));
                 continue;
             }
             // An in-range attack from cover must never become a move order
@@ -579,7 +586,7 @@ public sealed partial class Battle
                 (enemyGoal || houseGoal) && piece.Cell.Within(goal, piece.Stats.Range)))
                 continue;
             int reach = (enemyHQ || houseGoal) && !piece.Entering ? piece.Stats.Range : piece.RepairOrder != null ? PioneerRadius : 0;
-            var limit = piece.Automatic?.RouteLimit(board,piece.Cell);
+            var limit = piece.Automatic?.RouteLimit(View(piece.Side),piece);
             // A route must not bend around an unseen ambush. The actual
             // step below still checks physical occupancy and blocked corners.
             var known=TravelObstacles(board,piece,Tick,pieces.Values);
@@ -684,7 +691,13 @@ public sealed partial class Battle
     // identifies a target, and a distant contact never changes the route.
     private bool FightOnMarch(Piece unit)
     {
-        if (unit.Stats.Power==0 || unit.Assignment?.Kind==OrderKind.Retreat) return false;
+        if (unit.Assignment?.Kind==OrderKind.Retreat)
+        {
+            var group=FormationOf(unit);
+            return unit.Treating!=null || group?.Order?.Task==Mission.Retreat &&
+                (group.Guard?.Holds(unit)==true || group.Regrouping.Contains(unit.Id));
+        }
+        if (unit.Stats.Power==0) return false;
         foreach (var other in pieces.Values)
         {
             if (other.Side==unit.Side) continue;
@@ -743,10 +756,14 @@ public sealed partial class Battle
             }
             else
             {
-                var screen=FormationOf(actor)?.Contact;
+                var formation=FormationOf(actor);
+                var screen=formation?.Contact;
                 int? priority=screen!=null && screen.Includes(actor) ? screen.Enemy : null;
+                var guard=formation?.Guard;
+                bool covering=guard?.Covering.Contains(actor.Id)==true;
                 var target = visible.Where(p => CanEngage(actor,p))
-                    .MinBy(p => (actor.Assignment is { Kind: OrderKind.Attack } attack
+                    .MinBy(p => (covering && !guard!.Threats.Contains(p.Id),
+                        actor.Assignment is { Kind: OrderKind.Attack } attack
                             ? p.Id != attack.ReferenceId : actor.Target is not Cell mark || !p.Occupies(mark),
                         !Melee(actor,p), priority!=null && p.Id!=priority, p.Kind != Kind.Flame, p.Stats.Power == 0,
                         actor.Cell.Distance(p.Nearest(actor.Cell)), p.Health, p.Id));

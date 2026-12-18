@@ -8,6 +8,7 @@ D|In Deckung gehen
 Umschalt + H|Hinterhalt in Haus oder Trichter
 Z|Nächstes Gebiet einnehmen
 T|Rückzug oder Rückflug
+Umschalt + T|Rückzug aller Fußtrupps
 S|Halt bis zur Freigabe
 J|Halt oder Stellung freigeben
 E|Gebäude verlassen

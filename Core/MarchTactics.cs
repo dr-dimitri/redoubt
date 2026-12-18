@@ -42,7 +42,7 @@ public sealed partial class Battle
             return "Zug oder Taktik nicht verfügbar";
         if (tactic==group.Tactic) return null;
         if (tactic is MarchTactic.Closed or MarchTactic.Bounding) group=Recall(group);
-        groups[number]=group with { Tactic=tactic, Bound=null, Decision=group.Contact==null ? null : group.Decision };
+        groups[number]=group with { Tactic=tactic, Bound=null, Guard=null, Decision=group.Contact==null ? null : group.Decision };
         return null;
     }
 
@@ -69,6 +69,8 @@ public sealed partial class Battle
     // A validated order overrides the detail immediately, even between ticks.
     private Platoon LeaveDetail(Platoon group,int id)
     {
+        if (group.Guard is { } guard && (group.Leader==id || guard.Includes(id)))
+            group=group with { Guard=null, ResumeAt=Tick+ContactGrace };
         if (group.Bound is { } bound && (group.Leader==id || bound.Includes(id)))
             group=group with { Bound=null, Decision=null };
         if (group.Leader==id) return Recall(group);
