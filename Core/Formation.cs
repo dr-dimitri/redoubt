@@ -88,8 +88,10 @@ public sealed partial class Battle
                     var replacement = pieces[next];
                     var near = members.Where(p=>p.Id!=next && !p.Underground(Tick))
                         .MinBy(p=>(p.Cell.Distance(group.Rally),p.Id));
-                    if (near==null) continue;
-                    if (!replacement.Cell.Within(near.Cell,3))
+                    // Wait for sheltered members to return. A sole survivor
+                    // has nobody left to meet and can take command here.
+                    if (near==null && members.Length>1) continue;
+                    if (near!=null && !replacement.Cell.Within(near.Cell,3))
                     {
                         Assemble(replacement,near.Cell,view,reserved);
                         continue;

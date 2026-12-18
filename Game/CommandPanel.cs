@@ -303,6 +303,13 @@ public partial class Main
         Arrow(FoldButton.GetCenter(),folded ? 1 : -1,Brass);
     }
 
+    // Both map and sidebar clicks open a building at its current order.
+    private void SelectPiece(Piece? piece,bool extend=false)
+    {
+        session.Select(piece==null ? [] : [piece.Id],extend);
+        firstBatch=0;
+    }
+
     private void SelectMobile()
     {
         Choose(null);
@@ -412,11 +419,11 @@ public partial class Main
             if (building.Site is Piece site)
             {
                 Choose(null);
-                session.Select([site.Id],false);
-                firstBatch=0;
+                SelectPiece(site);
                 if (click.DoubleClick) CenterSelection();
             }
-            else BuildCard(building.Kind);
+            else if (!click.DoubleClick || blueprint!=building.Kind)
+                BuildCard(building.Kind);
         }
         return true;
     }

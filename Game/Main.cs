@@ -624,6 +624,8 @@ public partial class Main : Node3D
         ShowActions();
     }
 
+    private static bool HasCommandModifier(InputEventKey key) => key.MetaPressed || key.CtrlPressed || key.AltPressed;
+
     public override void _UnhandledInput(InputEvent input)
     {
         if (SoundOpen || tabSeconds!=null && TacticalInput(input)) return;
@@ -643,6 +645,15 @@ public partial class Main : Node3D
             return;
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
+            // Only group shortcuts use these modifiers. In particular, a
+            // system shortcut must not also train a unit or dismantle a site.
+            if (HasCommandModifier(key))
+            {
+                int slot=(int)key.Keycode-(int)Key.Key1;
+                if (!Stopped && !key.CtrlPressed && key.MetaPressed!=key.AltPressed && slot>=0 && slot<Session.GroupCount)
+                    UseGroup(slot,key.MetaPressed,key.ShiftPressed,false);
+                return;
+            }
             hud.QueueRedraw();
             if (Inspecting && key.Keycode is Key.Escape or Key.Enter or Key.Space)
             {
@@ -651,8 +662,7 @@ public partial class Main : Node3D
             }
             if (key.Keycode == Key.R)
             {
-                if (!key.MetaPressed && !key.CtrlPressed && !key.AltPressed && !key.ShiftPressed)
-                    RequestRestart();
+                if (!key.ShiftPressed) RequestRestart();
                 return;
             }
             if (key.Keycode==Key.Tab && TacticalInput(input)) return;
@@ -804,10 +814,11 @@ public partial class Main : Node3D
                         routes.Clear();
                     }
                     else
-                        session.Select(selected == null ? [] : [selected.Id], button.ShiftPressed);
+                        SelectPiece(selected,button.ShiftPressed);
                 }
             }
-            if (!button.Pressed && button.ButtonMask==0)
+            // Releasing the minimap click alone is not a request to pan.
+            if (!button.Pressed && button.ButtonMask==0 && trip==null)
                 RearmEdge();
             hud.QueueRedraw();
         }

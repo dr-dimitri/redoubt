@@ -378,14 +378,6 @@ public partial class Main
     }
     private bool CommandKey(InputEventKey key)
     {
-        int slot = (int)key.Keycode-(int)Key.Key1;
-        if (slot>=0 && slot<Session.GroupCount && (key.MetaPressed || key.AltPressed))
-        {
-            UseGroup(slot,key.MetaPressed,key.ShiftPressed,false);
-            return true;
-        }
-        if (key.MetaPressed || key.CtrlPressed || key.AltPressed)
-            return false;
         if (key.Keycode==Key.F3 && CanSwitch)
         {
             SwitchSide();
