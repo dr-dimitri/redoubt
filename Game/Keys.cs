@@ -111,12 +111,13 @@ public partial class Lobby
         else for (int col=0;col<3;col++)
         {
             float x=38+col*397, y=116;
+            int rows=bindings[2*col].Length+bindings[2*col+1].Length-2;
+            float spacing=Mathf.Min(24,(670-y-50)/rows);
             for (int part=0;part<2;part++)
             {
                 var block = bindings[2*col+part];
                 Text(block[0],x,y,18,accent,true);
                 reference.DrawLine(o+new Vector2(x,y+10),o+new Vector2(x+367,y+10),rule);
-                float spacing=part==0 ? 24 : Mathf.Min(24,(670-y)/(block.Length-1));
                 for (int i=1;i<block.Length;i++)
                 {
                     var pair = block[i].Split('|');

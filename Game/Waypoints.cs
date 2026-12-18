@@ -29,7 +29,7 @@ public partial class Main
         (order switch
         {
             OrderKind.Barrage or OrderKind.FireLine => p.Kind.Artillery(),
-            OrderKind.Assault => Battle.CanAssault(p.Kind),
+            OrderKind.Assault => list==UnitScope.Ground ? Commands.Assault.Count>0 : Battle.CanAssault(p.Kind),
             OrderKind.Ambush => p.Kind==Kind.Infantry,
             _ => p.Kind.GroundTroop()
         }));

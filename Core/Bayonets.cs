@@ -8,14 +8,16 @@ public sealed partial record Piece
 
     // Derive the temporary state from the current order and terrain. Cancelling an
     // assault or stepping out of cover must not change the player's preference.
-    internal bool BayonetActive(Board board, IReadOnlySet<Cell> breaches) =>
+    internal bool BayonetActive(Board board, IReadOnlySet<Cell> breaches,Platoon? group) =>
         Kind==Kind.Infantry && (ManualBayonet || Concealed || Assignment?.Kind==OrderKind.Assault ||
+            CanFollowPlatoon && group is { Leader:not null,Order.Sweep.Secured:false } ||
             board.Trenches.Contains(Cell) && !breaches.Contains(Cell));
 }
 
 public partial record BattleView
 {
-    public bool BayonetActive(Piece unit) => unit.Side==Side ? unit.BayonetActive(Board,Breaches) : unit.ContactBayonet;
+    public bool BayonetActive(Piece unit) => unit.Side==Side ? unit.BayonetActive(Board,Breaches,
+        unit.PlatoonNumber is int n ? Platoons.FirstOrDefault(g=>g.Number==n) : null) : unit.ContactBayonet;
 }
 
 public sealed partial class Battle
@@ -37,9 +39,10 @@ public sealed partial class Battle
         return null;
     }
 
-    private bool MissesShot(Piece unit) => unit.BayonetActive(board,breaches) && bayonetRoll.Next(10)==0;
+    private bool BayonetActive(Piece unit) => unit.BayonetActive(board,breaches,FormationOf(unit));
+    private bool MissesShot(Piece unit) => BayonetActive(unit) && bayonetRoll.Next(10)==0;
 
-    private bool CanMelee(Piece unit, Piece target) => unit.BayonetActive(board,breaches) &&
+    private bool CanMelee(Piece unit, Piece target) => BayonetActive(unit) &&
         !unit.Garrisoned && target.Kind.GroundTroop() && !target.Garrisoned;
 
     private bool Melee(Piece unit, Piece target) =>

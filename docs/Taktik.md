@@ -76,6 +76,7 @@ halten, belasse **F2** auf **Anschluss vorschlagen** oder wähle
 | Zugauftrag | Was der Offizier regelt |
 | --- | --- |
 | **M** Position | Zum gewählten Punkt marschieren und die Mitglieder um den Offizier verteilen. |
+| **G** Graben stürmen | Die nächste erreichbare gegnerische Linie angreifen. Ein Linksklick auf den Graben legt die Linie gezielt fest. |
 | **U** Patrouille | Den Zug zwischen zwei Punkten führen. Die gewählte Marschtaktik gilt in beiden Richtungen. |
 | **Z** Einnehmen | Eine Zone ansteuern und anschließend sichern. **Z** kurz antippen für die automatische Zielwahl oder unter **Zug** den Buchstaben anklicken. Bei Einzelaufträgen stehen die Buchstaben unter **Mehr**. |
 | **Verteidigen** | Im festen Umkreis von sechs Feldern um den bisherigen Standort des Offiziers getrennte Posten und Deckung suchen. Bei Auswahl eines Untergebenen erreichst du denselben Zugauftrag über **Zug verwalten → Gebiet verteidigen**. |
@@ -85,6 +86,14 @@ Bei **M**, **U**, **Z** und **T** zählt die Auswahl der Bodentrupps.
 Mitmarkierte Geschütze behalten ihren Feuerauftrag. **T** ruft zusätzlich
 ausgewählte Flugzeuge zurück. Wählst du den Offizier und nur einen Teil
 seiner Leute, erhalten die ausgewählten Trupps Einzelbefehle.
+
+**Umschalt + G** schickt alle geführten Züge mit freien Sturmtrupps zum
+[Grabenangriff](Spielhandbuch.md#grabenangriff-und-trommelfeuer). Der
+Offizier teilt gegen ein sichtbares MG bis zu zwei Trupps ein, bei
+**Auftragsorientiert** einen. Der Hauptteil stürmt weiter. Im Graben
+suchen freie Trupps die Enden und Abzweigungen ab. Persönliche Aufträge
+bleiben bestehen. An einer ausgewählten Kaserne schaltet **G** weiterhin
+das Verhalten der Rekruten um.
 
 **Umschalt + T** ruft alle einsatzbereiten Fußtrupps der eigenen Seite
 zurück, auch bei leerer Auswahl. Die Trupps reservieren ihre Plätze

@@ -79,11 +79,14 @@ public sealed partial class Battle
     {
         // Validate the new order, even when it replaces an automatic posting.
         if (unit.Automatic!=null) unit=unit with { Automatic=null };
-        // A path may cross the occupied cell, but should not end on it.
+        // A guard keeps his place. During a coordinated withdrawal a squad
+        // already heading for a different post releases its starting cell.
         foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p,view.Tick) ||
             p.Id!=unit.Id && departing?.Contains(p.Id)==true))
         {
             blocked.Remove(guard.Cell);
+            if (departing!=null && guard.Assignment is RetreatToPost && guard.Target is Cell end && end!=guard.Cell)
+                continue;
             if (guard.Passage==null || guard.Cell!=unit.Cell) reserved.Add(guard.Cell);
         }
     }
@@ -152,7 +155,10 @@ public sealed partial class Battle
         foreach (var other in friends)
         {
             ReservePlaces(other,claimed);
-            var spot = other.Automatic!=null || other.Assignment is RetreatToPost ? other.Target ?? other.Cell : other.Cell;
+            // A visiting medic must not drive the flamethrower he is
+            // treating to the opposite end of the line on every recheck.
+            var spot = other.Automatic!=null || other.Assignment is RetreatToPost
+                ? other.Target ?? other.Automatic?.MedicPost ?? other.Cell : other.Cell;
             stationed.Add((spot,other.Kind));
         }
         if (order.AfterRetreat) AllowPassage(unit,view,blocked,claimed,departing);

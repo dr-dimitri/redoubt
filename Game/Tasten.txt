@@ -1,5 +1,7 @@
 Befehle
 F|Feind angreifen
+G|Nächsten Graben stürmen
+Umschalt + G|Grabenangriff aller Züge
 M|Vorrücken, dann Ziel wählen
 U|Patrouille, zwei Punkte wählen
 I|Sperrfeuer, Linie ziehen

@@ -9,7 +9,8 @@ public partial class Main
     // stays open across simulation ticks. Selection can change between ticks.
     private sealed record PlatoonContext(Platoon Group, Piece Officer, int Following, int Total, bool Direct);
     private sealed record OrderSection(OrderMenu Id, OrderButton[] Buttons, OrderButton[] Entries);
-    private sealed record OrderContext(Piece[] Units, bool HasGround, OrderSection[] Sections, PlatoonContext? Platoon=null)
+    private sealed record OrderContext(Piece[] Units, bool HasGround, OrderSection[] Sections,
+        HashSet<int> Assault,PlatoonContext? Platoon=null)
     {
         public OrderSection Section(OrderMenu menu) => Sections[(int)menu];
         public IEnumerable<OrderButton> All => Sections.SelectMany(s=>s.Buttons.Concat(s.Entries));
@@ -57,7 +58,13 @@ public partial class Main
         if (Has(Kind.Medic)) skills.Add(aid);
         if (Has(Kind.Pioneer)) skills.Add(repair);
         if (Has(Kind.Infantry)) skills.Add(ButtonFor(OrderKind.Ambush) with { Scope=UnitScope.Ground });
-        if (Has(Kind.Infantry) || Has(Kind.Flame)) skills.Add(assault);
+        var (led,individual)=Battle.AssaultSelection(view,units);
+        var attackers=individual.Select(p=>p.Id).ToHashSet();
+        foreach (var group in led)
+            if (!units.Any(p=>p.Id==group.Leader && p.HasHouseOrder))
+                attackers.UnionWith(view.Members(group.Number).Where(p=>p.CanFollowPlatoon &&
+                    Battle.CanAssault(p.Kind)).Select(p=>p.Id));
+        if (led.Length>0 || attackers.Count>0) skills.Add(assault);
         if (Has(Kind.Infantry))
         {
             if (formation!=null && !guns) skills.Insert(0,blade);
@@ -147,7 +154,7 @@ public partial class Main
             new(OrderMenu.General,general.ToArray(),more.ToArray()),
             new(OrderMenu.Skills,skills.Take(slots).ToArray(),skills.Skip(slots).ToArray()),
             new(OrderMenu.Platoon,officerOrders.ToArray(),management.ToArray())
-        ],target);
+        ],attackers,target);
     }
 
     private PlatoonContext? CommandedPlatoon(OrderButton order) => order.Action==Management.Defend ? Commands.Platoon :
@@ -160,6 +167,7 @@ public partial class Main
     private int Recipients(OrderButton order)
     {
         if (order.Kind==OrderKind.Ambush) return 1;
+        if (order==assault) return Commands.Assault.Count;
         if (CommandedPlatoon(order) is { } target)
             return target.Officer.HasHouseOrder ? 0 : target.Following+ReturningPlanes(order);
         return Commands.Units.Count(p=>(order.Scope==null || Category(p)==order.Scope) && (order switch
@@ -183,6 +191,7 @@ public partial class Main
         if (order.Action==Management.Recall && FocusedPlatoon()?.Contact is not { Bypass:false })
             return "Keine Sicherung im Einsatz.";
         if (order==release && Recipients(order)==0) return "Kein markierter Bodentrupp kann freigegeben werden.";
+        if (order==assault && Recipients(order)==0) return "Kein freier Sturmtrupp mit einsatzbereitem Offizier.";
         if (order==cease && Recipients(order)==0) return "Kein markiertes Geschütz hat einen Feuerauftrag.";
         if (order==repair && !SupportTargets(Kind.Pioneer).Any()) return "Keine beschädigten eigenen Stellungen oder Ballone.";
         if (order==aid && Recipients(order)!=1) return "Für einen Behandlungsauftrag genau einen Sanitäter auswählen.";
@@ -200,6 +209,8 @@ public partial class Main
         if (order==cease) return false;
         if (order.Helper!=null && assisting==order.Helper) return true;
         if (order.Kind!=null && plotting==order.Kind && plotList==order.Scope) return true;
+        if (order==assault && Commands.Platoon is { Direct:true } command)
+            return command.Group.Order?.Task==Mission.Assault && command.Officer.CanFollowPlatoon;
         if (CommandedPlatoon(order) is { } target)
         {
             var task=order.Action==Management.Defend ? Mission.Defend : PlatoonOrder.MissionFor(order.Kind);

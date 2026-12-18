@@ -136,8 +136,8 @@ public partial class Main
     private OrderMenu? expanded;
     private static UnitScope Category(Piece p) => p.Kind.GroundTroop() ? UnitScope.Ground :
         p.Kind.Artillery() ? UnitScope.Artillery : UnitScope.Other;
-    private static readonly OrderButton assault = new(OrderKind.Assault,"Graben stürmen",Key.None,
-        "Gegnerische Grabenlinie wählen. Infanterie und Flammenwerfer rücken vor.",Scope:UnitScope.Ground);
+    private static readonly OrderButton assault = new(OrderKind.Assault,"Graben stürmen",Key.G,
+        "Graben anklicken. G stürmt die nächste Linie, Umschalt + G schickt alle Züge.",Scope:UnitScope.Ground);
     private static readonly OrderButton bombard = new(OrderKind.Barrage,"Dauerfeuer",Key.F,
         "Ein Kartenfeld wählen, auch im Nebel. Die Artillerie feuert bis zum Stopp.",Scope:UnitScope.Artillery);
     private static readonly OrderButton drum = new(OrderKind.Assault,"Trommelfeuer",Key.None,
@@ -401,9 +401,20 @@ public partial class Main
             ToggleBayonet();
             return true;
         }
-        if (key.Keycode==Key.G && TrainingPost is {Kind:Kind.Barracks} post)
+        if (key.Keycode==Key.G && !key.ShiftPressed && TrainingPost is {Kind:Kind.Barracks} post)
         {
             ChangeRally(post,post.Rally==RallyMode.Trench ? RallyMode.Defend : RallyMode.Trench);
+            return true;
+        }
+        if (key.Keycode==assault.Key)
+        {
+            Choose(null);
+            var ids=key.ShiftPressed ? view.Platoons.Where(g=>g.Leader!=null).Select(g=>g.Leader!.Value).ToArray()
+                : Participants(UnitScope.Ground);
+            Notify(ids.Length>0 ? IssueOrder(ids,OrderKind.Assault) :
+                key.ShiftPressed ? "Keine geführten Züge" : "Infanterie, Flammenwerfer oder Zug wählen");
+            view=session.View;
+            routes.Clear();
             return true;
         }
         if (directKeys.Contains(key.Keycode))

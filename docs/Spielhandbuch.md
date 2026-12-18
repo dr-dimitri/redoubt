@@ -501,6 +501,8 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Taste | Schaltfläche | Wirkung |
 | --- | --- | --- |
 | F | Angreifen | Einheiten bevorzugen sichtbare Flammenwerfer in Reichweite. Sonst wählen sie den nächsten angreifbaren Gegner. Bei Sichtverlust oder Ausschaltung endet die Verfolgung. Artillerie behält das gewählte Feld als Ziel. |
+| G | [Graben stürmen](#grabenangriff-und-trommelfeuer) | Die Auswahl greift den nächsten erreichbaren gegnerischen Graben an. Bei ausgewählter Kaserne ändert G weiterhin das Verhalten der Rekruten beim Ausrücken. |
+| Umschalt + G | Grabenangriff aller Züge | Jeder geführte Zug mit freien Sturmtrupps greift die nächste erreichbare Linie an. Die Auswahl bleibt erhalten. |
 | M | Vorrücken / Position | Ziel anklicken. Trupps halten zum Kampf an und setzen den Marsch anschließend fort. Für einen geführten Zug gilt die [Zugtaktik](#taktik-bei-feindkontakt). |
 | U | Patrouille | Zwei Punkte anklicken. Die Trupps laufen zum ersten Punkt und wechseln dann zwischen beiden Punkten hin und her. |
 | I | Sperrfeuer | Eine Linie ziehen oder zwei verschiedene Felder anklicken. Esc oder Rechtsklick verwirft die Vorschau. |
@@ -1008,7 +1010,9 @@ allen vier Stufen zuerst erreichbare Verwundete seines Zuges. Danach
 versorgt er andere eigene Verwundete, die ein Soldat seines Zuges sieht.
 Die Sicht eines Ballons allein reicht dafür nicht. In beiden Gruppen
 hat der niedrigste verbleibende Anteil an Lebenspunkten Vorrang, bei
-Gleichstand der kürzere Weg. Sanitäter meiden bekannte Feuerbereiche
+Gleichstand der kürzere Weg. Innerhalb derselben Gruppe schließt der
+Sanitäter die laufende Behandlung ab, bevor er zum nächsten Patienten
+geht. Sanitäter meiden bekannte Feuerbereiche
 und angekündigte Einschläge. Während der automatischen Versorgung bleibt
 der Grabenplatz des Sanitäters für seine Rückkehr reserviert.
 
@@ -1099,11 +1103,32 @@ die Gegenseite übernehmen und die Wirkung aus beiden Perspektiven prüfen.
 
 ### Grabenangriff und Trommelfeuer
 
-Wähle Infanterie und Flammenwerfer. Wenn du auf einen gegnerischen
-Graben zeigst, erscheint eine rote Umrandung um die verbundene Linie.
-Ein **Linksklick** erteilt den Fußtrupps den Auftrag. Für die Geschütze
-in einer gemischten Auswahl wählst du zusätzlich **Trommelfeuer**
-und klickst auf den gewünschten Graben.
+Wähle einen **Offizier** oder seinen **ganzen Zug**. Zeige auf den
+gegnerischen Graben und klicke mit der linken Maustaste auf die rot
+umrandete Linie. Mit **G** greifst du direkt den nächsten erreichbaren
+Graben an. **Umschalt + G** schickt alle geführten Züge mit freien
+Sturmtrupps los, auch bei leerer Auswahl. Jeder Offizier wählt dabei
+seine eigene Angriffslinie.
+
+Der Offizier schickt Infanterie und Flammenwerfer vor. Bedroht ein
+sichtbares MG den Anmarsch oder den Graben, greifen ein oder zwei
+Trupps die Stellung an. Die übrigen setzen den Sturm fort. Sobald die
+ersten Trupps im Graben sind, lässt der Offizier auch die Enden und
+Abzweigungen durchsuchen. Sichtbare Verteidiger haben Vorrang. Die
+Zugzeile meldet **Graben gesichert**, sobald die Linie überprüft ist
+und kein solcher Gegner mehr zu sehen ist. Tauchen wieder Verteidiger
+auf, nimmt der Zug den Kampf auf.
+
+**T** ruft den ausgewählten Zug zurück, auch die gegen das MG
+eingesetzten Trupps. Persönliche Befehle der Untergebenen bleiben beim
+Angriff und beim Zugrückzug erhalten. Für einen vollständigen Abbruch
+drücke **Umschalt + T**.
+Nach dem Rückzug gibt **J** die markierten Trupps wieder frei.
+
+Auch einzelne Infanterie- und Flammenwerfertrupps können per Klick oder
+**G** stürmen. Sie besetzen ihre Zielplätze ohne anschließenden
+Suchauftrag. Für die Geschütze in einer gemischten Auswahl wählst du
+zusätzlich **Trommelfeuer** und klickst auf den gewünschten Graben.
 
 - Infanterie und Flammenwerfer verteilen sich auf unterschiedliche
   Grabenfelder. Trupps desselben Typs übernehmen die Plätze möglichst

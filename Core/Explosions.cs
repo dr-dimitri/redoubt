@@ -76,7 +76,12 @@ public sealed partial class Battle
         if (haze.Count==0 || !target.Kind.GroundTroop() && !observer.Kind.GroundTroop())
             return true;
         var from = observer.Nearest(target.Cell);
-        var to = target.Nearest(from);
+        return ClearSight(from,target.Nearest(from));
+    }
+
+    private bool ClearSight(Cell from,Cell to)
+    {
+        if (haze.Count==0) return true;
         int dx = to.X-from.X, dy = to.Y-from.Y;
         int steps = Math.Max(Math.Abs(dx),Math.Abs(dy));
         if (steps<=1)

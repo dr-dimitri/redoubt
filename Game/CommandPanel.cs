@@ -101,6 +101,10 @@ public partial class Main
         {
             if (platoon.Guard is { } guard && guard.Includes(unit.Id))
                 return guard.Covering.Contains(unit.Id) ? "Sichert Rückzug" : "Setzt sich ab";
+            if (platoon.Order?.Task==Mission.Assault && unit.CanFollowPlatoon && unit.Treating==null)
+                return platoon.Contact?.Includes(unit)==true ? "MG angreifen" :
+                    unit.Id==platoon.Leader ? platoon.Status(view) :
+                    unit.Station==unit.Cell ? "Sichert" : "Grabenangriff";
             if (platoon.Screen is { } screen && screen.Includes(unit))
                 return platoon.Returning==null ? "Gegner binden" : unit.Waiting ? "Rückweg blockiert" : "Schließt auf";
             if (unit.Id==platoon.Leader && platoon.Decision?.Choice.Action==MarchAction.Regroup)

@@ -4,6 +4,30 @@ internal static partial class TrafficChecks
 {
     internal static void Assaults(bool details=false)
     {
+        int[] times=details ? [1,8,14,20,27,40,65,160,205,255,325] : [20,255];
+        var variants=(from map in Somme.PracticeMaps.Concat(Somme.TrenchMaps)
+                      from side in Enum.GetValues<Side>()
+                      select (map,side)).ToArray();
+        foreach (var side in Enum.GetValues<Side>())
+        {
+            SearchBranches(side);
+            AttackNest(side);
+            OfficerLoss(side,true);
+            OfficerLoss(side,false);
+        }
+        variants.AsParallel().WithDegreeOfParallelism(4).ForAll(c=>SmallPatrol(c.map,c.side));
+        var practice=from entry in variants from step in times select (entry.map,entry.side,step);
+        practice.AsParallel().WithDegreeOfParallelism(4).ForAll(c=>PracticeRetreat(c.map,c.side,c.step));
+        var combined=from map in Somme.Maps
+                     from side in Enum.GetValues<Side>()
+                     from tactic in Enum.GetValues<MarchTactic>()
+                     from interrupt in new[]{false,true}
+                     select (map,side,tactic,interrupt);
+        var reports=combined.AsParallel().AsOrdered().WithDegreeOfParallelism(4)
+            .Select(c=>StormAndReturn(c.map,c.side,c.tactic,c.interrupt)).ToArray();
+        if (details) foreach (var report in reports) Console.WriteLine(report);
+        Console.WriteLine($"Grabenangriff · Suche und MG-Angriff auf beiden Seiten, {practice.Count()+reports.Length} "+
+            $"Gesamtrückzüge und {variants.Length} zweite Angriffswellen bestanden.");
         var cases=from map in Somme.Maps.Concat(Somme.TrenchMaps)
                   from side in Enum.GetValues<Side>()
                   from dense in new[]{false,true}
