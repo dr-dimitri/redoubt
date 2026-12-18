@@ -3,6 +3,7 @@ using Redoubt;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using Side = Redoubt.Side;
 
@@ -38,6 +39,7 @@ public partial class Lobby : Control
     private double activity;
     private double nextRefresh;
     private bool highResolution;
+    private ulong quitDeadline;
     private Scenario Map => campaign ? Stage.Map : (practice ? Somme.PracticeMaps : trenches ? Somme.TrenchMaps : Somme.Maps)[location];
 
     public override void _Ready()
@@ -97,7 +99,9 @@ public partial class Lobby : Control
         start = Choice("Partie starten   →", 682, 697, 221, Start);
         start.Size = new(221, 60);
         SetupNetwork();
-        var quit = Choice("Beenden", 1086, 697, 104, () => GetTree().Quit());
+        GetTree().AutoAcceptQuit = false;
+        GetWindow().CloseRequested += RequestQuit;
+        var quit = Choice("Beenden", 1086, 697, 104, RequestQuit);
         quit.Size = new(104, 60);
         quit.AddThemeStyleboxOverride("normal", Box(new Color("3c4c49")));
         start.AddThemeFontSizeOverride("font_size", 21);
@@ -174,6 +178,16 @@ public partial class Lobby : Control
 
     public override void _Process(double delta)
     {
+        if (quitDeadline!=0)
+        {
+            if (IsFullscreen(GetWindow()))
+            {
+                if (Time.GetTicksMsec()<quitDeadline) return;
+                GD.PushWarning("macOS hat das Verlassen des Vollbilds nicht rechtzeitig bestätigt.");
+            }
+            GetTree().Quit();
+            return;
+        }
         // --fixed-fps can advance the menu clock much faster than the macOS
         // full-screen transition. The watchdog always measures wall time.
         if (frontDeadline!=0 && Time.GetTicksMsec()>=frontDeadline)
@@ -199,6 +213,35 @@ public partial class Lobby : Control
         nextRefresh -= delta;
         RenderingServer.RenderLoopEnabled = active || nextRefresh <= 0;
     }
+
+    private static bool IsFullscreen(Window window) =>
+        window.Mode is Window.ModeEnum.Fullscreen or Window.ModeEnum.ExclusiveFullscreen;
+
+    private void RequestQuit()
+    {
+        if (quitDeadline!=0) return;
+        var window = GetWindow();
+        if (!OperatingSystem.IsMacOS() || !IsFullscreen(window) || DisplayServer.GetName()=="headless")
+        {
+            GetTree().Quit();
+            return;
+        }
+        // Quitting inside a fullscreen Space can strand its last frame on macOS.
+        // Setting Window.Mode in Godot 4.8 reports Windowed immediately. Ask
+        // NSWindow directly so Godot updates Mode in windowDidExitFullScreen.
+        quitDeadline = Time.GetTicksMsec()+2500;
+        window.GuiDisableInput = true;
+        game?.SetProcess(false);
+        game?.ResetSounds();
+        var handle = DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, window.GetWindowId());
+        SendWindowAction((nint)handle, RegisterSelector("toggleFullScreen:"), 0);
+    }
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint="sel_registerName")]
+    private static extern nint RegisterSelector(string name);
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint="objc_msgSend")]
+    private static extern void SendWindowAction(nint window, nint selector, nint sender);
 
     private void WakeDisplay()
     {
@@ -551,7 +594,7 @@ public partial class Lobby : Control
 
     private void Launch(Lesson? lesson,bool intro=false,DuelLink? connection=null)
     {
-        if (start.Disabled || game != null || pairing.Visible)
+        if (quitDeadline!=0 || start.Disabled || game != null || pairing.Visible)
         {
             connection?.Dispose();
             return;
@@ -573,6 +616,7 @@ public partial class Lobby : Control
         game.FinishMission = SaveCampaign;
         game.NextMission += () => { Return(); missionIndex++; Refresh(); Start(); };
         game.Back += Return;
+        game.Quit += RequestQuit;
         GetParent().AddChild(game);
     }
 

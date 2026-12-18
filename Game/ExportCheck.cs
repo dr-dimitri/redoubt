@@ -245,19 +245,72 @@ public partial class Lobby
         }
     }
 
+    // Train five more platoons in free practice and pause during combat.
+    private async Task FightBeforeQuit(Main active)
+    {
+        active.SetProcess(false);
+        var session = active.Current;
+        var battle = session.Match;
+        var player = session.Player;
+        Require(active.Practice && !battle.Paused, "Freie Übung vor dem Beenden");
+        for (int i=0; i<5; i++)
+        {
+            var view = session.View;
+            var site = view.Board.Cells().Where(c=>Battle.PlacementError(view,Kind.Barracks,c)==null)
+                .MinBy(c=>c.Distance(active.Location.Base(player)));
+            Require(battle.Build(player,Kind.Barracks,site)==null, "Kaserne für Großübung");
+        }
+        active._Process(Kind.Barracks.Info().BuildTicks*Session.StepSeconds);
+        var plan = new PlatoonPlan([..Enumerable.Repeat(Kind.Infantry,Platoon.Limit)]);
+        foreach (var post in session.View.Own.Where(p=>p.Kind==Kind.Barracks))
+            Require(battle.PlanOfficer(player,post.Id,plan)==null, "Verstärkung für Großübung");
+        for (int i=0; i<180 && session.View.Training.Count>0; i++)
+        {
+            active._Process(1);
+            if (i%5==0) await Frame();
+        }
+        var force = session.View;
+        int count = force.Own.Count(p=>p.Kind.GroundTroop());
+        Require(force.Platoons.Length==8 && count==104, $"Großübung mit {force.Platoons.Length} Zügen und {count} Trupps");
+        Press(Key.G,shift:true);
+        Require(session.View.Platoons.All(g=>g.Order?.Task==Mission.Assault), "Gemeinsamer Grabenangriff");
+        Press(Key.F3);
+        Press(Key.G,shift:true);
+        Press(Key.F3);
+        Require(session.Player==player, "Zurück zur Ausgangsseite");
+        int hits = 0;
+        for (int i=0; i<240 && hits<12; i++)
+        {
+            active._Process(Session.StepSeconds);
+            hits += session.View.Impacts.Length;
+            await Frame();
+        }
+        Require(hits>=12, "Feindkontakt vor dem Beenden");
+        GD.Print($"GROSSÜBUNG {active.Location.Name} · {count} Trupps beim Angriff · Schritt {battle.Tick}");
+    }
+
     private async Task CheckQuit()
     {
         try
         {
-            await InitialFullscreen();
-            if (!OS.GetCmdlineUserArgs().Contains("--menue"))
+            var args = OS.GetCmdlineUserArgs();
+            await CheckStartSize();
+            if (!args.Contains("--menue"))
             {
+                if (args.Contains("--uebung"))
+                {
+                    Click(exercise.GetGlobalRect().GetCenter());
+                    if (args.Contains("--pozieres")) Click(places[1].GetGlobalRect().GetCenter());
+                    await Frame();
+                }
                 Click(start.GetGlobalRect().GetCenter());
                 await Frame();
                 Press(Key.Enter);
                 await Frame();
+                if (args.Contains("--uebung")) await FightBeforeQuit(game!);
                 Press(Key.Escape);
                 await Frame();
+                await Drawn();
                 if (game?.Current.Match.Paused != true)
                     throw new Exception("Pause vor dem Beenden fehlt");
                 await Capture("Pause");
@@ -265,14 +318,27 @@ public partial class Lobby
             Node root = game is null ? panel : game;
             var button = root.FindChildren("*", "Button", true, false).OfType<Button>()
                 .Single(b => b.Text == "Beenden" && b.IsVisibleInTree());
-            GD.Print($"BEENDEN IM VOLLBILD {(game == null ? "Menü" : "Pause")}");
+            var window = GetWindow();
+            bool fullscreen = IsFullscreen(window);
+            GD.Print($"BEENDEN IM {(fullscreen ? "VOLLBILD" : "FENSTER")} {(game == null ? "Menü" : "Pause")}");
+            ulong clicked = Time.GetTicksMsec();
             Click(button.GetGlobalRect().GetCenter());
-            for (int i = 0; i < 10; i++)
+            if (fullscreen && OperatingSystem.IsMacOS())
+            {
+                Require(quitDeadline!=0 && window.GuiDisableInput, "Vollbildwechsel beim Beenden fehlt");
+                // A second quit request during the animation must not toggle back.
+                window.EmitSignal(Window.SignalName.CloseRequested);
+                while (IsFullscreen(window) && Time.GetTicksMsec()<quitDeadline) await Frame();
+                Require(!IsFullscreen(window), "Vollbild beim Beenden hängen geblieben");
+                GD.Print($"VOLLBILD VERLASSEN nach {Time.GetTicksMsec()-clicked} ms");
+            }
+            for (int i=0; i<10; i++)
                 await Frame();
             throw new Exception("Fenster noch geöffnet");
         }
         catch (Exception error)
         {
+            quitDeadline = 0; // Do not overwrite the failure code in _Process.
             GD.PrintErr(error);
             GetTree().Quit(1);
         }
