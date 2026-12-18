@@ -546,6 +546,9 @@ oder entfernst. Schalte die Option für einen kleineren Zug aus.
 **Als Vorlage speichern** merkt sich die Zusammensetzung unter deinem
 Namen auch für spätere Partien. Dort kannst du eigene Vorlagen ersetzen
 oder löschen. Laufende Aufträge behalten ihre bisherige Aufstellung.
+Du kannst auch bei einem bestehenden Zug eine kleinere Vorlage
+entwerfen und speichern. **−** ändert nur den Entwurf. Die Trupps
+im Zug und ihre laufenden Bestellungen bleiben erhalten.
 
 **Freie Infanterie übernehmen** prüft einmalig beim Verlassen der Kaserne,
 welche eigenen Infanterietrupps der Offizier sehen und erreichen kann.
@@ -561,7 +564,9 @@ oder **Ändern**, um den Plan bis zur Fertigstellung anzupassen.
 Bei einer Serie gilt die Änderung für den nächsten Offizier.
 Die laufende Ausbildungszeit bleibt erhalten. Ein Storno entfernt auch
 den zugehörigen Plan. Nachschub wird wie bisher einzeln bei
-Ausbildungsbeginn fällig.
+Ausbildungsbeginn fällig. Beim Sammeln hält der Zug die Ausgänge
+einer aktiven Kaserne frei, soweit Platz ist. Hast du den Offizier
+am Ausgang angehalten, gib ihn mit **J** wieder frei.
 
 **Bestehenden Zug auffüllen.** Klicke auf **+** in der Zugzeile
 links oder wähle den Offizier und klicke unten rechts auf **Zug
@@ -657,9 +662,12 @@ aktuellen Vorschlag.
 ![Ein freier Offizier kann in Serre den bisherigen Positionsauftrag übernehmen.](screenshots/spiel/fuehrungswechsel.png)
 
 Ein erreichbarer freier Offizier in Sichtweite hat Vorrang. Er kommt
-zum Zug und übernimmt vor Ort dessen bisherigen Auftrag. Die Zugnummer
-und persönliche Befehle bleiben erhalten. Führt der nächste geeignete
-Offizier selbst einen Zug, wechseln alle Überlebenden gemeinsam zu ihm.
+zum Zug und übernimmt vor Ort dessen bisherigen Auftrag. Steht er
+bereits bei den Überlebenden, ist die Übergabe auch unter Beschuss
+möglich. Beim Öffnen des Vorschlags prüft das Spiel die Lage erneut.
+Die Zugnummer und persönliche Befehle bleiben erhalten.
+Führt der nächste geeignete Offizier selbst einen Zug, wechseln alle
+Überlebenden gemeinsam zu ihm.
 Dann gilt der Auftrag des aufnehmenden Zugs. Dieser Wechsel erfordert
 genug passende Plätze und einen erreichbaren Weg für alle. Persönliche
 Bindungen und offene Bestellungen im führungslosen Zug verhindern das

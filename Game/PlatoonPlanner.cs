@@ -73,14 +73,13 @@ public partial class Main
         hud.QueueRedraw();
     }
 
-    private int InUse(Kind kind) => EditingGroup is Platoon group ?
-        view.Members(group.Number).Count(p=>p.Kind==kind)+view.Pending(group.Number,kind) : 0;
-
     private bool CanAdjust(Kind kind,bool add)
     {
-        if (!add) return draft.Roster.Count(k=>k==kind)>InUse(kind);
+        // The draft can be saved for another platoon. PreviewPlatoon keeps
+        // existing and ordered squads when applying it to this one.
+        if (!add) return draft.Roster.Contains(kind);
         return draft.Roster.Length<Platoon.Limit || fillRest && kind!=Kind.Infantry &&
-            draft.Roster.Count(k=>k==Kind.Infantry)>InUse(Kind.Infantry);
+            draft.Roster.Contains(Kind.Infantry);
     }
 
     private void AdjustRoster(Kind kind,bool add)

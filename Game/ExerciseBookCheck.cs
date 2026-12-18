@@ -306,8 +306,17 @@ public partial class Lobby
                                 for (int i=0;i<48 && session.View.Platoons.Single().Offer==null;i++)
                                     active._Process(Session.StepSeconds);
                                 Check(session.View.Platoons.Single().Offer==new OfficerOffer(6,null),"Freie Führung in Sicht");
+                                // The situation can change between the once-per-second
+                                // checks. Opening a paused dialog must use the live orders.
+                                session.Match.Order(player,[6],OrderKind.Stop);
                                 Click(Main.PlatoonButton(active.SidebarRow(0)).GetCenter());
-                                Check(active.PlannerOpen,"Vorschlag öffnen");
+                                Check(active.PlannerOpen && session.View.Platoons.Single().Offer==null,
+                                    "Gehaltenen Offizier vor dem Öffnen aus dem Vorschlag nehmen");
+                                Press(Key.Escape);
+                                session.Match.Release(player,[6]);
+                                Click(Main.PlatoonButton(active.SidebarRow(0)).GetCenter());
+                                Check(active.PlannerOpen && session.View.Platoons.Single().Offer==new OfficerOffer(6,null),
+                                    "Neuen Vorschlag nach Freigabe ohne weiteren Spielschritt öffnen");
                                 await Capture(tag+"-Übernahme");
                                 Click(active.AcceptLeadership.GetCenter());
                             }

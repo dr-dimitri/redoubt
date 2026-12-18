@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    internal int PlannedSquads => draft.Roster.Length;
+
     internal void CheckPresetStorage()
     {
         const string path="user://zugvorlagen-test.cfg";
@@ -553,6 +555,18 @@ public partial class Lobby
         Require(match.View.Training[post.Id].Count==12-taken && match.View.Pending(4,Kind.Sniper)==2 &&
             match.View.Pending(4,Kind.Pioneer)==1 && match.View.Pending(4,Kind.Medic)==1,
             "Übernommene Infanterie beim Auffüllen des Schützenzugs anrechnen");
+        Click(Main.PlatoonButton(active.SidebarRow(3)).GetCenter());
+        Click(active.PresetButton.GetCenter());
+        Click(active.NewRoster.GetCenter());
+        foreach (int row in new[]{0,1})
+        {
+            Click(active.AdjustButton(row,true).GetCenter());
+            Click(active.AdjustButton(row,false).GetCenter());
+        }
+        Require(active.PlannedSquads==0 && match.View.Members(4).Count()==taken+1 &&
+            match.View.Training[post.Id].Count==12-taken,
+            "Eigene Vorlage trotz vorhandener und bestellter Trupps korrigieren");
+        Press(Key.Escape);
         GD.Print("KASERNE IM NIEMANDSLAND OK");
     }
 }
