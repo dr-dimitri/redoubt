@@ -3,16 +3,57 @@ using Redoubt;
 
 public partial class Main
 {
+    // A compact marker used to rebuild several antialiased strokes and
+    // polygons per moving unit per frame. Draw the same symbols once,
+    // with an empty border for linear filtering between atlas cells.
+    private const int BadgeSize = 18, BadgeScale = 3, BadgePixels = BadgeSize*BadgeScale;
+    private ViewportTexture badgeAtlas = null!;
+
+    private void SetupBadges()
+    {
+        var kinds = System.Enum.GetValues<Kind>();
+        var atlas = new SubViewport
+        {
+            Disable3D = true, TransparentBg = true, GuiDisableInput = true,
+            Msaa2D = Viewport.Msaa.Msaa4X, Size = new(kinds.Length*BadgePixels,2*BadgePixels),
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Once
+        };
+        var icons = new Node2D();
+        icons.Draw += () =>
+        {
+            foreach (var kind in kinds)
+            {
+                if (!kind.Mobile() && kind!=Kind.Balloon) continue;
+                for (int row=0; row<2; row++)
+                {
+                    var center = new Vector2((int)kind+.5f,row+.5f)*BadgePixels;
+                    icons.DrawCircle(center,8*BadgeScale,Ink);
+                    MapIcon(icons,kind,center,.32f*BadgeScale,row==0 ? Mine : Enemy);
+                }
+            }
+        };
+        atlas.AddChild(icons);
+        AddChild(atlas);
+        badgeAtlas = atlas.GetTexture();
+    }
+
+    private void DrawBadge(Kind kind, Vector2 center, bool own)
+    {
+        var source = new Rect2((int)kind*BadgePixels,own ? 0 : BadgePixels,BadgePixels,BadgePixels);
+        var size = Vector2.One*BadgeSize;
+        canvas.DrawTextureRectRegion(badgeAtlas,new(center-size*.5f,size),source);
+    }
+
     // At overview zoom the small map markers still need the team's colour.
-    private void MapIcon(Kind kind, Vector2 at, float scale, Color color)
+    private static void MapIcon(CanvasItem canvas, Kind kind, Vector2 at, float scale, Color color)
     {
         canvas.DrawSetTransform(at,0,Vector2.One*scale);
         var center=Vector2.Zero;
         void Stroke(float x, float y, float x2, float y2, float width = 2) =>
-            Line(center + new Vector2(x, y), center + new Vector2(x2, y2), color, width);
+            canvas.DrawLine(new(x,y),new(x2,y2),color,width,true);
         void Circle(float x, float y, float radius, bool fill = false) =>
             canvas.DrawCircle(center + new Vector2(x, y), radius, color, fill, fill ? -1 : 2, true);
-        void Block(float x, float y, float w, float h) => Fill(new(center + new Vector2(x, y), new(w, h)), color);
+        void Block(float x, float y, float w, float h) => canvas.DrawRect(new(x,y,w,h),color);
         switch (kind)
         {
             case Kind.Officer:

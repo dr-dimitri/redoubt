@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- Optimize hot game code on first use instead of recompiling during play. -->
+    <TieredCompilation Condition="'$(Configuration)' == 'ExportRelease' and '$(GodotTargetPlatform)' == 'macos'">false</TieredCompilation>
     <Nullable>enable</Nullable>
     <RuntimePack Condition="'$(RuntimeIdentifier)' != '' and '$(Configuration)' != 'Debug'">$(NuGetPackageRoot)/microsoft.netcore.app.runtime.$(RuntimeIdentifier)/$(BundledNETCoreAppPackageVersion)</RuntimePack>
   </PropertyGroup>

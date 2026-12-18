@@ -73,7 +73,7 @@ public partial class Lobby
         // usable height than the larger MacBook window requires.
         var size = !macbook ? new Vector2I(1024,640) :
             OS.GetCmdlineUserArgs().Contains("--kompakt") ? new Vector2I(2880,1800) : new Vector2I(3024,1964);
-        var menu = panel.GetChildren().OfType<OptionButton>().Single();
+        var menu = panel.GetChildren().OfType<OptionButton>().Single(b=>b!=frameRate);
         int choice = Enumerable.Range(1,menu.ItemCount-1).First(i=>menu.GetItemText(i).Contains(size.X.ToString()));
         menu.EmitSignal(OptionButton.SignalName.ItemSelected, choice);
         await WaitFor(Window.ModeEnum.Windowed,size);
@@ -172,11 +172,11 @@ public partial class Lobby
         var point = active.FieldArea.GetCenter();
         using var move = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         GetViewport().PushInput(move, true);
-        if (Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled)
+        if (Engine.MaxFps != DefaultFps || !RenderingServer.RenderLoopEnabled)
             throw new Exception("Mausbewegung hat die Bildausgabe nicht sofort aktiviert");
         await Idle();
         Press(Key.H);
-        if (Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled || active.CameraState.Item2 != 10)
+        if (Engine.MaxFps != DefaultFps || !RenderingServer.RenderLoopEnabled || active.CameraState.Item2 != 10)
             throw new Exception("Kamera hat die Bildausgabe nicht sofort aktiviert");
         await Idle();
         // Start a real move without sending input or touching the camera.
@@ -186,7 +186,7 @@ public partial class Lobby
             throw new Exception(failure);
         await ToSignal(GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
         if (active.Current.View.Own.Single(p => p.Id == unit.Id).Cell == unit.Cell ||
-            Engine.MaxFps != 60 || !RenderingServer.RenderLoopEnabled)
+            Engine.MaxFps != DefaultFps || !RenderingServer.RenderLoopEnabled)
             throw new Exception("Truppbewegung ohne Eingabe hat die Bildausgabe nicht aktiviert");
         GD.Print("LEERLAUF UND BEWEGUNG OK");
     }
@@ -196,6 +196,15 @@ public partial class Lobby
         try
         {
             await InitialFullscreen();
+            if (frameRate.GetSelectedId()!=DefaultFps) throw new Exception("Falsche Standardbildrate");
+            foreach (int fps in new[] { 60, 40, DefaultFps })
+            {
+                int index = frameRate.GetItemIndex(fps);
+                frameRate.Select(index);
+                frameRate.EmitSignal(OptionButton.SignalName.ItemSelected,index);
+                await Frame();
+                if (activeFps!=fps || Engine.MaxFps!=fps) throw new Exception($"Bildrate {fps} nicht übernommen");
+            }
             await TestWindow();
             Press(Key.F11);
             await WaitFor(Window.ModeEnum.Fullscreen);

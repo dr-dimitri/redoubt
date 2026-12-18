@@ -412,6 +412,13 @@ zwischen Gebäuden und zählt die Neuzeichnungen bei laufender Produktion.
 Mit `--benchmark --front --vergleich --hudtest` lässt sich die Zeichenlast
 im Gefecht messen.
 
+Für die kleinen Truppsymbole zeichnet [Emblems.cs](../Game/Emblems.cs)
+jede mobile Einheit und den Ballon einmal pro Partie in beiden Farben
+in eine gemeinsame Textur. Bei Bewegung ändern sich die Position und der
+Lebensbalken. Neue Symbole brauchen eine freie Pixelreihe an jedem Rand
+für die Filterung. Der Benchmark liest die Textur vor der Zeitmessung aus
+und prüft die Ränder und beide Farben mit `CheckBadges`.
+
 Das [Baumenü](../Game/BuildMenu.cs) öffnet sich neben der Gebäudezeile.
 `BuildMenuLayout` liefert die Flächen für Darstellung und Eingabe.
 `OnMap` spart auch den schmalen Übergang zwischen Zeile und Menü aus.
@@ -1289,7 +1296,10 @@ Abmessungen des Spielfelds und die Klickflächen.
 ## Leistung im Leerlauf messen
 
 Im Vordergrund gilt bei Eingaben, Kamerafahrten und sichtbarer Aktion
-eine Obergrenze von 60 Bildern pro Sekunde. Nach 0,6 Sekunden Ruhe
+die im Hauptmenü gewählte Obergrenze von 30, 40 oder 60 Bildern pro
+Sekunde. Der Standard ist 30. Die App speichert die Wahl in
+`user://anzeige.cfg`. Tests verwenden die Vorgabe unabhängig von der
+gespeicherten Wahl. Nach 0,6 Sekunden Ruhe
 fragt die App weiterhin 30-mal pro Sekunde Eingaben ab. Sie zeichnet
 jeden neuen Simulationsstand und spätestens nach einer halben Sekunde
 ein neues Bild. So laufen Uhr und Ton weiter. Das Menü und eine
@@ -1348,14 +1358,20 @@ tatsächliche Bildfläche des Zielgeräts an. Auf dem Testgerät sind das
 stabile Fenstergröße und das ausgelesene Bild. Das Skript prüft zusätzlich
 die Zeile `FRONT`, die maschinenlesbaren Messwerte und die Szene.
 
-Mit `--60fps` gilt die Obergrenze des aktiven Spiels. Ohne die Option
-misst das Skript weiterhin den maximalen Durchsatz. Für die zusätzliche
-`--kamerafahrt` schwenkt die Kamera zweimal um zwei Felder nach links
+Ohne Begrenzung misst das Skript den maximalen Durchsatz. `--60fps`
+erhält den bisherigen Referenzlauf. Mit `--spielrate 30`, `--spielrate 40`
+oder `--spielrate 60` ändern sich Bildlimit und Zeitschritt gemeinsam.
+Der Vorlauf bleibt gleich. Für acht Sekunden Spielzeit und 32 Schritte
+misst der Test dann 240, 320 oder 480 Bilder. Weicht die tatsächliche
+Bildrate um mehr als zwei Prozent ab, verwirft das Skript den Lauf.
+Mit `--kamerafahrt` schwenkt die Kamera zweimal um zwei Felder nach links
 und rechts. Vergleiche beide Varianten jeweils mit genau derselben Fahrt,
-Karte und Auflösung. Der aktuelle Ausgangsstand verwendet Graben B in
+Karte und Auflösung. Der aktuelle Ausgangsstand verwendet Graben A in
 Beaumont-Hamel und Graben C in Pozières.
 
 ```sh
+python3 docs/front.py build/Redoubt.app --spielrate 30 > build/standard.csv
+python3 docs/front.py build/Redoubt.app --spielrate 30 --kamerafahrt > build/standard-fahrt.csv
 python3 docs/front.py build/Redoubt.app --60fps > build/front.csv
 python3 docs/front.py build/Redoubt.app --60fps --kamerafahrt > build/fahrt.csv
 python3 docs/front.py build/Redoubt.app --60fps --vollbild-3d > build/referenz.csv
@@ -1376,6 +1392,16 @@ bereits die Summe aus Spielfeld und Fenster einschließlich der Ausgabe
 der Textur. `fieldGpu` und `fieldCpu` geben die jeweiligen Anteile des
 Spielfelds an. `bytes` zählt den während der Messung auf dem Hauptthread
 angeforderten verwalteten Speicher pro Bild.
+
+Vergleiche bei verschiedenen Bildraten auch die Zeiten je realer Sekunde
+(`cpuMsPerSec`, `gpuMsPerSec`). Unter macOS erfasst der Fronttest mit
+[`proc_pid_rusage`](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/kern/bsd_kern.c#L1187-L1206)
+zusätzlich den Energiezähler des Prozesses in Millijoule pro Sekunde
+(`energyMjPerSec`) sowie Millionen Instruktionen und Taktzyklen pro Sekunde
+(`mInstructionsPerSec`, `mCyclesPerSec`). Nicht verfügbare Zähler bleiben
+leer. Die Zeit allein gibt bei wechselndem CPU-Takt keinen Aufschluss über
+die Energie. Die GPU-Zeit enthält keine Angabe in Watt.
+
 Für das Ziel aus [#97](https://github.com/dr-dimitri/redoubt/issues/97)
 müssen die Mediane beider Zeiten auf jeder Karte auf höchstens 70 % des
 Ausgangswerts sinken. Wechsle zwischen beiden Exporten ab und prüfe auch

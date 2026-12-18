@@ -38,6 +38,7 @@ internal sealed partial class Troops
         public Vector3 Position { get; private set; }
         public float Scale { get; private set; }
         private bool valid;
+        private (float Walk, float Swing, float Bend, float Prone, float Bob) legs;
 
         public void Invalidate() => valid = false;
 
@@ -58,6 +59,10 @@ internal sealed partial class Troops
 
         public void PoseLegs(float walk, float swing, float bend, float prone, float bob)
         {
+            // Breathing and looking around do not move the legs.
+            var next = (walk, walk==0 ? 0 : swing, bend, prone, bob);
+            if (valid && legs==next) return;
+            legs = next;
             PoseLeg(ref left, !valid, -1, walk, swing + Mathf.Pi, bend, prone, bob);
             PoseLeg(ref right, !valid, 1, walk, swing, bend, prone, bob);
         }

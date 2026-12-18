@@ -642,8 +642,7 @@ public partial class Main
         {
             origin.X += 7;
             var badge = origin + new Vector2(-width * .5f - 8, 1);
-            canvas.DrawCircle(badge, 8, Ink);
-            MapIcon(p.Kind,badge,.32f,tint);
+            DrawBadge(p.Kind,badge,own);
         }
         float progress = ready ? (float)p.Health / p.Stats.Health :
             1f - (p.ReadyAt - view.Tick) / (float)p.Stats.BuildTicks;
@@ -657,7 +656,7 @@ public partial class Main
             if (view.Training.TryGetValue(p.Id,out var recruits))
                 Text(recruits.Count.ToString(),badge.X,badge.Y+5,14,recruits.ReadyAt==null ? Enemy : Brass,true);
             else
-                MapIcon(p.Kind,badge,.48f,Mine);
+                MapIcon(canvas,p.Kind,badge,.48f,Mine);
         }
         if (own && view.Own.Any(unit => unit.Repairing == p.Id || unit.Treating==p.Id && unit.Cell.Within(p.Cell,1)))
         {

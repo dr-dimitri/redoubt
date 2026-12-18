@@ -1,3 +1,86 @@
+# Leistungsaufnahme im Gefecht · 18. Dezember 2026
+
+Der macOS-Export bietet **30, 40 und 60 FPS**. Die neue Vorgabe von
+30 FPS halbiert die Zahl der zu zeichnenden Bilder. Der
+Abstand zwischen zwei Bildern steigt dadurch von 16,7 auf 33,3 ms.
+Die Spieluhr läuft mit vier Schritten pro Sekunde weiter. Kleine
+Truppsymbole kommen aus einer gemeinsamen Textur. Bei unveränderter
+Beinhaltung entfällt die erneute Berechnung beider Knie und Hüften.
+Die .NET-Laufzeit optimiert Methoden beim ersten Aufruf. Das kann Arbeit
+aus dem Gefecht zum Start der Partie verschieben.
+
+## Vergleich der Standardeinstellungen
+
+Apple M2 Pro, macOS, Godot 4.8 .NET, Metal 4, Forward+, 3456 × 2168
+Pixel, Zoom 10, FXAA, SSAO, Schatten und alle Effekte. Als Referenz
+diente `1d2136e` mit der erweiterten Zeitmessung. Pro Karte wechselten
+sich zunächst drei Starts der Referenz bei 60 FPS mit drei Starts der
+optimierten Fassung bei 40 FPS ab. Danach folgte eine eigene Messreihe
+mit drei Starts pro Karte bei 30 FPS. In Beaumont-Hamel lag die GPU nahe
+an der Zielmarke. Zwei weitere Paare mit 60 und 30 FPS erweitern dort die
+Stichprobe auf fünf Läufe pro Stand. Der Benchmark setzte das Bildlimit
+bei jedem Start explizit. Für die letzten beiden Paare kam der fertige
+Export mit 30 FPS als neuer Voreinstellung zum Einsatz.
+
+Die Tabelle vergleicht die Mediane der alten und neuen Vorgabe
+(60 → 30 FPS). Bei bewegter Kamera gab es jeweils einen Durchlauf
+pro Ort, Bildrate und Fassung. Die [einzelnen Messwerte](Energie-macOS.csv)
+enthalten auch die Bildabstände P95, P99 und P95 bei Simulationsschritten.
+
+Alle Läufe starteten mit 46 Trupps und dem klassischen Gegner.
+Nach 55 Bildern Vorlauf folgten acht Spielsekunden mit 32 Schritten
+in Beaumont-Hamel an A (582–614) und Pozières an C (569–601).
+Die feste Kamera zeigte bis zu 15 beziehungsweise 12 Trupps.
+
+| Ort und Kamera | CPU des Spiels (mW) | GPU gesamt (W) | CPU-Zeit (ms/s) | GPU-Zeit (ms/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Beaumont-Hamel, fest | 309,5 → 74,1 (-76,1 %) | 9,76 → 6,33 (-35,2 %) | 359,5 → 335,0 (-6,8 %) | 745,7 → 368,6 (-50,6 %) |
+| Pozières, fest | 235,5 → 75,5 (-67,9 %) | 9,67 → 4,80 (-50,4 %) | 453,2 → 325,2 (-28,2 %) | 714,5 → 356,8 (-50,1 %) |
+| Beaumont-Hamel, Fahrt | 549,2 → 102,2 (-81,4 %) | 14,28 → 6,32 (-55,7 %) | 319,8 → 328,8 (+2,8 %) | 774,3 → 384,7 (-50,3 %) |
+| Pozières, Fahrt | 393,4 → 99,8 (-74,6 %) | 10,09 → 6,60 (-34,6 %) | 410,8 → 335,0 (-18,4 %) | 749,7 → 369,8 (-50,7 %) |
+
+In beiden Szenen sank die geschätzte Leistungsaufnahme von CPU und GPU
+jeweils um mehr als 30 %. Die CPU-Zeit des Prozesses pro Sekunde sank
+bei fester Kamera um 6,8 % und 28,2 %. Bei der Kamerafahrt in Beaumont-Hamel
+stieg sie um 2,8 %. Der Energiegewinn lässt sich daher nicht direkt auf
+die CPU-Auslastung übertragen.
+
+Im ersten Vergleich mit drei Läufen pro Karte und fester Kamera sank
+die Leistungsaufnahme der GPU bei 40 FPS in Beaumont-Hamel um 20,2 %
+und in Pozières um 43,3 %. Deshalb sind 30 FPS voreingestellt. Je ein
+zusätzlicher Durchlauf der neuen Fassung mit unveränderten 60 FPS
+ergab gegenüber den ersten drei Referenzläufen pro Karte 37,9 %
+beziehungsweise 33,2 % weniger CPU-Instruktionen pro Sekunde.
+Die GPU-Zeit blieb bei 60 FPS nahezu gleich, der Schätzwert für die
+Leistungsaufnahme der GPU lag in beiden Einzelläufen höher.
+Die GPU-Ersparnis hängt damit wesentlich von der Bildrate ab. Das frühere Ziel aus
+[#97](https://github.com/dr-dimitri/redoubt/issues/97), bei 60 FPS beide
+Zeiten je Bild um 30 % zu senken, bleibt offen.
+
+## Messverfahren
+
+- Der [Fronttest](Erweiterungen.md#bildzeiten-vergleichen) liest den
+  macOS-Zähler `ri_energy_nj` für den Prozess am Anfang und Ende der
+  Messung aus. Die Differenz in Millijoule geteilt durch die verstrichene
+  Zeit in Sekunden ergibt den Schätzwert in Milliwatt.
+- Ein separater Messprozess las am Testgerät den Kanal `GPU Energy`
+  der Gruppe `Energy Model` mit IOReport aus. Die Differenz der Zählerstände
+  in Nanajoule zwischen den Messpunkten etwa sieben und eine Sekunde vor
+  Ausgabe von `FRONTDATEN` ergibt die Energie für rund sechs Sekunden
+  innerhalb des Gefechts. Die CSV enthält Zeit, Joule und mittlere Watt.
+  Der Kanal umfasst die gesamte GPU einschließlich anderer Anwendungen.
+  Der Wert schwankt mit der Systemlast. Die Messung erfasst weder die
+  Leistungsaufnahme des gesamten Macs noch die Akkulaufzeit.
+
+## Funktionsprüfung
+
+`./pruefen.sh`, macOS-Universal-Export, Signaturprüfung und Pakettest
+bestanden. Die Abnahme umfasste außerdem `--anzeigetest`,
+`--bedienung --klein`, `--abnahme --klein`, `--hudtest`, `--feldtest`
+und den Leerlauf. Die Bildkontrolle erfasste den Kartennamen im kleinen
+Fenster, beide Farben der Truppsymbole, die Gruppenleiste, Kamerafahrt,
+Übersicht und Nahansicht. Die Zeitmessungen liefen ohne Bildaufnahmen.
+
 # Geführter Grabenangriff und Rückzug · 18. Dezember 2026
 
 Die [Prüfung mit `--grabenangriff`](../Checks/TrenchSweep.cs) umfasst

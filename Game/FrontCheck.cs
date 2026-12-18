@@ -3,16 +3,33 @@ using Redoubt;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 public partial class Main
 {
     private CanvasProbe? canvasProbe;
 
+    // Darwin sys/resource.h, rusage_info_v6. The system can reduce the
+    // CPU clock between frames, so count work alongside process time.
+    [StructLayout(LayoutKind.Explicit, Size=464)]
+    private struct CpuUsage
+    {
+        [FieldOffset(248)] public ulong Instructions;
+        [FieldOffset(256)] public ulong Cycles;
+        [FieldOffset(336)] public ulong EnergyNj;
+
+        [DllImport("libSystem.B.dylib")]
+        private static extern int proc_pid_rusage(int pid, int flavor, out CpuUsage usage);
+
+        internal static CpuUsage Read() => OperatingSystem.IsMacOS() &&
+            proc_pid_rusage(System.Environment.ProcessId,6,out var result)==0 ? result : default;
+    }
+
     private sealed class CanvasProbe(string mode)
     {
         // Darwin CLOCK_THREAD_CPUTIME_ID. Do not count waits for Metal as CPU work.
-        [System.Runtime.InteropServices.DllImport("libSystem.B.dylib")]
+        [DllImport("libSystem.B.dylib")]
         private static extern ulong clock_gettime_nsec_np(int id);
         private static ulong ThreadTime => clock_gettime_nsec_np(16);
         private readonly int thread = System.Environment.CurrentManagedThreadId;
@@ -206,12 +223,15 @@ public partial class Main
         SetProcess(!fixedClock);
         var pose = camera.Transform;
         var startFocus = focus;
-        // A fixed comparison drives the actual game update at 60 Hz per
-        // image so a faster renderer never measures a shorter battle.
-        // Ordinary --front continues to use real time.
-        async Task DrawFrame()
+        // Keep the 55-frame lead-in identical at 60 Hz. Compare the same
+        // eight seconds of play even when the frame budgets differ.
+        bool timed = args.Contains("--spielrate");
+        int rate = timed ? Engine.MaxFps : 60;
+        if (timed && (!fixedClock || rate is not (30 or 40 or 60)))
+            throw new ArgumentException("--spielrate benötigt --vergleich und --max-fps 30, 40 oder 60");
+        async Task DrawFrame(int hz=60)
         {
-            if (fixedClock) _Process(1d/60);
+            if (fixedClock) _Process(1d/hz);
             await ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
             checkOutput();
             if ((!pan && camera.Transform!=pose) || camera.Size!=10)
@@ -223,7 +243,7 @@ public partial class Main
             await SaveFigures(output,$"{Location.Name}-Front");
         for (int i=0; i<10; i++)
             await DrawFrame();
-        var frames = new double[480];
+        var frames = new double[8*rate];
         var steps = new List<double>();
         int start = view.Tick, tick = start;
         int visible = 0;
@@ -249,6 +269,7 @@ public partial class Main
             canvasProbe = new(probe);
         }
         long allocated = GC.GetAllocatedBytesForCurrentThread();
+        var usage = CpuUsage.Read();
         var before = process.TotalProcessorTime;
         ulong previous = Time.GetTicksUsec();
         for (int i=0; i<frames.Length; i++)
@@ -256,7 +277,7 @@ public partial class Main
             if (pan)
             {
                 // Two complete passes, without changing the combat clock.
-                focus = startFocus + Vector3.Right * (2*Mathf.Sin(Mathf.Tau*(i+1)/240f));
+                focus = startFocus + Vector3.Right * (2*Mathf.Sin(Mathf.Tau*(i+1)/(frames.Length/2)));
                 Aim();
             }
             if (probe=="neu")
@@ -267,7 +288,7 @@ public partial class Main
                 miniBase.QueueRedraw();
                 cards.QueueRedraw();
             }
-            await DrawFrame();
+            await DrawFrame(rate);
             ulong now = Time.GetTicksUsec();
             frames[i] = (now-previous)/1000.0;
             previous = now;
@@ -286,7 +307,11 @@ public partial class Main
             visible = Math.Max(visible,view.Own.Concat(view.Contacts).Count(p=>p.Kind.GroundTroop() && OnMap(Marker(p))));
         }
         double cpu = (process.TotalProcessorTime-before).TotalMilliseconds/frames.Length;
+        var end = CpuUsage.Read();
         long bytes = (GC.GetAllocatedBytesForCurrentThread()-allocated)/frames.Length;
+        double seconds = frames.Sum()/1000;
+        double? PerSecond(ulong first, ulong last) =>
+            first>0 && last>first ? (last-first)/(seconds*1e6) : null;
         var canvasResult = canvasProbe?.Result(frames.Length);
         canvasProbe = null;
         // Godot measures child viewports separately, before the window.
@@ -315,14 +340,16 @@ public partial class Main
         process.Refresh();
         Array.Sort(frames);
         steps.Sort();
-        double median = (frames[239]+frames[240])/2;
+        double median = (frames[frames.Length/2-1]+frames[frames.Length/2])/2;
+        double p95 = frames[(int)Math.Ceiling(frames.Length*.95)-1];
+        double p99 = frames[(int)Math.Ceiling(frames.Length*.99)-1];
         double step95 = steps[(int)Math.Ceiling(steps.Count*.95)-1];
         string variant = omit=="nichts" ? "vollständig" : $"ohne {omit}";
         if (pan) variant += ", Kamerafahrt";
         if (platoons) variant += ", mit Zügen";
         string report = $"FRONT {Location.Name} {GetWindow().Size}, Graben {Letter(zone)}, {force} Trupps zu Beginn, " +
-            $"bis {visible} im Bild, {tick-start} Schritte, Median {median:F2} ms, P95 {frames[455]:F2} ms, " +
-            $"P99 {frames[475]:F2} ms, P95 bei Simulationsschritt {step95:F2} ms, " +
+            $"bis {visible} im Bild, {tick-start} Schritte, Median {median:F2} ms, P95 {p95:F2} ms, " +
+            $"P99 {p99:F2} ms, P95 bei Simulationsschritt {step95:F2} ms, " +
             $"CPU {cpu:F2} ms, Renderer {renderCpu:F2} ms, GPU {gpu:F2} ms, {variant}";
         string data = System.Text.Json.JsonSerializer.Serialize(new
         {
@@ -331,7 +358,10 @@ public partial class Main
             active, calls, dispatches, evaluation, metal, Policy.LoadMs, Policy.ReferenceOnly,
             Policy.Version, Policy.Actual, rssMiB=process.WorkingSet64/1048576d,
             images = frames.Length, fps = 1000 / frames.Average(), pan, bytes, options, canvas = canvasResult,
-            median, p95 = frames[455], p99 = frames[475], step95, cpu, renderCpu, gpu,
+            median, p95, p99, step95, cpu, renderCpu, gpu,
+            mInstructionsPerSec = PerSecond(usage.Instructions,end.Instructions),
+            mCyclesPerSec = PerSecond(usage.Cycles,end.Cycles),
+            energyMjPerSec = PerSecond(usage.EnergyNj,end.EnergyNj),
             fieldX=crop.Position.X, fieldY=crop.Position.Y, fieldWidth=crop.Size.X, fieldHeight=crop.Size.Y, fieldGpu, fieldCpu
         });
         if (args.Contains("--feldtest"))
