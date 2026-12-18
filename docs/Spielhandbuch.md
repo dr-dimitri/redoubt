@@ -171,6 +171,9 @@ oben auf **Autonomie** das Menü und hält die Zeit an. Sind Trupps markiert,
 und Vorgabe. Ein Klick oder **1 bis 4** bestätigt die neue Stufe.
 Oben zeigt **Eigene Stufe**, wie viele ausgewählte Trupps eine eigene Einstellung haben.
 **0** lässt die gewählten Trupps wieder der Vorgabe folgen.
+Unter **Wenn ein Offizier fällt** stellst du den
+[Führungswechsel](#wenn-der-offizier-fällt) für deine Seite ein.
+Diese Wahl gilt unabhängig von der Autonomiestufe.
 
 | Stufe | Verhalten freier Trupps |
 | --- | --- |
@@ -259,7 +262,7 @@ Mit **R** wiederholst du die aktuelle Lage auf derselben Seite.
 | Infanteriemassenangriff | Serre | Halte B 30 Sekunden und erreiche anschließend C. Wechsle im Heft oder nach dem Versuch zwischen drei Zügen und denselben 39 ungebundenen Einheiten. |
 | Wettlauf um 300 | Serre | Schätze den Ausgang bei unverändertem Besitz. Die spätere Partie kann anders ausgehen. |
 | Der längere Weg | Longueval | Vergleiche die Wegvorschauen vor dem Start. Die Auswertung nennt beide Wegzeiten in Spielschritten. |
-| Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder bestelle Ersatz. Erst die Übergabe zählt. |
+| Führungswechsel | Serre | Wähle Zug und freien Offizier gemeinsam oder nutze **!** in Sichtweite. Ohne freien Offizier kannst du Ersatz bestellen. Erst die Übergabe zählt. |
 | Halt und Freigabe | La Boisselle | Prüfe nach **J**, welche Aufträge bestehen bleiben. Im F2-Menü wechselt **Tab** von der Auswahl zur Seitenvorgabe. |
 | Sanitätsdienst | Longueval | Vergleiche im selbstständigen Lauf Stufe 1 mit Stufe 3. Die Auswertung zeigt Wartezeit, Abschluss und Eingriffe. |
 | Feindkontakt auf dem Marsch | Serre | Führe Zug 1 mit dem Offizier und mindestens sechs der acht Trupps zu Punkt 1. Der [Zugvergleich](#zugvergleich-in-serre) zeigt Dauer, Verluste, Kampfkraft und Wiederanschluss. |
@@ -522,6 +525,58 @@ besteht aus **zwölf Trupps und einem Offizier**. Nach der Auflösung
 eines Zugs wird seine Nummer wieder frei. Die übrigen Züge behalten
 ihre Nummern.
 
+#### Zugvorlagen
+
+Wähle in der **Kaserne** unten im seitlichen Menü **Offizier + Zug
+zusammenstellen**. Während du planst, pausiert die Partie. Ein Klick
+auf den Vorlagennamen öffnet die Liste.
+
+| Vorlage | Infanterie | Scharfschützen | Pioniere | Sanitäter | Flammenwerfer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Schützenzug | 8 | 2 | 1 | 1 | 0 |
+| Sturmzug | 8 | 0 | 1 | 1 | 2 |
+| Pionierzug | 7 | 1 | 3 | 1 | 0 |
+
+![Zugplanung in der Kaserne mit der Vorlage Schützenzug.](screenshots/spiel/zugvorlage.png)
+
+Passe eine Vorlage an oder beginne mit **+ Eigene Aufstellung** bei
+null. Mit **+** und **−** legst du das Soll fest. **Rest mit Infanterie
+füllen** passt die Infanteriezahl an, wenn du Spezialisten hinzufügst
+oder entfernst. Schalte die Option für einen kleineren Zug aus.
+**Als Vorlage speichern** merkt sich die Zusammensetzung unter deinem
+Namen auch für spätere Partien. Dort kannst du eigene Vorlagen ersetzen
+oder löschen. Laufende Aufträge behalten ihre bisherige Aufstellung.
+
+**Freie Infanterie übernehmen** prüft einmalig beim Verlassen der Kaserne,
+welche eigenen Infanterietrupps der Offizier sehen und erreichen kann.
+Trupps mit Einzelbefehl oder Zugbindung bleiben bei ihrer Aufgabe.
+Die Vorschau schätzt die Kosten anhand der jetzigen Lage. Der Offizier
+übernimmt die nächsten passenden Trupps und bestellt nur, was noch fehlt.
+Mit **Ohne Vorlage** entfällt die Nachbestellung. Ohne Häkchen kommt
+der Offizier allein.
+
+**Ausbilden** bestellt zuerst den Offizier. Ein Zugplan reserviert
+einen der zehn Zugplätze. Klicke in der Warteschlange auf **Planen**
+oder **Ändern**, um den Plan bis zur Fertigstellung anzupassen.
+Bei einer Serie gilt die Änderung für den nächsten Offizier.
+Die laufende Ausbildungszeit bleibt erhalten. Ein Storno entfernt auch
+den zugehörigen Plan. Nachschub wird wie bisher einzeln bei
+Ausbildungsbeginn fällig.
+
+**Bestehenden Zug auffüllen.** Klicke auf **+** in der Zugzeile
+links oder wähle den Offizier und klicke unten rechts auf **Zug
+auffüllen**. Bei einem freien Offizier heißt die Schaltfläche **Zug
+planen**. Die Spalte **Im Zug + bestellt** zählt laufende Bestellungen
+mit. Wähle eine Vorlage oder **Aktuelles Zugsoll**. Die Übernahme
+freier Infanterie erfolgt hier direkt beim Bestätigen. Falls die
+Aufstellung mit den vorhandenen und bestellten Trupps mehr als zwölf
+Plätze bräuchte, kannst du das Soll anpassen. Niemand wird automatisch
+herausgelöst. Nach Verlusten füllst du den Zug bei Bedarf erneut auf.
+
+![Der Offizier hat fünf freie Infanterietrupps übernommen. Zur Vorlage Schützenzug fehlen sieben Trupps.](screenshots/spiel/zug-auffuellen.png)
+
+#### Trupps einzeln zuweisen und befehligen
+
 1. Bilde in der Kaserne einen **Offizier** aus und wähle ihn aus.
    Bestelle unten mit **+1**, **+5** oder **+12** neue Trupps. Die letzte
    Schaltfläche passt sich der Zahl freier Plätze an. **1**, **2**, **3**,
@@ -582,7 +637,9 @@ er die Reichweite sichtbarer gegnerischer Fußtrupps und MG-Nester. Gibt
 es keinen solchen Weg, wartet er nach Möglichkeit in Deckung.
 Ändert sich die Lage, prüft er den Weg erneut.
 
-**Wenn der Offizier fällt**, bleiben die Mitglieder zusammen auswählbar.
+#### Wenn der Offizier fällt
+
+Die Mitglieder bleiben zusammen auswählbar.
 Sie sichern ihre Positionen, versorgen Verwundete und behalten persönliche
 Aufträge. Wähle den Zug und mit Umschalt einen freien Offizier. Mit
 **Offizier zuweisen** übernimmt er, sobald er den Zug erreicht. Alternativ
@@ -590,6 +647,29 @@ kannst du einen **Ersatzoffizier bestellen** oder den **Zug auflösen**.
 Der neue Offizier setzt den letzten Zugauftrag fort. Fallen alle übrigen
 Mitglieder, während er unterwegs ist, übernimmt er den Zug an seinem
 Standort. Du kannst dann bei ihm die fehlenden Trupps nachbestellen.
+
+Die Vorgabe **Anschluss vorschlagen** meldet einen möglichen Wechsel
+mit **!** in der Zugzeile. Öffne den Vorschlag und bestätige ihn,
+wenn du wechseln möchtest. Mit **×** oder **Esc** lässt du alles beim
+Alten. Über **…** in der Zugzeile erreichst du die Optionen auch ohne
+aktuellen Vorschlag.
+
+![Ein freier Offizier kann in Serre den bisherigen Positionsauftrag übernehmen.](screenshots/spiel/fuehrungswechsel.png)
+
+Ein erreichbarer freier Offizier in Sichtweite hat Vorrang. Er kommt
+zum Zug und übernimmt vor Ort dessen bisherigen Auftrag. Die Zugnummer
+und persönliche Befehle bleiben erhalten. Führt der nächste geeignete
+Offizier selbst einen Zug, wechseln alle Überlebenden gemeinsam zu ihm.
+Dann gilt der Auftrag des aufnehmenden Zugs. Dieser Wechsel erfordert
+genug passende Plätze und einen erreichbaren Weg für alle. Persönliche
+Bindungen und offene Bestellungen im führungslosen Zug verhindern das
+Zusammenlegen. Bestellter oder unterwegs befindlicher Offiziersersatz
+hat immer Vorrang.
+
+Mit **F2** oder direkt im Führungswechsel schaltest du auf
+**Zug zusammenhalten** für die manuelle Entscheidung oder
+**Automatisch anschließen** für eine Übernahme ohne Rückfrage um.
+Die Einstellung bleibt für die nächste Partie gespeichert.
 
 Im Zugmenü siehst du den aktuellen Bestand, das Soll, laufende Bestellungen
 und die Kosten. **Verluste ersetzen** bestellt die fehlenden Mitglieder

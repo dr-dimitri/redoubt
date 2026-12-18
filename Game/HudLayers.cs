@@ -122,8 +122,8 @@ public partial class Main
         Refresh(miniMarkers,showMap);
         bool showDeck = normal && TrainingPost==null;
         Refresh(deck,showDeck);
-        Refresh(cards,normal && BuildingMenu!=null);
-        Refresh(dialogs,!normal || actions.Visible || AutonomyOpen || ConfirmingRestart);
+        Refresh(cards,normal && !PlannerOpen && BuildingMenu!=null);
+        Refresh(dialogs,!normal || actions.Visible || AutonomyOpen || ConfirmingRestart || PlannerOpen);
     }
 
     // Panning does not change the command bar or the roster. A pointer
@@ -191,6 +191,7 @@ public partial class Main
             return;
         }
         if (actions.Visible) DrawDialog();
+        if (PlannerOpen) DrawPlanner();
         if (AutonomyOpen) DrawAutonomy();
         if (ConfirmingRestart) DrawRestart();
     }

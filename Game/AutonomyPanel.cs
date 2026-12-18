@@ -39,6 +39,7 @@ public partial class Main
         new(PanelOrigin + new Vector2(30,139 + 64*(int)level),new(634,58));
     internal Rect2 InheritButton => new(PanelOrigin+new Vector2(30,410),new(309,40));
     internal Rect2 ReleaseButton => new(PanelOrigin+new Vector2(355,410),new(309,40));
+    internal Rect2 SuccessionButton => new(PanelOrigin+new Vector2(291,459),new(373,32));
     private Rect2 CloseAutonomy => new(PanelOrigin+new Vector2(549,23),new(115,34));
     private Piece[] SelectedTroops() => view.Own.Where(p => p.Kind.GroundTroop() && p.Ready(view.Tick) &&
         session.Selection.Contains(p.Id)).ToArray();
@@ -105,9 +106,9 @@ public partial class Main
         int held = troops.Count(p=>p.CanRelease);
         Button(InheritButton,$"0   Vorgabe übernehmen   ·   {custom}",enabled:custom>0);
         Button(ReleaseButton,$"J   Freigeben   ·   {held} von {troops.Length}",enabled:held>0);
-        Text("Einzelbefehle gehen vor. Der Offizier führt den Zug auf jeder F2-Stufe.",o.X+30,o.Y+479,15,Ivory);
-        Text(any ? $"Eigene Stufe bei {custom} von {troops.Length} Trupps. Bau und Ausbildung bleiben bei dir." :
-            "Bau und Ausbildung bleiben bei dir. Eigene Stufen haben Vorrang vor der Vorgabe.",o.X+30,o.Y+504,14,Muted);
+        Text("Wenn ein Offizier fällt",o.X+30,o.Y+480,15,Brass);
+        Button(SuccessionButton,SuccessionLabel+"   ›",true);
+        Text("Einzelbefehle gehen vor. Der Offizier führt den Zug auf jeder F2-Stufe.",o.X+30,o.Y+515,14,Muted);
     }
 
     private void ToggleAutonomy()
@@ -196,6 +197,7 @@ public partial class Main
                 else if (ScopeButton(true).HasPoint(cursor)) forSelection = SelectedTroops().Length>0;
                 else if (InheritButton.HasPoint(cursor)) ApplyLevel(null);
                 else if (ReleaseButton.HasPoint(cursor)) ReleaseSelection();
+                else if (SuccessionButton.HasPoint(cursor)) CycleSuccession();
                 else
                     foreach (var level in Enum.GetValues<Autonomy>())
                         if (LevelButton(level).HasPoint(cursor))

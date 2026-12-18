@@ -65,6 +65,14 @@ unterstellst du ihm ausgewählte Trupps. Über **Zug** oder **Zug verwalten**
 kannst du Mitglieder herauslösen, Verluste ersetzen, bei Führungsausfall
 einen Offizier zuweisen oder bestellen und den Zug auflösen.
 
+Mit **+** an der Zugzeile kannst du den Zug nach einer
+[Vorlage](Spielhandbuch.md#zugvorlagen) auffüllen. Nach einem
+Führungsausfall meldet **!** einen möglichen Wechsel. Ein freier
+Offizier setzt den bisherigen Auftrag fort. Beim Anschluss an einen
+anderen Zug gilt dessen Auftrag. Soll der Zug eine wichtige Position
+halten, belasse **F2** auf **Anschluss vorschlagen** oder wähle
+**Zug zusammenhalten**.
+
 | Zugauftrag | Was der Offizier regelt |
 | --- | --- |
 | **M** Position | Zum gewählten Punkt marschieren und die Mitglieder um den Offizier verteilen. |

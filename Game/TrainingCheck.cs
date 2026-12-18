@@ -6,6 +6,27 @@ using System.Threading.Tasks;
 
 public partial class Main
 {
+    internal void CheckPresetStorage()
+    {
+        const string path="user://zugvorlagen-test.cfg";
+        if (!Sounds.IsTest) throw new Exception("Testlauf erwartet");
+        var saved=new PlatoonPreset("Eigener Zug",draft.Roster);
+        var book=new PlatoonBook { Mode=Succession.Automatic };
+        book.Presets.Add(saved);
+        if (!book.Save(path)) throw new Exception("Zugvorlage speichern");
+        var loaded=new PlatoonBook();
+        loaded.Load(path);
+        DirAccess.RemoveAbsolute(ProjectSettings.GlobalizePath(path));
+        if (loaded.Mode!=book.Mode || loaded.Presets.Last().Name!=saved.Name ||
+            !loaded.Presets.Last().Roster.SequenceEqual(saved.Roster)) throw new Exception("Zugvorlage laden");
+    }
+
+    internal void EnterPresetName(string text)
+    {
+        if (!planName.Visible || !planName.HasFocus()) throw new Exception("Namensfeld ohne Fokus");
+        planName.Text=text;
+    }
+
     internal BuildMenuLayout CheckBuildMenu(Kind kind)
     {
         if (BuildingMenu is not BuildMenuLayout menu || menu.Site.Kind!=kind ||
@@ -176,7 +197,63 @@ public partial class Lobby
         Require(match.View.Training[rebuilt.Id].Current==Kind.Sniper &&
             match.View.Training[factory.Id].Batches.Length==active.BatchSlots+1,
             "Storno am Anfang der neu gewählten Warteschlange");
+        await CheckPlans(active,rebuilt,capture);
         GD.Print($"GEBÄUDE UND PRODUKTION OK {active.Location.Name} {match.Player}");
+    }
+
+    private async Task CheckPlans(Main active,Piece school,bool capture)
+    {
+        var match=active.Current;
+        TrainingLine Line()=>match.View.Training[school.Id];
+        int tick=match.View.Tick, count=Line().Count;
+        Click(active.CheckBuildMenu(Kind.Barracks).Plan.GetCenter());
+        Press(Key.Key1);
+        active._Process(1);
+        Require(active.PlannerOpen && match.View.Tick==tick && Line().Count==count,"Zugplanung hält das Spiel an");
+        if (capture) await Capture($"{active.Location.Name}-Zugvorlage");
+        Click(active.PresetButton.GetCenter());
+        Click(active.NewRoster.GetCenter());
+        Click(active.PlanSubmit.GetCenter());
+        Require(active.PlannerOpen && Line().Count==count,"Leere Aufstellung nicht als Einzelauftrag ausführen");
+        Click(active.AdjustButton(1,true).GetCenter());
+        Click(active.AdjustButton(1,true).GetCenter());
+        Click(active.AdjustButton(3,true).GetCenter());
+        Click(active.PlanFill.GetCenter());
+        Click(active.AdjustButton(2,true).GetCenter());
+        Click(active.AdjustButton(2,true).GetCenter());
+        Click(active.PlanFree.GetCenter());
+        Click(active.PlanSave.GetCenter());
+        await Frame();
+        active.EnterPresetName("Grabenzug");
+        Click(active.NameSave.GetCenter());
+        active.CheckPresetStorage();
+        Click(active.PlanSubmit.GetCenter());
+        Require(!active.PlannerOpen && Line().Batches.Last().Plan is { TakeFree:true } plan &&
+            plan.Roster.Length==12 && plan.Roster.Count(k=>k==Kind.Infantry)==7 &&
+            plan.Roster.Count(k=>k==Kind.Pioneer)==2,"Spezialisten ersetzen Infanterie im Plan");
+        int? deadline=Line().ReadyAt;
+        Click(active.BatchRect(active.BatchSlots-1).GetCenter());
+        Click(active.PresetButton.GetCenter());
+        Click(active.PresetRow(0).GetCenter());
+        Click(active.PlanSubmit.GetCenter());
+        Require(Line().ReadyAt==deadline && Line().Batches.Last().Plan is { TakeFree:true,Roster.Length:0 },
+            "Auftrag auf freie Infanterie umstellen");
+        Click(active.BatchRect(active.BatchSlots-1).GetCenter());
+        Click(active.PresetButton.GetCenter());
+        Click(active.PresetRow(PlatoonBook.FirstCustom).GetCenter());
+        Click(active.PlanSubmit.GetCenter());
+        Require(Line().Batches.Last().Plan?.Roster.Count(k=>k==Kind.Pioneer)==2,"Gespeicherte Vorlage abrufen");
+        Click(active.BatchRect(active.BatchSlots-1).GetCenter(),MouseButton.Right);
+        Require(Line().Count==count,"Zugplan per Rechtsklick stornieren");
+        Press(Key.F2);
+        Require(match.View.Succession==Succession.Suggest,"Anschluss vorschlagen als Vorgabe");
+        foreach (var mode in new[]{Succession.Hold,Succession.Automatic,Succession.Suggest})
+        {
+            Click(active.SuccessionButton.GetCenter());
+            Require(match.View.Succession==mode,"Führungswechsel in F2");
+        }
+        Press(Key.Escape);
+        GD.Print("ZUGVORLAGEN OK");
     }
 
     private async Task CheckLine(Main active, bool capture)
@@ -329,6 +406,9 @@ public partial class Lobby
         await Capture("Offiziersauftrag");
         Require(active.BuildingMenu==null,"Zugauftrag ohne Gebäudeauswahl");
         var fourth=active.SidebarRow(3).GetCenter();
+        Click(Main.PlatoonButton(active.SidebarRow(3)).GetCenter());
+        Require(active.PlannerOpen,"Auffüllen über die Zugzeile");
+        Press(Key.Escape);
         Click(Free(Kind.Medic));
         Click(fourth,MouseButton.Right,shift:true);
         if (match.View.Members(group.Number).Count()!=2)
@@ -455,6 +535,24 @@ public partial class Lobby
         if (match.View.Own.MaxBy(p=>p.Id) is not { Kind:Kind.Sniper, Automatic.Trench:true } ||
             match.View.Own.Count(p=>p.Automatic?.DefendAt==site)!=5)
             throw new Exception("Kasernenwechsel bei laufender Ausbildung");
+        Press(Key.O);
+        active._Process(2);
+        int? ready=match.View.Training[post.Id].ReadyAt;
+        Click(active.BatchRect(0).GetCenter());
+        Click(active.PlanFree.GetCenter());
+        Click(active.PlanSubmit.GetCenter());
+        Require(match.View.Training[post.Id].ReadyAt==ready,"Laufenden Offizier ohne Zeitverlust ändern");
+        active._Process(6);
+        var platoon=match.View.Platoons.Single(p=>p.Number==4);
+        int taken=match.View.Members(4).Count(p=>p.Kind==Kind.Infantry);
+        Require(taken>0 && platoon.Strength.Length==taken && match.View.Training.Count==0,
+            "Offizier übernimmt nur freie Infanterie bei Abschluss");
+        Click(Main.PlatoonButton(active.SidebarRow(3)).GetCenter());
+        await Capture("Zug-auffüllen");
+        Click(active.PlanSubmit.GetCenter());
+        Require(match.View.Training[post.Id].Count==12-taken && match.View.Pending(4,Kind.Sniper)==2 &&
+            match.View.Pending(4,Kind.Pioneer)==1 && match.View.Pending(4,Kind.Medic)==1,
+            "Übernommene Infanterie beim Auffüllen des Schützenzugs anrechnen");
         GD.Print("KASERNE IM NIEMANDSLAND OK");
     }
 }

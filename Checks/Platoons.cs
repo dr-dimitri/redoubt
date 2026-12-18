@@ -37,6 +37,8 @@ internal static partial class PlatoonChecks
 
     internal static void Run()
     {
+        Templates();
+        SuccessionChecks();
         DirectTraining();
         Defence();
         CoveredHits();

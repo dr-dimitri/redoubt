@@ -52,6 +52,11 @@ Zug. Einem einzelnen Trupp kannst du jederzeit ein eigenes Ziel geben.
 Mit <kbd>F2</kbd> entscheidest du, wie selbstständig er handelt.
 **Dein direkter Befehl hat Vorrang.**
 
+In der **Kaserne** kannst du [eigene Zugvorlagen](docs/Spielhandbuch.md#zugvorlagen)
+speichern. Mit **+** am Zug bestellst du die fehlenden Trupps nach.
+Fällt der Offizier, zeigt **!** einen möglichen [Führungswechsel](docs/Spielhandbuch.md#wenn-der-offizier-fällt)
+an. Ein freier Offizier übernimmt vor Ort den bisherigen Auftrag.
+
 ## Fünf Orte an der Somme
 
 In **Beaumont-Hamel** und **Pozières** spielst du gegen den Computer

@@ -1,3 +1,34 @@
+# Zugvorlagen und Führungswechsel · 18. Dezember 2026
+
+Im macOS-Export prüft `--abnahme` die [Zugplanung](screenshots/spiel/zugvorlage.png)
+auf beiden Spielseiten in Beaumont-Hamel und Pozières bei
+1024 × 640 und 2880 × 1800 Pixeln.
+Im geöffneten Planer steht die Spielzeit still. Der Test beginnt mit
+einer leeren Aufstellung, fügt Spezialisten hinzu, füllt mit Infanterie
+auf und speichert die Vorlage. Er ändert den Auftrag in der Warteschlange
+und storniert ihn per Rechtsklick. Die Einstellung unter **F2** beginnt
+bei **Anschluss vorschlagen** und lässt sich durch alle drei Modi schalten.
+
+| Prüfablauf | Ergebnis |
+| --- | --- |
+| Den laufenden Offiziersauftrag auf **Ohne Vorlage** mit **Freie Infanterie übernehmen** setzen. | Der Fertigstellungstermin bleibt gleich. Fünf Infanterietrupps schließen sich an. Die Kaserne bestellt keine weiteren Trupps. |
+| Über **+** beim vierten Zug den [Schützenzug auffüllen](screenshots/spiel/zug-auffuellen.png). | Die Kaserne bestellt drei Infanterietrupps, zwei Scharfschützen, einen Pionier und einen Sanitäter. |
+| In Serre mit einem freien Offizier in Sichtweite marschieren und den [Vorschlag](screenshots/spiel/fuehrungswechsel.png) bestätigen. | Nach seiner Ankunft führt der Offizier den Positionsauftrag fort. Der persönliche Halt eines Trupps bleibt bestehen. |
+
+`--zuege` prüft zusätzlich blockierte Wege, ausstehenden Ersatz,
+reservierte Plätze, konkurrierende Züge und den gemeinsamen Anschluss
+an einen anderen Zug. In `--spiele` nutzt die alliierte Seite den
+Vorschlag, die deutsche Seite weist den freien Offizier manuell zu.
+Beim Infanteriemassenangriff mit 39 sichtbaren Trupps auf dem M2 Pro
+lag die Bildzeit bei 1024 × 640 Pixeln und Zoom 10 oder 29 auf beiden
+Seiten im Median zwischen 16,63 und 16,69 ms. Das 95. Perzentil lag
+zwischen 17,52 und 17,98 ms bei einer Begrenzung auf 60 Bilder pro Sekunde.
+
+Mit geschlossenem Planer ergaben die beiden Fronttests im Vollbild
+bei 3456 × 2168 Pixeln und anfänglich 46 Trupps jeweils 32 Aufrufe
+für die Seitenleiste in 480 Bildern. Die Ebenen für Baukarten und
+Dialoge blieben in beiden Läufen bei null Aufrufen.
+
 # Baumenü neben dem Gebäude · 18. Dezember 2026
 
 Im macOS-Export prüft `--abnahme` die Baukarten am

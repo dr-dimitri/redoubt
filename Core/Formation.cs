@@ -97,6 +97,7 @@ public sealed partial class Battle
                         continue;
                     }
                     current = group with { Leader=next, Replacement=null };
+                    if (current.Order?.Task==Mission.Retreat) Withdraw(replacement,view);
                 }
                 var officer = pieces[current.Leader!.Value];
                 var order = current.Order;

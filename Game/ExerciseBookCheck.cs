@@ -296,10 +296,28 @@ public partial class Lobby
                             Click(active.ZoneBadge(2),MouseButton.Right);
                             break;
                         case LessonBook.Leader:
-                            Click(active.SidebarRow(0).GetCenter());
-                            Unit(6,true);
-                            Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
-                            Click(active.ManagementEntry(Main.Management.Commission).GetCenter());
+                            if (player==Side.Blue)
+                            {
+                                // The officer starts outside sight. A personal
+                                // march must finish before he can be offered.
+                                Unit(6);
+                                var origin=session.View.Own.Single(p=>p.Id==6).Cell;
+                                session.Command(origin with { X=origin.X+4 });
+                                for (int i=0;i<48 && session.View.Platoons.Single().Offer==null;i++)
+                                    active._Process(Session.StepSeconds);
+                                Check(session.View.Platoons.Single().Offer==new OfficerOffer(6,null),"Freie Führung in Sicht");
+                                Click(Main.PlatoonButton(active.SidebarRow(0)).GetCenter());
+                                Check(active.PlannerOpen,"Vorschlag öffnen");
+                                await Capture(tag+"-Übernahme");
+                                Click(active.AcceptLeadership.GetCenter());
+                            }
+                            else
+                            {
+                                Click(active.SidebarRow(0).GetCenter());
+                                Unit(6,true);
+                                Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
+                                Click(active.ManagementEntry(Main.Management.Commission).GetCenter());
+                            }
                             Check(session.View.Platoons.Single().Replacement==6,"Zuweisung");
                             break;
                         case LessonBook.Release:

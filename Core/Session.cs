@@ -52,6 +52,8 @@ public sealed partial class Session(Func<Battle> create, Side player, Difficulty
         foreach (var side in Enum.GetValues<Side>()) previous.SetTargetEvaluator(side,null);
         Match = create();
         Player = initialSide;
+        foreach (var side in Enum.GetValues<Side>())
+            Match.SetSuccession(side,previous.Observe(side).Succession);
         if (Attempt is { } old)
         {
             old.Stop(AttemptState.Restarted);
