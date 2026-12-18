@@ -2,6 +2,9 @@ using System.Collections.Immutable;
 
 namespace Redoubt;
 
+// A reserved trench or support position, distinct from a fallback at a building.
+public sealed record RetreatToPost(Posting Post) : Assignment(OrderKind.Retreat);
+
 // Keep each squad's real retreat destination reserved during a short stop.
 // The moving group must actually reach the next line before roles can change.
 public sealed record Rearguard(int Started, int Number, ImmutableArray<int> Covering,
@@ -25,12 +28,14 @@ public sealed partial class Battle
         var view=Observe(side);
         var troops=view.Own.Where(p=>p.Kind.GroundTroop() && p.Ready(Tick)).OrderBy(p=>p.Id).ToArray();
         if (troops.Length==0) return "Keine einsatzbereiten Fußtrupps";
+        bool trenches=Map.Lines[(int)side].Front.Count>0;
+        if (trenches) ReturnToLine(view,troops);
         foreach (var group in troops.GroupBy(p=>p.PlatoonNumber))
         {
             if (group.Key is int n && platoons[(int)side][n] is { Leader:int id } platoon &&
                 group.FirstOrDefault(p=>p.Id==id) is Piece leader)
                 WithdrawPlatoon(view,platoon,leader,group,true);
-            else
+            else if (!trenches)
                 foreach (var p in group) WithdrawFoot(p,view,null);
         }
         int waiting=troops.Count(p=>pieces[p.Id].Waiting);
@@ -39,23 +44,26 @@ public sealed partial class Battle
 
     private bool WithdrawPlatoon(BattleView view,Platoon group,Piece officer,IEnumerable<Piece> members,bool all)
     {
-        var followers=members.Where(p=>p.Id!=officer.Id && (all || p.CanFollowPlatoon)).ToArray();
-        var fighters=members.Where(p=>!p.Kind.SupportRole() && p.Kind!=Kind.Pioneer &&
-            (all || p.CanFollowPlatoon || p.Automatic?.AfterRetreat==true)).ToArray();
-        bool settled=fighters.Length>0 && fighters.All(AtLine);
-        Piece? anchor=null;
-        if (settled) FinishRetreat(officer);
-        else if (!Withdraw(officer,view,null,out anchor))
+        Cell goal;
+        if (Map.Lines[(int)view.Side].Front.Count>0)
         {
-            if (!all) return false;
-            AwaitRetreat(officer);
+            if (!all) ReturnToLine(view,[..members.Where(p=>p.Id==officer.Id || p.CanFollowPlatoon)]);
+            goal=pieces[officer.Id].Target ?? officer.Cell;
         }
-        foreach (var p in followers)
-            if (settled && p.Kind.SupportRole()) FinishRetreat(p);
-            else WithdrawFoot(p,view,anchor);
+        else
+        {
+            if (!WithdrawToLandmark(officer,view,null,out var anchor))
+            {
+                if (!all) return false;
+                AwaitRetreat(officer);
+            }
+            foreach (var p in members.Where(p=>p.Id!=officer.Id && (all || p.CanFollowPlatoon)))
+                WithdrawFoot(p,view,anchor);
+            goal=anchor?.Cell ?? Map.Base(view.Side);
+        }
         platoons[(int)view.Side][group.Number]=group with
         {
-            Order=new(Mission.Retreat,anchor?.Cell ?? Map.Base(view.Side)), Contact=null, Returning=null,
+            Order=new(Mission.Retreat,goal), Contact=null, Returning=null,
             Decision=null, Bound=null, Guard=null, ReleasedEnemy=null, ResumeAt=0, Regrouping=[]
         };
         return true;
@@ -69,12 +77,62 @@ public sealed partial class Battle
 
     private void WithdrawFoot(Piece unit,BattleView view,Piece? anchor)
     {
-        // Troops already defending the line can cover returning comrades.
-        // Leave promotion, spacing and reserve selection to AssignPost.
-        if (!unit.Kind.SupportRole() && unit.Kind!=Kind.Pioneer && AtLine(unit))
-            FinishRetreat(unit,inTrench:true);
-        else if (!Withdraw(unit,view,anchor))
+        if (!Withdraw(unit,view,anchor))
             AwaitRetreat(unit);
+    }
+
+    private void ReturnToLine(BattleView view,Piece[] troops)
+    {
+        // A column can initially surround one of its members. Its starting
+        // cells are traversable, but never available as someone else's post.
+        ApplyCommand(view.Side,troops.Select(p=>p.Id),null);
+        var departing=troops.Where(p=>!AtLine(p) || board.Ladders.Contains(p.Cell)).Select(p=>p.Id).ToHashSet();
+        void Send(Piece p)
+        {
+            if (!WithdrawToPost(pieces[p.Id],view,departing) && !WithdrawToLandmark(p,view,null,out _))
+                AwaitRetreat(p);
+        }
+        foreach (var p in troops.Where(p=>!p.Kind.SupportRole() && p.Kind!=Kind.Pioneer)) Send(p);
+
+        var line=Map.Lines[(int)view.Side];
+        var marching=troops.Select(p=>pieces[p.Id]).Where(p=>p.Assignment is RetreatToPost { Post.Trench:true });
+        // The last reservations can put a flamethrower next to a squad
+        // assigned earlier. Resolve spacing before anyone starts walking.
+        foreach (var p in marching)
+        {
+            var post=((RetreatToPost)p.Assignment!).Post;
+            if (ChoosePost(p,view,post,departing) is { Post.Trench:true } plan && plan.At!=p.Target)
+                pieces[p.Id]=p with { Target=plan.At };
+        }
+        var obstacles=view.Own.Concat(view.Contacts).Where(p=>p.Kind!=Kind.Biplane && !departing.Contains(p.Id)).OccupiedCells();
+        foreach (var row in marching.GroupBy(p=>line.Front.Contains(p.Target!.Value)))
+            MatchTrenchPositions(row,line,obstacles);
+
+        // Officers and medics follow the positions reserved by their platoon.
+        view=Observe(view.Side);
+        foreach (var p in troops.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer)) Send(p);
+    }
+
+    private bool WithdrawToPost(Piece unit,BattleView view,IReadOnlySet<int>? departing=null)
+    {
+        var line=Map.Lines[(int)unit.Side];
+        if (line.Front.Count==0) return false;
+        var order=new Posting(null,!unit.Kind.SupportRole() && unit.Kind!=Kind.Pioneer && AtLine(unit),AfterRetreat:true);
+        // Use the same passage rules for planning and execution, including
+        // a ladder already manned by an automatic defender.
+        var mover=unit with { Target=null, Automatic=null, Assignment=new RetreatToPost(order) };
+        var plan=unit.Kind.SupportRole() ? null : ChoosePost(mover,view,order,departing);
+        if (plan==null)
+        {
+            if (SupportPlace(mover,view,returning:true,departing) is not Cell spot) return false;
+            plan=(spot,order with {Trench=false});
+        }
+        var (goal,post)=plan.Value;
+        if (departing==null) ApplyCommand(unit.Side,[unit.Id],null);
+        var ready=pieces[unit.Id];
+        pieces[unit.Id]=goal==unit.Cell ? ready with { Automatic=post } :
+            ready with { Target=goal, Assignment=new RetreatToPost(post) };
+        return true;
     }
 
     // A full rally point delays the retreat, it must not reinstate an attack.
@@ -82,6 +140,14 @@ public sealed partial class Battle
     {
         ApplyCommand(unit.Side,[unit.Id],null);
         pieces[unit.Id]=pieces[unit.Id] with { Assignment=new(OrderKind.Retreat), Waiting=true };
+    }
+
+    // Approach the assigned post from open ground where possible. Entering
+    // at a different squad's seat can trap the column between two defenders.
+    public static Cell[]? RetreatPath(BattleView view,Piece unit,Cell goal,IReadOnlySet<Cell> occupied)
+    {
+        int Cost(Cell c) => c!=goal && view.Board.Trenches.Contains(c) && !view.Board.Exit(c,view.Breaches) ? 8 : 0;
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Cost,firstStep:Blocked(unit,view));
     }
 
     internal static Func<Cell,bool> SafeSupportRoute(BattleView view,bool avoidShells=true)
@@ -102,35 +168,48 @@ public sealed partial class Battle
 
     // The line is allocated by AssignPost. Find a place for the staff behind
     // it without occupying a trench seat or changing the squads' assignments.
-    private void SupportPlatoon(Piece unit,BattleView view,int number)
+    private void SupportPlatoon(Piece unit,BattleView view)
     {
         if (unit.Treating!=null) return;
-        var members=view.Members(number).Where(p=>p.Id!=unit.Id && p.Ready(Tick) && !p.Underground(Tick)).ToArray();
-        var line=members.Where(p=>p.Automatic is {AfterRetreat:true,Trench:true}).ToArray();
-        var troops=line.Length>0 ? line : members.Where(p=>!p.Kind.SupportRole() && p.Withdrawing).ToArray();
-        if (troops.Length==0) troops=members.Where(p=>p.Kind!=Kind.Medic).ToArray();
-        var positions=troops.Select(p=>p.Withdrawing ? p.Target ?? p.Cell : p.Cell).ToArray();
+        var target=SupportPlace(unit,view,returning:false);
+        if (target==unit.Cell) target=null;
+        if (target!=unit.Target) pieces[unit.Id]=unit with { Target=target };
+    }
+
+    private Cell? SupportPlace(Piece unit,BattleView view,bool returning,IReadOnlySet<int>? departing=null)
+    {
+        var members=unit.PlatoonNumber is int n ?
+            view.Members(n).Where(p=>p.Id!=unit.Id && p.Ready(Tick) && !p.Underground(Tick)).ToArray() : [];
+        var troops=members.Where(p=>p.Automatic is {AfterRetreat:true,Trench:true} ||
+            p.Assignment is RetreatToPost { Post.Trench:true }).ToArray();
+        var line=Map.Lines[(int)unit.Side];
+        if (troops.Length==0 && !returning)
+        {
+            troops=members.Where(p=>!p.Kind.SupportRole() && p.Withdrawing).ToArray();
+            if (troops.Length==0) troops=members.Where(p=>p.Kind!=Kind.Medic).ToArray();
+        }
+        var positions=troops.Length==0 && returning
+            ? [line.Front.MinBy(c=>c.Distance(unit.Cell))]
+            : troops.Select(p=>p.Withdrawing ? p.Target ?? p.Cell : p.Cell).ToArray();
         var blocked=Blocked(unit,view);
         var claimed=Reserved(unit);
+        if (returning) AllowPassage(unit,view,blocked,claimed,departing);
         var safe=SafeSupportRoute(view);
         bool Free(Cell c) => board.Open(c) && !board.Trenches.Contains(c) && safe(c) &&
             !blocked.Contains(c) && !claimed.Contains(c) &&
             !view.Own.Any(p=>p.Kind==Kind.Flame && (p.Target ?? p.Cell).Distance(c)<=2);
         var choices=positions.SelectMany(c=>Nearby(c,3)).Distinct().Where(Free)
-            .OrderBy(c=>Map.Lines[(int)unit.Side].BeyondFront(c))
+            .OrderBy(line.BeyondFront)
             .ThenBy(c=>Board.Cardinal(c).Any(board.Trenches.Contains))
             .ThenByDescending(c=>positions.Count(at=>c.Within(at,Platoon.Radius)))
             .ThenBy(c=>positions.Sum(at=>c.Distance(at))-(view.Cover(c) ? 4 : 0)-(c==(unit.Target ?? unit.Cell) ? 2 : 0))
             .ThenBy(c=>c.Distance(unit.Cell));
-        Cell? target=null;
         foreach (var c in choices)
         {
-            if (c==unit.Cell) break;
-            if (board.Route(unit.Cell,c,blocked,breaches,leaveHouse:unit.Garrisoned,allowed:safe)==null) continue;
-            target=c;
-            break;
+            if (c==unit.Cell || board.Route(unit.Cell,c,blocked,breaches,leaveHouse:unit.Garrisoned,
+                allowed:returning ? null : safe)!=null) return c;
         }
-        if (target!=unit.Target) pieces[unit.Id]=unit with { Target=target };
+        return null;
     }
 
     private Platoon ArrangeRetreat(Platoon group,Piece officer,Piece[] members,BattleView view)

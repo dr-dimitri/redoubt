@@ -19,7 +19,7 @@ public partial class Main
         new(OrderKind.Cover,"Deckung",Key.D,"Freie Deckung aufsuchen. Danach gilt wieder der Zugauftrag oder F2."),
         new(OrderKind.Ambush,"Hinterhalt",Key.H,"Der nächste erreichbare Infanterietrupp wartet nach 3 s unbeobachtet im Haus oder Trichter."),
         new(OrderKind.Capture,"Einnehmen",Key.Z,"Nächstes freies oder gegnerisches Ziel einnehmen. Buchstaben wählen das Ziel direkt."),
-        new(OrderKind.Retreat,"Rückzug",Key.T,"Zur eigenen Linie zurückkehren. Flugzeuge kehren um. Umschalt + T ruft alle Fußtrupps zurück."),
+        new(OrderKind.Retreat,"Rückzug",Key.T,"Eigene Gräben von vorne auffüllen. Flugzeuge kehren um. Umschalt + T ruft alle Fußtrupps zurück."),
         new(OrderKind.Stop,"Halt",Key.S,"Aufträge, Versorgung und Reparatur stoppen. Bodentrupps bleiben bis J oder zum Folgebefehl hier."),
         new(null,"Zentrieren",Key.C,"Kamera auf die ausgewählten Einheiten richten.")
     ];

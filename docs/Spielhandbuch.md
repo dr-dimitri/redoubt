@@ -509,7 +509,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
 | Z | Einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
 | Z + Ziffer | Zug auswählen | Z halten und die Nummer drücken. Die 0 steht für Zug 10. |
-| T | Rückzug | Bodentrupps kehren zur eigenen Stellung zurück, feuern unterwegs weiter und verteilen sich danach automatisch. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
+| T | Rückzug | Kampftrupps gehen direkt zu ihren Plätzen im eigenen Graben und feuern unterwegs weiter. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | Umschalt + T | Gesamtrückzug | Alle eigenen einsatzbereiten Fußtrupps ziehen sich zurück, auch ohne Auswahl. Ersetzt auch persönliche Aufträge. Geschütze und Flugzeuge behalten ihre Aufträge. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Freigeben | Löst Halt, Stellung oder Verteilung nach dem Rückzug. Die Trupps folgen wieder dem Offizier oder ihrer Autonomie. Laufende Märsche und Patrouillen bleiben erhalten. |
@@ -624,15 +624,19 @@ Trupps folgen dem Zugrückzug.
 #### Geordneter Rückzug
 
 Wähle den Offizier oder seinen vollständigen Zug und drücke **T**. Der
-Offizier führt die freien Mitglieder zur eigenen Befestigung oder zum HQ.
-Jeder Trupp sucht einen eigenen Platz am gemeinsamen Ziel. Wer schon im
-eigenen Graben steht, kann die Rückkehr der anderen von dort aus decken.
+Offizier führt die freien Mitglieder direkt zur eigenen Grabenlinie.
+Infanterie, Scharfschützen und Flammenwerfer reservieren beim Befehl
+je einen Platz. Sie füllen zuerst den **vorderen Graben** auf. Erst wenn
+dort alle erreichbaren Plätze besetzt oder vergeben sind, folgen die
+hinteren Gräben. Frei werdende Frontplätze werden wieder besetzt.
+Wer schon im eigenen Graben steht, kann die Rückkehr der anderen decken.
 Verteidigen bereits alle Kampftrupps den Graben, bleiben Offizier und
 Sanitäter bei ihnen.
 
 **Umschalt + T** erreicht alle eigenen Fußtrupps gleichzeitig. Jeder Zug
 nutzt seine eingestellte Taktik. Freie Trupps und Trupps ohne Offizier
-ziehen sich selbstständig zurück. Auch Halt, Patrouillen, Hausbesetzungen
+ziehen sich selbstständig zurück. Alle Züge stimmen ihre Grabenplätze
+aufeinander ab. Auch Halt, Patrouillen, Hausbesetzungen
 und gezielte Reparaturen weichen diesem Befehl. Die Auswahl bleibt erhalten.
 Ist der Rückweg blockiert, suchen die betroffenen Trupps jede Spielsekunde
 erneut nach einem freien Weg.
@@ -1203,11 +1207,13 @@ bis sie einen neuen Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
 Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
 freien Platz.
 
-Für den Einzelrückzug zählt der kürzeste begehbare Weg zu fertigen Sandsäcken,
-MG-Nestern oder Artilleriestellungen. Ist kein Platz erreichbar, suchen
-die Trupps getrennte Felder beim eigenen Hauptquartier. Fällt eine Stellung
-unterwegs aus, suchen sie ein neues Ziel. Erst bei der Ankunft beginnt
-die [automatische Verteilung](#automatische-verteilung). Die Karte zeigt Rückzugswege in
+Auch einzelne Kampftrupps steuern beim Rückzug direkt ihren Platz im
+eigenen Graben an. Für die Platzwahl gilt die
+[automatische Verteilung](#automatische-verteilung). Das HQ dient dabei
+zur Orientierung für die erste Position. Nur wenn weder ein Grabenplatz
+noch ein Reserveplatz erreichbar ist, kommen fertige Sandsäcke, MG-Nester,
+Artilleriestellungen und zuletzt das HQ als Ausweichziele infrage.
+Die Karte zeigt Rückzugswege in
 Türkis und Angriffsziele in Orange. Ein neuer Rechtsklick auf die Karte
 ersetzt den jeweiligen Auftrag.
 
@@ -1333,8 +1339,8 @@ Auf **Stufe 4** können freie Trupps bei beiden Einstellungen selbstständig
 andere Ziele wählen. Wähle einen Trupp auf der Karte, um unten seinen Auftrag zu sehen.
 Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
 eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
-Nach **Rückzug (T)** gilt bei Ankunft die bisherige Grabenverteilung
-unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
+Bei **Rückzug (T)** und **Umschalt + T** gilt diese Grabenverteilung
+ab dem Befehl unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
 
 ### Schutz bei direktem Beschuss
 

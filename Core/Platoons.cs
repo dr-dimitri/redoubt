@@ -63,7 +63,11 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
             if (view.Members(Number).Any(p=>p.Assignment?.Kind==OrderKind.Retreat && p.Waiting))
                 return "Rückweg blockiert";
             if (view.Members(Number).Any(p=>p.Assignment?.Kind==OrderKind.Retreat))
-                return view.Tick<ResumeAt ? "Rückzug · Sammeln" : "Rückzug · Geschlossen";
+            {
+                if (view.Tick<ResumeAt) return "Rückzug · Sammeln";
+                return view.Members(Number).Any(p=>p.Assignment is RetreatToPost { Post.Trench:true })
+                    ? "Graben besetzen" : "Rückzug · Geschlossen";
+            }
             var line=view.Members(Number).Where(p=>p.Automatic is {AfterRetreat:true,Trench:true});
             return !line.Any() ? "Reserve · J" : line.Any(p=>p.Target!=null) ? "Graben besetzen" : "Graben verteidigen";
         }

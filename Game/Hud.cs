@@ -568,6 +568,7 @@ public partial class Main
                         var lane = p.Response==null ? Battle.TravelObstacles(view,p) : occupied;
                         path = (p.Assignment is GunMove ? Battle.GunRoute(view,p.Cell,target) :
                             p.Station!=null && p.Target==null && p.Response==null ? Battle.FormationRoute(view,p,target) :
+                            p.Assignment is RetreatToPost && p.Response==null ? Battle.RetreatPath(view,p,target,lane) :
                             p.Assignment is TrenchOrder && p.Response==null
                             ? Battle.AssaultPath(view,p,target,lane)
                             : view.Board.Route(p.Cell,target,lane,view.Breaches,reach,p.Garrisoned,

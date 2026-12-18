@@ -5,9 +5,13 @@ internal static partial class PlatoonChecks
     private static void Withdrawal(Side side)
     {
         Cell At(int x,int y) => new(side==Blue ? x : 31-x,y);
-        Battle Start(MarchTactic tactic,Kind enemy=Kind.Nest)
+        Battle Start(MarchTactic tactic,Kind enemy=Kind.Nest,bool trenches=false)
         {
-            var game=Field();
+            var game=Field(terrain:rows=>
+            {
+                if (trenches)
+                    for (int y=2;y<=14;y++) rows[y][At(8,y).X]='L';
+            });
             int leader=Add(game,Kind.Officer,At(15,8),side);
             int[] ids=[leader,Add(game,Kind.Medic,At(14,9),side),Add(game,Kind.Flame,At(16,6),side),
                 Add(game,Kind.Infantry,At(17,8),side,60)];
@@ -47,6 +51,12 @@ internal static partial class PlatoonChecks
             Require(Group().Guard==null && View().Members(1).All(p=>p.Automatic?.AfterRetreat==true),
                 $"Nachhut zurückgelassen · {side} {tactic}");
         }
+        var direct=Start(MarchTactic.Flexible,trenches:true);
+        direct.Advance();
+        var column=direct.Observe(side);
+        Require(column.Platoons.Single().Guard is {Number:1} detail &&
+            column.Members(1).Where(p=>detail.Includes(p.Id)).All(p=>p.Target?.X==At(8,0).X && p.LastAttack==1),
+            "Sicherung auf dem direkten Weg zum Graben");
         var light=Start(MarchTactic.Flexible,Kind.Infantry);
         light.Advance();
         Require(light.Observe(side).Platoons.Single().Guard?.Number==0,"Leichter Beschuss");
@@ -201,7 +211,7 @@ internal static partial class PlatoonChecks
             int medic=Add(g,Kind.Medic,new(X(7),7),side);
             int[] ids=[Add(g,Kind.Infantry,new(X(6),8),side),Add(g,Kind.Flame,new(X(8),8),side),
                 Add(g,Kind.Sniper,new(X(6),9),side),Add(g,Kind.Infantry,new(X(8),9),side)];
-            Add(g,Kind.Sandbags,new(X(7),8),side);
+            Add(g,Kind.Sandbags,new(X(4),8),side);
             Add(g,Kind.Barracks,new(X(2),14),side);
             if (platoon)
             {
@@ -209,6 +219,11 @@ internal static partial class PlatoonChecks
                 g.Order(side,[leader],OrderKind.Retreat);
             }
             else g.Order(side,ids,OrderKind.Retreat);
+            var plans=g.Observe(side).Own.Where(p=>ids.Contains(p.Id)).ToArray();
+            Require(plans.All(p=>p.Assignment?.Kind==OrderKind.Retreat && p.Target?.X==X(10)) &&
+                plans.Select(p=>p.Target).Distinct().Count()==ids.Length,
+                $"Grabenplätze beim Befehl reservieren · {side} · Zug={platoon} "+
+                string.Join(" ",plans.Select(p=>$"{p.Cell}>{p.Target}")));
             Step(g,160);
             var view=g.Observe(side);
             var posted=view.Own.Where(p=>ids.Contains(p.Id)).ToArray();
@@ -229,20 +244,120 @@ internal static partial class PlatoonChecks
             return posted.Select(p=>p.Cell).ToArray();
         }
         Require(Seats(true).SequenceEqual(Seats(false)),"Rückzug ändert die Grabenverteilung");
-        foreach (var map in Somme.Maps.Concat(Somme.TrenchMaps))
+        var shortMap=Field(terrain:rows=>
         {
-            var game=new Battle(map,practice:true);
-            var result=game.RetreatAll(side);
-            var before=game.Observe(side);
-            Require(before.Platoons.All(g=>g.Order?.Task==Mission.Retreat) &&
-                before.Own.Count(p=>p.Withdrawing)==39,$"Drei volle Züge · {map.Name} {side} {result}");
-            Step(game,360);
-            var view=game.Observe(side);
-            var fighters=view.Own.Where(p=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame).ToArray();
-            var missing=fighters.Where(p=>p.Automatic?.Trench!=true || p.Target!=null ||
-                !view.Board.Trenches.Contains(p.Cell)).ToArray();
-            Require(fighters.Length==30 && missing.Length==0,$"Rückkehr zur Linie · {map.Name} {side} "+
-                string.Join(" ",missing.Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
+            for (int y=5;y<=8;y++) rows[y][X(10)]=rows[y][X(6)]='L';
+        }).Map;
+        var crowded=new Battle(shortMap,1916,true,shortMap.Starts.Where(p=>p.Kind==Kind.HQ));
+        int officer=Add(crowded,Kind.Officer,new(X(14),7),side);
+        int[] team=[..Enumerable.Range(4,6).Select(y=>Add(crowded,Kind.Infantry,new(X(15),y),side))];
+        Require(crowded.Enlist(side,[officer,..team])==null,"Kurze Front vorbereiten");
+        crowded.RetreatAll(side);
+        Piece[] Soldiers()=>crowded.Observe(side).Members(1).Where(p=>p.Kind==Kind.Infantry).OrderBy(p=>p.Id).ToArray();
+        var seats=Soldiers().Select(p=>p.Target).ToArray();
+        Require(seats.Distinct().Count()==6 && seats.Take(4).All(c=>c?.X==X(10)) &&
+            seats.Skip(4).All(c=>c?.X==X(6)),"Zuerst die vier Frontplätze, dann der zweite Graben");
+        Step(crowded,120);
+        Require(Soldiers().Count(p=>p.Cell.X==X(10))==4 && Soldiers().Count(p=>p.Cell.X==X(6))==2 &&
+            Soldiers().All(p=>p.Automatic?.Trench==true && p.Target==null),"Besetzung beider Gräben");
+        Require(crowded.Command(side,[team[0]],new(X(12),8))==null,"Frontplatz räumen");
+        Step(crowded,80);
+        Require(Soldiers().Count(p=>p.Cell.X==X(10))==4 && Soldiers().Count(p=>p.Cell.X==X(6))==1,
+            "Nachrücken aus dem zweiten Graben");
+
+        // A late arrival has to cross the only ladder in a fully manned line.
+        var wall=Field(terrain:rows=>
+        {
+            for (int y=0;y<rows.Length;y++) rows[y][X(10)]=y==8 ? 'L' : '~';
+            rows[8][X(6)]='L';
+        }).Map;
+        var full=new Battle(wall,1916,true,wall.Starts.Where(p=>p.Kind==Kind.HQ));
+        var defenders=wall.Lines[(int)side].Front.ToDictionary(c=>Add(full,Kind.Infantry,c,side));
+        full.RetreatAll(side);
+        int extra=Add(full,Kind.Infantry,new(X(15),8),side);
+        var rear=new Cell(X(6),8);
+        full.Order(side,[extra],OrderKind.Retreat);
+        Require(full.Observe(side).Own.Single(p=>p.Id==extra).Target==rear,
+            "Zweiter Graben durch besetzte Leiter erreichbar");
+        Step(full,100);
+        var settled=full.Observe(side).Own.ToDictionary(p=>p.Id);
+        Require(settled[extra].Cell==rear && settled[extra].Automatic?.Trench==true &&
+            defenders.All(d=>settled[d.Key].Cell==d.Value && settled[d.Key].Automatic?.Trench==true),
+            "Nachzügler im zweiten Graben und Leiterschutz wieder am Platz");
+
+        foreach (var map in Somme.PracticeMaps.Concat(Somme.TrenchMaps))
+        {
+            var practice=new Battle(map,practice:true);
+            CheckLine(practice,side);
+            CheckLine(ForwardPlatoons(map,side),side);
+            var line=map.Lines[(int)side];
+            if (line.Rear.Count<6) continue;
+            var wave=ForwardPlatoons(map,side,reinforcements:line.Front.Count+6-30);
+            wave.RetreatAll(side);
+            Step(wave,360);
+            var posted=wave.Observe(side).Own.Where(p=>p.Automatic?.Trench==true && p.Target==null).ToArray();
+            Require(line.Front.IsSubsetOf(posted.Select(p=>p.Cell)) &&
+                posted.Count(p=>line.Rear.Contains(p.Cell))==6,$"Voller Graben · {map.Name} {side} · "+
+                string.Join(" ",wave.Observe(side).Own.Where(p=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame &&
+                    (p.Automatic?.Trench!=true || p.Target!=null)).Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
         }
+    }
+
+    // Repeat the full practice deployment in front of the trenches. Keep
+    // each squad's lane and put it on the first free site beyond the line.
+    private static Battle ForwardPlatoons(Scenario map,Side side,int reinforcements=0)
+    {
+        var troops=new Battle(map,practice:true).Observe(side).Own.Where(p=>p.Kind.GroundTroop());
+        var game=new Battle(map,1916,true,map.Starts.Where(p=>p.Kind==Kind.HQ));
+        var line=map.Lines[(int)side];
+        var occupied=new HashSet<Cell>();
+        int Deploy(Cell front,Kind kind)
+        {
+            var site=Enumerable.Range(4,14).Select(d=>line.Behind(front,-d))
+                .First(c=>map.Board.Open(c) && !map.Board.Trenches.Contains(c) &&
+                    map.Board.Route(front,c)!=null && occupied.Add(c));
+            return Add(game,kind,site,side);
+        }
+        foreach (var group in troops.GroupBy(p=>p.PlatoonNumber))
+        {
+            var ids=group.Select(p=>Deploy(line.Front.Single(c=>c.Y==p.Cell.Y),p.Kind)).ToArray();
+            Require(game.Enlist(side,ids)==null,"Zug im Niemandsland aufstellen");
+        }
+        foreach (var front in line.Front.OrderBy(line.Lane).Take(reinforcements))
+            Deploy(front,Kind.Infantry);
+        return game;
+    }
+
+    private static void CheckLine(Battle game,Side side)
+    {
+        var map=game.Map;
+        var line=map.Lines[(int)side];
+        var result=game.RetreatAll(side);
+        var before=game.Observe(side);
+        Require(before.Platoons.All(g=>g.Order?.Task==Mission.Retreat && g.Status(before)=="Graben besetzen") &&
+            before.Own.Count(p=>p.Withdrawing)==39,$"Drei volle Züge · {map.Name} {side} {result} "+
+                string.Join(" ",before.Own.Where(p=>p.Waiting).Select(p=>$"{p.Kind} {p.Id} {p.Cell}>{p.Target}"))+
+                $" · Front {line.Front.Count}");
+        static bool Fighter(Piece p)=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame;
+        // Check the destinations from the moment of the order, including
+        // any reassignment in transit. Final positions alone miss an HQ detour.
+        for (int i=0;i<360;i++)
+        {
+            var troops=game.OwnState(side).Own.Where(p=>p.Kind.GroundTroop()).ToArray();
+            var seats=troops.Where(Fighter).Select(p=>p.Target ?? p.Cell).ToArray();
+            Require(seats.Distinct().Count()==30 && seats.All(line.Front.Contains) &&
+                troops.Select(p=>p.Cell).Distinct().Count()==39 &&
+                troops.All(p=>p.Assignment is RetreatToPost || p.Automatic?.AfterRetreat==true),
+                $"Grabenplätze · {map.Name} {side} · Schritt {game.Tick} · "+string.Join(" ",seats));
+            game.Advance();
+        }
+        var view=game.Observe(side);
+        var missing=view.Own.Where(p=>Fighter(p) && (p.Automatic?.Trench!=true ||
+            p.Target!=null || !line.Front.Contains(p.Cell))).ToArray();
+        Require(missing.Length==0,$"Rückkehr zur Linie · {map.Name} {side} "+
+            string.Join(" ",missing.Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
+        Require(view.Own.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer).All(p=>
+            p.Automatic?.AfterRetreat==true && !line.BeyondFront(p.Cell) && !view.Board.Trenches.Contains(p.Cell)),
+            $"Unterstützung hinter der Linie · {map.Name} {side}");
     }
 }

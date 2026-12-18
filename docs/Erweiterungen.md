@@ -511,8 +511,12 @@ Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
   unverändert. `WithdrawPlatoon` koordiniert jeden Zug einzeln.
   `Platoon.Guard` hält die Sicherung und die Ausgangsfelder der
   absetzenden Trupps fest. `FightOnMarch` unterbricht nur die Bewegung,
-  damit die Rückzugsziele reserviert bleiben. `AssignPost` verteilt
-  Kampfeinheiten wie bisher. `SupportPlatoon` wählt für Offiziere und
+  damit die Rückzugsziele reserviert bleiben. `ChoosePost` legt beim
+  Rückzugsbefehl und beim späteren Nachrücken die Plätze nach denselben
+  Regeln fest. `RetreatToPost` reserviert das Ziel während des Marsches.
+  `RetreatPath` gilt für Bewegung und Vorschau. An einer besetzten Leiter
+  kann ein automatisch zurückgekehrter Verteidiger kurz Platz machen.
+  Sein ursprünglicher Posten bleibt reserviert. `SupportPlatoon` wählt für Offiziere und
   Sanitäter Plätze außerhalb des Grabens. Prüfe Platzwahl, Wechsel der
   Sicherung, Einschläge und Zugsicht mit [Retreat.cs](../Checks/Retreat.cs).
   Der Zug besitzt einen Auftrag, jedes Mitglied ein

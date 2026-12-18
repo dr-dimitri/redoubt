@@ -350,6 +350,18 @@ public partial class Lobby
         Press(Key.T,shift:true);
         Require(match.Selection.Count==0 && match.View.Own.Count(p=>p.Withdrawing)==39,
             "Umschalt + T ohne Auswahl");
+        var goals=match.View.Own.Where(p=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame)
+            .Select(p=>p.Target ?? p.Cell).ToArray();
+        Require(goals.Distinct().Count()==30 && goals.All(match.View.Board.Trenches.Contains),
+            "Grabenplätze sofort nach Umschalt + T");
+        active._Process(90);
+        Require(match.View.Own.Count(p=>p.Automatic?.Trench==true && p.Target==null)==30,
+            "Grabenbesetzung mit drei Zügen");
+        Press(Key.Q);
+        Press(Key.C);
+        active._Process(1);
+        await Drawn();
+        await Capture("Gesamtrückzug-"+active.Location.Name);
         RestartGame();
         Click(active.SidebarRow(0).GetCenter(),twice:true);
         Click(active.Marker(members.First(p=>p.Kind==Kind.Flame)));
@@ -565,8 +577,8 @@ public partial class Lobby
         if (Squad().Automatic!=null || Squad().Cell!=trained.Cell)
             throw new Exception("Halt beendet Automatik nicht");
         Press(Key.T);
-        if (Squad().Assignment?.Kind!=OrderKind.Retreat)
-            throw new Exception("Rückzug über die Tastatur fehlt");
+        if (!Squad().Withdrawing || (Squad().Target ?? Squad().Cell)!=trained.Cell)
+            throw new Exception("Rückzug räumt den bisherigen Grabenplatz");
         active._Process(65);
         if (Squad().Automatic is not {Trench:true} || !match.View.Board.Trenches.Contains(Squad().Cell))
             throw new Exception("Automatische Verteilung nach Rückzug fehlt");

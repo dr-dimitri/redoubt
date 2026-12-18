@@ -590,14 +590,20 @@ public sealed partial class Battle
             // A route must not bend around an unseen ambush. The actual
             // step below still checks physical occupancy and blocked corners.
             var known=TravelObstacles(board,piece,Tick,pieces.Values);
+            // Try another approach before giving up a reserved trench seat.
+            if (piece.Assignment is RetreatToPost && queue.TryGetValue(id,out var delay) &&
+                Tick-delay.Since>=TicksPerSecond && delay.Next!=goal)
+                known.Add(delay.Next);
             var corners=hidden.Length==0 ? occupied : new HashSet<Cell>(occupied);
             foreach (var guard in hidden)
                 if (guard.Side!=piece.Side) corners.Remove(guard.Cell);
-            var path = piece.Assignment is TrenchOrder
+            var path = piece.Assignment is RetreatToPost
+                ? RetreatPath(View(piece.Side),piece,goal,known)
+                : piece.Assignment is TrenchOrder
                 ? AssaultPath(View(piece.Side),piece,goal,known)
                 : board.Route(piece.Cell,goal,known,breaches,reach,piece.Garrisoned,piece.Entering,limit,corners);
             // Still approach an enemy blocking the only pass.
-            if (path==null && piece.WaitFor==null)
+            if (path==null && piece.WaitFor==null && piece.Assignment is not RetreatToPost)
                 path=board.Route(piece.Cell,goal,null,breaches,reach,piece.Garrisoned,piece.Entering,limit);
             if (path is {Length:>0})
                 plans.Add(new(piece,path,piece.Entering && path[0]==goal));

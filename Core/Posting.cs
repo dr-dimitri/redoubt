@@ -65,29 +65,31 @@ internal sealed class TrenchLine
 
 public sealed partial class Battle
 {
-    private static void AllowPassage(Piece unit,BattleView view,HashSet<Cell> blocked,HashSet<Cell> reserved)
+    private static void AllowPassage(Piece unit,BattleView view,HashSet<Cell> blocked,HashSet<Cell> reserved,
+        IReadOnlySet<int>? departing=null)
     {
         // Validate the new order, even when it replaces an automatic posting.
         if (unit.Automatic!=null) unit=unit with { Automatic=null };
         // A path may cross the occupied cell, but should not end on it.
-        foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p,view.Tick)))
+        foreach (var guard in view.Own.Where(p=>CanPass(view.Board,unit,p,view.Tick) ||
+            p.Id!=unit.Id && departing?.Contains(p.Id)==true))
         {
             blocked.Remove(guard.Cell);
             reserved.Add(guard.Cell);
         }
     }
 
-    private bool FinishRetreat(Piece unit,bool inTrench=false)
+    private bool FinishRetreat(Piece unit)
     {
         if (ApplyCommand(unit.Side,[unit.Id],null)!=null)
             return false;
-        BeginPosting(pieces[unit.Id],null,inTrench:inTrench);
+        BeginPosting(pieces[unit.Id],null);
         return true;
     }
 
-    private void BeginPosting(Piece unit,int? barracks,Cell? defendAt = null,bool inTrench=false)
+    private void BeginPosting(Piece unit,int? barracks,Cell? defendAt = null)
     {
-        var posted = unit with { Automatic = new(barracks,inTrench,AfterRetreat:barracks==null,DefendAt:defendAt) };
+        var posted = unit with { Automatic = new(barracks,false,AfterRetreat:barracks==null,DefendAt:defendAt) };
         pieces[unit.Id] = posted;
         AssignPost(posted,Observe(unit.Side));
     }
@@ -109,11 +111,20 @@ public sealed partial class Battle
     private void AssignPost(Piece unit, BattleView view)
     {
         var order = unit.Automatic!;
-        if (order.AfterRetreat && unit.Kind.SupportRole() && unit.PlatoonNumber is int number)
+        if (unit.SupportingRetreat)
         {
-            SupportPlatoon(unit,view,number);
+            SupportPlatoon(unit,view);
             return;
         }
+        var (at,post)=ChoosePost(unit,view,order) ?? (unit.Cell,order with { BarracksId=null,Trench=false });
+        if (at!=(unit.Target ?? unit.Cell) || post!=order)
+            pieces[unit.Id]=unit with { Target=at==unit.Cell ? null : at, Automatic=post };
+    }
+
+    // Both the first retreat order and later automatic postings use the same
+    // ranking. Planning a destination must not end the march or its rear guard.
+    private (Cell At,Posting Post)? ChoosePost(Piece unit,BattleView view,Posting order,IReadOnlySet<int>? departing=null)
+    {
         var line = Map.Lines[(int)unit.Side];
         var home = Map.Base(unit.Side);
         var current = unit.Target ?? unit.Cell;
@@ -128,9 +139,10 @@ public sealed partial class Battle
         foreach (var other in friends)
         {
             ReservePlaces(other,claimed);
-            var spot = other.Automatic!=null ? other.Target ?? other.Cell : other.Cell;
+            var spot = other.Automatic!=null || other.Assignment is RetreatToPost ? other.Target ?? other.Cell : other.Cell;
             stationed.Add((spot,other.Kind));
         }
+        if (order.AfterRetreat) AllowPassage(unit,view,blocked,claimed,departing);
 
         bool Free(Cell c) => !blocked.Contains(c) && !claimed.Contains(c) && !breaches.Contains(c);
         bool Clear(Cell c) => !stationed.Any(p=>(p.Kind==Kind.Flame || unit.Kind==Kind.Flame) &&
@@ -144,12 +156,12 @@ public sealed partial class Battle
             // available. Do not send settled squads back and forth to even gaps.
             bool keep = order.Trench && Free(current) && Reachable(current);
             if (keep && line.Front.Contains(current) && Clear(current))
-                return;
+                return (current,order);
             foreach (var row in new[]{line.Front,line.Rear})
             foreach (bool separated in new[]{true,false})
             {
                 if (keep && row.Contains(current) && (!separated || Clear(current)))
-                    return;
+                    return (current,order);
                 // Start opposite the HQ. For later arrivals, an edge gap should
                 // be roughly half the size of an interior gap.
                 var lanes = stationed.Where(p=>row.Contains(p.Cell)).Select(p=>line.Lane(p.Cell)).ToArray();
@@ -167,8 +179,7 @@ public sealed partial class Battle
                 {
                     if (!Reachable(seat))
                         continue;
-                    Set(seat,order.BarracksId,true);
-                    return;
+                    return (seat,order with { Trench=true });
                 }
             }
         }
@@ -178,18 +189,14 @@ public sealed partial class Battle
         var schools = friends.Where(p=>p.Kind==Kind.Barracks && p.Ready(Tick))
             .OrderBy(p=>p.Id!=order.BarracksId).ThenBy(p=>p.Cell.Distance(unit.Cell)).ThenBy(p=>p.Id).ToArray();
         if (order.DefendAt is Cell centre)
-        {
-            if (!StationNear(centre,order.BarracksId,true))
-                Set(unit.Cell,order.BarracksId,false);
-            return;
-        }
+            return (StationNear(centre,order.BarracksId,true) ?? unit.Cell,order);
         foreach (var school in schools)
-            if (StationNear(school.Cell,school.Id,false))
-                return;
+            if (StationNear(school.Cell,school.Id,false) is Cell place)
+                return (place,order with { BarracksId=school.Id,Trench=false });
         // No barracks left, or no way out. Remain available for a vacancy.
-        Set(unit.Cell,null,false);
+        return null;
 
-        bool StationNear(Cell origin,int? id,bool defending)
+        Cell? StationNear(Cell origin,int? id,bool defending)
         {
             int Distance(Cell c) => c.Distance(origin);
             bool forward = defending && line.BeyondFront(origin);
@@ -197,7 +204,7 @@ public sealed partial class Battle
                 !schools.Any(b=>b.Cell.Distance(c)<=1) && (!forward || line.BeyondFront(c));
             if (!order.Trench && order.BarracksId==id && Distance(current) is >=2 and <=Posting.Radius &&
                 Allowed(current) && Reachable(current))
-                return true;
+                return current;
             var waiting = board.Cells().Where(c=>Distance(c) is >=2 and <=Posting.Radius && board.Open(c) && Allowed(c));
             // In a narrow pocket, filling the nearest spots first can
             // seal off the only route out for the rest of the queue.
@@ -216,24 +223,9 @@ public sealed partial class Battle
             foreach (var group in waiting.GroupBy(Rank).OrderBy(g=>g.Key))
             {
                 var place = board.Closest(unit.Cell,group.ToHashSet(),blocked,breaches,unit.Garrisoned,limit);
-                if (place is Cell stop)
-                {
-                    Set(stop,id,false);
-                    return true;
-                }
+                if (place!=null) return place;
             }
-            return false;
-        }
-
-        void Set(Cell at,int? barracks,bool trench)
-        {
-            if (at==current && order.BarracksId==barracks && order.Trench==trench)
-                return;
-            pieces[unit.Id] = unit with
-            {
-                Target = at==unit.Cell ? null : at,
-                Automatic = order with { BarracksId=barracks, Trench=trench }
-            };
+            return null;
         }
     }
 }
