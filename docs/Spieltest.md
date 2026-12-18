@@ -35,8 +35,9 @@ Nach dem [macOS-Export](../README.md#eigene-app-exportieren) im Projektordner au
 Pro Person einen eigenen Ordner ohne Klarnamen wählen.
 
 ```sh
-build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --spieltest="$PWD/build/P01"
-python3 docs/spieltest.py build/P01 > build/P01.csv
+ziel="$HOME/Library/Containers/org.redoubt.game/Data/Pruefungen/P01"
+build/Redoubt.app/Contents/MacOS/Redoubt --fullscreen -- --spieltest="$ziel"
+python3 docs/spieltest.py "$ziel" > build/P01.csv
 ```
 
 Die App schreibt nur mit diesem Schalter für die Grabenherrschaft eine
@@ -60,7 +61,7 @@ F2-Menüs zählt separat. Auswahl, Kamera und abgebrochene Vorschauen zählen
 nicht. Unter `Inputs` stehen Schritt, Truppnummern, Auftrag, Ziele und
 Rückmeldung. Für Sekunden die Schritte durch `TicksPerSecond` teilen.
 Die Schalter `--abnahme` und `--bedienung` markieren automatisierte Läufe.
-Nur `python3 docs/spieltest.py --abnahme build/P01` wertet diese separat aus.
+Nur `python3 docs/spieltest.py --abnahme "$ziel"` wertet diese separat aus.
 
 ## Aufgaben und Beobachtungen
 

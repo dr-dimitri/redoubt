@@ -1,4 +1,4 @@
-#if TOOLS
+#if DEBUG
 using Godot;
 using Redoubt;
 using System;
@@ -7,7 +7,7 @@ using System.Net;
 using System.Threading.Tasks;
 using Side = Redoubt.Side;
 
-// Editor-only. The exported app has no command-line route into a connection.
+// Only the editor and debug exports can run this loopback test.
 public partial class Lobby
 {
     private async Task CheckNetwork()
@@ -25,6 +25,12 @@ public partial class Lobby
         try
         {
             await Frame();
+            if (OS.GetCmdlineUserArgs().Contains("--migrationstest"))
+            {
+                Require(sounds.Levels[(int)Sound.Master]==23 &&
+                    !FileAccess.FileExists("user://nicht-uebernehmen.txt"),"Übernahme in den App-Container");
+                GD.Print("MIGRATION OK");
+            }
             foreach (bool hosting in new[]{true,false})
             {
                 SetMode(hosting ? 0 : 1);
@@ -43,7 +49,7 @@ public partial class Lobby
                 }
                 else
                 {
-                    var waiting=other.InviteAsync(IPAddress.Loopback,new(1,DuelMode.Front,Side.Blue,1916));
+                    var waiting=other.InviteAsync(IPAddress.Loopback,new(1,DuelMode.Front,Side.Blue));
                     address.Text="127.0.0.1";
                     ticket.Text=other.Code;
                     Click(join.GetGlobalRect().GetCenter());
@@ -58,7 +64,8 @@ public partial class Lobby
                 await agreed;
                 await Until(()=>game!=null,"Start");
                 var active=game!;
-                var opponent=new Duel(other.Settings,other.Player);
+                var opponent=other.CreateDuel();
+                Require(active.Current.Match.Seed==opponent.Session.Match.Seed,"Gemeinsamer Startwert");
                 Require(active.Player==other.Player.Other() && active.Location==other.Settings.Map &&
                     active.FrontMode==!hosting && !active.Current.Match.Paused,"Netzwerkspiel gestartet");
                 Press(Key.Q);

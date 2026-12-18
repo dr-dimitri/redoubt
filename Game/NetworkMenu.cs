@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using RandomNumberGenerator = System.Security.Cryptography.RandomNumberGenerator;
 
 public partial class Lobby
 {
@@ -20,7 +19,6 @@ public partial class Lobby
     private readonly LineEdit invitation=new() { Editable=false, SelectAllOnFocus=true };
     private Button accept=null!, cancel=null!, invite=null!, join=null!;
     private DuelLink? link;
-    private ulong approvalDeadline;
 
     private static string GameType(DuelMode mode) => mode switch
     {
@@ -111,7 +109,6 @@ public partial class Lobby
     {
         link?.Dispose();
         link=null;
-        approvalDeadline=0;
         address.Text="";
         ticket.Text="";
         invitation.Text="";
@@ -148,8 +145,7 @@ public partial class Lobby
         {
             if (host)
             {
-                var opening=attempt.InviteAsync(IPAddress.Parse(ip),
-                    new(location,SelectedMode,side,RandomNumberGenerator.GetInt32(int.MaxValue)));
+                var opening=attempt.InviteAsync(IPAddress.Parse(ip),new(location,SelectedMode,side));
                 invitation.Text=attempt.Code;
                 invitation.Show();
                 connectionDetails.Text=$"Deine IP-Adresse   ·   {ip}\nEinmalcode   ·   Zum Kopieren markieren";
@@ -169,11 +165,10 @@ public partial class Lobby
             invitation.Hide();
             var setup=attempt.Settings;
             connectionDetails.Text=$"{setup.Map.Name}   /   {GameType(setup.Mode)}\nDu spielst für {setup.Map.Unit(attempt.Player)}.";
-            connectionStatus.Text="Prüfe die Gegenstelle. Erst wenn beide bestätigen, beginnt die Partie.\nDie Spielzeit läuft auch bei offenen Menüs weiter.";
+            connectionStatus.Text="Prüfe die Gegenstelle. Beide müssen innerhalb von zwei Minuten bestätigen.\nDie Spielzeit läuft auch bei offenen Menüs weiter.";
             invitation.Text=attempt.RemoteAddress.ToString();
             invitation.Show();
             accept.Show();
-            approvalDeadline=Time.GetTicksMsec()+120_000;
             WakeDisplay();
         }
         catch (Exception)
@@ -184,15 +179,14 @@ public partial class Lobby
 
     private async void Approve()
     {
-        if (link is not { } attempt || !accept.Visible || Time.GetTicksMsec()>=approvalDeadline) return;
-        approvalDeadline=0;
+        if (link is not { } attempt || !accept.Visible || attempt.ApprovalExpired) return;
         accept.Hide();
         cancel.GrabFocus();
-        connectionStatus.Text="Warte auf die Bestätigung der anderen Seite …";
+        connectionStatus.Text="Warte auf Bestätigung und gemeinsamen Startwert …";
         try { await attempt.ConfirmAsync(); }
         catch (Exception)
         {
-            if (link==attempt) ResetNetwork("Die Gegenstelle hat die Partie nicht bestätigt. Verbindung geschlossen.");
+            if (link==attempt) ResetNetwork("Bestätigung oder gemeinsamer Start fehlgeschlagen. Verbindung geschlossen.");
             return;
         }
         if (link!=attempt) return;

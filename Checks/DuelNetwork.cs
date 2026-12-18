@@ -5,6 +5,14 @@ using Redoubt;
 
 internal static class DuelNetwork
 {
+    private sealed class Clock : TimeProvider
+    {
+        private long ticks;
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Interlocked.Read(ref ticks);
+        internal void Advance(TimeSpan by) => Interlocked.Add(ref ticks,by.Ticks);
+    }
+
     private sealed class Meter(Socket socket) : NetworkStream(socket)
     {
         internal long Sent { get; private set; }
@@ -31,7 +39,7 @@ internal static class DuelNetwork
 
     internal static async Task Run()
     {
-        var settings=new DuelSettings(1,DuelMode.Front,Side.Gold,1916);
+        var settings=new DuelSettings(1,DuelMode.Front,Side.Gold);
         var loop=IPAddress.Loopback;
         Meter aMeter=null!,bMeter=null!;
         using var host=new DuelLink { OpenStream=s=>aMeter=new(s) };
@@ -46,8 +54,10 @@ internal static class DuelNetwork
         var first=host.ConfirmAsync();
         Require(!first.IsCompleted,"Einseitiger Start");
         await Task.WhenAll(first,guest.ConfirmAsync());
+        Require(host.CreateDuel().Session.Match.Seed==guest.CreateDuel().Session.Match.Seed,"Startwert beider Rollen");
         long Total() => aMeter.Sent+bMeter.Sent;
         Console.WriteLine($"Verbindungsaufbau · {Total()} B über TCP");
+        long? firstPhase=null;
         foreach (bool active in new[]{false,true})
         {
             long start=Total();
@@ -55,7 +65,18 @@ internal static class DuelNetwork
             {
                 byte[] frame=DuelFrame.Encode(tick,0,active && tick%4==0 ?
                     [new(PlayerAction.Target,Units:[1,150],Point:new(5,6))] : []);
-                var packets=await Task.WhenAll(host.ExchangeAsync(frame),guest.ExchangeAsync(frame));
+                long before=aMeter.Sent;
+                var sending=host.ExchangeAsync(frame);
+                // Until the other side participates, an order and an idle
+                // step must have identical lengths, including the TLS record.
+                if (tick==0)
+                {
+                    long written=aMeter.Sent-before;
+                    firstPhase??=written;
+                    Require(!sending.IsCompleted && written>=DuelCommitment.Size && written==firstPhase,
+                        "Festlegung verrät die Befehlslänge");
+                }
+                var packets=await Task.WhenAll(sending,guest.ExchangeAsync(frame));
                 Require(packets.All(bytes=>bytes.SequenceEqual(frame.Skip(2))),"TLS-Rundlauf");
             }
             Console.WriteLine($"60 s mit TLS · {(active ? "aktiv" : "Leerlauf")} · {Total()-start} B über TCP");
@@ -91,13 +112,45 @@ internal static class DuelNetwork
         var pending=cancelled.InviteAsync(loop,settings,0,TimeSpan.FromMinutes(1));
         cancelled.Dispose();
         await Rejected(pending);
-        Console.WriteLine("Netzwerk · TLS, Einmalcode, Zertifikat, Zustimmung, Ablauf und Abbruch geprüft");
+        await CheckDeadlines(settings);
+        Console.WriteLine("Netzwerk · TLS, Einladung, Zustimmung, gemeinsamer Start, Zeitgrenzen und Abbruch geprüft");
+    }
+
+    private static async Task CheckDeadlines(DuelSettings settings)
+    {
+        var clock=new Clock();
+        var loop=IPAddress.Loopback;
+        using (var a=new DuelLink(clock))
+        using (var b=new DuelLink())
+        {
+            var invitation=a.InviteAsync(loop,settings,0,TimeSpan.FromSeconds(15));
+            await Task.WhenAll(invitation,b.JoinAsync(loop.ToString(),a.Code,a.LocalPort));
+            clock.Advance(TimeSpan.FromMilliseconds(119950));
+            // Clicking near expiry must not start another two-minute timer.
+            await Rejected(a.ConfirmAsync()).WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        using var host=new DuelLink();
+        using var guest=new DuelLink(clock);
+        var offer=host.InviteAsync(loop,settings,0,TimeSpan.FromSeconds(15));
+        await Task.WhenAll(offer,guest.JoinAsync(loop.ToString(),host.Code,host.LocalPort));
+        await Task.WhenAll(host.ConfirmAsync(),guest.ConfirmAsync());
+        for (int tick=0;tick<3;tick++)
+        {
+            var frame=DuelFrame.Encode(tick,0,[]);
+            var waiting=guest.ExchangeAsync(frame);
+            clock.Advance(TimeSpan.FromSeconds(4.5));
+            await host.ExchangeAsync(frame);
+            try { await waiting; }
+            catch (TimeoutException) when (tick==2) { return; }
+            Require(guest.Slow==(tick==1),"Warnung vor Zeitablauf");
+        }
+        throw new InvalidOperationException("Zeitbudget nicht durchgesetzt");
     }
 
     private static async Task PlayToEnd(DuelLink host,DuelLink guest)
     {
-        var a=new Duel(host.Settings,host.Player);
-        var b=new Duel(guest.Settings,guest.Player);
+        var a=host.CreateDuel();
+        var b=guest.CreateDuel();
         var troops=b.Session.View.Own.Where(p=>p.Kind.GroundTroop()).Select(p=>p.Id).ToArray();
         for (int tick=0;tick<1300 && !a.Session.Ended;tick++)
         {

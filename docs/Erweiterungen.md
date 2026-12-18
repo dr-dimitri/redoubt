@@ -471,7 +471,9 @@ Die [Spielwerte](Spielhandbuch.md#artilleriemunition) gelten ebenso für die KI.
 Spielschritten. Die Zeit bis zum Einschlag und dessen Ort stammen aus
 dem laufenden Spiel. Das Fluglicht aus `Effects.glb` bewegt sich auf
 einem für die Draufsicht gezeichneten Bogen. Prüfe den vollständigen
-Flug mit `--benchmark --explosion --aufnahme="$PWD/build/bilder"`.
+Flug mit `--benchmark --explosion --aufnahme="$ausgabe/bilder"`.
+Setze `ausgabe` für den macOS-Export auf einen Ordner im App-Container,
+etwa `$HOME/Library/Containers/org.redoubt.game/Data/Pruefungen`.
 
 ## Züge und Sanitätsdienst
 
@@ -887,6 +889,14 @@ Der [Workflow](../.github/workflows/release.yml) baut macOS Universal und
 Windows x64 auf getrennten GitHub-Runnern. macOS ist die regulär unterstützte
 Plattform. Für Windows gibt es zusätzlich einen Vorschau-Export.
 
+Die CI ermittelt das aktuelle stabile .NET-10-SDK und hält diese Version
+für den Lauf fest. [Die Paketprüfung](../.github/release.py) vergleicht
+die tatsächlich eingebettete Laufzeit mit [Microsofts Versionsliste](https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json).
+Sie läuft auch am 16. jedes Monats. Ein solcher Lauf erzeugt Testpakete.
+Bereits installierte Apps erhalten Korrekturen erst mit einem neuen Export.
+Prüfe vor der Freigabe zusätzlich den Patchstand von Godot und den nativen
+Bibliotheken.
+
 Ein gewöhnlicher Merge nach `main` lässt die Versionsnummer unverändert.
 Starte dafür keinen zusätzlichen Paketbuild. Führe die passenden Tests
 aus und prüfe bei Änderungen am Rendering oder Export den macOS-Build.
@@ -955,24 +965,26 @@ dotnet "$checks" --liga 10
 dotnet "$checks" --spiegel 40
 dotnet "$checks" --autonomie 20
 dotnet "$checks" --eingriffe 10
-mkdir -p build/abnahme build/bilder
 godot --headless --path Game --import
 python3 build.py macos
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
-"$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$PWD/build/abnahme"
-"$app" --fullscreen -- --bedienung --klein --aufnahme="$PWD/build/abnahme"
-"$app" --fullscreen -- --bedienung --aufnahme="$PWD/build/bilder"
-"$app" --fullscreen -- --spiele --klein --aufnahme="$PWD/build/abnahme"
-"$app" --fullscreen -- --abnahme --klein --aufnahme="$PWD/build/abnahme"
+"$app" --headless -- --pakettest
+ausgabe="$HOME/Library/Containers/org.redoubt.game/Data/Pruefungen"
+mkdir -p "$ausgabe/abnahme" "$ausgabe/bilder" "$ausgabe/ausfahrten" "$ausgabe/effekte"
+"$app" --windowed -- --sommetest --fensterstart --klein --aufnahme="$ausgabe/abnahme"
+"$app" --fullscreen -- --bedienung --klein --aufnahme="$ausgabe/abnahme"
+"$app" --fullscreen -- --bedienung --aufnahme="$ausgabe/bilder"
+"$app" --fullscreen -- --spiele --klein --aufnahme="$ausgabe/abnahme"
+"$app" --fullscreen -- --abnahme --klein --aufnahme="$ausgabe/abnahme"
 "$app" --fullscreen -- --abnahme --macbook --kompakt
 "$app" --fullscreen -- --abnahme --bestzeit-pruefen
-"$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$PWD/build/bilder"
+"$app" --fullscreen -- --benchmark --macbook --kompakt --graeben --aufnahme="$ausgabe/bilder"
 "$app" --fullscreen -- --benchmark --macbook --kompakt --front
-"$app" --fullscreen -- --benchmark --macbook --kompakt --produktion --aufnahme="$PWD/build/ausfahrten"
+"$app" --fullscreen -- --benchmark --macbook --kompakt --produktion --aufnahme="$ausgabe/ausfahrten"
 "$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege
 "$app" --disable-vsync --fullscreen -- --benchmark --macbook --kompakt --front --vergleich --zuege --pozieres
-"$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$PWD/build/bilder"
-"$app" --fullscreen -- --anzeigetest --aufnahme="$PWD/build/abnahme"
+"$app" --fullscreen -- --benchmark --graeben --zoomfahrt --aufnahme="$ausgabe/bilder"
+"$app" --fullscreen -- --anzeigetest --aufnahme="$ausgabe/abnahme"
 python3 -B -m unittest Checks/test_front.py
 python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
@@ -1163,7 +1175,7 @@ Der horizontale Radius ist auf eins normiert. `Troops.BurstSize` gibt
 ihn in Feldern vor. Die Uhr der Simulation bestimmt auch die Animation.
 Prüfe mit `--benchmark --effekte` beide Seiten, die drei Detailstufen
 der Infanterie und die beiden der Explosionen. Mit
-`--aufnahme="$PWD/build/effekte"` speichert die App Vergleichsbilder.
+`--aufnahme="$ausgabe/effekte"` speichert die App Vergleichsbilder.
 Mit `--effektfilm` kommen 330 Bilder bei 24 Bildern pro Sekunde hinzu.
 
 Für die Figuren auf beiden Karten prüft `--benchmark --effekte` auch
@@ -1227,10 +1239,12 @@ die folgenden Aufrufe. Lass für die frühere Fassung `--schaden` weg.
 
 ```sh
 app="$PWD/build/Redoubt.app/Contents/MacOS/Redoubt"
-mkdir -p build/werkstatt
-"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --macbook --kompakt --schaden --aufnahme="$PWD/build/werkstatt"
-"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --aufnahme="$PWD/build/werkstatt"
-"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --pozieres --aufnahme="$PWD/build/werkstatt"
+"$app" --headless -- --pakettest
+ausgabe="$HOME/Library/Containers/org.redoubt.game/Data/Pruefungen"
+mkdir -p "$ausgabe/werkstatt"
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --macbook --kompakt --schaden --aufnahme="$ausgabe/werkstatt"
+"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --aufnahme="$ausgabe/werkstatt"
+"$app" --disable-vsync --fullscreen -- --benchmark --front --vergleich --pozieres --aufnahme="$ausgabe/werkstatt"
 ```
 
 Für den Ausbau kommen 15 Ansichten in Beaumont-Hamel und das
@@ -1238,8 +1252,8 @@ australische HQ in Pozières hinzu. Der Vergleichsstand vor der Umstellung
 enthält ebenfalls beide Aufrufe.
 
 ```sh
-"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --macbook --kompakt --aufnahme="$PWD/build/werkstatt"
-"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --pozieres --macbook --kompakt --aufnahme="$PWD/build/werkstatt"
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --macbook --kompakt --aufnahme="$ausgabe/werkstatt"
+"$app" --disable-vsync --fixed-fps 60 --fullscreen -- --benchmark --werkstatt --ausbau --pozieres --macbook --kompakt --aufnahme="$ausgabe/werkstatt"
 ```
 
 Die [Werkstatt](../Game/DetailCheck.cs) hält Kamera, Trupps und
@@ -1376,9 +1390,9 @@ das ruhende Gelände und die Ränder an den Leisten. Der Test hält die
 Shaderzeit an. Verwende diese Läufe ausschließlich für die Bildprüfung.
 
 ```sh
-mkdir -p build/feldtest
+mkdir -p "$ausgabe/feldtest"
 "$app" --fullscreen --fixed-fps 60 --disable-vsync --time-scale 0 -- \
-  --benchmark --front --vergleich --feldtest --aufnahme="$PWD/build/feldtest"
+  --benchmark --front --vergleich --feldtest --aufnahme="$ausgabe/feldtest"
 ```
 
 Der gesonderte `--hudtest` zählt die Neuzeichnungen und die pro

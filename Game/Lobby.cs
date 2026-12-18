@@ -106,12 +106,14 @@ public partial class Lobby : Control
         Refresh();
         places[0].GrabFocus();
         var args = OS.GetCmdlineUserArgs();
-#if TOOLS
+#if DEBUG
         if (args.Contains("--netzwerktest"))
         {
             _ = CheckNetwork();
             return;
         }
+#endif
+#if TOOLS
         if (args.Contains("--einheitenbilder"))
         {
             _ = RenderUnitPictures.Run(this);
@@ -175,7 +177,7 @@ public partial class Lobby : Control
             GetTree().Quit(1);
             return;
         }
-        if (approvalDeadline!=0 && Time.GetTicksMsec()>=approvalDeadline)
+        if (accept.Visible && link is { ApprovalExpired:true })
             ResetNetwork("Bestätigung abgelaufen. Verbindung geschlossen.");
         if (audition!=null && (sampleLeft-=delta)<=0) StopSample();
         if (!limitFrames)
@@ -364,8 +366,11 @@ public partial class Lobby : Control
         }
         foreach (var license in Engine.GetLicenseInfo())
             text.AppendLine(license.Key.ToString()).AppendLine(license.Value.ToString());
-        return text.AppendLine("ONNX Runtime 1.23.2 · Microsoft").AppendLine(Read("OrtLicense",true))
-            .AppendLine(Read("OrtNotices",true)).AppendLine(Read("DotnetNotices")).ToString();
+        text.AppendLine("ONNX Runtime 1.23.2 · Microsoft").AppendLine(Read("OrtLicense",true))
+            .AppendLine(Read("OrtNotices",true)).AppendLine($".NET {System.Environment.Version}");
+        if (typeof(Lobby).Assembly.GetManifestResourceInfo("DotnetLicense")!=null)
+            text.AppendLine(Read("DotnetLicense"));
+        return text.AppendLine(Read("DotnetNotices")).ToString();
     }
 
     private void LayoutPanel()

@@ -1,15 +1,21 @@
 """Build and smoke-test one native release on a fresh GitHub runner."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 
 MAC = sys.platform == "darwin"
+if MAC:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from build import finish_mac, verify_mac
+
 WORK = Path("build/release").resolve()
 GODOT_URL = "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_mono_"
 
@@ -55,25 +61,66 @@ def install_godot():
     return editor
 
 
+def check_runtime(paths):
+    # Check what actually shipped, including both halves of a universal app.
+    metadata = subprocess.check_output(["curl", "--fail", "--silent", "--show-error", "--retry", "3",
+        "https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json"])
+    current = json.loads(metadata)["latest-runtime"]
+    for path in paths:
+        frameworks = json.loads(path.read_text(encoding="utf-8"))["runtimeOptions"]["includedFrameworks"]
+        runtime = next(f["version"] for f in frameworks if f["name"] == "Microsoft.NETCore.App")
+        if runtime != current:
+            raise RuntimeError(f"{path} enthält .NET {runtime}, erwartet {current}")
+        print(f"{path.parent.name} · .NET {runtime}")
+
+
+def test_mac(app, test, success, *args):
+    # The sandbox cannot write a log in the runner's checkout. Read stdout.
+    result = subprocess.run([app / "Contents/MacOS/Redoubt", "--headless", "--", test, *args],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+    report = result.stdout.decode("utf-8", errors="replace")
+    print(report)
+    if result.returncode or success not in report or "ERROR:" in report:
+        raise RuntimeError(f"macOS-Prüfung fehlgeschlagen · {test}")
+
+
+def migration_test():
+    # Only seed a fresh, disposable runner. Never replace existing settings.
+    if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted":
+        return []
+    previous = Path.home() / "Library/Application Support/Godot/app_userdata/Redoubt"
+    previous.mkdir(parents=True, exist_ok=True)
+    with (previous / "ton.cfg").open("x", encoding="utf-8") as settings:
+        settings.write("[Master]\npegel=23\n")
+    (previous / "nicht-uebernehmen.txt").touch(exist_ok=False)
+    return ["--migrationstest"]
+
+
 def export(editor):
     run("dotnet", "build", "Game/Redoubt.csproj")
     run(editor, "--headless", "--path", "Game", "--import")
     platform = "macOS" if MAC else "Windows"
     output = WORK / ("Redoubt.app" if MAC else "Redoubt/Redoubt.exe")
     output.parent.mkdir(exist_ok=True)
+    if MAC:
+        with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+            debug = Path(tmp) / "Redoubt.app"
+            run(editor, "--headless", "--path", "Game", "--export-debug", platform, debug)
+            finish_mac(debug)
+            verify_mac(debug)
+            test_mac(debug, "--netzwerktest", "NETZWERK OK", *migration_test())
     run(editor, "--headless", "--path", "Game", "--export-release", platform, output)
     unpacked = WORK / "unpacked"
     if MAC:
+        finish_mac(output)
         archive = WORK / "Redoubt-macOS-Universal.zip"
         run("ditto", "-c", "-k", "--norsrc", "--keepParent", output, archive)
         run("ditto", "-x", "-k", archive, unpacked)
         app = unpacked / "Redoubt.app"
-        run("codesign", "--verify", "--deep", "--strict", app)
-        game = app / "Contents/MacOS/Redoubt"
-        for arch in ("arm64", "x86_64"):
-            data = app / f"Contents/Resources/data_Redoubt_macos_{arch}"
-            for binary in (game, data / "libRedoubtMetal.dylib", data / "libcoreclr.dylib"):
-                run("lipo", binary, "-verify_arch", arch)
+        verify_mac(app)
+        check_runtime([app / f"Contents/Resources/data_Redoubt_macos_{arch}/Redoubt.runtimeconfig.json"
+                       for arch in ("arm64", "x86_64")])
+        test_mac(app, "--pakettest", "PAKETTEST OK")
     else:
         archive = WORK / "Redoubt-Windows-x64.zip"
         shutil.make_archive(str(archive.with_suffix("")), "zip", WORK, "Redoubt")
@@ -81,16 +128,16 @@ def export(editor):
         game = unpacked / "Redoubt/Redoubt.exe"
         if list(unpacked.rglob("*.dylib")):
             raise RuntimeError("Mac-Bibliothek im Windows-Paket")
+        config, = unpacked.rglob("Redoubt.runtimeconfig.json")
+        check_runtime([config])
+        log = WORK / "pakettest.log"
+        run(game, "--headless", "--log-file", log, "--", "--pakettest", cwd=unpacked, timeout=120)
+        report = log.read_text(encoding="utf-8")
+        if "PAKETTEST OK" not in report or "ERROR:" in report:
+            raise RuntimeError(report)
+        print(report)
 
     print(f"{archive.name} · {archive.stat().st_size:,} Bytes", flush=True)
-    log = WORK / "pakettest.log"
-    run(game, "--headless", "--log-file", log, "--", "--pakettest", cwd=unpacked, timeout=120)
-    report = log.read_text(encoding="utf-8")
-    if "PAKETTEST OK" not in report or "ERROR:" in report:
-        raise RuntimeError(report)
-    if not MAC:
-        # The Windows GUI executable doesn't write to the runner's console.
-        print(report)
 
 
 if __name__ == "__main__":

@@ -409,7 +409,10 @@ public partial class Main : Node3D
         if (!Stopped || duel!=null && !session.Ended && disconnected==null)
         {
             elapsed += slow ? delta*.5 : delta;
-            if (duel!=null) elapsed=Math.Min(elapsed,Session.StepSeconds*1.5);
+            // The current step is still due while both network phases run.
+            // Credit up to one more step, matching the 250 ms allowance,
+            // without building up a backlog during a longer interruption.
+            if (duel!=null) elapsed=Math.Min(elapsed,Session.StepSeconds*2);
             messageTime -= delta;
             while (elapsed >= Session.StepSeconds)
             {

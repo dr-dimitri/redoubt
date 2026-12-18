@@ -7,8 +7,8 @@
 [Plattformen](https://github.com/dr-dimitri/redoubt/issues/137)
 
 Zwei Rechner simulieren dieselbe Partie. Der Einladende bestimmt Karte,
-Modus, eigene Seite und Startwert. Beide übernehmen ausschließlich
-Spielerbefehle vom Gegenüber. Die gesamte Netzwerklogik in
+Modus und eigene Seite. Den Startwert bilden beide gemeinsam. In die
+Simulation übernehmen sie nur Spielerbefehle vom Gegenüber. Die gesamte Netzwerklogik in
 [Core/Network](../Core/Network) läuft mit .NET 10 ohne Godot. Die App
 benötigt weder ein Konto noch einen zentralen Dienst. Die Tests für das
 Protokoll umfassen macOS, Windows und Linux. Das ist unabhängig davon,
@@ -34,11 +34,12 @@ Spieler. Das ist keine Zwei-Faktor-Anmeldung an einem Benutzerkonto.
   Ausprobieren anhand eines mitgeschnittenen Nachweises angreifbar.
   Der Einmalcode gehört ausschließlich in einen vertraulichen Kanal.
 - Der Einladende sendet eine zufällige Herausforderung von 32 Byte.
-  Der Gast antwortet mit HMAC-SHA-256 über das Byte 1 und die
+  Der Gast antwortet mit HMAC-SHA-256 über Versionsbyte 2, Phasenbyte 1 und die
   Herausforderung, mit dem geheimen Teil als Schlüssel. Erst nach
   konstantzeitlichem Vergleich beginnt auf der einladenden Seite TLS.
   Der Gast verlangt das Zertifikat mit dem vereinbarten Prüfwert. Erst
-  innerhalb dieses Kanals wiederholt er den Nachweis mit dem Byte 2.
+  innerhalb dieses Kanals wiederholt er den Nachweis mit Phasenbyte 2.
+  Ältere Clients scheitern schon am ersten Nachweis.
   Eine weitergereichte erste Antwort genügt damit nicht für eine eigene
   Sitzung. Der Code selbst geht nie über die Spielverbindung.
 - Die Implementierung nutzt [SslStream](https://learn.microsoft.com/en-us/dotnet/core/extensions/sslstream-best-practices)
@@ -53,15 +54,48 @@ Spieler. Das ist keine Zwei-Faktor-Anmeldung an einem Benutzerkonto.
   im Systemdialog.
 - Nach dem Verbindungsaufbau sehen beide die IP der Gegenstelle und die
   angebotene Partie. Jede Seite muss binnen zwei Minuten bestätigen und
-  die Bestätigung der anderen Seite erhalten. Abbruch schließt den Socket.
-  Ein Verbindungsaufbau nach Annahme oder ein vollständiger Austausch
-  während der Partie hat jeweils höchstens zehn Sekunden Zeit.
+  die Bestätigung der anderen Seite erhalten. Die Frist läuft ab Versand
+  bzw. Empfang des Angebots. Ein Klick lässt nur die verbleibende Zeit.
+  Abbruch schließt den Socket. Verbindungsaufbau nach Annahme, gemeinsame
+  Startwertbildung und jeder vollständige Schritt haben jeweils höchstens
+  zehn Sekunden Zeit.
+
+## Wie werden Entscheidungen verbindlich?
+
+[Version 2](../Core/Network/DuelSettings.cs) verwendet Little Endian. Das
+Angebot enthält nur vier Bytes für Version, Ort, Spielweise und Gastgeberseite.
+Beide Seiten müssen dieselbe Version verwenden. Auch mit gültiger Einladung
+gilt die Gegenstelle als unvertrauenswürdig.
+
+Die [Festlegung und Offenlegung](../Core/Network/DuelCommitment.cs) folgt
+dem [Lockstep-Verfahren von Baughman, Liberatore und Levine](https://courses.cs.duke.edu/spring14/cps212/15-744/S07/papers/p1-baughman.pdf#page=4).
+Beide senden zuerst nur eine SHA-256-Summe. Erst wenn die Summe der Gegenseite
+vollständig vorliegt, geben sie die zugehörigen Daten frei. Die App prüft die
+Bindung vor der Übernahme. Bei einer Abweichung endet die Verbindung.
+
+1. Nach den beiden Bestätigungen zieht jeder Rechner 32 kryptografisch
+   zufällige Bytes. Die Festlegung bindet den Beitrag an das Angebot,
+   die Herausforderung und die eigene Seite. Aus den geprüften Beiträgen in
+   der Reihenfolge Blau, Gold und dem Angebotskontext entsteht eine
+   gemeinsame 32-Byte-Partiekennung. Die ersten vier Bytes bilden den
+   Startwert der Simulation.
+2. Für jeden Schritt bindet der Prüfwert die Partiekennung, die Seite,
+   16 neue Zufallsbytes und den vollständigen Nachrichteninhalt einschließlich
+   Schrittnummer und etwaiger Zustandsprüfsumme. Die Offenlegung besteht aus
+   den Zufallsbytes, dem Längenfeld und dem Inhalt. Das gilt auch für leere
+   Schritte und den Endstand mit invertierter Schrittnummer.
+3. Beide Phasen teilen sich eine Frist. Die [Zeitmessung](../Core/Network/DuelTiming.cs)
+   zählt je Austausch nur die Wartezeit oberhalb eines regulären Schritts
+   von 250 ms. Für 120 aufeinanderfolgende Schritte, also 30 Spielsekunden,
+   stehen insgesamt zwölf zusätzliche Sekunden zur Verfügung. Ab sechs
+   Sekunden warnt die App. Bei Verbrauch der zwölf Sekunden bricht sie ab.
+   Die [Spieluhr](../Game/Main.cs) rechnet bis zu 250 ms während des Austauschs
+   auf den nächsten Schritt an. Die lokale Berechnung nach dem Empfang
+   zählt nicht zum Wartebudget.
 
 ## Welche Daten betreten den Spielkern?
 
-[Version 1](../Core/Network/DuelSettings.cs) legt Ganzzahlen als Little Endian
-fest. Das Angebot umfasst je ein Byte für Version, Ort, Spielweise und
-Gastgeberseite sowie vier Byte für den Startwert. Nur die beiden festen
+Nur die beiden festen
 Karten und drei regulären Gefechtsarten sind zugelassen. Ressourcen,
 Karten, KI-Modelle und Zugvorlagennamen bleiben lokal.
 
@@ -99,32 +133,48 @@ Zugpläne dürfen bis zu zwölf zusätzliche Trupptypen enthalten.
    Sie beweist weder einen identischen internen Zustand noch die
    Echtheit der anderen Software. Ein Unterschied beendet die Partie.
 
+## Grenzen des Schutzes
+
 Eine manipulierte App kann auf ihrem Rechner alle Truppen auslesen,
-Befehle automatisieren oder die Verbindung unterbrechen. Ein Fremder
+Befehle automatisieren und nach dem Start die Simulation vorausberechnen.
+Sie kann nach der Offenlegung abbrechen, auch wenn ihr der Startwert
+missfällt. Bei einem Abbruch während der Ergebnisprüfung bleibt das lokale
+Ergebnis ausdrücklich unbestätigt. Eine absichtliche Trennung lässt sich
+von einem Netzausfall nicht zuverlässig unterscheiden. Ein Fremder
 kann eine offene Einladung durch einen einzigen Versuch verbrauchen.
 Das begrenzt zugleich Rateversuche. Die Prüfung aller Nachrichten bleibt
 auch für eingeladene Personen nötig. Betriebssystem und .NET-Laufzeit
-müssen aktuell gehalten werden.
+müssen aktuell gehalten werden. Spielt mit vertrauten Personen im eigenen
+Netz oder über ein privates VPN. Die Direktverbindung offenbart die IP-Adresse.
+
+Die [macOS App Sandbox](https://developer.apple.com/documentation/security/app-sandbox)
+begrenzt die Zugriffe des Prozesses. Das [Berechtigungsprofil](../Game/Redoubt.entitlements.plist)
+erlaubt TCP-Verbindungen in beiden Richtungen. Die Ausnahmen der Hardened
+Runtime beschränken sich auf den .NET-JIT und die Bibliotheksvalidierung
+für Ad-hoc-Signaturen ohne gemeinsame Team-ID. Die [Exportprüfung](../build.py)
+liest beide Signaturen der fertigen App aus. Das Spiel benötigt weder
+zusätzliche Dateirechte noch eine Freigabe für DYLD-Umgebungsvariablen
+oder beliebigen unsignierten ausführbaren Speicher.
 
 ## Messung und Review
 
 Die Messung zählt beide Richtungen für 240 Schritte, also eine Spielminute.
 Im aktiven Fall sendet jede Seite je Sekunde einen Zielbefehl für zwei
 Einheiten mit den IDs 1 und 150. Die zweite ID benötigt zwei Bytes.
-Die TLS-Spalten zeigen die tatsächlich an TCP geschriebenen Bytes unter
-.NET 10 über Loopback. Die Messung lief lokal auf einem Mac mit Apple
-Silicon sowie auf GitHub unter [Windows](https://github.com/dr-dimitri/redoubt/actions/runs/50294581201/job/155132952233)
-und [Linux](https://github.com/dr-dimitri/redoubt/actions/runs/50294581201/job/155132952411).
-TCP/IP-Kopfzeilen, Bestätigungen,
+Die TLS-Spalte zeigt die tatsächlich an TCP geschriebenen Bytes unter
+.NET 10.0.16 über Loopback auf einem Mac mit Apple Silicon. Version 2
+ergänzt pro Seite und Schritt 32 Byte für die Festlegung und 16 Byte
+für die zufällige Ergänzung. Der zweite Austausch erhöht die erforderliche
+Netzlaufzeit. TCP/IP-Kopfzeilen, TCP-Bestätigungen,
 Wiederholungen und die einmalige Einrichtung sind darin nicht enthalten.
 
-| Verlauf | Spielprotokoll | TLS auf macOS | TLS auf Windows und Linux |
-| --- | ---: | ---: | ---: |
-| Ohne Eingaben | 3.120 B | 17.040 B | 13.680 B |
-| Zwei Zielbefehle pro Sekunde | 4.200 B | 18.120 B | 14.760 B |
+| Verlauf | Spielprotokoll | TLS auf macOS |
+| --- | ---: | ---: |
+| Ohne Eingaben | 26.160 B | 54.000 B |
+| Zwei Zielbefehle pro Sekunde | 27.240 B | 55.080 B |
 
-Der Verbindungsaufbau einschließlich beider Bestätigungen benötigte
-rund 1,1 kB auf macOS, 1,3 kB auf Windows und 3,7 kB auf Linux.
+Der Verbindungsaufbau einschließlich beider Bestätigungen und der
+gemeinsamen Startwertbildung benötigte rund 1,36 kB auf macOS.
 Je nach TLS-Version und Betriebssystem kann der Aufwand variieren.
 Die Größe des Spielfelds und die Zahl der dargestellten Einheiten
 beeinflussen die Leerlaufmenge nicht.
@@ -152,20 +202,22 @@ build/Redoubt.app/Contents/MacOS/Redoubt --windowed -- --bedienung --fensterstar
 [Die Kernprüfung](../Checks/DuelChecks.cs) vergleicht feste Paketbytes,
 sechs Referenzverläufe und die beiden Simulationen nach jedem Schritt.
 Sie prüft alle Aktionen, abgeschnittene, übergroße und zufällige Eingaben,
-fremde IDs, Mengen, Wiederholungen und abweichende Prüfsummen.
+fremde IDs, Mengen, Wiederholungen und abweichende Prüfsummen. Feste
+Referenzwerte prüfen die Bindung an Angebot, Partie, Seite und Schritt.
 Bei einer absichtlichen Protokoll- oder Regeländerung Version und
 Referenzen gemeinsam prüfen.
 
 [Der Socket-Test](../Checks/DuelNetwork.cs) verwendet ausschließlich lokale
 Testadressen, prüft falsche Codehälften, Abbruch, Ablauf, einen zweiten
 Gast, Größenlimits und eine Partie bis zur gemeinsamen Ergebnisprüfung.
+Eine steuerbare Uhr prüft die Restfrist und mehrere kurze Verzögerungen.
 [Die Testmatrix](../.github/workflows/network.yml) führt dieselben
 Referenzen und Verbindungen auf jedem System getrennt aus. Sie ersetzt
 keinen Test zwischen physischen Rechnern in unterschiedlichen Netzen.
 
-[Der Godot-Test](../Game/NetworkCheck.cs) ist nur im Entwicklungsbuild
-enthalten. Er bedient beide Rollen über das Menü gegen eine lokale
-Gegenstelle. Der Export enthält keinen Startparameter, der eine
-Verbindung herstellen kann. Für einen Test mit zwei Geräten die
+[Der Godot-Test](../Game/NetworkCheck.cs) läuft im Editor und im
+Debug-Export innerhalb der macOS App Sandbox. Er bedient beide Rollen
+über das Menü gegen eine lokale Gegenstelle. Der Release-Export enthält
+keinen Startparameter für diesen Netzwerktest. Für einen Test mit zwei Geräten die
 [Anleitung](Spielhandbuch.md#1-gegen-1-im-netzwerk) befolgen und im zweiten
 Durchlauf die Rollen tauschen.

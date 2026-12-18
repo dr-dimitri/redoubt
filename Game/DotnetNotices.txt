@@ -1,4 +1,3 @@
-.NET 10.0.16
 The MIT License (MIT)
 
 Copyright (c) .NET Foundation and Contributors

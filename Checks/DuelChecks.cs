@@ -16,8 +16,10 @@ internal static class DuelChecks
 
     internal static void Run()
     {
-        var settings=new DuelSettings(1,DuelMode.Front,Side.Gold,0x01020304);
-        Require(settings.Encode().SequenceEqual(new byte[]{1,1,2,1,4,3,2,1}),"Format der Einladung");
+        var settings=new DuelSettings(1,DuelMode.Front,Side.Gold);
+        Require(settings.Encode().SequenceEqual(new byte[]{2,1,2,1}),"Format der Einladung");
+        Reject(()=>DuelSettings.Decode([1,1,2,1]));
+        Reject(()=>DuelSettings.Decode([2,1,2,1,4,3,2,1]));
         Require(DuelSettings.Decode(settings.Encode())==settings,"Spielauswahl");
         for (int i=0;i<4;i++)
         {
@@ -29,12 +31,62 @@ internal static class DuelChecks
             Require(!DuelLink.ValidAddress(value),"IP-Filter");
         Require(DuelLink.ValidAddress("192.0.2.1") && DuelLink.ValidAddress("2001:db8::1"),"IPv4 und IPv6");
         Protocol(settings);
+        Commitments(settings);
+        Timing();
         CheckOwnership(settings);
         CheckLimits(settings);
         CheckTrainingEdits(settings);
         foreach (var mode in Enum.GetValues<DuelMode>())
         for (int location=0;location<2;location++)
-            Replay(new(location,mode,location==0 ? Side.Blue : Side.Gold,1916));
+            Replay(new(location,mode,location==0 ? Side.Blue : Side.Gold));
+    }
+
+    private static void Commitments(DuelSettings settings)
+    {
+        var offer=DuelCommitment.Offer(settings,new byte[32]);
+        byte[] blue=[..Enumerable.Range(0,32).Select(i=>(byte)i)];
+        byte[] gold=[..Enumerable.Range(32,32).Select(i=>(byte)i)];
+        var first=DuelCommitment.Seed(offer,Side.Blue,blue);
+        var second=DuelCommitment.Seed(offer,Side.Gold,gold);
+        var game=DuelCommitment.Start(offer,Side.Blue,blue,gold,second);
+        Require(Convert.ToHexString(first)=="CE648D86900FB9F2DF6B622FC6AB6027B1CFB8AAFE16D699038441E2BB06E249" &&
+            Convert.ToHexString(game)=="1DE71204C6355BEFF3537AE4226C9D136E1E833FFEB076347663725BF5C4C1D1" &&
+            game.SequenceEqual(DuelCommitment.Start(offer,Side.Gold,gold,blue,first)),"Gemeinsamer Start");
+        Reject(()=>DuelCommitment.Start(offer,Side.Blue,blue,blue,first));
+        Reject(()=>DuelCommitment.Start(offer,Side.Gold,gold,gold,first));
+        var changed=DuelCommitment.Offer(settings with { Location=0 },new byte[32]);
+        Reject(()=>DuelCommitment.Start(changed,Side.Blue,blue,gold,second));
+        Reject(()=>DuelCommitment.Start(DuelCommitment.Offer(settings,blue),Side.Blue,blue,gold,second));
+
+        var salt=blue[..16];
+        var idle=DuelFrame.Encode(1,0,[])[2..];
+        var digest=DuelCommitment.Step(game,Side.Gold,salt,idle);
+        Require(Convert.ToHexString(digest)=="AD00A74A20314AA29BA072A3172DAD1B371F7050CCF78B4875A16A9CC6D4E36D",
+            "Verbindlicher Leerlauf");
+        DuelCommitment.Verify(game,Side.Gold,salt,idle,digest);
+        Reject(()=>DuelCommitment.Verify(game,Side.Blue,salt,idle,digest));
+        Reject(()=>DuelCommitment.Verify(game,Side.Gold,blue[16..],idle,digest));
+        Reject(()=>DuelCommitment.Verify(game,Side.Gold,salt,DuelFrame.Encode(2,0,[])[2..],digest));
+        Reject(()=>DuelCommitment.Verify(game,Side.Gold,salt,DuelFrame.Encode(1,0,[new(PlayerAction.Retreat)])[2..],digest));
+        var another=DuelCommitment.Start(offer,Side.Blue,gold,gold,second);
+        Reject(()=>DuelCommitment.Verify(another,Side.Gold,salt,idle,digest));
+    }
+
+    private static void Timing()
+    {
+        var timing=new DuelTiming(TimeProvider.System);
+        for (int i=0;i<6;i++) timing.Record(TimeSpan.FromSeconds(1.25));
+        Require(timing.Slow && timing.StepLimit==TimeSpan.FromSeconds(6.25),"Warnung und Restzeit");
+        for (int i=0;i<113;i++) timing.Record(TimeSpan.FromSeconds(.25));
+        Require(timing.Slow,"Verzögerung gilt bis zum 120. Schritt");
+        timing.Record(TimeSpan.FromSeconds(.25));
+        Require(!timing.Slow && timing.StepLimit==TimeSpan.FromSeconds(7.25),"Nur ältester Schritt verfällt");
+        for (int i=0;i<5;i++) timing.Record(TimeSpan.Zero);
+        Require(!timing.Slow && timing.StepLimit==TimeSpan.FromSeconds(10),"Alte Wartezeiten verfallen");
+        for (int i=0;i<11;i++) timing.Record(TimeSpan.FromSeconds(1.25));
+        try { timing.Record(TimeSpan.FromSeconds(1.25)); }
+        catch (TimeoutException) { return; }
+        throw new InvalidOperationException("Gesamte Wartezeit überschritten");
     }
 
     private static void Protocol(DuelSettings settings)
@@ -96,13 +148,14 @@ internal static class DuelChecks
         }
         long idle=Enumerable.Range(0,240).Sum(t=>DuelFrame.Encode(t,0,[]).Length)*2;
         long active=Enumerable.Range(0,240).Sum(t=>DuelFrame.Encode(t,0,t%4==0 ? [actions[0]] : []).Length)*2;
-        Require(idle==3120 && active==4200,"Datenbudget");
-        Console.WriteLine($"1 gegen 1 · 60 s beide Richtungen · Leerlauf {idle} B · je 1 Zielbefehl/s {active} B");
+        int extra=480*(DuelCommitment.Size+DuelCommitment.SaltSize);
+        Require(idle+extra==26160 && active+extra==27240,"Datenbudget");
+        Console.WriteLine($"1 gegen 1 · 60 s beide Richtungen · Leerlauf {idle+extra} B · je 1 Zielbefehl/s {active+extra} B");
     }
 
     private static void CheckOwnership(DuelSettings settings)
     {
-        var duel=new Duel(settings,Side.Gold);
+        var duel=new Duel(settings,Side.Gold,1916);
         var session=duel.Session;
         var match=session.Match;
         Require(!match.Rules.Computer && !session.SwitchSide(),"Seitenbindung");
@@ -127,7 +180,7 @@ internal static class DuelChecks
 
     private static void CheckLimits(DuelSettings settings)
     {
-        var battle=Battle.TwoPlayers(settings);
+        var battle=Battle.TwoPlayers(settings,1916);
         var side=Side.Blue;
         battle.Add(side,Kind.Barracks,new(1,2),0);
         int id=battle.Observe(side).Own.Single(p=>p.Kind==Kind.Barracks).Id;
@@ -140,7 +193,7 @@ internal static class DuelChecks
 
     private static void CheckTrainingEdits(DuelSettings settings)
     {
-        var duel=new Duel(settings,Side.Blue);
+        var duel=new Duel(settings,Side.Blue,1916);
         var session=duel.Session;
         var battle=session.Match;
         var site=settings.Map.Board.Cells().First(c=>Battle.PlacementError(session.View,Kind.Barracks,c)==null);
@@ -171,8 +224,8 @@ internal static class DuelChecks
 
     private static void Replay(DuelSettings settings)
     {
-        var blue=new Duel(settings,Side.Blue);
-        var gold=new Duel(settings,Side.Gold);
+        var blue=new Duel(settings,Side.Blue,1916);
+        var gold=new Duel(settings,Side.Gold,1916);
         var map=settings.Map;
         var left=blue.Session;
         var right=gold.Session;
