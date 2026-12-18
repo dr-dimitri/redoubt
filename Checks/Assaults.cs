@@ -59,7 +59,7 @@ internal static partial class TrafficChecks
             if (defended)
                 Check(Defenders().All(p=>posts[p.Id]==p.Cell && group.All(a=>a.Cell!=p.Cell)),
                     title+" · Verteidiger verdrängt");
-            Check(group.DistinctBy(p=>p.Cell).Count()==group.Length,title+" · Doppelbelegung");
+            Check(SeparateStops(group,game.Tick),title+" · Doppelbelegung");
             foreach (var p in group)
             {
                 var old=before[p.Id];
@@ -77,7 +77,7 @@ internal static partial class TrafficChecks
         int losses=starts.Length-before.Count;
         Check(defended ? posts.Count==4 && Defenders().Length==0 && before.Count>0 : losses==0,
             title+" · Gegner nicht bekämpft oder unerwartete Verluste");
-        Check(before.Values.All(p=>p.Assignment==null && p.Target==null && section.Contains(p.Cell)),
+        Check(before.Values.All(p=>p.Assignment==null && p.Target==null && p.Passage==null && section.Contains(p.Cell)),
             title+" · Angriff steckengeblieben");
         int arrival=game.Tick;
         Step(game,side,20);

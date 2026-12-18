@@ -232,13 +232,12 @@ internal static partial class PlatoonChecks
             if (platoon)
             {
                 Require(view.Platoons.Single().Status(view)=="Graben verteidigen" &&
-                    view.Members(1).Where(p=>p.Kind.SupportRole()).All(p=>!view.Board.Trenches.Contains(p.Cell) &&
-                        posted.Any(q=>p.Cell.Within(q.Cell,3))),"Führung und Sanitäter beim Zug");
+                    view.Members(1).Where(p=>p.Kind.SupportRole()).All(p=>p.Automatic?.Trench==true &&
+                        view.Board.Trenches.Contains(p.Cell) && posted.Any(q=>p.Cell.Within(q.Cell,Platoon.Radius))),
+                    "Offizier und Sanitäter gehen mit dem Zug in den Graben");
                 g.RetreatAll(side);
-                Require(g.Observe(side).Members(1).Where(p=>p.Kind.SupportRole()).All(p=>p.SupportingRetreat),
-                    "Offizier oder Sanitäter verlässt besetzte Linie");
                 Step(g,4);
-                Require(posted.All(p=>g.Observe(side).Own.Single(q=>q.Id==p.Id).Cell==p.Cell),
+                Require(view.Members(1).All(p=>g.Observe(side).Own.Single(q=>q.Id==p.Id).Cell==p.Cell),
                     "Gesamtrückzug räumt eigene Linie");
             }
             return posted.Select(p=>p.Cell).ToArray();
@@ -265,6 +264,35 @@ internal static partial class PlatoonChecks
         Require(Soldiers().Count(p=>p.Cell.X==X(10))==4 && Soldiers().Count(p=>p.Cell.X==X(6))==1,
             "Nachrücken aus dem zweiten Graben");
 
+        // A temporary trip to a casualty must not cost a medic the last seat.
+        var aidMap=Field(terrain:rows=>
+        {
+            rows[6][X(10)]=rows[8][X(10)]='L';
+            rows[7][X(10)]='~';
+        }).Map;
+        var aid=new Battle(aidMap,1916,true,aidMap.Starts.Where(p=>p.Kind==Kind.HQ));
+        aid.SetAutonomy(side,Autonomy.Manual);
+        var seat=new Cell(X(10),7);
+        int leader=Add(aid,Kind.Officer,new(X(10),6),side);
+        int nurse=Add(aid,Kind.Medic,seat,side);
+        int member=Add(aid,Kind.Infantry,new(X(10),8),side);
+        int reserve=Add(aid,Kind.Pioneer,new(X(6),3),side);
+        Require(aid.Enlist(side,[leader,nurse,member])==null,"Sanitätsdienst im Graben vorbereiten");
+        aid.RetreatAll(side);
+        Step(aid,50);
+        int patient=Add(aid,Kind.Infantry,new(X(7),7),side,70);
+        aid.Order(side,[patient],OrderKind.Stop);
+        Piece Posted(int id)=>aid.Observe(side).Own.Single(p=>p.Id==id);
+        Step(aid,15);
+        Require(Posted(nurse).Cell!=seat && Posted(nurse).Treating==patient &&
+            Posted(reserve).Target!=seat && Posted(reserve).Cell!=seat,"Grabenplatz während Behandlung freihalten");
+        Step(aid,90);
+        Require(Posted(patient).Health==Posted(patient).Stats.Health && Posted(nurse).Cell==seat &&
+            Posted(nurse).Automatic?.Trench==true,"Sanitäter kehrt in den Graben zurück");
+        aid.Command(side,[nurse],new(X(7),6));
+        Step(aid,80);
+        Require(Posted(reserve).Cell==seat,"Pionier übernimmt freigegebenen Grabenplatz");
+
         // A late arrival has to cross the only ladder in a fully manned line.
         var wall=Field(terrain:rows=>
         {
@@ -279,11 +307,19 @@ internal static partial class PlatoonChecks
         full.Order(side,[extra],OrderKind.Retreat);
         Require(full.Observe(side).Own.Single(p=>p.Id==extra).Target==rear,
             "Zweiter Graben durch besetzte Leiter erreichbar");
-        Step(full,100);
+        bool shared=false;
+        for (int i=0;i<100;i++)
+        {
+            full.Advance();
+            var group=full.OwnState(side).Own;
+            Require(group.All(p=>!defenders.TryGetValue(p.Id,out var post) || p.Cell==post),
+                "Verteidiger verlässt für den Durchgang seinen Posten");
+            shared|=group.Single(p=>p.Id==extra).Cell==new Cell(X(10),8);
+        }
         var settled=full.Observe(side).Own.ToDictionary(p=>p.Id);
-        Require(settled[extra].Cell==rear && settled[extra].Automatic?.Trench==true &&
+        Require(shared && settled[extra].Cell==rear && settled[extra].Automatic?.Trench==true &&
             defenders.All(d=>settled[d.Key].Cell==d.Value && settled[d.Key].Automatic?.Trench==true),
-            "Nachzügler im zweiten Graben und Leiterschutz wieder am Platz");
+            "Nachzügler erreicht den zweiten Graben durch die besetzte Leiter");
 
         foreach (var map in Somme.PracticeMaps.Concat(Somme.TrenchMaps))
         {
@@ -297,8 +333,10 @@ internal static partial class PlatoonChecks
             Step(wave,360);
             var posted=wave.Observe(side).Own.Where(p=>p.Automatic?.Trench==true && p.Target==null).ToArray();
             Require(line.Front.IsSubsetOf(posted.Select(p=>p.Cell)) &&
-                posted.Count(p=>line.Rear.Contains(p.Cell))==6,$"Voller Graben · {map.Name} {side} · "+
-                string.Join(" ",wave.Observe(side).Own.Where(p=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame &&
+                posted.Count(p=>line.Rear.Contains(p.Cell) && p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame)==6 &&
+                posted.Count(p=>line.Rear.Contains(p.Cell))==Math.Min(15,line.Rear.Count),
+                $"Voller Graben · {map.Name} {side} · "+
+                string.Join(" ",wave.Observe(side).Own.Where(p=>p.Kind.GroundTroop() &&
                     (p.Automatic?.Trench!=true || p.Target!=null)).Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
         }
     }
@@ -339,25 +377,34 @@ internal static partial class PlatoonChecks
                 string.Join(" ",before.Own.Where(p=>p.Waiting).Select(p=>$"{p.Kind} {p.Id} {p.Cell}>{p.Target}"))+
                 $" · Front {line.Front.Count}");
         static bool Fighter(Piece p)=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame;
+        int front=Math.Min(39,line.Front.Count);
+        int rear=Math.Min(39-front,line.Rear.Count);
         // Check the destinations from the moment of the order, including
         // any reassignment in transit. Final positions alone miss an HQ detour.
         for (int i=0;i<360;i++)
         {
             var troops=game.OwnState(side).Own.Where(p=>p.Kind.GroundTroop()).ToArray();
-            var seats=troops.Where(Fighter).Select(p=>p.Target ?? p.Cell).ToArray();
-            Require(seats.Distinct().Count()==30 && seats.All(line.Front.Contains) &&
-                troops.Select(p=>p.Cell).Distinct().Count()==39 &&
+            var seats=troops.Select(p=>p.Target ?? p.Cell).ToArray();
+            Require(seats.Distinct().Count()==39 && seats.Count(line.Front.Contains)==front &&
+                seats.Count(line.Rear.Contains)==rear && troops.Where(Fighter).All(p=>line.Front.Contains(p.Target ?? p.Cell)) &&
+                TrafficChecks.SeparateStops(troops,game.Tick) &&
                 troops.All(p=>p.Assignment is RetreatToPost || p.Automatic?.AfterRetreat==true),
                 $"Grabenplätze · {map.Name} {side} · Schritt {game.Tick} · "+string.Join(" ",seats));
             game.Advance();
         }
         var view=game.Observe(side);
+        var settled=view.Own.Where(p=>p.Kind.GroundTroop()).ToArray();
+        Require(settled.All(p=>p.Passage==null && p.Target==null) && settled.Select(p=>p.Cell).Distinct().Count()==39,
+            $"39 getrennte Endplätze · {map.Name} {side}");
         var missing=view.Own.Where(p=>Fighter(p) && (p.Automatic?.Trench!=true ||
             p.Target!=null || !line.Front.Contains(p.Cell))).ToArray();
         Require(missing.Length==0,$"Rückkehr zur Linie · {map.Name} {side} "+
             string.Join(" ",missing.Select(p=>$"{p.Id} {p.Cell}>{p.Target}")));
-        Require(view.Own.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer).All(p=>
-            p.Automatic?.AfterRetreat==true && !line.BeyondFront(p.Cell) && !view.Board.Trenches.Contains(p.Cell)),
-            $"Unterstützung hinter der Linie · {map.Name} {side}");
+        var support=view.Own.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer).ToArray();
+        Require(support.Count(p=>p.Automatic?.Trench==true)==front+rear-30 && support.All(p=>
+            p.Automatic?.AfterRetreat==true && p.Target==null && !line.BeyondFront(p.Cell) &&
+            p.Automatic.Trench==view.Board.Trenches.Contains(p.Cell)),
+            $"Grabenplätze der Unterstützung · {map.Name} {side} · "+
+            string.Join(" ",support.Select(p=>$"{p.Kind} {p.Cell}>{p.Target}")));
     }
 }

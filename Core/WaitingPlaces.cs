@@ -7,7 +7,7 @@ public sealed partial class Battle
     // a temporary trip to shelter and on the way back.
     internal static bool HoldsPlace(Piece other,Cell goal) =>
         other.Kind.GroundTroop() && (
-            other.Cell==goal && (other.Garrisoned || other.CanRelease || other.HoldingCover ||
+            other.StopCell==goal && (other.Garrisoned || other.CanRelease || other.HoldingCover ||
                 other.Assignment is AmbushOrder || other.WaitFor!=null && other.Target==null) ||
             other.Target==goal && (other.Entering || other.WaitFor!=null ||
                 other.Assignment?.Kind is OrderKind.Hold or OrderKind.Cover or OrderKind.Ambush) ||

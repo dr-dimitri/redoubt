@@ -268,7 +268,7 @@ internal static class PostingChecks
                 var cell = Squad().Cell;
                 game.Advance();
                 var own = game.Observe(side).Own;
-                Check(own.Select(p=>p.Cell).Distinct().Count()==own.Length,"Doppelbelegung am Ausstieg");
+                Check(TrafficChecks.SeparateStops(own,game.Tick),"Doppelbelegung am Ausstieg");
                 if (map.Board.Trenches.Contains(cell) && !map.Board.Trenches.Contains(Squad().Cell))
                     Check(map.Board.Ladders.Contains(cell),"Graben ohne Leiter verlassen");
             }
@@ -331,8 +331,9 @@ internal static class PostingChecks
         Check(Pioneer().Automatic==null && Pioneer().Cell==new Cell(13,9),"Pionierauftrag");
         game.Order(side,[Pioneer().Id],OrderKind.Retreat);
         Step(game,120);
-        Check(Pioneer().Automatic is {Trench:false} && Pioneer().Cell.Distance(new(3,5)) is 3 or 4,
-            "Pionier nach Rückzug");
+        Check(Pioneer().Automatic is {AfterRetreat:true,Trench:true} && Pioneer().Target==null &&
+            Pioneer().Cell.X==10 && !game.Observe(side).Breaches.Contains(Pioneer().Cell),
+            "Pionier zieht sich trotz Kaserne in den intakten Frontgraben zurück");
     }
 
     private static void Capacity(Side side)

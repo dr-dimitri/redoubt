@@ -127,7 +127,7 @@ internal static partial class PlatoonChecks
         {
             g.Advance();
             var members = View().Members(1).ToArray();
-            Require(members.Select(p=>p.Cell).Distinct().Count()==13 && members.All(p=>p.Duty==null),
+            Require(members.Length==13 && TrafficChecks.SeparateStops(members,g.Tick) && members.All(p=>p.Duty==null),
                 "Stapel oder Eingriff von Stufe 4");
             Require(members.Where(p=>p.Id==ids[0] || p.Id==ids[1]).All(p=>p.CanRelease &&
                 p.Cell==before.Own.Single(o=>o.Id==p.Id).Cell),"V oder S überschrieben");
@@ -219,8 +219,8 @@ internal static partial class PlatoonChecks
             for (int i=0;i<350;i++)
             {
                 game.Advance();
-                var positions = View().Members(1).Select(p=>p.Cell).ToHashSet();
-                if (positions.Count!=13)
+                var troops = View().Members(1).ToArray();
+                if (troops.Length!=13 || !TrafficChecks.SeparateStops(troops,game.Tick))
                     throw new Exception($"Zug · Stapel {context} · Schritt {game.Tick}");
             }
             var end = View();

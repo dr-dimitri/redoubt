@@ -112,6 +112,7 @@ internal sealed partial class Troops
     }
 
     private readonly Dictionary<int, Model> figures = [];
+    private readonly Dictionary<int, Vector3> sidesteps = [];
     private readonly List<Model> falling = [];
     private readonly Models meshes = new();
     private readonly FigureMesh soldiers = new();
@@ -274,7 +275,21 @@ internal sealed partial class Troops
         if (changed)
         {
             lastTick = view.Tick;
-            var shown = view.Own.Concat(view.Contacts).Select(p => p.Id).ToHashSet();
+            var visible=view.Own.Concat(view.Contacts);
+            var shown = visible.Select(p => p.Id).ToHashSet();
+            // Keep the guard at the centre. Split the passing squads across
+            // the field so their figures and selection rings remain distinct.
+            sidesteps.Clear();
+            var squads=visible.Where(p=>p.Kind.GroundTroop() && !p.Underground(view.Tick));
+            foreach (var group in squads.GroupBy(p=>p.Cell).Where(g=>g.Count()>1))
+            {
+                int index=0;
+                foreach (var p in group.OrderBy(p=>p.MoveAt>view.Tick).ThenBy(p=>p.Id).Skip(1))
+                {
+                    float angle=Mathf.Tau*index++/(group.Count()-1);
+                    sidesteps[p.Id]=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*.28f;
+                }
+            }
             foreach (var id in figures.Keys.Where(id => !shown.Contains(id)).ToArray())
             {
                 var lost = figures[id];
@@ -379,6 +394,7 @@ internal sealed partial class Troops
                     root.Position = Point(view,p.Response!.Visit!.Door);
                     return;
                 }
+                position+=sidesteps.GetValueOrDefault(p.Id);
                 if (!visible)
                 {
                     root.Show();

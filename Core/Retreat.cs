@@ -108,7 +108,7 @@ public sealed partial class Battle
         foreach (var row in marching.GroupBy(p=>line.Front.Contains(p.Target!.Value)))
             MatchTrenchPositions(row,line,obstacles);
 
-        // Officers and medics follow the positions reserved by their platoon.
+        // The other foot units can now choose seats near their own squads.
         view=Observe(view.Side);
         foreach (var p in troops.Where(p=>p.Kind.SupportRole() || p.Kind==Kind.Pioneer)) Send(p);
     }
@@ -117,11 +117,11 @@ public sealed partial class Battle
     {
         var line=Map.Lines[(int)unit.Side];
         if (line.Front.Count==0) return false;
-        var order=new Posting(null,!unit.Kind.SupportRole() && unit.Kind!=Kind.Pioneer && AtLine(unit),AfterRetreat:true);
+        var order=new Posting(null,AtLine(unit),AfterRetreat:true);
         // Use the same passage rules for planning and execution, including
         // a ladder already manned by an automatic defender.
         var mover=unit with { Target=null, Automatic=null, Assignment=new RetreatToPost(order) };
-        var plan=unit.Kind.SupportRole() ? null : ChoosePost(mover,view,order,departing);
+        var plan=ChoosePost(mover,view,order,departing);
         if (plan==null)
         {
             if (SupportPlace(mover,view,returning:true,departing) is not Cell spot) return false;
@@ -166,31 +166,27 @@ public sealed partial class Battle
             .Cast<Cell?>().FirstOrDefault();
     }
 
-    // The line is allocated by AssignPost. Find a place for the staff behind
-    // it without occupying a trench seat or changing the squads' assignments.
-    private void SupportPlatoon(Piece unit,BattleView view)
-    {
-        if (unit.Treating!=null) return;
-        var target=SupportPlace(unit,view,returning:false);
-        if (target==unit.Cell) target=null;
-        if (target!=unit.Target) pieces[unit.Id]=unit with { Target=target };
-    }
-
-    private Cell? SupportPlace(Piece unit,BattleView view,bool returning,IReadOnlySet<int>? departing=null)
+    private Cell[] PlatoonPositions(Piece unit,BattleView view,bool returning)
     {
         var members=unit.PlatoonNumber is int n ?
             view.Members(n).Where(p=>p.Id!=unit.Id && p.Ready(Tick) && !p.Underground(Tick)).ToArray() : [];
         var troops=members.Where(p=>p.Automatic is {AfterRetreat:true,Trench:true} ||
             p.Assignment is RetreatToPost { Post.Trench:true }).ToArray();
-        var line=Map.Lines[(int)unit.Side];
         if (troops.Length==0 && !returning)
         {
             troops=members.Where(p=>!p.Kind.SupportRole() && p.Withdrawing).ToArray();
             if (troops.Length==0) troops=members.Where(p=>p.Kind!=Kind.Medic).ToArray();
         }
-        var positions=troops.Length==0 && returning
-            ? [line.Front.MinBy(c=>c.Distance(unit.Cell))]
-            : troops.Select(p=>p.Withdrawing ? p.Target ?? p.Cell : p.Cell).ToArray();
+        return troops.Select(p=>p.Withdrawing ? p.Target ?? p.Cell : p.Cell).ToArray();
+    }
+
+    // Only wait outside the line when no intact trench seat is reachable.
+    private Cell? SupportPlace(Piece unit,BattleView view,bool returning,IReadOnlySet<int>? departing=null)
+    {
+        var line=Map.Lines[(int)unit.Side];
+        var positions=PlatoonPositions(unit,view,returning);
+        if (positions.Length==0 && returning)
+            positions=[line.Front.MinBy(c=>c.Distance(unit.Cell))];
         var blocked=Blocked(unit,view);
         var claimed=Reserved(unit);
         if (returning) AllowPassage(unit,view,blocked,claimed,departing);

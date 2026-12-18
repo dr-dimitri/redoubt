@@ -219,9 +219,10 @@ public sealed class Board
                 if (costs[n] <= cost + StepCost || confined && !trench[n] ||
                     occupied != null && (n != last && taken[n] ||
                         link.CornerA >= 0 && (taken[link.CornerA] || taken[link.CornerB])) ||
-                    // A friendly squad may clear the lane ahead, but cannot
-                    // be a free diagonal corner on this very step.
-                    index==first && link.CornerA>=0 && firstStep!=null && !CornerClear(start,next,firstStep) ||
+                    // Enter a shared cell only if the step out of it also
+                    // clears both corners. Otherwise the file can get stuck.
+                    link.CornerA>=0 && firstStep!=null && (index==first || firstStep.Contains(current)) &&
+                        !CornerClear(current,next,firstStep) ||
                     allowed != null && !allowed(next))
                     continue;
                 int total = cost + link.Cost;

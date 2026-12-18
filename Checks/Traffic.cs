@@ -30,13 +30,32 @@ internal static partial class TrafficChecks
 
     private static Piece Unit(Battle game,Side side,int id) => game.Observe(side).Own.Single(p=>p.Id==id);
 
+    // Each squad has its own stopping place. A shared cell is legal
+    // only while walking to a distinct, reserved exit.
+    internal static bool SeparateStops(IEnumerable<Piece> units,int tick)
+    {
+        var stops=new HashSet<Cell>();
+        var exits=new HashSet<Cell>();
+        foreach (var unit in units)
+        {
+            if (unit.Kind==Kind.Biplane) continue;
+            if (unit.Passage is not { } pass)
+            {
+                if (!stops.Add(unit.Cell)) return false;
+            }
+            else if (!unit.Kind.GroundTroop() || unit.MoveAt<=tick ||
+                pass.Steps.IsEmpty || !exits.Add(pass.Steps[^1])) return false;
+        }
+        return exits.Count==0 || !units.Any(p=>p.Kind!=Kind.Biplane && exits.Contains(p.Cell));
+    }
+
     private static void Step(Battle game,Side side,int count=1)
     {
         for (int i=0;i<count;i++)
         {
             game.Advance();
             var group=game.Observe(side).Own;
-            Check(group.DistinctBy(p=>p.Cell).Count()==group.Length,"Doppelbelegung in Schritt "+game.Tick);
+            Check(SeparateStops(group,game.Tick),"Doppelbelegung in Schritt "+game.Tick);
         }
     }
 
@@ -46,6 +65,9 @@ internal static partial class TrafficChecks
         {
             foreach (bool reversed in new[]{false,true}) Ladder(side,reversed);
             Passing(side);
+            SharedCrossing(side);
+            FullPassage(side);
+            BlockedExit(side);
             Priority(side);
             Clearing(side);
             Enemy(side);
@@ -66,7 +88,7 @@ internal static partial class TrafficChecks
             foreach (var order in new[]{OrderKind.Stop,OrderKind.Hold,OrderKind.Cover})
                 Protected(side,order);
         }
-        Console.WriteLine("Marsch · Leitern, Platzmachen, Feindkontakt und geschützte Ziele bestanden.");
+        Console.WriteLine("Marsch · Leitern, Durchgang, Platzmachen, Feindkontakt und geschützte Ziele bestanden.");
     }
 
     private static void Ladder(Side side,bool reversed)
@@ -125,8 +147,8 @@ internal static partial class TrafficChecks
         int late=Place(game,side,new(10,5));
         game.Command(side,[late],new(17,6));
         Step(game,side,12);
-        Check(Unit(game,side,automatic).Cell==exit && Unit(game,side,late).Cell==new Cell(10,5),
-            "Halt auf der einzigen Leiter übergangen");
+        Check(Unit(game,side,automatic).Cell==exit && Unit(game,side,automatic).Halted &&
+            Unit(game,side,late).Cell.X>10,"Leiter trotz Halt des Verteidigers passieren");
         game.Command(side,[automatic],new(8,6));
         Step(game,side,45);
         Check(Unit(game,side,late).Cell==new Cell(17,6),"Freigegebene Leiter nicht genutzt");
@@ -346,12 +368,79 @@ internal static partial class TrafficChecks
         int walker=Place(game,side,new(9,6));
         game.Command(side,[walker],new(15,6));
         Step(game,side);
-        var aside=Unit(game,side,guard);
-        Check(aside.Cell.Distance(new(10,6))==1 && aside.Cell.Y!=6 &&
-            Unit(game,side,walker).Cell==new Cell(10,6),"Freier Trupp räumt den Weg nicht mit einem Schritt");
+        var passing=Unit(game,side,walker);
+        Check(Unit(game,side,guard).Cell==new Cell(10,6) && passing.Cell==new Cell(10,6) &&
+            passing.Passage?.Steps[^1]==new Cell(11,6),"Gemeinsames Feld beim Passieren");
         Step(game,side,25);
-        Check(Unit(game,side,guard).Cell==aside.Cell && Unit(game,side,walker).Cell==new Cell(15,6),
-            "Zurückgelaufen oder Weg weiter versperrt");
+        Check(Unit(game,side,guard).Cell==new Cell(10,6) && Unit(game,side,walker).Cell==new Cell(15,6),
+            "Durchmarsch verschiebt den Posten");
+    }
+
+    private static void SharedCrossing(Side side)
+    {
+        var game=Course(side);
+        Cell centre=new(10,6);
+        int guard=Place(game,side,centre);
+        int east=Place(game,side,new(9,6),Kind.Officer);
+        int south=Place(game,side,new(10,5),Kind.Pioneer);
+        game.Order(side,[guard],OrderKind.Hold);
+        game.Command(side,[east],new(14,6));
+        game.Command(side,[south],new(10,9));
+        Step(game,side);
+        Check(game.Observe(side).Own.Count(p=>p.Cell==centre)==3 &&
+            Unit(game,side,east).Passage?.Steps[^1]==new Cell(11,6) &&
+            Unit(game,side,south).Passage?.Steps[^1]==new Cell(10,7),
+            "Zwei Marschwege kreuzen auf einem gehaltenen Feld");
+        int observer=Place(game,side.Other(),new(15,6),Kind.Balloon);
+        var seen=game.Observe(side.Other()).Contacts.Where(p=>p.Cell==centre).ToArray();
+        Check(seen.Length==3 && seen.All(p=>p.Passage==null && p.Target==null),
+            "Durchgang verrät Ziele oder reservierte Schritte");
+        game.Dismantle(side.Other(),observer);
+        game.Order(side,[east],OrderKind.Stop);
+        Check(Battle.HoldsPlace(Unit(game,side,east),new(11,6)) && !Battle.HoldsPlace(Unit(game,side,east),centre),
+            "Halt sichert den Ausgang statt des Durchgangs");
+        game.Command(side,[south],new(15,7));
+        Step(game,side,35);
+        Check(Unit(game,side,guard).Cell==centre && Unit(game,side,east) is { Halted:true, Passage:null } stopped &&
+            stopped.Cell==new Cell(11,6) && Unit(game,side,south).Cell==new Cell(15,7),
+            "Halt und Zielwechsel räumen das gemeinsame Feld");
+    }
+
+    private static void BlockedExit(Side side)
+    {
+        var game=Course(side);
+        Cell start=new(9,6), crossing=new(10,6), end=new(11,6);
+        int walker=Place(game,side,start), guard=Place(game,side,crossing);
+        game.Order(side,[guard],OrderKind.Stop);
+        game.Command(side,[walker],end);
+        int late=Place(game,side,end);
+        Step(game,side,8);
+        Check(Unit(game,side,walker).Cell==start && Unit(game,side,guard).Cell==crossing &&
+            Unit(game,side,late).Cell==end,"Durchgang ohne freien Ausgang");
+        game.Command(side,[late],new(14,6));
+        Step(game,side,16);
+        Check(Unit(game,side,walker).Cell==end && Unit(game,side,guard).Cell==crossing,
+            "Durchgang nach Freigabe des Ausgangs");
+    }
+
+    private static void FullPassage(Side side)
+    {
+        int X(int x)=>side==Side.Blue ? x : 30-x;
+        var game=Course(side);
+        Cell exit=new(X(5),3);
+        int first=Place(game,side,new(X(3),3)), second=Place(game,side,new(X(4),3),Kind.Pioneer);
+        int medic=Place(game,side,new(X(2),3),Kind.Medic);
+        game.Order(side,[first,second],OrderKind.Stop);
+        game.Command(side,[medic],new(X(7),3));
+        Step(game,side);
+        Check(Unit(game,side,medic).Passage is { Steps.Length:2 } pass && pass.Steps[^1]==exit &&
+            Battle.PlacementError(game.Observe(side),Kind.Sandbags,exit)==Battle.OccupiedSite,
+            "Ausgang hinter zwei Posten bleibt frei");
+        game.Order(side,[medic],OrderKind.Stop);
+        Step(game,side,20);
+        Check(Unit(game,side,medic) is { Halted:true, Passage:null } stopped && stopped.Cell==exit &&
+            Unit(game,side,first).Cell==new Cell(X(3),3) && Unit(game,side,second).Cell==new Cell(X(4),3),
+            "Halt nach mehreren belegten Feldern");
     }
 
     private static void Protected(Side side,OrderKind order)

@@ -47,7 +47,7 @@ public sealed partial class Battle
         var claimed = new HashSet<int>();
         // Orders precede ongoing treatments. Keep a patient until recovery
         // instead of switching on every change in relative health.
-        foreach (var medic in pieces.Values.Where(p=>p.Kind==Kind.Medic && p.Ready(Tick))
+        foreach (var medic in pieces.Values.Where(p=>p.Kind==Kind.Medic && p.Ready(Tick) && p.Passage==null)
             .OrderBy(p=>p.PatientOrder==null).ThenBy(p=>p.Treating==null).ThenBy(p=>p.Id).ToArray())
         {
             bool direct = medic.PatientOrder!=null;
@@ -66,6 +66,7 @@ public sealed partial class Battle
             bool search = medic.SupportingRetreat || !marching && !standing && (direct || Level(medic)>=Autonomy.Support);
             var view = Observe(medic.Side);
             var blocked = Blocked(medic,view);
+            HashSet<Cell>? passage=null;
             var safe=SafeSupportRoute(view,avoidShells:retreat);
             bool Local(Cell c) => direct || (retreat || c.Within(origin,AidRadius)) && safe(c);
             // During a bound only treat beside a protected halt. Never
@@ -80,7 +81,11 @@ public sealed partial class Battle
                 if (!search || !direct && !retreat && !patient.Cell.Within(origin,AidRadius)) return null;
                 var goals = Board.Cardinal(patient.Cell).Where(c=>board.Open(c) &&
                     !blocked.Contains(c) && Local(c)).ToHashSet();
-                return board.NearestRoute(medic.Cell,goals,blocked,breaches,medic.Garrisoned,allowed:Local);
+                // A guarded ladder can be the only way out of the trench.
+                // Keep the treatment site free even when sharing the approach.
+                return board.NearestRoute(medic.Cell,goals,blocked,breaches,medic.Garrisoned,allowed:Local) ??
+                    board.NearestRoute(medic.Cell,goals,passage ??= TravelObstacles(view,medic),
+                        breaches,medic.Garrisoned,allowed:Local);
             }
             var patients = from p in view.Own
                 where p.PatientOf(medic,Tick) && !claimed.Contains(p.Id) && (!direct || p.Id==medic.PatientOrder)
@@ -93,10 +98,14 @@ public sealed partial class Battle
             if (patients.FirstOrDefault() is {Patient: not null} choice)
             {
                 claimed.Add(choice.Patient.Id);
+                // Keep the medic's seat free while the treatment replaces the march.
+                var post=standing ? medic.Automatic : null;
+                if (medic.SupportingRetreat && post is { Trench:true, MedicPost:null })
+                    post=post with { MedicPost=medic.Target ?? medic.Cell };
                 updated = updated with { Treating=choice.Patient.Id,
                     Station=choice.Path.Length>0 ? choice.Path[^1] : null, Waiting=false,
                     Target=medic.SupportingRetreat ? null : medic.Target,
-                    AidBase=direct || retreat ? null : origin, Automatic=standing ? medic.Automatic : null };
+                    AidBase=direct || retreat ? null : origin, Automatic=post };
             }
             if (updated.Treating==null)
             {

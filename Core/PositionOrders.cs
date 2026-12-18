@@ -48,6 +48,8 @@ public sealed partial class Battle
             reserved.Add(turn);
         }
         if (station && unit.Station is Cell post) reserved.Add(post);
+        if (unit.Passage!=null && unit.CanRelease && unit.Target==null) reserved.Add(unit.StopCell);
+        if (unit.Automatic?.MedicPost is Cell seat) reserved.Add(seat);
         if (unit.Response?.Destination is Cell shelter) reserved.Add(shelter);
     }
 

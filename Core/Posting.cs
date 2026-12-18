@@ -4,6 +4,7 @@ namespace Redoubt;
 public sealed record Posting(int? BarracksId, bool Trench, bool AfterRetreat = false, Cell? DefendAt = null)
 {
     internal const int Radius = 6;
+    internal Cell? MedicPost { get; init; }
 
     // A nearby destination is insufficient if the shortest detour uses
     // a distant ladder. A squad already in a trench can still leave it.
@@ -75,7 +76,7 @@ public sealed partial class Battle
             p.Id!=unit.Id && departing?.Contains(p.Id)==true))
         {
             blocked.Remove(guard.Cell);
-            reserved.Add(guard.Cell);
+            if (guard.Passage==null || guard.Cell!=unit.Cell) reserved.Add(guard.Cell);
         }
     }
 
@@ -100,7 +101,7 @@ public sealed partial class Battle
         BattleView? blue = null, gold = null;
         foreach (var unit in pieces.Values)
         {
-            if (unit.Automatic==null || unit.Response!=null ||
+            if (unit.Automatic==null || unit.Response!=null || unit.Passage!=null ||
                 unit.Id%TicksPerSecond!=Tick%TicksPerSecond || unit.ReadyAt==Tick)
                 continue;
             var view = unit.Side==Side.Blue ? blue ??= Observe(Side.Blue) : gold ??= Observe(Side.Gold);
@@ -111,12 +112,11 @@ public sealed partial class Battle
     private void AssignPost(Piece unit, BattleView view)
     {
         var order = unit.Automatic!;
-        if (unit.SupportingRetreat)
-        {
-            SupportPlatoon(unit,view);
-            return;
-        }
-        var (at,post)=ChoosePost(unit,view,order) ?? (unit.Cell,order with { BarracksId=null,Trench=false });
+        if (unit.SupportingRetreat && unit.Treating!=null) return;
+        var (at,post)=ChoosePost(unit,view,order) ??
+            (unit.SupportingRetreat ? SupportPlace(unit,view,returning:false) ?? unit.Cell : unit.Cell,
+                order with { BarracksId=null,Trench=false });
+        if (post.MedicPost!=null) post=post with { MedicPost=null };
         if (at!=(unit.Target ?? unit.Cell) || post!=order)
             pieces[unit.Id]=unit with { Target=at==unit.Cell ? null : at, Automatic=post };
     }
@@ -127,12 +127,14 @@ public sealed partial class Battle
     {
         var line = Map.Lines[(int)unit.Side];
         var home = Map.Base(unit.Side);
-        var current = unit.Target ?? unit.Cell;
+        var current = unit.Target ?? order.MedicPost ?? unit.Cell;
         // Read live friendly reservations so two barracks can finish on the
         // same tick. Hidden opponents must not affect destination choice.
         var friends = pieces.Values.Where(p=>p.Id!=unit.Id && p.Side==unit.Side &&
             p.Kind!=Kind.Biplane).ToArray();
         var blocked = Blocked(unit,view);
+        // A passing squad does not displace the owner of the post.
+        if (unit.Passage==null) blocked.Remove(unit.Cell);
         var limit = order.RouteLimit(view,unit);
         var claimed = new HashSet<Cell>();
         var stationed = new List<(Cell Cell,Kind Kind)>();
@@ -150,13 +152,16 @@ public sealed partial class Battle
         bool Reachable(Cell c) => c==unit.Cell ||
             board.Route(unit.Cell,c,blocked,breaches,leaveHouse:unit.Garrisoned,allowed:limit)!=null;
 
-        if (order.DefendAt==null && unit.Kind!=Kind.Pioneer && !unit.Kind.SupportRole())
+        bool specialist=unit.Kind==Kind.Pioneer || unit.Kind.SupportRole();
+        if (order.DefendAt==null && (order.AfterRetreat || !specialist))
         {
             // Keep a valid place unless a better line or safe spacing becomes
             // available. Do not send settled squads back and forth to even gaps.
             bool keep = order.Trench && Free(current) && Reachable(current);
-            if (keep && line.Front.Contains(current) && Clear(current))
+            if (keep && (line.Front.Contains(current) && Clear(current) || specialist && line.Rear.Contains(current)))
                 return (current,order);
+            var positions=specialist ? PlatoonPositions(unit,view,returning:true) : [];
+            var safe=specialist ? SafeSupportRoute(view) : null;
             foreach (var row in new[]{line.Front,line.Rear})
             foreach (bool separated in new[]{true,false})
             {
@@ -173,8 +178,12 @@ public sealed partial class Battle
                     int margin = Math.Min(y-line.First,line.Last-y);
                     return Math.Min(margin*2+1,lanes.Min(other=>Math.Abs(y-other)));
                 }
-                var seats = row.Where(c=>Free(c) && (!separated || Clear(c)))
-                    .OrderByDescending(Gap).ThenBy(c=>c.Distance(home)).ThenBy(c=>c.Distance(unit.Cell));
+                var free = row.Where(c=>Free(c) && (!separated || Clear(c)));
+                var seats = safe!=null
+                    ? free.OrderByDescending(safe)
+                        .ThenByDescending(c=>positions.Count(at=>c.Within(at,Platoon.Radius)))
+                        .ThenBy(c=>positions.Sum(at=>c.Distance(at))).ThenBy(c=>c.Distance(unit.Cell))
+                    : free.OrderByDescending(Gap).ThenBy(c=>c.Distance(home)).ThenBy(c=>c.Distance(unit.Cell));
                 foreach (var seat in seats)
                 {
                     if (!Reachable(seat))
@@ -183,6 +192,8 @@ public sealed partial class Battle
                 }
             }
         }
+
+        if (order.AfterRetreat && unit.Kind.SupportRole() && unit.PlatoonNumber!=null) return null;
 
         // Guards spread around their original site. Only reserves and
         // pioneers may choose another building when their own disappears.

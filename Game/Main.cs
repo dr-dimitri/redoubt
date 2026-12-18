@@ -1016,7 +1016,13 @@ public partial class Main : Node3D
             if (p.Flight != null)
                 return Marker(p).DistanceTo(cursor);
             if (p.Kind != Kind.Balloon)
-                return (Marker(p) - new Vector2(0, overhead ? 0 : Pixels * .18f)).DistanceTo(cursor);
+            {
+                var feet=Marker(p);
+                float body=(feet - new Vector2(0, overhead ? 0 : Pixels * .18f)).DistanceTo(cursor);
+                // During a passage the other squad's torso can lie over the
+                // selection ring. A click at either squad's feet picks it too.
+                return p.Kind.GroundTroop() ? Mathf.Min(body,feet.DistanceTo(cursor)) : body;
+            }
             // Project the tilted long axis of the envelope into this view.
             var center = troops.Position(p, view);
             var at = camera.UnprojectPosition(center);

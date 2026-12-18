@@ -350,12 +350,16 @@ public partial class Lobby
         Press(Key.T,shift:true);
         Require(match.Selection.Count==0 && match.View.Own.Count(p=>p.Withdrawing)==39,
             "Umschalt + T ohne Auswahl");
-        var goals=match.View.Own.Where(p=>p.Kind is Kind.Infantry or Kind.Sniper or Kind.Flame)
+        bool OwnTrench(Cell c)=>Battle.EnemyTrench(match.View.Map,match.Player.Other(),c);
+        int seats=Math.Min(39,match.View.Board.Trenches.Count(OwnTrench));
+        var goals=match.View.Own.Where(p=>p.Kind.GroundTroop())
             .Select(p=>p.Target ?? p.Cell).ToArray();
-        Require(goals.Distinct().Count()==30 && goals.All(match.View.Board.Trenches.Contains),
+        Require(goals.Distinct().Count()==39 && goals.Count(OwnTrench)==seats,
             "Grabenplätze sofort nach Umschalt + T");
         active._Process(90);
-        Require(match.View.Own.Count(p=>p.Automatic?.Trench==true && p.Target==null)==30,
+        var troops=match.View.Own.Where(p=>p.Kind.GroundTroop()).ToArray();
+        Require(troops.Select(p=>p.Cell).Distinct().Count()==39 && troops.All(p=>p.Target==null) &&
+            troops.Count(p=>p.Automatic?.Trench==true && OwnTrench(p.Cell))==seats,
             "Grabenbesetzung mit drei Zügen");
         Press(Key.Q);
         Press(Key.C);

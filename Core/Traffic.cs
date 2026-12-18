@@ -1,23 +1,38 @@
+using System.Collections.Immutable;
+
 namespace Redoubt;
+
+// Commit only as far as the first free cell beyond a friendly obstruction.
+// The rest of the march is still replanned after each ordinary step.
+internal sealed record TroopPassage(ImmutableArray<Cell> Steps, ImmutableArray<Cell> Corners)
+{
+    internal bool Reserves(Cell c) => Steps.Contains(c) || Corners.Contains(c);
+    internal void Reserve(HashSet<Cell> cells)
+    {
+        cells.UnionWith(Steps);
+        cells.UnionWith(Corners);
+    }
+}
+
+public sealed partial record Piece
+{
+    internal TroopPassage? Passage { get; init; }
+    internal Cell StopCell => Passage?.Steps[^1] ?? Cell;
+    internal bool BlocksSite(Cell cell) => Occupies(cell) || Passage?.Reserves(cell)==true;
+}
 
 public sealed partial class Battle
 {
     // Planning ignores a temporary obstruction. Execution always checks
     // physical occupancy, including hidden enemies and both diagonal corners.
-    private static bool Leaving(Piece unit) =>
+    private static bool Leaving(Piece unit) => unit.Passage!=null ||
         (unit.Kind.GroundTroop() || unit.Assignment is GunMove) && !unit.WindowOrder && !unit.Halted &&
         (unit.Response!=null ? unit.Response.Destination : unit.Target ?? unit.Station) is Cell goal && goal!=unit.Cell &&
         (unit.RepairOrder==null || !unit.Cell.Within(goal,PioneerRadius));
 
     private static bool CanYield(Board board,Piece mover,Piece guard,int tick)
     {
-        // A newly occupied ladder may be the only way back through a full
-        // line. Only automatic defenders can pass a returning comrade here.
-        if (mover.Assignment is RetreatToPost && guard.Side==mover.Side && board.Ladders.Contains(guard.Cell) &&
-            guard.Automatic is {Trench:true} && guard.Target==null && guard.Response==null &&
-            !guard.Directed && !guard.Firing(tick) && guard.AlertUntil<=tick)
-            return true;
-        if (guard.Side!=mover.Side || !guard.Kind.GroundTroop() || !guard.Ready(tick) ||
+        if (guard.Passage!=null || guard.Side!=mover.Side || !guard.Kind.GroundTroop() || !guard.Ready(tick) ||
             guard.Directed || guard.CanRelease || guard.HoldingCover || guard.Garrisoned ||
             guard.Assignment!=null || guard.Target!=null ||
             guard.Response!=null || guard.Treating!=null || guard.Repairing!=null ||
@@ -30,11 +45,11 @@ public sealed partial class Battle
             guard.Automatic.Trench && board.Trenches.Contains(mover.Cell) && board.Trenches.Contains(guard.Cell));
     }
 
-    private static bool CanPass(Board board,Piece mover,Piece other,int tick)
+    private static bool CanPass(Board board,Piece mover,Piece other,int tick,bool share=true)
     {
         if (other.Id==mover.Id || other.Side!=mover.Side) return false;
-        // Route around a squad that has stopped to fire. Assault columns
-        // queue for their assigned trench entrance.
+        if (share && mover.Kind.GroundTroop() && other.Kind.GroundTroop() && other.Ready(tick) && !other.Garrisoned)
+            return true;
         if (Leaving(other))
             return mover.Assignment is TrenchOrder || !other.FightingOnMarch;
         return CanYield(board,mover,other,tick);
@@ -43,10 +58,10 @@ public sealed partial class Battle
     public static HashSet<Cell> TravelObstacles(BattleView view,Piece unit) =>
         TravelObstacles(view.Board,unit,view.Tick,view.Own.Concat(view.Contacts));
 
-    private static HashSet<Cell> TravelObstacles(Board board,Piece unit,int tick,IEnumerable<Piece> units)
+    private static HashSet<Cell> TravelObstacles(Board board,Piece unit,int tick,IEnumerable<Piece> units,bool share=true)
     {
         var blocked=units.Where(p=>p.Id!=unit.Id && p.Kind!=Kind.Biplane &&
-            (p.Side==unit.Side ? !CanPass(board,unit,p,tick) : !p.Concealed)).OccupiedCells();
+            (p.Side==unit.Side ? !CanPass(board,unit,p,tick,share) : !p.Concealed)).OccupiedCells();
         if (unit.WaitFor is Cell goal) blocked.Add(goal);
         return blocked;
     }
@@ -82,6 +97,16 @@ public sealed partial class Battle
         foreach (var plan in plans)
             first.TryAdd((plan.Unit.Side,plan.Next),plan);
 
+        // Keep a passage clear even when the previous occupant moves out.
+        var reserved=new HashSet<Cell>();
+        foreach (var p in pieces.Values)
+            if (p.Passage is { } passage)
+            {
+                reserved.Add(p.Cell);
+                passage.Reserve(reserved);
+            }
+        occupied.UnionWith(reserved);
+
         // Repeat only while someone has actually vacated a field. This lets
         // the whole file advance on its normal beat even with reversed IDs.
         bool progress;
@@ -101,22 +126,24 @@ public sealed partial class Battle
                 bool swap=false;
                 if (occupied.Contains(next))
                 {
+                    if (reserved.Contains(next) || reserved.Contains(unit.Cell)) continue;
                     var guard=pieces.Values.FirstOrDefault(p=>p.Side==unit.Side && p.Kind.GroundTroop() && p.Cell==next);
                     if (guard==null || guard.MoveAt>Tick) continue;
+                    if (unit.Kind.GroundTroop() && plan.Path.Length>1 && !Leaving(guard)) continue;
                     if (CanYield(board,unit,guard,Tick))
                     {
-                        if (!MakeRoom(guard,plan,plans,occupied)) continue;
+                        if (!MakeRoom(guard,plan,plans,occupied,reserved)) continue;
                         swap=pieces[guard.Id].Cell==unit.Cell;
                     }
                     else
                     {
-                        if (!Leaving(guard) || !PassColumn(plan,first,occupied)) continue;
+                        if (!Leaving(guard) || !PassColumn(plan,first,occupied,reserved)) continue;
                         swap=true;
                     }
                 }
                 if (unit.Kind.Artillery()) StepGun(unit,plan.Next,occupied);
                 else StepTroop(unit,plan.Next,occupied,plan.Enter);
-                if (swap) occupied.Add(unit.Cell);
+                if (swap || reserved.Contains(unit.Cell)) occupied.Add(unit.Cell);
                 progress=true;
             }
         } while (progress);
@@ -126,22 +153,77 @@ public sealed partial class Battle
         {
             var unit=plan.Unit;
             if (!ReferenceEquals(pieces[unit.Id],unit)) continue;
+            if (StartPassage(plan,occupied,reserved)) continue;
             queue[unit.Id]=(plan.Next,Since(plan));
             if (unit.Station!=null && !unit.Waiting) pieces[unit.Id]=unit with { Waiting=true };
+        }
+    }
+
+    // First give the column a chance to move normally. Only a squad
+    // passing through may share a cell, never two squads ending there.
+    private bool StartPassage(MovePlan plan,HashSet<Cell> occupied,HashSet<Cell> reserved)
+    {
+        var mover=plan.Unit;
+        if (!mover.Kind.GroundTroop() || plan.Path.Length<2 || !occupied.Contains(plan.Next)) return false;
+        var corners=ImmutableArray.CreateBuilder<Cell>();
+        var from=mover.Cell;
+        for (int i=0;i<plan.Path.Length;i++)
+        {
+            var next=plan.Path[i];
+            if (!board.Open(next) || !board.CornerClear(from,next,occupied)) return false;
+            if (i>0 && from.X!=next.X && from.Y!=next.Y && !board.Trenches.Contains(from))
+            {
+                corners.Add(new(from.X,next.Y));
+                corners.Add(new(next.X,from.Y));
+            }
+            if (!occupied.Contains(next))
+            {
+                var passage=new TroopPassage(ImmutableArray.Create(plan.Path,1,i),corners.ToImmutable());
+                StepTroop(mover,plan.Next,occupied,false);
+                pieces[mover.Id]=pieces[mover.Id] with { Passage=passage };
+                if (reserved.Contains(mover.Cell)) occupied.Add(mover.Cell);
+                reserved.Add(plan.Next);
+                passage.Reserve(reserved);
+                passage.Reserve(occupied);
+                return true;
+            }
+            var other=pieces.Values.FirstOrDefault(p=>p.Cell==next && p.Kind.GroundTroop());
+            if (other==null || other.Side!=mover.Side || !other.Ready(Tick) || other.Garrisoned) return false;
+            // Do not overtake the file and reserve its next step from under it.
+            if (Leaving(other) && !other.FightingOnMarch && (other.Target ?? other.Station) is Cell goal &&
+                i+1<plan.Path.Length && goal.Distance(plan.Path[i+1])<goal.Distance(next)) return false;
+            from=next;
+        }
+        return false;
+    }
+
+    // A halt or a new order must not leave the squad on top of a comrade.
+    // Finish the reserved steps at normal speed before resuming the order.
+    private void ContinuePassages()
+    {
+        foreach (var unit in pieces.Values)
+        {
+            if (unit.Passage is not { } passage || unit.MoveAt>Tick) continue;
+            StepTroop(unit,passage.Steps[0],null,false);
+            pieces[unit.Id]=pieces[unit.Id] with
+            {
+                Passage=passage.Steps.Length==1 ? null : passage with { Steps=passage.Steps.RemoveAt(0) }
+            };
         }
     }
 
     // Trace the squads waiting to enter the field behind the leader.
     // A head-on pair or a closed loop can move together. Validate the
     // entire loop before changing any cell. The leader steps last.
-    private bool PassColumn(MovePlan leader,Dictionary<(Side,Cell),MovePlan> first,HashSet<Cell> occupied)
+    private bool PassColumn(MovePlan leader,Dictionary<(Side,Cell),MovePlan> first,HashSet<Cell> occupied,
+        HashSet<Cell> reserved)
     {
         if (leader.Unit.Garrisoned) return false;
         var behind=leader.Unit.Cell;
         var followers=new List<MovePlan>();
         while (behind!=leader.Next)
         {
-            if (!first.TryGetValue((leader.Unit.Side,behind),out var plan) ||
+            if (reserved.Contains(behind) || !first.TryGetValue((leader.Unit.Side,behind),out var plan) ||
                 !ReferenceEquals(pieces[plan.Unit.Id],plan.Unit) || !plan.Unit.Kind.GroundTroop() ||
                 plan.Unit.Garrisoned || !board.CornerClear(plan.Unit.Cell,behind,occupied)) return false;
             followers.Add(plan);
@@ -151,19 +233,11 @@ public sealed partial class Battle
         return true;
     }
 
-    private bool MakeRoom(Piece guard,MovePlan request,List<MovePlan> plans,HashSet<Cell> occupied)
+    private bool MakeRoom(Piece guard,MovePlan request,List<MovePlan> plans,HashSet<Cell> occupied,
+        HashSet<Cell> passages)
     {
         var from=guard.Cell;
         var mover=request.Unit;
-        if (mover.Assignment is RetreatToPost && board.Ladders.Contains(from) && guard.Automatic is {Trench:true} post)
-        {
-            // A legal swap at the ladder, with the original seat reserved
-            // until the other squad has stepped off it.
-            if (mover.Garrisoned || incoming.Any(s=>s.Impact.Contains(mover.Cell))) return false;
-            StepTroop(guard,mover.Cell,occupied,false);
-            pieces[guard.Id]=pieces[guard.Id] with { Automatic=null,Target=from,Assignment=new RetreatToPost(post) };
-            return true;
-        }
         var reserved=Reserved(guard);
         foreach (var plan in plans)
             if (plan.Unit.Side==guard.Side && plan.Unit.Id!=mover.Id)
@@ -184,7 +258,7 @@ public sealed partial class Battle
             Safe(mover.Cell))
             place=mover.Cell;
         if (place==null && mover.Assignment is TrenchOrder assault && assault.Section.Contains(from))
-            return ShiftLine(guard,mover,assault,occupied,reserved);
+            return ShiftLine(guard,mover,assault,occupied,reserved,passages);
         if (place is not Cell free) return false;
         StepTroop(guard,free,occupied,false);
         return true;
@@ -193,7 +267,8 @@ public sealed partial class Battle
     // At a packed trench entrance a single sidestep may be impossible.
     // Find the closest gap along the line, then move from the gap back to
     // the entrance. No squad takes more than one normal, legal step.
-    private bool ShiftLine(Piece guard,Piece mover,TrenchOrder order,HashSet<Cell> occupied,HashSet<Cell> reserved)
+    private bool ShiftLine(Piece guard,Piece mover,TrenchOrder order,HashSet<Cell> occupied,HashSet<Cell> reserved,
+        HashSet<Cell> passages)
     {
         var line=new Queue<Piece>();
         var previous=new Dictionary<Cell,Piece>();
@@ -203,7 +278,7 @@ public sealed partial class Battle
             foreach (var next in board.TrenchLinks(current.Cell))
             {
                 if (next==guard.Cell || previous.ContainsKey(next) || !order.Section.Contains(next) ||
-                    breaches.Contains(next) || incoming.Any(s=>s.Impact.Contains(next)) ||
+                    passages.Contains(next) || breaches.Contains(next) || incoming.Any(s=>s.Impact.Contains(next)) ||
                     reserved.Contains(next) && next!=mover.Target) continue;
                 previous.Add(next,current);
                 if (occupied.Contains(next))

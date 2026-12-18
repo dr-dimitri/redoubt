@@ -509,7 +509,7 @@ auch außerhalb der Auswahl. Die Zahl nennt die betroffenen Stellungen.
 | Umschalt + H | [Hinterhalt](#hinterhalt) | Einen Trichter oder ein Dorfgebäude wählen. Ein Infanterietrupp wartet dort verborgen auf den ersten Gegner im Nachbarfeld. |
 | Z | Einnehmen | Die Gruppe sucht die nächste erreichbare Zone, die der eigenen Seite noch nicht gehört. |
 | Z + Ziffer | Zug auswählen | Z halten und die Nummer drücken. Die 0 steht für Zug 10. |
-| T | Rückzug | Kampftrupps gehen direkt zu ihren Plätzen im eigenen Graben und feuern unterwegs weiter. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
+| T | Rückzug | Fußtrupps gehen direkt zu ihren Plätzen im eigenen Graben. Bewaffnete Trupps feuern unterwegs weiter. Doppeldecker fliegen zurück. Feste Stellungen bleiben stehen. |
 | Umschalt + T | Gesamtrückzug | Alle eigenen einsatzbereiten Fußtrupps ziehen sich zurück, auch ohne Auswahl. Ersetzt auch persönliche Aufträge. Geschütze und Flugzeuge behalten ihre Aufträge. |
 | S | Halt | Beendet laufende Aufträge. Bodentrupps verteidigen sich weiter, Doppeldecker kehren zurück. |
 | J | Freigeben | Löst Halt, Stellung oder Verteilung nach dem Rückzug. Die Trupps folgen wieder dem Offizier oder ihrer Autonomie. Laufende Märsche und Patrouillen bleiben erhalten. |
@@ -625,13 +625,18 @@ Trupps folgen dem Zugrückzug.
 
 Wähle den Offizier oder seinen vollständigen Zug und drücke **T**. Der
 Offizier führt die freien Mitglieder direkt zur eigenen Grabenlinie.
-Infanterie, Scharfschützen und Flammenwerfer reservieren beim Befehl
-je einen Platz. Sie füllen zuerst den **vorderen Graben** auf. Erst wenn
-dort alle erreichbaren Plätze besetzt oder vergeben sind, folgen die
-hinteren Gräben. Frei werdende Frontplätze werden wieder besetzt.
-Wer schon im eigenen Graben steht, kann die Rückkehr der anderen decken.
-Verteidigen bereits alle Kampftrupps den Graben, bleiben Offizier und
-Sanitäter bei ihnen.
+Infanterie, Scharfschützen und Flammenwerfer erhalten zuerst ihre Plätze.
+Danach beziehen auch **Offiziere, Pioniere und Sanitäter** freie Grabenfelder.
+Die Trupps füllen zuerst den **vorderen Graben** auf. Sind dort alle
+erreichbaren Plätze besetzt oder vergeben, nutzen sie die hinteren Gräben.
+Wer schon im Graben steht, kann die Rückkehr der anderen decken. Auch
+eine besetzte Leiter bleibt für den Durchgang nutzbar.
+
+Erst wenn in keinem eigenen Graben ein intakter Platz erreichbar ist,
+warten die übrigen Trupps in Reserve. Sie prüfen jede Spielsekunde,
+ob ein Platz frei geworden ist. Bei einem Gesamtrückzug mit 39 Fußtrupps
+können auf der blauen Seite in Beaumont-Hamel alle in Deckung gehen.
+In Pozières hat jede Seite 32 eigene Grabenplätze.
 
 **Umschalt + T** erreicht alle eigenen Fußtrupps gleichzeitig. Jeder Zug
 nutzt seine eingestellte Taktik. Freie Trupps und Trupps ohne Offizier
@@ -659,12 +664,11 @@ nicht erreichen, zieht der Hauptteil weiter. Eine Sicherung wartet
 höchstens acht Spielsekunden, bei **Auftragsorientiert** höchstens zwei.
 Beim **Sammeln** warten vorausgelaufene Trupps kurz außerhalb des Feuers.
 
-**Graben besetzen** nutzt die [bisherige Verteilung](#automatische-verteilung)
+**Graben besetzen** nutzt die [automatische Verteilung](#automatische-verteilung)
 mit vorderer Linie, rückwärtigen Abschnitten und Reserve. Die Anzeige
 wechselt zu **Graben verteidigen**, sobald die zugewiesenen Plätze
-besetzt sind. Der Offizier sucht einen geschützten Platz nahe möglichst
-vielen seiner Trupps und folgt größeren Verschiebungen der Linie.
-Sanitäter bleiben ebenfalls beim Zug. Mit **J** löst du die Verteilung.
+besetzt sind. Offiziere und Sanitäter bevorzugen Plätze nahe möglichst
+vielen ihrer Trupps. Mit **J** löst du die Verteilung.
 
 #### Gebiet verteidigen
 
@@ -995,7 +999,8 @@ versorgt er andere eigene Verwundete, die ein Soldat seines Zuges sieht.
 Die Sicht eines Ballons allein reicht dafür nicht. In beiden Gruppen
 hat der niedrigste verbleibende Anteil an Lebenspunkten Vorrang, bei
 Gleichstand der kürzere Weg. Sanitäter meiden bekannte Feuerbereiche
-und angekündigte Einschläge und kehren nach der Versorgung zum Zug zurück.
+und angekündigte Einschläge. Während der automatischen Versorgung bleibt
+der Grabenplatz des Sanitäters für seine Rückkehr reserviert.
 
 Im eigenen Hinterland und im Niemandsland einschließlich der Zielgräben
 ignoriert die Gegenseite den Sanitäter mit **50 Prozent Wahrscheinlichkeit**
@@ -1152,12 +1157,17 @@ Trupps den [Rückzug sichern](#geordneter-rückzug).
 Sanitäter sind unbewaffnet.
 
 **Gemeinsam marschieren.** Ein Rechtsklick für mehrere Trupps verteilt
-sie um das gemeinsame Ziel. An einer Leiter warten die Nachfolgenden,
-bis der vordere Trupp den Ausstieg freigibt. Bei gleichem Vorrang kommt
-zuerst an die Reihe, wer länger auf das Feld wartet. Ein freier eigener
-Trupp kann mit einem Schritt ausweichen. Bei Gegenverkehr können zwei
-eigene Trupps die Plätze tauschen, wenn beide den Schritt gehen dürfen.
-Blockiert ein Gegner den Weg, kämpfen die Trupps nach den üblichen Regeln.
+sie um das gemeinsame Ziel. Auf jedem Zielfeld bleibt ein Trupp stehen.
+Unterwegs dürfen mehrere eigene Fußtrupps dasselbe Feld gleichzeitig
+passieren. Auch ein Verteidiger an einer Leiter behält dabei seinen Platz.
+Jeder durchgehende Trupp braucht einen freien Ausgang. Bei **S** oder
+**V** während des Durchgangs geht er noch bis zum ersten freien Feld.
+Ein neuer Marschbefehl gilt von dort aus.
+
+Ist der Ausgang blockiert, warten die Nachfolgenden. Bei gleichem Vorrang
+kommt zuerst an die Reihe, wer länger auf das Feld wartet. Bei Gegenverkehr
+können zwei eigene Trupps die Plätze tauschen, wenn beide den Schritt
+gehen dürfen. Häuser, Geschütze und Gegner sperren den Durchgang.
 
 **Daneben warten.** Halt, Stellung, gesicherte Deckung und Hausbesatzungen
 haben Vorrang. Schon auf dem Weg zur Deckung reserviert der Trupp seinen
@@ -1207,7 +1217,7 @@ bis sie einen neuen Auftrag erhalten oder auf Stufe 4 wieder selbst entscheiden.
 Ist der Bereich besetzt, warten weitere Trupps in der Nähe auf einen
 freien Platz.
 
-Auch einzelne Kampftrupps steuern beim Rückzug direkt ihren Platz im
+Auch einzelne Fußtrupps steuern beim Rückzug direkt ihren Platz im
 eigenen Graben an. Für die Platzwahl gilt die
 [automatische Verteilung](#automatische-verteilung). Das HQ dient dabei
 zur Orientierung für die erste Position. Nur wenn weder ein Grabenplatz
@@ -1324,13 +1334,12 @@ Kasernen gleichzeitig Trupps entsenden.
   sobald vorne kein freier Platz erreichbar ist.
 - **Reserve** bedeutet, dass gerade kein freier Grabenplatz erreichbar ist.
   Der Trupp wartet bei der Kaserne und rückt bei einer Lücke nach. Zerstörte
-  Abschnitte bleiben frei. Im vollen Graben machen automatisch platzierte
-  Trupps auf dem Weg zur Leiter Platz, indem sie mit einem befehligten
-  Trupp die Plätze tauschen.
+  Abschnitte bleiben frei. Andere eigene Fußtrupps können die Posten
+  auf dem Weg zur Leiter passieren.
 - **Flammenwerfer** halten bei beiden Einstellungen möglichst auch
   diagonal ein Feld Abstand zu anderen Trupps. Bei wenig Platz kann der
   Abstand kleiner ausfallen.
-- **Pioniere** sammeln sich bei beiden Einstellungen meist drei bis vier
+- **Pioniere** sammeln sich nach der Ausbildung meist drei bis vier
   Felder von der Kaserne entfernt und halten die Ausgänge frei. Dort
   können sie wie gewohnt bauen und automatisch reparieren.
 
@@ -1339,8 +1348,9 @@ Auf **Stufe 4** können freie Trupps bei beiden Einstellungen selbstständig
 andere Ziele wählen. Wähle einen Trupp auf der Karte, um unten seinen Auftrag zu sehen.
 Auswählen, Gruppieren und Zentrieren lassen sie aktiv. Ein gültiger
 eigener Befehl, **Halt** oder eine Haltungswahl beendet die Verteilung.
-Bei **Rückzug (T)** und **Umschalt + T** gilt diese Grabenverteilung
-ab dem Befehl unabhängig von der Kaserne. Das gilt auch für die drei Starttrupps.
+Bei **Rückzug (T)** und **Umschalt + T** gilt die Grabenverteilung
+ab dem Befehl unabhängig von der Kaserne für alle Fußtrupps, einschließlich
+der Pioniere, Offiziere und Sanitäter.
 
 ### Schutz bei direktem Beschuss
 
