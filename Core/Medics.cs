@@ -93,7 +93,7 @@ public sealed partial class Battle
                 let path = Approach(p)
                 where path!=null
                 orderby retreat && p.PlatoonNumber!=medic.PlatoonNumber,
-                    !retreat && p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
+                    p.Id!=medic.Treating, (double)p.Health/p.Stats.Health,
                     p.PlatoonNumber!=medic.PlatoonNumber, path.Length, p.Id
                 select (Patient:p,Path:path);
             if (patients.FirstOrDefault() is {Patient: not null} choice)

@@ -291,6 +291,17 @@ public partial class Lobby
             await Frame();
             await Capture($"Übung-{active.Location.Name}-{side}");
             Press(Key.X);
+            Press(Key.G);
+            Require(match.View.Platoons[i].Order is { Task:Mission.Assault } attack &&
+                Battle.EnemyTrench(active.Location,side,attack.Goal) &&
+                match.View.Members(i+1).Count(match.View.BayonetActive)==6,
+                $"Grabenangriff per G · {side}");
+            ScrollMap(active,selected[0].Cell,MouseButton.WheelDown,36);
+            var trench=match.View.Board.Trenches.First(c=>Battle.EnemyTrench(active.Location,side,c) &&
+                c.Y==12 && active.FieldArea.HasPoint(active.Screen(c)));
+            Click(active.Screen(trench));
+            Require(match.View.Platoons[i].Order is { Task:Mission.Assault } chosen && chosen.Goal==trench,
+                $"Grabenangriff per Linksklick · {side}");
             Press(Key.Z);
             if (match.View.Own.Any(p=>p.ManualBayonet) || match.View.Platoons[i].Order?.Task!=Mission.Capture)
                 throw new Exception($"Bajonett per X oder Zugbefehl {side}");
@@ -324,6 +335,15 @@ public partial class Lobby
         Click(active.Marker(members.Single(p=>p.Kind==Kind.Officer)));
         active.CheckSection(Main.OrderMenu.Platoon,"Position","Verteidigen","Patrouille","Einnehmen","Rückzug");
         active.CheckMissionButtons(members.Length-1);
+        Press(Key.G);
+        Require(match.View.Platoons[0].Order?.Task==Mission.Assault &&
+            match.View.Platoons.Skip(1).All(g=>g.Order==null) && active.ActiveOrder(Key.G),
+            "G beim Offizier");
+        Press(Key.G,shift:true);
+        Require(match.Selection.SetEquals([members.Single(p=>p.Kind==Kind.Officer).Id]) &&
+            match.View.Platoons.All(g=>g.Order?.Task==Mission.Assault) &&
+            match.View.Members(1).Single(p=>p.Id==infantry.Id).CanRelease,
+            "Umschalt + G verändert Auswahl oder persönlichen Auftrag");
         Click(active.ListButton(Main.OrderMenu.Platoon).GetCenter());
         Require(active.MenuFits(Main.OrderMenu.Platoon),"Zielwahl im Offiziersmenü");
         Click(active.ZoneButton(1).GetCenter());
@@ -347,9 +367,16 @@ public partial class Lobby
             match.View.Platoons.All(g=>g.Order?.Task==Mission.Retreat) &&
             match.View.Own.Count(p=>p.Withdrawing)==39,"Umschalt + T bei Offiziersauswahl");
         RestartGame();
+        Press(Key.G,shift:true);
+        Require(match.Selection.Count==0 && match.View.Platoons.All(g=>g.Order?.Task==Mission.Assault),
+            "Umschalt + G ohne Auswahl");
+        active._Process(5);
+        Require(match.View.Platoons.All(g=>match.View.Members(g.Number).Any(p=>p.Station!=null)),
+            "Keine Sturmziele nach Umschalt + G");
         Press(Key.T,shift:true);
-        Require(match.Selection.Count==0 && match.View.Own.Count(p=>p.Withdrawing)==39,
-            "Umschalt + T ohne Auswahl");
+        Require(match.Selection.Count==0 && match.View.Own.Count(p=>p.Withdrawing)==39 &&
+            match.View.Platoons.All(g=>g.Order?.Task==Mission.Retreat && g.Screen==null),
+            "Umschalt + T nach Grabenangriff ohne Auswahl");
         bool OwnTrench(Cell c)=>Battle.EnemyTrench(match.View.Map,match.Player.Other(),c);
         int seats=Math.Min(39,match.View.Board.Trenches.Count(OwnTrench));
         var goals=match.View.Own.Where(p=>p.Kind.GroundTroop())

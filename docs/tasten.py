@@ -60,8 +60,8 @@ for column, groups in enumerate(((0, 1, 5), (2, 3, 4))):
             pdf.roundRect(x, height-y-5, w, 16, 3, stroke=0, fill=1)
             label(x+(w-stringWidth(key, "Helvetica-Bold", 9.2))/2, y, key, 9.2, ink, True)
             label(x+dx, y, action, 9.6, ink, limit=255-dx)
-        y += 35
-    assert y-35 < 752
+        y += 26
+    assert y-26 < 752
 
 line(28, 769, width-28, 769, rule, 1)
 label(28, 788, "Cmd = Befehlstaste     /     Alt = Wahltaste     /     Shift = Umschalt     /     Ctrl + Klick = Rechtsklick", 9.2, grey, True)

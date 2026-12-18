@@ -1,3 +1,39 @@
+# Geführter Grabenangriff und Rückzug · 18. Dezember 2026
+
+Die [Prüfung mit `--grabenangriff`](../Checks/TrenchSweep.cs) umfasst
+beide Spielseiten. Auf einer verzweigten Linie mit nur einem Ausstieg
+folgen die Angreifer mit und ohne versteckten Verteidiger bis zum
+Sichtkontakt denselben Wegen. Sie überprüfen alle 20 Felder, bekämpfen
+den Verteidiger im Seitenast und reagieren auf spätere Verstärkung.
+Ein persönlicher Haltebefehl bleibt beim Zugrückzug erhalten.
+
+| Prüfablauf | Ergebnis |
+| --- | --- |
+| Offizier mit einem Infanterietrupp auf fünf Übungskarten und zwei Varianten mit Grabenherrschaft | Der Trupp durchsucht die gewählte Linie in allen 14 Fällen. |
+| MG vor dem Graben, persönlicher Halt für einen der beiden Angreifer | Ein anderer Trupp übernimmt. Der Hauptteil passiert das MG noch während des Kampfes. Der Zug erkennt auch eine zweite Stellung am gesicherten Graben. |
+| Führungsausfall mit und ohne Gesamtrückzug | Der Ersatzoffizier übernimmt die unterbrochene Suche. Nach dem Gesamtrückzug bleibt sie beendet. |
+| Drei volle Züge gegen die Gegenseite im freien Üben, elf Abbruchzeitpunkte je Seite und Kartenvariante | 154 Gesamtrückzüge bestanden. Nach dem Abbruch bei Schritt 20 folgten 14 zweite Angriffswellen mit erneutem Rückzug. |
+| Drei volle Züge gegen zwei Verteidiger an den Grabenenden und ein MG auf Beaumont-Hamel und Pozières | 32 Gesamtrückzüge mit den vier Marschtaktiken bestanden, je zur Hälfte bei MG-Kontakt und nach erfolgreicher Suche. |
+
+Der Test prüft die Reservierungen sofort beim Befehl und die getrennten
+Halteplätze in jedem Schritt. Nach der Versorgung kehren die überlebenden
+Trupps in die eigenen Gräben oder bei voller Linie in die Bunker zurück.
+Die 32 bisherigen Angriffe mit 32 bis 64 einzeln befehligten Trupps
+bestanden ebenfalls. Die beiden Vergleichsserien mit `--zugtaktik`
+und `--zugtaktik --sprungwechsel` lieferten in allen 2.560 Fällen
+dieselben Ergebnisse wie vor der Änderung.
+
+Der [Eingabetest](../Game/ExerciseCheck.cs) prüft Linksklick, **G**,
+**Umschalt + G** und den anschließenden Gesamtrückzug per **Umschalt + T**.
+Der signierte macOS-Export bestand die Abnahme bei 1024 × 640 im Fenster,
+den Pakettest, den Somme-Test und die Übungsspiele. Die Bedienungstests
+bestanden bei 3456 × 2168 im randlosen Fenster und im nativen Vollbild
+sowie bei 1024 × 640 im Fenster. Mehrere Vollbildwechsel überschritten
+zunächst das Zeitlimit. Ein Lauf mit Aufnahmen stürzte beim Beenden
+ab. Die Wiederholungen mit und ohne Aufnahmen einschließlich F11 und
+die separaten Beendentests aus Hauptmenü und Pause verliefen fehlerfrei.
+Die Ursache des einmaligen Absturzes ist offen.
+
 # MG-Nester und Geschütze · 18. Dezember 2026
 
 Die [Vergleichsbilder und historischen Vorbilder](Somme-1916.md#mg-und-artillerie-im-juli-1916)

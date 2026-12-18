@@ -12,7 +12,7 @@ und zum [Feindkontakt auf dem Marsch](Somme-1916.md#feindkontakt-und-zugstärke-
 | Aufgabe | Einstieg | Gegenprobe |
 | --- | --- | --- |
 | Simulationsschritt, Bewegung und Gefechte | [Battle.cs](../Core/Battle.cs), [Session.cs](../Core/Session.cs) | [Scenarios.cs](../Checks/Scenarios.cs) |
-| Marsch, Warteplätze und Grabenangriff | [Traffic.cs](../Core/Traffic.cs), [WaitingPlaces.cs](../Core/WaitingPlaces.cs), [Assault.cs](../Core/Assault.cs) | [Traffic.cs](../Checks/Traffic.cs), [MarchCombat.cs](../Checks/MarchCombat.cs), [Assaults.cs](../Checks/Assaults.cs) |
+| Marsch, Warteplätze und Grabenangriff | [Traffic.cs](../Core/Traffic.cs), [WaitingPlaces.cs](../Core/WaitingPlaces.cs), [Assault.cs](../Core/Assault.cs), [TrenchSweep.cs](../Core/TrenchSweep.cs) | [Traffic.cs](../Checks/Traffic.cs), [MarchCombat.cs](../Checks/MarchCombat.cs), [Assaults.cs](../Checks/Assaults.cs), [TrenchSweep.cs](../Checks/TrenchSweep.cs) |
 | Übungsaufstellung und Seitenwechsel | [Practice.cs](../Core/Practice.cs), [Session.cs](../Core/Session.cs), [Main.cs](../Game/Main.cs) | [Practice.cs](../Checks/Practice.cs), [ExerciseCheck.cs](../Game/ExerciseCheck.cs) |
 | Übungsheft und Auswertung | [Lessons.cs](../Core/Lessons.cs), [Attempt.cs](../Core/Attempt.cs), [LessonMenu.cs](../Game/LessonMenu.cs), [LessonPanel.cs](../Game/LessonPanel.cs) | [Kernprüfung](../Checks/Lessons.cs), [Exportprüfung](../Game/LessonCheck.cs) |
 | Bajonett und Nahkampf | [Bayonets.cs](../Core/Bayonets.cs), [Battle.cs](../Core/Battle.cs), [FigureMesh.cs](../Game/FigureMesh.cs) | [Initiative.cs](../Checks/Initiative.cs), [BlastCheck.cs](../Game/BlastCheck.cs) |
@@ -332,6 +332,28 @@ um sie herumgehen. Beim Grabenangriff warten sie am zugeteilten Zugang.
 Das Gefecht läuft über `ResolveCombat`. Auftrag und Schusstakt bleiben
 erhalten. Prüfe Rückzug, Artillerie und den Übergang zum Nahkampf mit
 `--marsch` und dem Standardlauf.
+
+## Grabenangriff
+
+`AssaultSelection` trennt je Zug die Offiziersauswahl oder den ganzen
+Zug von Einzelaufträgen. Der Linksklick übergibt das Grabenfeld. Ohne
+Ziel wählt `G` die nächste erreichbare Linie. `Umschalt + G` übergibt
+alle Zugführer. Die Feueraufträge der Artillerie bleiben getrennt.
+
+Einzelne Sturmtrupps erhalten einen `TrenchOrder`. Bei `Mission.Assault`
+weist der Offizier den freien Mitgliedern über `Station` die Einstiege,
+Suchziele und Feuerstellungen zu. Beide Wege nutzen `AssaultPlace`,
+`MatchTrenchPositions` und `AssaultPath`. Gegen ein sichtbares MG
+setzt der Offizier eine Sicherung über `MarchContact` ein. Damit greifen
+die Zielpriorität aus `ResolveCombat` und die Ausnahme für den Hauptteil
+aus `PassContact`.
+
+`TrenchSweep` speichert am Zugauftrag die verbundene Linie und die noch
+zu prüfenden Felder. Für die Suche zählen eigene Beobachter im Graben
+und die sichtbaren Kontakte der Seite. Ein neuer Verteidiger öffnet
+sein Feld wieder. Ein Ersatzoffizier übernimmt die Suche. Der Rückzug
+ersetzt sie und beendet auch den Einsatz am MG. Der Gesamtrückzug
+löscht den Suchauftrag auch ohne Offizier.
 
 ## Hinterhalt
 
@@ -950,9 +972,11 @@ python3 -B docs/front.py build/Redoubt.app --nativ 3456x2168 > build/front.csv
 python3 -B docs/front.py build/Redoubt.app --profil --laeufe 1 > build/profil.csv
 ```
 
-Der Standardlauf enthält auch `--marsch` und `--grabenangriff`. Der
-Einzelaufruf für den Grabenangriff nennt je Aufstellung die Ankunft,
-die Verluste und die Zahl der Trupps im Graben.
+Der Standardlauf enthält auch die Marsch- und Grabenprüfungen. Der
+Einzelaufruf `--grabenangriff` prüft elf statt zwei Abbruchzeitpunkte
+im freien Üben. Er nennt je Aufstellung die Ankunft, die Verluste und
+die Zahl der Trupps im Graben. Bei geführten Angriffen nennt er den
+Zeitpunkt des Rückzugs und die Zahl der Heimkehrer.
 
 Der Standardlauf prüft beide Gefechtskarten. Das frühere zeitbegrenzte
 Punktespiel dient noch als Vergleichstest. Mit

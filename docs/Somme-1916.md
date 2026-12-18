@@ -418,6 +418,18 @@ Bei voller Linie sucht die Reserve auf Wunsch des Auftraggebers zuerst Deckung i
 
 **Handgranaten.** Der Auftraggeber hat den automatischen Einsatz im Nahkampf mit Abklingzeit und freiem Abstand zu eigenen Trupps gewählt. Die vorgegebenen 70 Prozent beziehen sich auf das gewählte Feld. Der Schaden gilt auf 2 × 2 Feldern. Zwei Felder Entfernung, acht Sekunden Abklingzeit, eine halbe Sekunde Flugzeit und 28 Punkte Grundschaden sind Spielwerte für die erste Abstimmung. Diese Werte und die selbstständigen Entscheidungen sind Abstraktionen für beide Karten. Sie sollen die Steuerung größerer Gruppen erleichtern und treffen keine Aussage über das Verhalten einzelner historischer Verbände. Die Kontur, Flugbahn und Effekte entstehen im Spiel ohne neue Fremdassets.
 
+### Geführter Grabenangriff · 18. Dezember 2026
+
+Auf Wunsch des Auftraggebers lässt der Offizier die verbundene Linie
+nach dem Einbruch absuchen und teilt gegen sichtbare MG-Stellungen
+einzelne Trupps ab. Die Prüfung aus höchstens zwei Feldern Entfernung
+und die Größe der Sicherung sind Spielwerte für beide Seiten. Sie
+erlauben einen fortlaufenden Angriff ohne Einzelbefehle für jeden
+Grabenast. Der Linksklick gibt die Linie vor. Die vom Auftraggeber
+bestätigte Tastenbelegung folgt dem Rückzug. **G** gilt für die Auswahl.
+**Umschalt + G** schickt alle geführten Züge mit freien Sturmtrupps
+zur nächsten erreichbaren Linie.
+
 ## Breitere Karten, Bunker und Befehlslisten · 13. Dezember 2026
 
 **Gelände.** Nach der Erweiterung von 48 auf 96 Spalten sollte der Raum zwischen den vordersten Gräben auf Wunsch des Auftraggebers um 20 Prozent schrumpfen. Dafür zählt pro Zeile der Zwischenraum ohne die beiden Grabenfelder. Auf ganze Spalten gerundet entfallen in Beaumont-Hamel 13 und in Pozières 14 Spalten. Die Karten waren danach 83 beziehungsweise 82 Felder breit und weiterhin 32 Felder hoch. Die kürzeren Wege sollen die Zeit bis zur Begegnung der Trupps verkürzen.

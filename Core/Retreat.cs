@@ -35,8 +35,15 @@ public sealed partial class Battle
             if (group.Key is int n && platoons[(int)side][n] is { Leader:int id } platoon &&
                 group.FirstOrDefault(p=>p.Id==id) is Piece leader)
                 WithdrawPlatoon(view,platoon,leader,group,true);
-            else if (!trenches)
-                foreach (var p in group) WithdrawFoot(p,view,null);
+            else
+            {
+                // A later replacement must not resume a search cancelled
+                // by the general withdrawal while the platoon had no leader.
+                if (group.Key is int number && platoons[(int)side][number] is { Order.Sweep:not null } orphan)
+                    platoons[(int)side][number]=orphan with { Order=null };
+                if (!trenches)
+                    foreach (var p in group) WithdrawFoot(p,view,null);
+            }
         }
         int waiting=troops.Count(p=>pieces[p.Id].Waiting);
         return $"Rückzug · {troops.Length} Fußtrupps"+(waiting==0 ? "" : $" · {waiting} warten");
@@ -83,8 +90,8 @@ public sealed partial class Battle
 
     private void ReturnToLine(BattleView view,Piece[] troops)
     {
-        // A column can initially surround one of its members. Its starting
-        // cells are traversable, but never available as someone else's post.
+        // A column can initially surround one of its members. Keep starting
+        // cells for their owners until their new posts have been assigned.
         ApplyCommand(view.Side,troops.Select(p=>p.Id),null);
         var departing=troops.Where(p=>!AtLine(p) || board.Ladders.Contains(p.Cell)).Select(p=>p.Id).ToHashSet();
         void Send(Piece p)

@@ -56,7 +56,7 @@ public sealed partial class Battle
                 $"Sperrfeuer   ·   {guns} von {group.Length} in Reichweite";
         }
         if (kind == OrderKind.Assault)
-            return point is Cell focus ? Assault(group,view,focus) : "Graben wählen";
+            return Assault(group,view,point);
         if (kind == OrderKind.Stop)
             return Command(side, selected, null) ?? "Halt   ·   Laufende Aufträge beendet";
 

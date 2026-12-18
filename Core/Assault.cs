@@ -30,15 +30,49 @@ public sealed partial class Battle
 
     public static bool CanAssault(Kind kind) => kind is Kind.Infantry or Kind.Flame || kind.Artillery();
 
-    private string Assault(Piece[] group, BattleView view, Cell focus)
+    private Cell? NearestTrench(BattleView view,Piece unit)
     {
-        var section = TrenchSection(Map,view.Side,focus);
-        if (section.IsEmpty)
+        var line=Map.Lines[(int)view.Side.Other()];
+        var goals=line.Front.Concat(line.Rear).ToHashSet();
+        return board.Closest(unit.Cell,goals,FixedSites(view),breaches,unit.Garrisoned);
+    }
+
+    // Keep an officer selection (or his complete platoon) intact, even
+    // when several platoons and independent squads are ordered together.
+    public static (Platoon[] Platoons,Piece[] Individual) AssaultSelection(BattleView view,Piece[] selection)
+    {
+        var formations=selection.Where(p=>p.PlatoonNumber!=null).GroupBy(p=>p.PlatoonNumber)
+            .Select(g=>SelectedGroundPlatoon(view,g)).OfType<Platoon>().ToArray();
+        var foot=selection.Where(p=>p.Kind is Kind.Infantry or Kind.Flame &&
+            !formations.Any(g=>g.Number==p.PlatoonNumber)).ToArray();
+        return (formations,foot);
+    }
+
+    private string Assault(Piece[] group, BattleView view, Cell? focus)
+    {
+        if (focus is Cell at && !EnemyTrench(Map,view.Side,at))
             return "Einen gegnerischen Graben wählen";
-        int posts = AssignFire(group,OrderKind.Assault,section);
+        int led=0;
+        string? failure=null;
+        var (formations,foot)=AssaultSelection(view,group);
+        foreach (var platoon in formations)
+        {
+            string? error=DirectPlatoon(view.Side,platoon.Number,Mission.Assault,focus);
+            if (error==null) led++;
+            else failure=error;
+        }
+        bool bombard=focus!=null && group.Any(p=>p.Kind.Artillery());
+        string label=led==1 ? "1 Zug" : $"{led} Züge";
+        if (foot.Length==0 && !bombard)
+            return led>0 ? $"Grabenangriff · {label}" : failure ?? "Infanterie, Flammenwerfer oder geführten Zug wählen";
+        if (focus==null) focus=foot.Select(p=>NearestTrench(view,p)).FirstOrDefault(c=>c!=null);
+        if (focus is not Cell goalCell)
+            return led>0 ? $"Grabenangriff · {label}" : failure ?? "Kein Grabenabschnitt erreichbar";
+        var section=TrenchSection(Map,view.Side,goalCell);
+        int posts = bombard ? AssignFire(group,OrderKind.Assault,section) : 0;
         var troops = new List<Piece>();
         var fixedSites = FixedSites(view);
-        foreach (var unit in group.Where(p=>p.Kind is Kind.Infantry or Kind.Flame))
+        foreach (var unit in foot)
         {
             if (AssaultPlace(unit,section,fixedSites) is not Cell goal)
                 continue;
@@ -50,10 +84,10 @@ public sealed partial class Battle
             troops.Add(pieces[unit.Id]);
         }
         MatchTrenchPositions(troops,Map.Lines[(int)view.Side],fixedSites);
-        if (posts+troops.Count==0)
-            return group.Any(p=>CanAssault(p.Kind)) ? "Kein Grabenabschnitt erreichbar" :
-                "Infanterie, Flammenwerfer oder Artillerie wählen";
-        return $"Grabenangriff   ·   {troops.Count} Trupps   ·   {posts} im Trommelfeuer";
+        if (led+posts+troops.Count==0)
+            return failure ?? "Kein Grabenabschnitt erreichbar";
+        string prefix=led==0 ? "" : $"   ·   {label}";
+        return $"Grabenangriff{prefix}   ·   {troops.Count} Trupps   ·   {posts} im Trommelfeuer";
     }
 
     // Keep the spaced positions and the mix of weapons. Assign them
@@ -61,15 +95,17 @@ public sealed partial class Battle
     // just because their IDs run in a different order than the trench.
     private void MatchTrenchPositions(IEnumerable<Piece> troops,TrenchLine line,HashSet<Cell> fixedSites)
     {
+        static Cell Destination(Piece p) => (p.Target ?? p.Station)!.Value;
         foreach (var column in troops.GroupBy(p=>p.Kind))
         {
             var ordered=column.OrderBy(p=>line.Lane(p.Cell)).ThenBy(p=>p.Id).ToArray();
-            var goals=ordered.Select(p=>p.Target!.Value).OrderBy(line.Lane).ToArray();
-            if (ordered.Where((p,i)=>p.Target!=goals[i] &&
+            var goals=ordered.Select(Destination).OrderBy(line.Lane).ToArray();
+            if (ordered.Where((p,i)=>Destination(p)!=goals[i] &&
                 board.Route(p.Cell,goals[i],fixedSites,breaches,leaveHouse:p.Garrisoned)==null).Any())
                 continue;
             for (int i=0;i<ordered.Length;i++)
-                pieces[ordered[i].Id]=ordered[i] with { Target=goals[i] };
+                pieces[ordered[i].Id]=ordered[i].Target!=null ? ordered[i] with { Target=goals[i] } :
+                    ordered[i] with { Station=goals[i] };
         }
     }
 
@@ -79,7 +115,7 @@ public sealed partial class Battle
         var taken = allies.Select(p=>p.Cell).ToHashSet();
         foreach (var friend in allies) ReservePlaces(friend,taken);
         int Crowd(Cell c) => allies.Sum(p=>Math.Max(Crowding(unit.Kind,c,p.Kind,p.Cell),
-            p.Target is Cell end ? Crowding(unit.Kind,c,p.Kind,end) : 0));
+            (p.Target ?? p.Station) is Cell end ? Crowding(unit.Kind,c,p.Kind,end) : 0));
         // Stable ordering breaks ties by distance along the trench from the click.
         foreach (var c in section.Where(c=>!taken.Contains(c)).OrderBy(Crowd).ThenBy(breaches.Contains))
             if (board.Route(unit.Cell,c,fixedSites,breaches,leaveHouse:unit.Garrisoned)!=null)
@@ -91,7 +127,10 @@ public sealed partial class Battle
     // tile is still passable when the map offers no alternative.
     public static Cell[]? AssaultPath(BattleView view, Piece unit, Cell goal, IReadOnlySet<Cell> occupied)
     {
-        var nests = view.Contacts.Where(p=>p.Kind==Kind.Nest && p.Ready(view.Tick)).ToArray();
+        var group=unit.Station!=null && unit.PlatoonNumber is int n ?
+            view.Platoons.FirstOrDefault(g=>g.Number==n && g.Order?.Sweep!=null) : null;
+        var detail=group?.Contact is { } mg && mg.Includes(unit) ? mg : null;
+        var nests = view.Contacts.Where(p=>p.Kind==Kind.Nest && p.Ready(view.Tick) && p.Id!=detail?.Enemy).ToArray();
         var friends = view.Own.Where(p=>p.Id!=unit.Id && p.Kind.GroundTroop()).ToArray();
         int Penalty(Cell c)
         {
@@ -101,11 +140,20 @@ public sealed partial class Battle
             foreach (var post in nests)
                 if (post.Stats.Reaches(post.Cell,c))
                     cost += 12;
+            int crowd=0;
             foreach (var ally in friends)
-                cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
-            return cost;
+                crowd += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
+            return cost+(group==null ? crowd : Math.Min(2,crowd));
         }
-        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Penalty,firstStep:Blocked(unit,view));
+        // Search along the links of the chosen trench. A cheaper detour
+        // across the parapet would skip the very bend being checked.
+        Func<Cell,bool>? limit=null;
+        if (detail==null && group?.Order?.Sweep is { } sweep)
+        {
+            if (!CanAssault(unit.Kind)) limit=SafeSupportRoute(view);
+            else if (sweep.Section.Contains(unit.Cell) && sweep.Section.Contains(goal)) limit=sweep.Section.Contains;
+        }
+        return view.Board.WeightedRoute(unit.Cell,goal,occupied,view.Breaches,Penalty,limit,firstStep:Blocked(unit,view));
     }
 
     private static int Crowding(Kind kind, Cell c, Kind other, Cell at)

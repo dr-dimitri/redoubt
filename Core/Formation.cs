@@ -33,6 +33,8 @@ public sealed partial class Battle
         var members = view.Members(number).ToArray();
         if (officer.HasHouseOrder) return "Zuerst das Gebäude verlassen";
         if (!Enum.IsDefined(task)) return "Unbekannter Zugauftrag";
+        if (task==Mission.Assault)
+            return StormTrench(view,group,officer,members,point);
         if (task==Mission.Retreat)
             return WithdrawPlatoon(view,group,officer,members,false) ? null : "Kein Rückzugsweg frei";
         if (task==Mission.Capture)
@@ -107,6 +109,17 @@ public sealed partial class Battle
                     continue;
                 }
                 bool conducting = Available(officer);
+                if (order?.Sweep is { } sweep)
+                {
+                    if (conducting)
+                        groups[current.Number]=ArrangeAssault(current,officer,members,view,sweep,occupied,reserved);
+                    else
+                    {
+                        foreach (var member in members) SetStation(member,null,false);
+                        groups[current.Number]=current with { Contact=null, Returning=null };
+                    }
+                    continue;
+                }
                 current=PlanContact(current,officer,members,view,conducting);
                 bool gathering=current.Decision?.Choice.Action==MarchAction.Regroup;
                 current=ArrangeDetail(current,officer,members,view,occupied,reserved);
@@ -303,12 +316,14 @@ public sealed partial class Battle
     // fallback through a known danger area when a reunion is blocked.
     public static Cell[]? FormationRoute(BattleView view, Piece unit, Cell goal)
     {
+        var group=unit.PlatoonNumber is int n ? view.Platoons.FirstOrDefault(g=>g.Number==n) : null;
+        if (group?.Order?.Sweep!=null && unit.Treating==null && !unit.Joining)
+            return AssaultPath(view,unit,goal,TravelObstacles(view,unit));
         // Keep tactical spacing on open ground. Share a passage when
         // the formation cannot reach its station around the other squads.
         var occupied = TravelObstacles(view.Board,unit,view.Tick,view.Own.Concat(view.Contacts),share:false);
         if (occupied.Contains(goal)) return null;
         var threats = Threats(view);
-        var group=unit.PlatoonNumber is int n ? view.Platoons.FirstOrDefault(g=>g.Number==n) : null;
         var defence = !unit.Joining && unit.Treating==null && unit.PatientOrder==null &&
             group?.Order?.Task==Mission.Defend ? group.Order : null;
         var contact=group?.Contact;
@@ -325,7 +340,9 @@ public sealed partial class Battle
             int cost = 0;
             foreach (var ally in friends)
                 cost += Crowding(unit.Kind,c,ally.Kind,ally.Cell);
-            if (leap!=null) return Math.Min(cost,1);
+            // A second medic may follow a wounded colleague. Avoid a
+            // turn on every step as their relative positions change.
+            if (leap!=null || unit.SupportingRetreat && unit.Treating!=null) return Math.Min(cost,1);
             if (returning)
             {
                 // Avoid spending the entire march circling the rear ranks.

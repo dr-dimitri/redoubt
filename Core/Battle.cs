@@ -127,7 +127,7 @@ public sealed partial class Battle
                 RollFrom = p.RollFrom is Cell gate && Footprint.Site(Kind.Factory,gate).Cells().Any(Visible) ? gate : null,
                 Target = null, Assignment = null, Automatic = null, Response = null, LastAim = null, Entering = false,
                 WindowOrder = false, MoveAt = 0, FireAt = 0, GrenadeAt = 0, Preference = Posture.Auto,
-                ManualBayonet = false, ContactBayonet = p.BayonetActive(board,breaches),
+                ManualBayonet = false, ContactBayonet = BayonetActive(p),
                 PlatoonNumber = null, Station = null, Joining = false, Waiting = false, WaitFor = null,
                 HoldingCover = false, DefenceHouse = false, FightingOnMarch = false,
                 PatientOrder = null, Treating = null, AidBase = null, Passage = null,

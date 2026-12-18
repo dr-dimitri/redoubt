@@ -2,10 +2,12 @@ using System.Collections.Immutable;
 
 namespace Redoubt;
 
-public enum Mission { Position, Defend, Capture, Patrol, Retreat }
+public enum Mission { Position, Defend, Capture, Patrol, Retreat, Assault }
 
 public sealed record PlatoonOrder(Mission Task, Cell Goal, Cell? Return = null, int Zone = -1)
 {
+    internal TrenchSweep? Sweep { get; init; }
+
     public static Mission? MissionFor(OrderKind? kind) => kind switch
     {
         OrderKind.Advance => Mission.Position,
@@ -21,6 +23,7 @@ public sealed record PlatoonOrder(Mission Task, Cell Goal, Cell? Return = null, 
         Mission.Defend => "Verteidigen",
         Mission.Patrol => "Patrouille",
         Mission.Retreat => "Rückzug",
+        Mission.Assault => "Grabenangriff",
         _ => "Position"
     };
 }
@@ -75,6 +78,14 @@ public sealed record Platoon(int Number, int? Leader, Cell Rally, ImmutableArray
             return officer.Automatic?.AfterRetreat==true ? "Rückzug · J" : "Hält · J";
         if (officer.BoundToHouse) return "Im Haus";
         if (officer.Directed && officer.Assignment?.Kind!=OrderKind.Retreat) return "Einzelauftrag";
+        if (Order?.Sweep is { } sweep)
+        {
+            if (Contact is { } mg) return $"MG angreifen · {mg.Detail.Length}";
+            if (sweep.Secured) return "Graben gesichert";
+            if (!view.Members(Number).Any(p=>p.CanFollowPlatoon && Battle.CanAssault(p.Kind)))
+                return "Kein Sturmtrupp frei";
+            return sweep.Searching ? "Graben durchsuchen" : "Graben stürmen";
+        }
         if (Contact is { } contact)
         {
             if (contact.Bypass) return "Umgeht Gegner";

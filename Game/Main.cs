@@ -817,7 +817,7 @@ public partial class Main : Node3D
                     var selected = AtCursor(view.Own);
                     if (selected==null && !button.ShiftPressed && CanOrderAssault)
                     {
-                        Notify(IssueOrder(view.Own.Where(SelectedAttacker).Select(p=>p.Id).ToArray(),OrderKind.Assault,point:hover));
+                        Notify(IssueOrder(Participants(UnitScope.Ground),OrderKind.Assault,point:hover));
                         view = session.View;
                         routes.Clear();
                     }
@@ -946,9 +946,11 @@ public partial class Main : Node3D
     private System.Collections.Immutable.ImmutableArray<Cell> previewTrench = [];
     private bool TrenchHover => !Stopped && blueprint==null && assisting==null && plotting is null or OrderKind.Assault && drag==null &&
         Battle.EnemyTrench(Location,Player,hover);
-    private bool SelectedAttacker(Piece p) => session.Selection.Contains(p.Id) &&
-        p.Commandable(view.Tick) && (Targeting || !p.Kind.Artillery()) && Battle.CanAssault(p.Kind) && (plotList==null || plotList==Category(p));
-    private bool CanOrderAssault => TrenchHover && view.Own.Any(SelectedAttacker);
+    private bool SelectedAttacker(Piece p) => plotList==UnitScope.Artillery
+        ? p.Kind.Artillery() && session.Selection.Contains(p.Id) && p.Commandable(view.Tick)
+        : Commands.Assault.Contains(p.Id);
+    private bool CanOrderAssault => TrenchHover && (plotList==UnitScope.Artillery
+        ? view.Own.Any(SelectedAttacker) : Commands.Assault.Count>0);
     private bool InTrenchRange(Piece p) => !p.Kind.Artillery() ||
         previewTrench.Any(c=>p.Stats.Reaches(p.Cell,c));
 
